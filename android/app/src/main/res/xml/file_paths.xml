@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Exported journal files: Android/data/ir.metroyab/files/exports -->
+    <external-files-path name="exports" path="exports/" />
+</paths>

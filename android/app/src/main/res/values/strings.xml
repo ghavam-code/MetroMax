@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مترویاب</string>
+
+    <!-- notification channels -->
+    <string name="channel_live">ایستگاه زنده</string>
+    <string name="channel_live_desc">نمایش لحظه‌ای ایستگاه فعلی هنگام ردیابی</string>
+    <string name="channel_arrival">رسیدن به ایستگاه</string>
+    <string name="channel_arrival_desc">پیام کوتاه هنگام رسیدن به هر ایستگاه</string>
+    <string name="channel_alarm">آلارم مقصد</string>
+    <string name="channel_alarm_desc">هشدار نزدیک شدن و رسیدن به ایستگاه مقصد</string>
+
+    <!-- live notification -->
+    <string name="live_station">ایستگاه %1$s</string>
+    <string name="live_searching">در حال تشخیص ایستگاه…</string>
+    <string name="live_no_cell_data">هنوز داده آنتنی ثبت نشده است</string>
+    <string name="live_no_permission">دسترسی موقعیت داده نشده است</string>
+    <string name="live_next">بعدی: %1$s</string>
+    <string name="live_stops_left">%1$s ایستگاه تا %2$s</string>
+    <string name="live_survey_count">ثبت داده: %1$s نمونه</string>
+    <string name="action_stop_tracking">توقف</string>
+    <string name="action_stop_alarm">قطع آلارم</string>
+
+    <!-- arrival & alarm -->
+    <string name="arrival_title">ایستگاه %1$s</string>
+    <string name="prealarm_title">آماده پیاده شدن باشید</string>
+    <string name="prealarm_text">%1$s ایستگاه تا %2$s</string>
+    <string name="alarm_title">به %1$s رسیدید</string>
+    <string name="alarm_text">ایستگاه مقصد شماست؛ پیاده شوید.</string>
+    <string name="alarm_dismiss">متوجه شدم</string>
+
+    <!-- tabs -->
+    <string name="tab_live">زنده</string>
+    <string name="tab_trip">سفر</string>
+    <string name="tab_survey">ثبت داده</string>
+    <string name="tab_settings">تنظیمات</string>
+
+    <!-- live screen -->
+    <string name="start_tracking">شروع ردیابی</string>
+    <string name="stop_tracking">توقف ردیابی</string>
+    <string name="tracking_off">ردیابی خاموش است</string>
+    <string name="current_station">ایستگاه فعلی</string>
+    <string name="next_station">ایستگاه بعدی</string>
+    <string name="previous_station">ایستگاه قبلی</string>
+    <string name="confidence">اطمینان %1$s</string>
+    <string name="motion_still">ایستاده</string>
+    <string name="motion_moving">در حرکت</string>
+    <string name="motion_unknown">نامشخص</string>
+    <string name="candidates">گزینه‌های محتمل</string>
+    <string name="confirm_question">آیا الان در ایستگاه %1$s هستید؟</string>
+    <string name="yes">بله</string>
+    <string name="no">خیر</string>
+    <string name="no_cell_data_banner">هنوز آنتن هیچ ایستگاهی ثبت نشده است. از تب «ثبت داده» شروع کنید تا اپ ایستگاه‌ها را بشناسد.</string>
+    <string name="no_cells_banner">هیچ آنتنی دریافت نمی‌شود. «موقعیت مکانی» گوشی باید روشن باشد (GPS استفاده نمی‌شود).</string>
+    <string name="sim_summary">%1$s: %2$s آنتن، %3$s شناخته‌شده</string>
+    <string name="alarm_ringing">آلارم مقصد در حال پخش است</string>
+    <string name="trip_to">سفر به %1$s</string>
+    <string name="stops_left">%1$s ایستگاه مانده</string>
+    <string name="transfer_at">تعویض خط در %1$s</string>
+    <string name="map_set_destination">مقصد سفر شود</string>
+    <string name="map_close">بستن</string>
+    <string name="map_toggle_names">نمایش یا پنهان کردن نام ایستگاه‌ها</string>
+    <string name="waiting_first_station">منتظر تشخیص اولین ایستگاه…</string>
+
+    <!-- permissions -->
+    <string name="perm_title">دسترسی‌های لازم</string>
+    <string name="perm_explain">برای خواندن اطلاعات آنتن‌ها اندروید دسترسی «موقعیت مکانی» را الزامی کرده است. مترویاب از GPS استفاده نمی‌کند و موقعیت شما را جایی نمی‌فرستد.</string>
+    <string name="perm_grant">اعطای دسترسی</string>
+    <string name="perm_location">موقعیت مکانی (برای خواندن آنتن)</string>
+    <string name="perm_location_switch">روشن بودن موقعیت مکانی گوشی</string>
+    <string name="perm_phone">وضعیت تلفن (تشخیص سیم‌کارت‌ها)</string>
+    <string name="perm_notifications">اعلان‌ها</string>
+    <string name="perm_full_screen">آلارم تمام‌صفحه</string>
+    <string name="perm_overlay">نمایش روی برنامه‌های دیگر</string>
+    <string name="perm_battery">اجرا بدون محدودیت باتری</string>
+    <string name="perm_fix">اصلاح</string>
+
+    <!-- trip screen -->
+    <string name="trip_destination">ایستگاه مقصد</string>
+    <string name="trip_origin">ایستگاه مبدا (اختیاری)</string>
+    <string name="trip_origin_auto">تشخیص خودکار</string>
+    <string name="search_station">جستجوی ایستگاه…</string>
+    <string name="trip_alarm_before">هشدار قبل از مقصد</string>
+    <string name="trip_alarm_at_destination">فقط در مقصد</string>
+    <string name="trip_alarm_n_before">%1$s ایستگاه قبل</string>
+    <string name="trip_start">شروع سفر</string>
+    <string name="trip_cancel">لغو سفر</string>
+    <string name="trip_route">مسیر پیشنهادی</string>
+    <string name="trip_no_route">مسیری بین این دو ایستگاه پیدا نشد.</string>
+    <string name="trip_stops">%1$s ایستگاه</string>
+    <string name="trip_choose">انتخاب</string>
+
+    <!-- survey screen -->
+    <string name="survey_title">ثبت داده آنتن‌ها</string>
+    <string name="survey_explain">در هر ایستگاه وقتی قطار ایستاد، ایستگاه را انتخاب و دکمه «الان اینجا هستم» را بزنید. اپ آنتن‌های هر دو سیم‌کارت را ثبت می‌کند تا بعداً روی کامپیوتر پردازش شود.</string>
+    <string name="survey_start">شروع ثبت داده</string>
+    <string name="survey_switch">تغییر به حالت ثبت داده</string>
+    <string name="survey_line">خط</string>
+    <string name="survey_direction">جهت</string>
+    <string name="survey_mark">الان در %1$s هستم</string>
+    <string name="survey_select_station">یک ایستگاه انتخاب کنید</string>
+    <string name="survey_stats">%1$s نمونه ثبت شده، %2$s علامت</string>
+    <string name="survey_last_mark">آخرین علامت: %1$s</string>
+    <string name="survey_cells">آنتن‌های دریافتی</string>
+    <string name="survey_no_cells">هنوز آنتنی دریافت نشده است.</string>
+    <string name="survey_sim">سیم‌کارت %1$s</string>
+    <string name="survey_serving">سرویس‌دهنده</string>
+    <string name="survey_neighbor">همسایه</string>
+    <string name="survey_unknown_cell">ناشناخته</string>
+    <string name="survey_motion">حرکت: %1$s</string>
+    <string name="survey_pressure">فشار: %1$s hPa</string>
+
+    <!-- settings screen -->
+    <string name="settings_device">شناسه این گوشی</string>
+    <string name="settings_device_hint">برای معتبر کردن داده‌های این گوشی روی کامپیوتر: python -m metro_tools devices --set-role %1$s admin</string>
+    <string name="settings_copy">کپی</string>
+    <string name="settings_copied">کپی شد</string>
+    <string name="settings_tracking">ردیابی و هشدارها</string>
+    <string name="settings_scan_interval">فاصله اسکن: %1$s ثانیه</string>
+    <string name="settings_record_trips">ثبت داده در سفرهای عادی (کمک به بهبود)</string>
+    <string name="settings_heads_up">پیام بالای صفحه هنگام رسیدن به ایستگاه</string>
+    <string name="settings_vibrate">لرزش هنگام رسیدن</string>
+    <string name="settings_overlay">نمایش شناور روی برنامه‌های دیگر</string>
+    <string name="settings_alarm_sound">صدای آلارم مقصد</string>
+    <string name="settings_data">داده‌ها</string>
+    <string name="settings_reference">داده مرجع: %1$s ایستگاه، %2$s آنتن تأییدشده (نسخه %3$s)</string>
+    <string name="settings_journal">ثبت‌شده روی گوشی: %1$s جلسه (%2$s ارسال‌نشده)، %3$s نمونه</string>
+    <string name="settings_export">خروجی گرفتن و ارسال</string>
+    <string name="settings_export_none">داده جدیدی برای خروجی وجود ندارد (جلسه در حال اجرا بعد از توقف خروجی گرفته می‌شود).</string>
+    <string name="settings_export_done">فایل ذخیره شد: %1$s</string>
+    <string name="settings_delete_exported">پاک کردن داده‌های خروجی‌گرفته‌شده</string>
+    <string name="settings_deleted">%1$s جلسه پاک شد</string>
+    <string name="settings_version">نسخه %1$s</string>
+    <string name="share_export">ارسال فایل داده مترویاب</string>
+</resources>

@@ -1,0 +1,95 @@
+package ir.metroyab.notify
+
+import android.app.Notification
+import android.content.Context
+import androidx.core.app.NotificationCompat
+import ir.metroyab.R
+import ir.metroyab.model.MetroNetwork
+import ir.metroyab.tracking.TrackingMode
+import ir.metroyab.tracking.TrackingProblem
+import ir.metroyab.tracking.TrackingService
+import ir.metroyab.tracking.TrackingState
+import ir.metroyab.ui.format.persianDigits
+
+/**
+ * The ongoing notification of the tracking service ("live" station display).
+ * On Android 16+ it is a promoted Live Update with a segmented trip progress bar;
+ * older versions get a normal progress bar from NotificationCompat's fallback.
+ */
+class LiveNotification(private val context: Context) {
+
+    fun build(state: TrackingState, network: MetroNetwork?): Notification {
+        val estimate = state.estimate
+        val station = estimate.stationId?.let { network?.stationById?.get(it) }
+        val next = estimate.nextStationId?.let { network?.stationById?.get(it) }
+        val trip = estimate.trip
+        val lineColor = estimate.stationId?.let { network?.linesOf(it)?.firstOrNull()?.color?.toInt() }
+
+        val title = when {
+            state.problem == TrackingProblem.NO_LOCATION_PERMISSION -> context.getString(R.string.live_no_permission)
+            station != null -> context.getString(R.string.live_station, station.nameFa)
+            !state.hasCellData -> context.getString(R.string.live_no_cell_data)
+            else -> context.getString(R.string.live_searching)
+        }
+        val parts = buildList {
+            if (next != null) add(context.getString(R.string.live_next, next.nameFa))
+            trip?.stopsLeft?.let { left ->
+                val dest = network?.stationById?.get(trip.trip.destinationId)?.nameFa.orEmpty()
+                add(context.getString(R.string.live_stops_left, persianDigits(left), dest))
+            }
+            if (state.mode == TrackingMode.SURVEY) {
+                add(context.getString(R.string.live_survey_count, persianDigits(state.recordedScans)))
+            }
+        }
+
+        val builder = NotificationCompat.Builder(context, Notifications.CHANNEL_LIVE)
+            .setSmallIcon(R.drawable.ic_stat_metro)
+            .setContentTitle(title)
+            .setContentText(parts.joinToString(" • "))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(parts.joinToString("\n")))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(Notifications.openAppIntent(context))
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(0, context.getString(R.string.action_stop_tracking),
+                Notifications.serviceIntent(context, TrackingService.ACTION_STOP, 1))
+            .setRequestPromotedOngoing(true)
+        station?.let { builder.setShortCriticalText(it.nameFa.take(14)) }
+        lineColor?.let { builder.setColor(it) }
+
+        val total = trip?.totalStops
+        val left = trip?.stopsLeft
+        if (network != null && total != null && left != null && total > 0) {
+            builder.setStyle(progressStyle(network, trip.plan.map { it.lineId }, total, left))
+        }
+        if (state.alarmRinging) {
+            builder.addAction(0, context.getString(R.string.action_stop_alarm),
+                Notifications.serviceIntent(context, TrackingService.ACTION_STOP_ALARM, 2))
+        }
+        return builder.build()
+    }
+
+    /** One segment per remaining stop coloured by its line; travelled part in the first colour. */
+    private fun progressStyle(network: MetroNetwork, remainingLines: List<String?>, total: Int, left: Int)
+        : NotificationCompat.ProgressStyle {
+        val colors = remainingLines.drop(1).map { id -> id?.let { network.lineById[it]?.color?.toInt() } ?: GRAY }
+        val segments = mutableListOf<NotificationCompat.ProgressStyle.Segment>()
+        val done = total - left
+        if (done > 0) segments += NotificationCompat.ProgressStyle.Segment(done).setColor(colors.firstOrNull() ?: GRAY)
+        colors.forEach { segments += NotificationCompat.ProgressStyle.Segment(1).setColor(it) }
+        return NotificationCompat.ProgressStyle()
+            .setProgressSegments(segments)
+            .setProgressPoints(listOf(NotificationCompat.ProgressStyle.Point(total).setColor(DESTINATION)))
+            .setStyledByProgress(true)
+            .setProgress(done)
+    }
+
+    private companion object {
+        const val GRAY = 0xFF9E9E9E.toInt()
+        const val DESTINATION = 0xFF2E7D32.toInt()
+    }
+}

@@ -1,0 +1,179 @@
+"""Turn labeled scans into cell -> station mappings, deciding which are trustworthy.
+
+Rules (thresholds in config.PROMOTION):
+  * evidence weight = label confidence x device weight (role / trust)
+  * 'admin' evidence verifies a mapping on its own (your own survey phone)
+  * otherwise a mapping needs several devices, on several days, with enough weight
+  * a cell pointing at stations far apart in the network is a 'conflict' and is
+    not shipped until one station clearly dominates
+  * every 'user' device's trust is recomputed from how often it agreed with the
+    final verified result, so persistent bad reporters fade out
+Only 'verified' rows are exported to the app.
+"""
+
+import sqlite3
+import time
+from collections import defaultdict
+from dataclasses import dataclass, field
+
+from .config import PROMOTION, PromotionConfig
+from .db import transaction
+from .graph import MetroGraph
+
+TEHRAN_OFFSET_S = 3 * 3600 + 1800
+
+
+@dataclass
+class Acc:
+    weight: float = 0.0
+    samples: int = 0
+    devices: set = field(default_factory=set)
+    days: set = field(default_factory=set)
+    rsrp_sum: float = 0.0
+    rsrp_n: int = 0
+    authoritative: bool = False
+    extra: dict = field(default_factory=dict)
+
+    def add(self, weight: float, device: str, t: int, rsrp: int | None, authoritative: bool) -> None:
+        self.weight += weight
+        self.samples += 1
+        self.devices.add(device)
+        self.days.add((t // 1000 + TEHRAN_OFFSET_S) // 86400)
+        if rsrp is not None:
+            self.rsrp_sum += rsrp
+            self.rsrp_n += 1
+        self.authoritative |= authoritative
+
+    @property
+    def rsrp_avg(self) -> float | None:
+        return round(self.rsrp_sum / self.rsrp_n, 1) if self.rsrp_n else None
+
+
+@dataclass
+class PromoteStats:
+    cells: dict = field(default_factory=lambda: defaultdict(int))
+    neighbors: dict = field(default_factory=lambda: defaultdict(int))
+    devices_updated: int = 0
+
+
+def device_weight(role: str, trust: float, cfg: PromotionConfig) -> float:
+    fixed = cfg.role_weight.get(role)
+    return trust if fixed is None else fixed
+
+
+def decide(per_station: dict[int, Acc], graph: MetroGraph, cfg: PromotionConfig,
+           min_samples: int = 1) -> dict[int, tuple[str, float]]:
+    """status and share for every station a single cell (or neighbour key) was seen at."""
+    total = sum(a.weight for a in per_station.values())
+    if total <= 0:
+        return {s: ("rejected", 0.0) for s in per_station}
+    shares = {s: a.weight / total for s, a in per_station.items()}
+    dominant = max(shares, key=shares.get)
+    significant = [s for s, sh in shares.items() if sh >= cfg.conflict_min_share]
+
+    def too_far(a: int, b: int) -> bool:
+        hops = graph.hops(a, b)
+        return hops is None or hops > cfg.max_station_hops
+
+    spread = any(too_far(dominant, s) for s in significant)
+    out = {}
+    for s, acc in per_station.items():
+        share = shares[s]
+        if share < cfg.reject_below_share:
+            status = "rejected"
+        elif too_far(dominant, s) or (spread and shares[dominant] < 0.8):
+            status = "conflict"
+        elif acc.samples < min_samples:
+            # Even an admin's single glimpse of a neighbour (pci, arfcn) is not enough:
+            # those keys repeat across the city.
+            status = "candidate"
+        elif acc.authoritative:
+            status = "verified"
+        elif (len(acc.devices) >= cfg.min_devices and len(acc.days) >= cfg.min_days
+              and acc.weight >= cfg.min_weight):
+            status = "verified"
+        else:
+            status = "candidate"
+        out[s] = (status, share)
+    return out
+
+
+def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteStats:
+    graph = MetroGraph.load(conn)
+    devices = {r[0]: (r[1], r[2]) for r in conn.execute("SELECT hash, role, trust FROM device")}
+
+    serving: dict[tuple, dict[int, Acc]] = defaultdict(lambda: defaultdict(Acc))
+    neighbor: dict[tuple, dict[int, Acc]] = defaultdict(lambda: defaultdict(Acc))
+    # (device, cell key, station) pairs, to score devices afterwards
+    claims: dict[str, set] = defaultdict(set)
+
+    rows = conn.execute("""
+        SELECT l.station_id, l.confidence, s.t, se.device_hash,
+               c.mcc, c.mnc, c.rat, c.registered, c.cid, c.pci, c.arfcn, c.area_code, c.rsrp
+        FROM label l
+        JOIN scan s ON s.id = l.scan_id
+        JOIN session se ON se.id = s.session_id
+        JOIN scan_cell c ON c.scan_id = s.id
+    """)
+    for (station, conf, t, dev, mcc, mnc, rat, registered, cid, pci, arfcn, area, rsrp) in rows:
+        role, trust = devices.get(dev, ("user", 0.5))
+        weight = conf * device_weight(role, trust, cfg)
+        if weight <= 0:
+            continue
+        authoritative = role == "admin"
+        if registered and cid is not None:
+            key = (mcc, mnc, rat, cid)
+            acc = serving[key][station]
+            acc.add(weight, dev, t, rsrp, authoritative)
+            acc.extra.update(area_code=area, pci=pci, arfcn=arfcn)
+            claims[dev].add((key, station))
+        if pci is not None and arfcn is not None:
+            neighbor[(mcc, mnc, rat, arfcn, pci)][station].add(weight, dev, t, rsrp, authoritative)
+
+    now = int(time.time() * 1000)
+    stats = PromoteStats()
+    cell_rows, neighbor_rows = [], []
+    verdict: dict[tuple, dict[int, str]] = {}
+    for key, per_station in serving.items():
+        decided = decide(per_station, graph, cfg)
+        verdict[key] = {s: st for s, (st, _) in decided.items()}
+        for station, (status, share) in decided.items():
+            a = per_station[station]
+            cell_rows.append((*key, station, status, round(a.weight, 3), round(share, 4), a.samples,
+                              len(a.devices), len(a.days), a.rsrp_avg, a.extra.get("area_code"),
+                              a.extra.get("pci"), a.extra.get("arfcn"), now))
+            stats.cells[status] += 1
+    for key, per_station in neighbor.items():
+        for station, (status, share) in decide(per_station, graph, cfg, cfg.neighbor_min_samples).items():
+            a = per_station[station]
+            neighbor_rows.append((*key, station, status, round(a.weight, 3), round(share, 4), a.samples,
+                                  len(a.devices), len(a.days), a.rsrp_avg, now))
+            stats.neighbors[status] += 1
+
+    with transaction(conn):
+        conn.execute("DELETE FROM cell_station")
+        conn.execute("DELETE FROM neighbor_station")
+        conn.executemany("INSERT INTO cell_station (mcc, mnc, rat, cid, station_id, status, weight, share, samples, "
+                         "devices, days, rsrp_avg, area_code, pci, arfcn, updated_at) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", cell_rows)
+        conn.executemany("INSERT INTO neighbor_station (mcc, mnc, rat, arfcn, pci, station_id, status, weight, share, "
+                         "samples, devices, days, rsrp_avg, updated_at) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", neighbor_rows)
+
+        # Device reputation: agreement with the final verified mappings.
+        for dev, pairs in claims.items():
+            role, _ = devices.get(dev, ("user", 0.5))
+            if role != "user":
+                continue
+            agreed = disagreed = 0
+            for key, station in pairs:
+                statuses = verdict[key]
+                if statuses.get(station) == "verified":
+                    agreed += 1
+                elif "verified" in statuses.values():
+                    disagreed += 1
+            trust = max(0.05, min(1.0, (1 + agreed) / (2 + agreed + 3 * disagreed)))
+            conn.execute("UPDATE device SET trust = ?, agreed = ?, disagreed = ? WHERE hash = ?",
+                         (round(trust, 3), agreed, disagreed, dev))
+            stats.devices_updated += 1
+    return stats

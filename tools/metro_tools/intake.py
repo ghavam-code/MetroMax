@@ -1,0 +1,189 @@
+"""Import files exported by the app ("metroyab.export.v1") into the master database.
+
+Nothing here decides which station a cell belongs to; it only stores raw,
+sanity-checked observations. Interpretation happens in labeling.py/promote.py.
+"""
+
+import gzip
+import hashlib
+import json
+import shutil
+import sqlite3
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import paths
+from .db import transaction
+
+FORMAT = "metroyab.export.v1"
+RATS = {"LTE", "NR", "WCDMA", "GSM"}
+MOTIONS = {"STILL", "MOVING", "UNKNOWN"}
+MARK_KINDS = {"arrived", "confirm_yes", "confirm_no"}
+
+# Plausible ranges; anything outside is dropped as corrupt or forged.
+RSRP_RANGE = (-156, -31)
+EARLIEST_MS = 1_700_000_000_000          # Nov 2023, well before the app existed
+MAX_SESSION_MS = 6 * 3600 * 1000
+# Phone clocks are not in sync with this PC; only reject clearly future-dated data.
+CLOCK_SKEW_MS = 24 * 3600 * 1000
+
+
+@dataclass
+class ImportResult:
+    file: str
+    status: str                           # 'imported' | 'duplicate' | 'rejected'
+    sessions: int = 0
+    scans: int = 0
+    cells: int = 0
+    marks: int = 0
+    skipped: dict[str, int] = field(default_factory=dict)
+
+    def skip(self, reason: str) -> None:
+        self.skipped[reason] = self.skipped.get(reason, 0) + 1
+
+
+def _read(path: Path) -> tuple[bytes, dict]:
+    raw = path.read_bytes()
+    text = gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw
+    return raw, json.loads(text)
+
+
+def _int_or_none(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def _clean_cell(c: dict) -> dict | None:
+    mcc, mnc, rat = str(c.get("mcc", "")), str(c.get("mnc", "")), c.get("rat")
+    if not (mcc.isdigit() and len(mcc) == 3 and mnc.isdigit() and len(mnc) in (2, 3) and rat in RATS):
+        return None
+    cid, pci, arfcn = _int_or_none(c.get("cid")), _int_or_none(c.get("pci")), _int_or_none(c.get("arfcn"))
+    if cid is None and (pci is None or arfcn is None):
+        return None                        # nothing that could identify the cell
+    if cid is not None and cid <= 0:
+        cid = None
+    rsrp = _int_or_none(c.get("rsrp"))
+    if rsrp is not None and not RSRP_RANGE[0] <= rsrp <= RSRP_RANGE[1]:
+        rsrp = None
+    return {
+        "slot": _int_or_none(c.get("slot")) or 0, "mcc": mcc, "mnc": mnc, "rat": rat,
+        "registered": 1 if c.get("reg") else 0, "area_code": _int_or_none(c.get("area")),
+        "cid": cid, "pci": pci, "arfcn": arfcn, "rsrp": rsrp, "rsrq": _int_or_none(c.get("rsrq")),
+    }
+
+
+def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
+    result = ImportResult(file=path.name, status="rejected")
+    try:
+        raw, doc = _read(path)
+    except (OSError, ValueError) as exc:
+        result.skip(f"unreadable: {exc}")
+        return result
+    if doc.get("format") != FORMAT:
+        result.skip(f"format {doc.get('format')!r}")
+        return result
+    device = doc.get("device") or {}
+    device_hash = str(device.get("id", "")).strip()
+    if not 8 <= len(device_hash) <= 64:
+        result.skip("missing device id")
+        return result
+
+    sha = hashlib.sha256(raw).hexdigest()
+    if conn.execute("SELECT 1 FROM import_batch WHERE sha256 = ?", (sha,)).fetchone():
+        result.status = "duplicate"
+        return result
+
+    known_stations = {r[0] for r in conn.execute("SELECT id FROM station")}
+    now = int(time.time() * 1000)
+    latest = now + CLOCK_SKEW_MS
+
+    with transaction(conn):
+        conn.execute(
+            """INSERT INTO device (hash, model, first_seen, last_seen) VALUES (?, ?, ?, ?)
+               ON CONFLICT(hash) DO UPDATE SET last_seen = excluded.last_seen,
+                   model = COALESCE(excluded.model, device.model)""",
+            (device_hash, device.get("model"), now, now),
+        )
+        role = conn.execute("SELECT role FROM device WHERE hash = ?", (device_hash,)).fetchone()[0]
+        batch_id = conn.execute(
+            "INSERT INTO import_batch (file_name, sha256, imported_at, device_hash, app_version, format) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (path.name, sha, now, device_hash, doc.get("app_version"), FORMAT),
+        ).lastrowid
+        if role == "blocked":
+            result.status = "imported"
+            result.skip("device blocked")
+            return result
+
+        for s in doc.get("sessions") or []:
+            sid = str(s.get("id", ""))
+            started = _int_or_none(s.get("started_at"))
+            ended = _int_or_none(s.get("ended_at"))
+            if not sid or started is None or started < EARLIEST_MS or started > latest:
+                result.skip("bad session")
+                continue
+            if conn.execute("SELECT 1 FROM session WHERE id = ?", (sid,)).fetchone():
+                result.skip("session already imported")
+                continue
+            limit = min(latest, (ended or started + MAX_SESSION_MS) + 60_000)
+            conn.execute(
+                "INSERT INTO session (id, device_hash, batch_id, mode, started_at, ended_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (sid, device_hash, batch_id, s.get("mode") if s.get("mode") in ("survey", "trip") else "trip",
+                 started, ended),
+            )
+            result.sessions += 1
+
+            for scan in s.get("scans") or []:
+                t = _int_or_none(scan.get("t"))
+                if t is None or not started - 60_000 <= t <= limit:
+                    result.skip("scan outside session")
+                    continue
+                cells = [c for c in map(_clean_cell, scan.get("cells") or []) if c]
+                if not cells:
+                    result.skip("scan without cells")
+                    continue
+                pressure = scan.get("pressure")
+                pressure = float(pressure) if isinstance(pressure, (int, float)) and 300 < pressure < 1100 else None
+                level = scan.get("motion_level")
+                level = float(level) if isinstance(level, (int, float)) and 0 <= level < 100 else None
+                motion = scan.get("motion") if scan.get("motion") in MOTIONS else "UNKNOWN"
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO scan (session_id, t, motion, motion_level, pressure) VALUES (?, ?, ?, ?, ?)",
+                    (sid, t, motion, level, pressure),
+                )
+                if cur.rowcount == 0:
+                    result.skip("duplicate scan")
+                    continue
+                conn.executemany(
+                    "INSERT INTO scan_cell (scan_id, slot, mcc, mnc, rat, registered, area_code, cid, pci, arfcn, rsrp, rsrq) "
+                    "VALUES (:scan_id, :slot, :mcc, :mnc, :rat, :registered, :area_code, :cid, :pci, :arfcn, :rsrp, :rsrq)",
+                    [{**c, "scan_id": cur.lastrowid} for c in cells],
+                )
+                result.scans += 1
+                result.cells += len(cells)
+
+            for mark in s.get("marks") or []:
+                t, station = _int_or_none(mark.get("t")), _int_or_none(mark.get("station_id"))
+                if t is None or station not in known_stations or mark.get("kind") not in MARK_KINDS:
+                    result.skip("bad mark")
+                    continue
+                conn.execute("INSERT OR IGNORE INTO mark (session_id, t, station_id, kind) VALUES (?, ?, ?, ?)",
+                             (sid, t, station, mark["kind"]))
+                result.marks += 1
+
+    result.status = "imported"
+    return result
+
+
+def import_incoming(conn: sqlite3.Connection, incoming: Path = paths.INCOMING,
+                    processed: Path = paths.PROCESSED) -> list[ImportResult]:
+    """Import every export file in data/incoming and move it to data/processed."""
+    results = []
+    files = sorted(p for p in incoming.glob("*") if p.suffix in (".json", ".gz")) if incoming.exists() else []
+    for path in files:
+        result = import_file(conn, path)
+        results.append(result)
+        if result.status in ("imported", "duplicate"):
+            processed.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(path), processed / path.name)
+    return results

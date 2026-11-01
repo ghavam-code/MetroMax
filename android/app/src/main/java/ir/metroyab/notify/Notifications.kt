@@ -1,0 +1,68 @@
+package ir.metroyab.notify
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import ir.metroyab.R
+import ir.metroyab.tracking.TrackingService
+import ir.metroyab.ui.MainActivity
+
+object Notifications {
+    const val CHANNEL_LIVE = "live"
+    const val CHANNEL_ARRIVAL = "arrival"
+    const val CHANNEL_ALARM = "alarm"
+
+    const val ID_LIVE = 1
+    const val ID_ARRIVAL = 2
+    const val ID_ALARM = 3
+
+    fun createChannels(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_LIVE, context.getString(R.string.channel_live), NotificationManager.IMPORTANCE_LOW)
+                .apply { description = context.getString(R.string.channel_live_desc); setShowBadge(false) },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ARRIVAL, context.getString(R.string.channel_arrival), NotificationManager.IMPORTANCE_HIGH)
+                .apply {
+                    description = context.getString(R.string.channel_arrival_desc)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 120, 80, 120)
+                },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ALARM, context.getString(R.string.channel_alarm), NotificationManager.IMPORTANCE_HIGH)
+                .apply {
+                    description = context.getString(R.string.channel_alarm_desc)
+                    // The sound itself is played by AlarmPlayer so it can loop and use the alarm stream.
+                    setSound(null, null)
+                    enableVibration(false)
+                    setBypassDnd(true)
+                },
+        )
+    }
+
+    fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+        context, 0,
+        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    fun serviceIntent(context: Context, action: String, requestCode: Int): PendingIntent = PendingIntent.getService(
+        context, requestCode,
+        Intent(context, TrackingService::class.java).setAction(action),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    val alarmAudio: AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
+    fun defaultAlarmUri() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+}

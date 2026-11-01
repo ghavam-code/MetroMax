@@ -1,0 +1,140 @@
+package ir.metroyab.model
+
+import java.util.PriorityQueue
+
+data class Line(
+    val id: String,
+    val ref: String,
+    val nameFa: String,
+    val nameEn: String,
+    /** ARGB, e.g. 0xFFFF0F04 */
+    val color: Long,
+)
+
+data class Station(
+    val id: Int,
+    val nameFa: String,
+    val nameEn: String,
+    val lat: Double?,
+    val lon: Double?,
+    /** Position on the schematic map (in hops, y down); null = not laid out. */
+    val mapX: Double? = null,
+    val mapY: Double? = null,
+)
+
+/** One direction or branch of a line: an ordered list of stations. */
+data class Route(
+    val id: String,
+    val lineId: String,
+    val nameFa: String,
+    val nameEn: String,
+    val stationIds: List<Int>,
+)
+
+/** A drawn track piece of one line between two neighbouring stations; [stationA] < [stationB]. */
+data class TrackKey(val lineId: String, val stationA: Int, val stationB: Int)
+
+/** One stop of a planned journey. [lineId] is the line used to reach it (null for the origin). */
+data class PlannedStop(val stationId: Int, val lineId: String?, val isTransfer: Boolean)
+
+/** The static metro network: stations, lines, routes and the graph between them. */
+class MetroNetwork(
+    val lines: List<Line>,
+    val stations: List<Station>,
+    val routes: List<Route>,
+    /** Map-only bend points (schematic hops) between two stations, ordered from stationA to stationB. */
+    val trackBends: Map<TrackKey, List<Pair<Double, Double>>> = emptyMap(),
+) {
+    val stationById: Map<Int, Station> = stations.associateBy { it.id }
+    val lineById: Map<String, Line> = lines.associateBy { it.id }
+
+    /** Undirected neighbours of every station. */
+    val neighbors: Map<Int, Set<Int>>
+
+    /** Directed edges (from -> to) with the line that serves them. */
+    private val edges: Map<Int, List<Pair<Int, String>>>
+
+    private val linesAtStation: Map<Int, List<Line>>
+
+    init {
+        val n = HashMap<Int, MutableSet<Int>>()
+        val e = HashMap<Int, MutableSet<Pair<Int, String>>>()
+        val l = HashMap<Int, MutableSet<String>>()
+        for (route in routes) {
+            route.stationIds.forEach { l.getOrPut(it) { linkedSetOf() }.add(route.lineId) }
+            route.stationIds.zipWithNext { a, b ->
+                n.getOrPut(a) { linkedSetOf() }.add(b)
+                n.getOrPut(b) { linkedSetOf() }.add(a)
+                e.getOrPut(a) { linkedSetOf() }.add(b to route.lineId)
+            }
+        }
+        neighbors = n
+        edges = e.mapValues { it.value.toList() }
+        linesAtStation = l.mapValues { (_, ids) -> ids.mapNotNull(lineById::get).sortedBy { it.ref } }
+    }
+
+    fun linesOf(stationId: Int): List<Line> = linesAtStation[stationId].orEmpty()
+
+    fun routesOfLine(lineId: String): List<Route> = routes.filter { it.lineId == lineId }
+
+    fun search(query: String): List<Station> {
+        val q = normalize(query)
+        if (q.isEmpty()) return stations.sortedBy { it.nameFa }
+        return stations
+            .filter { normalize(it.nameFa).contains(q) || it.nameEn.lowercase().contains(q) }
+            .sortedBy { normalize(it.nameFa).indexOf(q).let { i -> if (i < 0) 99 else i } }
+    }
+
+    /**
+     * Fewest stops, then fewest line changes (a change costs [transferCost] stops).
+     * Returns null when the stations are not connected.
+     */
+    fun plan(from: Int, to: Int, transferCost: Int = 3): List<PlannedStop>? {
+        if (from !in stationById || to !in stationById) return null
+        if (from == to) return listOf(PlannedStop(from, null, false))
+
+        data class State(val station: Int, val line: String?)
+        data class Item(val cost: Int, val state: State)
+
+        val best = HashMap<State, Int>()
+        val prev = HashMap<State, State>()
+        val queue = PriorityQueue<Item>(compareBy { it.cost })
+        val start = State(from, null)
+        best[start] = 0
+        queue += Item(0, start)
+        var goal: State? = null
+        while (queue.isNotEmpty()) {
+            val (cost, state) = queue.poll()!!
+            if (cost > (best[state] ?: Int.MAX_VALUE)) continue
+            if (state.station == to) { goal = state; break }
+            for ((next, line) in edges[state.station].orEmpty()) {
+                val change = if (state.line != null && state.line != line) transferCost else 0
+                val nextState = State(next, line)
+                val nextCost = cost + 1 + change
+                if (nextCost < (best[nextState] ?: Int.MAX_VALUE)) {
+                    best[nextState] = nextCost
+                    prev[nextState] = state
+                    queue += Item(nextCost, nextState)
+                }
+            }
+        }
+        val states = generateSequence(goal ?: return null) { prev[it] }.toList().reversed()
+        return states.mapIndexed { i, s ->
+            val nextLine = states.getOrNull(i + 1)?.line
+            PlannedStop(s.station, s.line, isTransfer = s.line != null && nextLine != null && nextLine != s.line)
+        }
+    }
+
+    companion object {
+        private val arabicToPersian = mapOf('ي' to 'ی', 'ك' to 'ک', 'ة' to 'ه', 'أ' to 'ا', 'إ' to 'ا', 'آ' to 'ا')
+
+        fun normalize(s: String): String = buildString {
+            for (c in s.lowercase()) {
+                when {
+                    c == '‌' || c.isWhitespace() -> Unit
+                    else -> append(arabicToPersian[c] ?: c)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,177 @@
+package ir.metroyab.engine
+
+import ir.metroyab.model.CellObservation
+import ir.metroyab.model.Line
+import ir.metroyab.model.MetroNetwork
+import ir.metroyab.model.MotionReading
+import ir.metroyab.model.MotionState
+import ir.metroyab.model.Rat
+import ir.metroyab.model.RadioSnapshot
+import ir.metroyab.model.Route
+import ir.metroyab.model.ServingKey
+import ir.metroyab.model.Station
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Line 1: A(1) - B(2) - C(3) - D(4) - E(5)
+ * Line 2: X(10) - C(3) - Y(11)            (C is an interchange)
+ * Cell 100+n is verified at station n.
+ */
+class TrackingEngineTest {
+
+    private val network = MetroNetwork(
+        lines = listOf(Line("l1", "1", "خط ۱", "Line 1", 0xFFFF0000), Line("l2", "2", "خط ۲", "Line 2", 0xFF0000FF)),
+        stations = listOf(1, 2, 3, 4, 5, 10, 11).map { Station(it, "S$it", "S$it", null, null) },
+        routes = listOf(
+            Route("l1a", "l1", "", "", listOf(1, 2, 3, 4, 5)),
+            Route("l1b", "l1", "", "", listOf(5, 4, 3, 2, 1)),
+            Route("l2a", "l2", "", "", listOf(10, 3, 11)),
+            Route("l2b", "l2", "", "", listOf(11, 3, 10)),
+        ),
+    )
+
+    private val knowledge = CellKnowledge(
+        serving = listOf(1, 2, 3, 4, 5, 10, 11).associate {
+            ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(StationLikelihood(it, 1.0))
+        },
+        neighbor = emptyMap(),
+    )
+
+    private var clock = 1_000_000L
+
+    private fun cell(cid: Long, mnc: String = "11", slot: Int = 0) = CellObservation(
+        slot = slot, mcc = "432", mnc = mnc, rat = Rat.LTE, registered = true, areaCode = 1,
+        cid = cid, pci = 1, arfcn = 1850, rsrp = -90, rsrq = -10,
+    )
+
+    private fun scan(engine: TrackingEngine, motion: MotionState, vararg cells: CellObservation): EngineUpdate {
+        clock += 3_000
+        return engine.onScan(
+            RadioSnapshot(clock, emptyList(), cells.toList()),
+            MotionReading(motion, 0.1f, clock - 30_000),
+        )
+    }
+
+    /** Stand at a station for a few scans, then ride towards the next one. */
+    private fun visit(engine: TrackingEngine, station: Int): List<EngineEvent> {
+        val events = mutableListOf<EngineEvent>()
+        repeat(4) { events += scan(engine, MotionState.STILL, cell(100L + station)).events }
+        repeat(10) { events += scan(engine, MotionState.MOVING).events }
+        return events
+    }
+
+    @Test
+    fun arrivesAtKnownStationsAndGuessesDirection() {
+        val engine = TrackingEngine(network, knowledge)
+        val first = visit(engine, 1)
+        assertEquals(listOf(1), first.filterIsInstance<EngineEvent.Arrived>().map { it.stationId })
+
+        val second = visit(engine, 2)
+        val arrived = second.filterIsInstance<EngineEvent.Arrived>().single()
+        assertEquals(2, arrived.stationId)
+        // Travelling 1 -> 2, so the next stop is 3.
+        assertEquals(3, arrived.nextStationId)
+        assertEquals(1, engine.currentEstimate().previousStationId)
+    }
+
+    @Test
+    fun unknownCellsNeverAnnounceAStation() {
+        val engine = TrackingEngine(network, knowledge)
+        val events = (1..20).flatMap { scan(engine, MotionState.STILL, cell(999)).events }
+        assertTrue(events.isEmpty())
+        assertNull(engine.currentEstimate().stationId)
+    }
+
+    @Test
+    fun tripRaisesPreAlarmThenDestinationAlarm() {
+        val engine = TrackingEngine(network, knowledge)
+        visit(engine, 1)
+        engine.startTrip(Trip(destinationId = 5, alarmStopsBefore = 1))
+        assertEquals(4, engine.currentEstimate().trip?.stopsLeft)
+
+        val events = (2..5).flatMap { visit(engine, it) }
+        val pre = events.filterIsInstance<EngineEvent.PreAlarm>().single()
+        assertEquals(1, pre.stopsLeft)
+        assertEquals(5, events.filterIsInstance<EngineEvent.DestinationReached>().single().destinationId)
+        // The pre-alarm comes before the destination alarm.
+        assertTrue(events.indexOf(pre) < events.indexOfFirst { it is EngineEvent.DestinationReached })
+    }
+
+    @Test
+    fun confirmationPinsTheStationImmediately() {
+        val engine = TrackingEngine(network, knowledge)
+        val events = engine.confirmStation(4)
+        assertEquals(4, (events.single() as EngineEvent.Arrived).stationId)
+        assertEquals(4, engine.currentEstimate().stationId)
+    }
+
+    @Test
+    fun twoSimsAgreeingArriveFaster() {
+        val single = TrackingEngine(network, knowledge)
+        val dual = TrackingEngine(network, knowledge.withOperator("35"))
+        val oneSim = scan(single, MotionState.MOVING, cell(103))
+        clock -= 3_000
+        val twoSims = scan(dual, MotionState.MOVING, cell(103), cell(103, mnc = "35", slot = 1))
+        assertTrue(twoSims.estimate.candidates[0].probability > oneSim.estimate.candidates[0].probability)
+    }
+
+    @Test
+    fun originPinsTheStartWithoutWaitingForCells() {
+        val engine = TrackingEngine(network, knowledge)
+        val events = engine.startTrip(Trip(destinationId = 5, alarmStopsBefore = 1, originId = 2))
+        assertEquals(2, (events.single() as EngineEvent.Arrived).stationId)
+        assertEquals(3, engine.currentEstimate().trip?.stopsLeft)
+    }
+
+    @Test
+    fun anUnsureScanBreaksTheArrivalStreak() {
+        val engine = TrackingEngine(network, knowledge)
+        // One confident MOVING scan (score 1 of 2) ...
+        assertTrue(scan(engine, MotionState.MOVING, cell(103)).events.isEmpty())
+        // ... then a long gap without evidence: the next single scan must not "arrive" yet.
+        repeat(30) { scan(engine, MotionState.MOVING) }
+        assertTrue(scan(engine, MotionState.MOVING, cell(103)).events.isEmpty())
+    }
+
+    @Test
+    fun answeringNoStopsTheQuestionUntilTheTrainMoves() {
+        val weak = CellKnowledge(
+            serving = mapOf(ServingKey("432", "11", Rat.LTE, 500L) to
+                listOf(StationLikelihood(2, 0.5), StationLikelihood(3, 0.5))),
+            neighbor = emptyMap(),
+        )
+        val engine = TrackingEngine(network, weak)
+        var asked: Int? = null
+        repeat(8) { asked = scan(engine, MotionState.STILL, cell(500)).estimate.confirmStationId ?: asked }
+        val question = asked ?: error("engine never asked")
+        engine.rejectStation(question)
+        val again = (1..3).map { scan(engine, MotionState.STILL, cell(500)).estimate.confirmStationId }
+        assertTrue(question !in again)
+    }
+
+    @Test
+    fun planUsesTheInterchange() {
+        val plan = network.plan(1, 11)!!
+        assertEquals(listOf(1, 2, 3, 11), plan.map { it.stationId })
+        assertTrue(plan.single { it.stationId == 3 }.isTransfer)
+        assertEquals(listOf(null, "l1", "l1", "l2"), plan.map { it.lineId })
+    }
+
+    @Test
+    fun searchIgnoresArabicLettersAndSpaces() {
+        val net = MetroNetwork(emptyList(), listOf(Station(1, "شهید بهشتی", "Shahid Beheshti", null, null)), emptyList())
+        assertEquals(1, net.search("شهيد بهشتي").single().id)
+        assertEquals(1, net.search("beheshti").single().id)
+    }
+
+    /** Same mapping, also known for a second operator. */
+    private fun CellKnowledge.withOperator(mnc: String): CellKnowledge {
+        val serving = listOf(1, 2, 3, 4, 5, 10, 11).flatMap { st ->
+            listOf("11", mnc).map { ServingKey("432", it, Rat.LTE, 100L + st) to listOf(StationLikelihood(st, 1.0)) }
+        }.toMap()
+        return CellKnowledge(serving, emptyMap())
+    }
+}

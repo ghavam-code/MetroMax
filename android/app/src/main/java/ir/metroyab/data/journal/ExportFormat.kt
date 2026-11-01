@@ -1,0 +1,65 @@
+package ir.metroyab.data.journal
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/*
+ * "metroyab.export.v1" - the file the phone hands to the PC.
+ * Read by tools/metro_tools/intake.py; keep both sides in sync.
+ */
+
+const val EXPORT_FORMAT = "metroyab.export.v1"
+
+@Serializable
+data class ExportDoc(
+    val format: String = EXPORT_FORMAT,
+    @SerialName("exported_at") val exportedAt: Long,
+    @SerialName("app_version") val appVersion: String,
+    @SerialName("reference_data_version") val referenceDataVersion: String?,
+    val device: ExportDevice,
+    val sessions: List<ExportSession>,
+)
+
+@Serializable
+data class ExportDevice(val id: String, val model: String, val sdk: Int)
+
+@Serializable
+data class ExportSession(
+    val id: String,
+    val mode: String,
+    @SerialName("started_at") val startedAt: Long,
+    @SerialName("ended_at") val endedAt: Long?,
+    val scans: List<ExportScan>,
+    val marks: List<ExportMark>,
+)
+
+@Serializable
+data class ExportScan(
+    val t: Long,
+    val motion: String,
+    @SerialName("motion_level") val motionLevel: Float? = null,
+    val pressure: Float? = null,
+    val cells: List<ExportCell>,
+)
+
+@Serializable
+data class ExportCell(
+    val slot: Int,
+    val mcc: String,
+    val mnc: String,
+    val rat: String,
+    val reg: Boolean,
+    val area: Int? = null,
+    val cid: Long? = null,
+    val pci: Int? = null,
+    val arfcn: Int? = null,
+    val rsrp: Int? = null,
+    val rsrq: Int? = null,
+)
+
+@Serializable
+data class ExportMark(
+    val t: Long,
+    @SerialName("station_id") val stationId: Int,
+    val kind: String,
+)

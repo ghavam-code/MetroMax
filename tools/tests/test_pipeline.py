@@ -1,0 +1,231 @@
+"""End-to-end tests of import -> label -> promote -> export on a synthetic line.
+
+Line "t-1":  A(1) - B(2) - C(3) - D(4) - E(5) - F(6)   (both directions)
+"""
+
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from metro_tools import app_export, db, intake, labeling, promote
+
+T0 = 1_780_000_000_000         # a fixed day
+DAY = 86_400_000
+S = 1000
+
+
+def make_db(tmp: Path) -> sqlite3.Connection:
+    conn = db.connect(tmp / "master.db")
+    conn.execute("INSERT INTO line VALUES ('t-1', '1', 'test', 'خط ۱', 'Line 1', '#FF0000')")
+    for i, name in enumerate("ABCDEF", start=1):
+        conn.execute("INSERT INTO station (id, name_fa, name_en) VALUES (?, ?, ?)", (i, name, name))
+    conn.execute("INSERT INTO route VALUES ('t-1:a', 't-1', 1, 'به سمت F', 'towards F')")
+    conn.execute("INSERT INTO route VALUES ('t-1:b', 't-1', 2, 'به سمت A', 'towards A')")
+    for seq, st in enumerate(range(1, 7)):
+        conn.execute("INSERT INTO route_stop VALUES ('t-1:a', ?, ?)", (seq, st))
+        conn.execute("INSERT INTO route_stop VALUES ('t-1:b', ?, ?)", (seq, 7 - st))
+    conn.commit()
+    return conn
+
+
+def cell(cid, pci=None, reg=True, mnc="11"):
+    return {"slot": 0, "mcc": "432", "mnc": mnc, "rat": "LTE", "reg": reg, "area": 100,
+            "cid": cid if reg else None, "pci": pci if pci is not None else cid % 500, "arfcn": 1850, "rsrp": -90}
+
+
+def ride(start: int, stops: list[tuple[int, list[dict]]], hop_s: int = 90, stop_s: int = 30, step_s: int = 3):
+    """Scans for a train ride: STILL at each stop (with the given cells), MOVING in between."""
+    scans, t = [], start
+    for i, (_, cells) in enumerate(stops):
+        for k in range(0, stop_s + 1, step_s):
+            scans.append({"t": t + k * S, "motion": "STILL", "cells": cells})
+        t += stop_s * S
+        if i < len(stops) - 1:
+            for k in range(step_s, hop_s, step_s):
+                scans.append({"t": t + k * S, "motion": "MOVING", "cells": cells})
+            t += hop_s * S
+    return scans
+
+
+def export_doc(device: str, sessions: list[dict]) -> dict:
+    return {"format": intake.FORMAT, "app_version": "test", "device": {"id": device, "model": "test"},
+            "sessions": sessions}
+
+
+def session(sid: str, start: int, scans: list[dict], marks: list[dict] = (), mode="trip") -> dict:
+    return {"id": sid, "mode": mode, "started_at": start, "ended_at": max(s["t"] for s in scans), "scans": scans,
+            "marks": list(marks)}
+
+
+class PipelineTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.conn = make_db(self.tmp)
+        self.n = 0
+
+    def tearDown(self):
+        self.conn.close()
+        self._tmp.cleanup()
+
+    def submit(self, doc: dict) -> intake.ImportResult:
+        self.n += 1
+        path = self.tmp / f"export{self.n}.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        return intake.import_file(self.conn, path)
+
+    def process(self, rounds: int = 2):
+        for _ in range(rounds):
+            labeling.run(self.conn)
+            promote.run(self.conn)
+
+    def status(self, cid: int, station: int) -> str | None:
+        row = self.conn.execute("SELECT status FROM cell_station WHERE cid = ? AND station_id = ?",
+                                (cid, station)).fetchone()
+        return row[0] if row else None
+
+    def admin_survey(self, device="admin-device-1", stations=(1, 3), day=0):
+        start = T0 + day * DAY
+        stops = [(st, [cell(1000 + st)]) for st in stations]
+        scans = ride(start, stops)
+        marks = []
+        t = start
+        for st in stations:
+            marks.append({"t": t + 15 * S, "station_id": st, "kind": "arrived"})
+            t += 120 * S
+        self.submit(export_doc(device, [session(f"survey-{device}-{day}", start, scans, marks, "survey")]))
+        self.conn.execute("UPDATE device SET role = 'admin' WHERE hash = ?", (device,))
+        self.conn.commit()
+
+    # ------------------------------------------------------------------ tests
+
+    def test_admin_survey_verifies_immediately(self):
+        self.admin_survey(stations=(1, 3))
+        self.process()
+        self.assertEqual(self.status(1001, 1), "verified")
+        self.assertEqual(self.status(1003, 3), "verified")
+        # scans while MOVING are never labeled, so the cell is not tied to the next station
+        self.assertIsNone(self.status(1001, 3))
+
+    def test_sandwich_labels_unknown_middle_station(self):
+        self.admin_survey(stations=(1, 3))
+        # A user rides A -> B -> C. B's cell (9002) is unknown.
+        start = T0 + DAY
+        scans = ride(start, [(1, [cell(1001)]), (2, [cell(9002)]), (3, [cell(1003)])])
+        self.submit(export_doc("user-device-1", [session("ride-1", start, scans)]))
+        self.process()
+        method = self.conn.execute(
+            "SELECT DISTINCT l.method, l.station_id FROM label l JOIN scan_cell c ON c.scan_id = l.scan_id "
+            "WHERE c.cid = 9002").fetchall()
+        self.assertEqual([tuple(m) for m in method], [("sandwich", 2)])
+        # One user is not enough to ship it.
+        self.assertEqual(self.status(9002, 2), "candidate")
+
+    def test_consensus_promotes_crowd_mapping(self):
+        self.admin_survey(stations=(1, 3))
+        for i, day in enumerate((1, 1, 2)):
+            start = T0 + day * DAY + i * 3_600_000
+            scans = ride(start, [(1, [cell(1001)]), (2, [cell(9002)]), (3, [cell(1003)])])
+            self.submit(export_doc(f"user-device-{i}", [session(f"ride-{i}", start, scans)]))
+        self.process()
+        self.assertEqual(self.status(9002, 2), "verified")
+
+    def test_sandwich_rejects_non_metro_timing(self):
+        self.admin_survey(stations=(1, 3))
+        start = T0 + DAY
+        # 15 s between "stations" is a car or a walk, not a metro hop.
+        scans = ride(start, [(1, [cell(1001)]), (2, [cell(9002)]), (3, [cell(1003)])], hop_s=15)
+        self.submit(export_doc("user-device-1", [session("ride-1", start, scans)]))
+        self.process()
+        self.assertIsNone(self.status(9002, 2))
+
+    def test_mark_far_from_verified_cells_is_dropped(self):
+        self.admin_survey(stations=(1, 3))
+        self.process()
+        # User stands where cell 1001 (station A) is heard but claims to be at F.
+        start = T0 + DAY
+        scans = ride(start, [(6, [cell(1001)])])
+        marks = [{"t": start + 10 * S, "station_id": 6, "kind": "arrived"}]
+        self.submit(export_doc("user-device-1", [session("cheat-1", start, scans, marks, "survey")]))
+        stats = labeling.run(self.conn)
+        self.assertEqual(stats.dropped_marks, 1)
+        promote.run(self.conn)
+        self.assertIsNone(self.status(1001, 6))
+
+    def test_surface_noise_without_marks_teaches_nothing(self):
+        # Random user with unknown cells everywhere and no known anchors.
+        start = T0
+        scans = ride(start, [(0, [cell(7001)]), (0, [cell(7002)]), (0, [cell(7003)])])
+        self.submit(export_doc("user-device-1", [session("noise", start, scans)]))
+        self.process()
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM cell_station").fetchone()[0], 0)
+
+    def test_far_apart_stations_become_conflict(self):
+        self.admin_survey(device="admin-device-a", stations=(1,))
+        # A second admin (or a mistake) maps the same cell at F, 5 hops away.
+        start = T0 + DAY
+        scans = ride(start, [(6, [cell(1001)])])
+        self.submit(export_doc("admin-device-b", [session("s2", start, scans,
+                                                   [{"t": start + 10 * S, "station_id": 6, "kind": "arrived"}])]))
+        self.conn.execute("UPDATE device SET role = 'admin' WHERE hash = 'admin-device-b'")
+        self.conn.commit()
+        # Labeling must not drop the second mark for this test: cell 1001 isn't verified yet.
+        labeling.run(self.conn)
+        promote.run(self.conn)
+        self.assertEqual(self.status(1001, 1), "conflict")
+        self.assertEqual(self.status(1001, 6), "conflict")
+
+    def test_single_admin_glimpse_of_a_neighbour_is_not_verified(self):
+        start = T0
+        # One scan only, with a neighbour (pci 77, arfcn 1850) heard once.
+        scans = [{"t": start, "motion": "STILL", "cells": [cell(1001), cell(0, pci=77, reg=False)]}]
+        self.submit(export_doc("admin-device-1", [session("s1", start, scans,
+                                                          [{"t": start, "station_id": 1, "kind": "arrived"}])]))
+        self.conn.execute("UPDATE device SET role = 'admin'")
+        self.conn.commit()
+        self.process(rounds=1)
+        self.assertEqual(self.status(1001, 1), "verified")
+        row = self.conn.execute("SELECT status FROM neighbor_station WHERE pci = 77").fetchone()
+        self.assertEqual(row[0], "candidate")
+
+    def test_import_validation_and_duplicates(self):
+        start = T0
+        scans = [{"t": start, "motion": "STILL", "cells": [
+            cell(1), {"mcc": "43", "mnc": "11", "rat": "LTE", "cid": 5},        # bad mcc
+            {"mcc": "432", "mnc": "11", "rat": "LTE", "reg": False},              # no identity
+        ]}, {"t": start - 10 * DAY, "motion": "STILL", "cells": [cell(2)]}]     # outside session
+        doc = export_doc("user-device-1", [session("v-1", start, scans,
+                                                   [{"t": start, "station_id": 999, "kind": "arrived"}])])
+        first = self.submit(doc)
+        self.assertEqual((first.status, first.scans, first.cells, first.marks), ("imported", 1, 1, 0))
+        self.assertEqual(intake.import_file(self.conn, self.tmp / "export1.json").status, "duplicate")
+
+    def test_app_export_uses_room_schema(self):
+        self.admin_survey(stations=(1, 3))
+        self.process()
+        schema = {"version": 3, "entities": [
+            {"tableName": "station", "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` "
+             "(`id` INTEGER NOT NULL, `name_fa` TEXT NOT NULL, PRIMARY KEY(`id`))",
+             "fields": [{"columnName": "id"}, {"columnName": "name_fa"}], "indices": []},
+            {"tableName": "cell_station", "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` "
+             "(`cid` INTEGER NOT NULL, `station_id` INTEGER NOT NULL, `p` REAL NOT NULL, "
+             "PRIMARY KEY(`cid`, `station_id`))",
+             "fields": [{"columnName": "cid"}, {"columnName": "station_id"}, {"columnName": "p"}], "indices": []},
+            {"tableName": "meta", "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` "
+             "(`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))",
+             "fields": [{"columnName": "key"}, {"columnName": "value"}], "indices": []},
+        ], "setupQueries": ["CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)"]}
+        out = self.tmp / "app.db"
+        info = app_export.build(self.conn, out, self.tmp / "app.meta.json", schema=schema, clock=lambda: 42)
+        self.assertEqual(info["counts"], {"station": 6, "cell_station": 2})
+        app = sqlite3.connect(out)
+        self.assertEqual(app.execute("PRAGMA user_version").fetchone()[0], 3)
+        self.assertEqual(app.execute("SELECT value FROM meta WHERE key = 'data_version'").fetchone()[0], "42")
+        self.assertEqual(app.execute("SELECT p FROM cell_station WHERE cid = 1001").fetchone()[0], 1.0)
+        app.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

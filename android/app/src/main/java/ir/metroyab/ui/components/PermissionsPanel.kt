@@ -1,0 +1,115 @@
+package ir.metroyab.ui.components
+
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import ir.metroyab.R
+import ir.metroyab.util.Permissions
+
+private data class PermissionRow(val label: Int, val ok: Boolean, val essential: Boolean, val fix: () -> Unit)
+
+/** Re-reads permission state whenever the screen resumes (e.g. back from system settings). */
+@Composable
+fun rememberResumeTick(): Int {
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        tick++
+        onPauseOrDispose { }
+    }
+    return tick
+}
+
+/**
+ * @param showAll false = only render when an essential permission is missing (Live tab);
+ *                true = full list with optional ones (Settings tab).
+ */
+@Composable
+fun PermissionsPanel(showAll: Boolean) {
+    val context = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    val resumeTick = rememberResumeTick()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        tick++
+        // Permanently denied: the dialog no longer appears, so send the user to app settings.
+        if (result.values.any { !it } && !Permissions.hasLocation(context)) {
+            context.open(Permissions.appSettingsIntent(context))
+        }
+    }
+    val request = { launcher.launch(Permissions.runtime()) }
+
+    val rows = remember(tick, resumeTick) {
+        listOf(
+            PermissionRow(R.string.perm_location, Permissions.hasLocation(context), true, request),
+            PermissionRow(R.string.perm_location_switch, Permissions.isLocationEnabled(context), true) {
+                context.open(Permissions.locationSettingsIntent())
+            },
+            PermissionRow(R.string.perm_phone, Permissions.hasPhoneState(context), true, request),
+            PermissionRow(R.string.perm_notifications, Permissions.canPostNotifications(context), true) {
+                if (Permissions.granted(context, android.Manifest.permission.POST_NOTIFICATIONS)) {
+                    context.open(Permissions.notificationSettingsIntent(context))
+                } else request()
+            },
+            PermissionRow(R.string.perm_full_screen, Permissions.canUseFullScreenIntent(context), false) {
+                context.open(Permissions.fullScreenIntentSettings(context))
+            },
+            PermissionRow(R.string.perm_battery, Permissions.isIgnoringBatteryOptimizations(context), false) {
+                context.open(Permissions.batteryOptimizationIntent(context))
+            },
+            PermissionRow(R.string.perm_overlay, Permissions.canDrawOverlays(context), false) {
+                context.open(Permissions.overlayIntent(context))
+            },
+        )
+    }
+    val visible = if (showAll) rows else rows.filter { it.essential }
+    if (!showAll && visible.all { it.ok }) return
+
+    SectionCard(stringResource(R.string.perm_title)) {
+        Text(stringResource(R.string.perm_explain), style = MaterialTheme.typography.bodySmall)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(top = 8.dp)) {
+            visible.forEach { row ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        if (row.ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline, null,
+                        tint = if (row.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    )
+                    Text(stringResource(row.label), Modifier.weight(1f).padding(horizontal = 8.dp))
+                    if (!row.ok) TextButton(onClick = row.fix) { Text(stringResource(R.string.perm_fix)) }
+                }
+            }
+        }
+        if (!showAll) {
+            Button(onClick = request, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(stringResource(R.string.perm_grant))
+            }
+        }
+    }
+}
+
+private fun Context.open(intent: Intent) {
+    runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}

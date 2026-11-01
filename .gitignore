@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Data produced on the PC (seed CSVs in data/seed are tracked)
+data/*.db
+data/*.db-journal
+data/osm/raw/
+data/incoming/
+data/processed/
+
+# Android / Gradle
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.apk
+*.aab
+.idea/
+*.iml
+
+# Local signing material
+*.jks
+*.keystore
