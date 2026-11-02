@@ -29,7 +29,7 @@ interface ReferenceDao {
         LineEntity::class, StationEntity::class, RouteEntity::class, RouteStopEntity::class,
         CellStationEntity::class, NeighborStationEntity::class, MetaEntity::class, TrackBendEntity::class,
     ],
-    version = 3,
+    version = 5,
     exportSchema = true,
 )
 abstract class ReferenceDatabase : RoomDatabase() {

@@ -27,6 +27,8 @@ class LiveNotification(private val context: Context) {
 
         val title = when {
             state.problem == TrackingProblem.NO_LOCATION_PERMISSION -> context.getString(R.string.live_no_permission)
+            state.problem == TrackingProblem.LOCATION_OFF -> context.getString(R.string.warn_location_off_title)
+            station != null && !estimate.stationStops -> context.getString(R.string.live_passing, station.nameFa)
             station != null -> context.getString(R.string.live_station, station.nameFa)
             !state.hasCellData -> context.getString(R.string.live_no_cell_data)
             else -> context.getString(R.string.live_searching)

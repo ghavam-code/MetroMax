@@ -129,14 +129,19 @@ private fun PlanList(plan: List<PlannedStop>, network: MetroNetwork, currentId: 
             val line = lineId?.let { network.lineById[it] }
             val color = line?.let { lineColor(it.color) } ?: Color.Gray
             val isEnd = i == 0 || i == plan.lastIndex
+            val passing = !network.isStop(stop.lineId, stop.stationId)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(if (isEnd || stop.isTransfer) 14.dp else 10.dp).background(color, CircleShape))
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    station.nameFa,
+                    if (passing) station.nameFa + " " + stringResource(R.string.trip_passing) else station.nameFa,
                     modifier = Modifier.weight(1f),
                     fontWeight = if (isEnd || stop.isTransfer || stop.stationId == currentId) FontWeight.Bold else FontWeight.Normal,
-                    color = if (stop.stationId == currentId) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                    color = when {
+                        stop.stationId == currentId -> MaterialTheme.colorScheme.primary
+                        passing -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> Color.Unspecified
+                    },
                 )
                 if (stop.isTransfer || i == 0) line?.let { LineBadge(it, 20) }
             }

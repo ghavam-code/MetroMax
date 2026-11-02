@@ -230,7 +230,11 @@ fun MetroMap(
                 val interchange = id in geometry.interchanges
                 val r = (if (interchange) 6.dp else 4.dp).toPx() * detail
                 drawCircle(Color.White, r, c)
-                drawCircle(Color(0xFF263238), r, c, style = Stroke((if (interchange) 2.dp else 1.5.dp).toPx() * detail))
+                if (id in geometry.passOnly) {
+                    drawCircle(UNDER_CONSTRUCTION, r, c, style = Stroke(2.5.dp.toPx() * detail))
+                } else {
+                    drawCircle(Color(0xFF263238), r, c, style = Stroke((if (interchange) 2.dp else 1.5.dp).toPx() * detail))
+                }
                 if (id == destinationId) drawCircle(Color(0xFF2E7D32), r + 5.dp.toPx(), c, style = Stroke(3.dp.toPx()))
                 if (id == selectedStationId) drawCircle(colors.primary, r + 4.dp.toPx(), c, style = Stroke(2.dp.toPx()))
                 if (id in important) {
@@ -288,6 +292,7 @@ fun MetroMap(
 }
 
 private const val DETAIL_DISTANCE_M = 1_000f  // full-size dots once one hop spans 40 dp
+private val UNDER_CONSTRUCTION = Color(0xFF7B2D4E)  // dark ring, as on the official map
 private const val WORLD_NAME_HEIGHT = 300f    // station-name line height in world units (0.3 hop)
 private const val NAME_GAP = 230f             // station centre -> name, world units
 private const val DOT_OBSTACLE = 130f         // station dot size the names keep clear of

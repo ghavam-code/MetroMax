@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS route_stop (
     route_id   TEXT NOT NULL REFERENCES route(id) ON DELETE CASCADE,
     seq        INTEGER NOT NULL,
     station_id INTEGER NOT NULL REFERENCES station(id),
+    service    INTEGER NOT NULL DEFAULT 1, -- 0 = trains pass without stopping (under construction)
     PRIMARY KEY (route_id, seq)
 );
 
@@ -96,7 +97,10 @@ CREATE TABLE IF NOT EXISTS scan (
     t          INTEGER NOT NULL,        -- epoch millis
     motion     TEXT NOT NULL,           -- 'STILL' | 'MOVING' | 'UNKNOWN'
     motion_level REAL,                  -- accelerometer intensity, for threshold calibration
-    pressure   REAL,                    -- hPa, NULL when the phone has no barometer
+    pressure   REAL,
+    est_station_id INTEGER,             -- what the app believed at this scan
+    est_p      REAL,
+    est_line_id TEXT,                    -- hPa, NULL when the phone has no barometer
     UNIQUE (session_id, t)
 );
 
@@ -117,6 +121,20 @@ CREATE TABLE IF NOT EXISTS scan_cell (
 CREATE INDEX IF NOT EXISTS idx_scan_cell_scan ON scan_cell(scan_id);
 CREATE INDEX IF NOT EXISTS idx_scan_cell_cid ON scan_cell(mcc, mnc, rat, cid);
 
+-- App state and decisions during a session (start/stop, screen, location, stalls,
+-- detected stations, the user's yes/no answers). Present even without any cell.
+CREATE TABLE IF NOT EXISTS session_event (
+    id         INTEGER PRIMARY KEY,
+    session_id TEXT NOT NULL REFERENCES session(id) ON DELETE CASCADE,
+    t          INTEGER NOT NULL,
+    type       TEXT NOT NULL,
+    station_id INTEGER,
+    line_id    TEXT,
+    value      REAL,
+    detail     TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_session_event ON session_event(session_id, t);
+
 -- What the user explicitly told the app.
 CREATE TABLE IF NOT EXISTS mark (
     id         INTEGER PRIMARY KEY,
@@ -124,6 +142,7 @@ CREATE TABLE IF NOT EXISTS mark (
     t          INTEGER NOT NULL,
     station_id INTEGER NOT NULL REFERENCES station(id),
     kind       TEXT NOT NULL CHECK (kind IN ('arrived', 'confirm_yes', 'confirm_no')),
+    line_id    TEXT,                    -- line (platform) the user said they were on, if known
     UNIQUE (session_id, t, kind)
 );
 
@@ -135,7 +154,9 @@ CREATE TABLE IF NOT EXISTS label (
     scan_id    INTEGER PRIMARY KEY REFERENCES scan(id) ON DELETE CASCADE,
     station_id INTEGER NOT NULL REFERENCES station(id),
     method     TEXT NOT NULL,           -- 'survey' | 'confirm' | 'sandwich'
-    confidence REAL NOT NULL
+    confidence REAL NOT NULL,
+    line_id    TEXT,                    -- platform/line, when known or inferable
+    route_id   TEXT                     -- direction of travel, when inferable
 );
 
 -- Serving cell (full identity) -> station.
@@ -152,6 +173,8 @@ CREATE TABLE IF NOT EXISTS cell_station (
     devices    INTEGER NOT NULL,
     days       INTEGER NOT NULL,
     rsrp_avg   REAL,
+    line_id    TEXT,                    -- the line whose platform this cell covers (NULL = all/unknown)
+    route_id   TEXT,                    -- the direction whose platform this cell covers (NULL = both/unknown)
     area_code  INTEGER,
     pci        INTEGER,
     arfcn      INTEGER,

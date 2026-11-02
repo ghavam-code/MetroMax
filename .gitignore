@@ -26,3 +26,7 @@ android/captures/
 # Local signing material
 *.jks
 *.keystore
+
+# Official downloads (re-downloadable); the converted timetable.csv is tracked
+data/official/raw/
+data/official/extracted/

@@ -14,6 +14,15 @@ _ADDED_COLUMNS = [
     ("scan", "motion_level", "REAL"),
     ("station", "map_x", "REAL"),
     ("station", "map_y", "REAL"),
+    ("route_stop", "service", "INTEGER NOT NULL DEFAULT 1"),
+    ("mark", "line_id", "TEXT"),
+    ("label", "line_id", "TEXT"),
+    ("cell_station", "line_id", "TEXT"),
+    ("scan", "est_station_id", "INTEGER"),
+    ("scan", "est_p", "REAL"),
+    ("scan", "est_line_id", "TEXT"),
+    ("label", "route_id", "TEXT"),
+    ("cell_station", "route_id", "TEXT"),
 ]
 
 

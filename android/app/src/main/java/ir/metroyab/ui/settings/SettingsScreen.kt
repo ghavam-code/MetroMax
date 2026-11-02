@@ -64,7 +64,11 @@ fun SettingsScreen(vm: MainViewModel) {
             )
         }
 
-        PermissionsPanel(showAll = true)
+        PermissionsPanel(
+            showAll = true,
+            oemConfirmed = settings.oemBackgroundConfirmed,
+            onOemConfirmed = { v -> vm.updateSettings { it.copy(oemBackgroundConfirmed = v) } },
+        )
 
         SectionCard(stringResource(R.string.settings_tracking)) {
             Text(stringResource(R.string.settings_scan_interval, persianDigits(settings.scanIntervalSeconds)))

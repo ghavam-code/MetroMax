@@ -25,6 +25,8 @@ class MapGeometry(network: MetroNetwork) {
     val coreBounds: Rect
     val segments: List<MapSegment>
     val interchanges: Set<Int> = network.stations.filter { network.linesOf(it.id).size > 1 }.map { it.id }.toSet()
+    /** Under construction: trains pass without stopping (drawn as a dark ring). */
+    val passOnly: Set<Int> = network.passOnly
 
     init {
         val located = network.stations.filter { it.lat != null && it.lon != null }
@@ -88,7 +90,7 @@ class MapGeometry(network: MetroNetwork) {
         private const val METERS_PER_DEGREE_LAT = 110_540.0
         /** One schematic hop in world units - about one real hop in metres, so both modes zoom alike. */
         const val UNIT = 1_000.0
-        const val DEFAULT_HOP_MS = 100_000L
+        const val DEFAULT_HOP_MS = 140_000L   // measured on the first rides
         private const val CORE_LOW = 0.08f
         private const val CORE_HIGH = 0.92f
         /** Never draw the marker *at* the next station before the engine confirms arrival. */

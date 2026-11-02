@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Train
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,7 +28,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +57,7 @@ import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.LineBadges
 import ir.metroyab.ui.components.PermissionsPanel
 import ir.metroyab.ui.components.SectionCard
+import ir.metroyab.ui.components.StationPickerField
 import ir.metroyab.ui.format.percent
 import ir.metroyab.ui.map.MapGeometry
 import ir.metroyab.ui.map.MetroMap
@@ -64,7 +68,9 @@ import ir.metroyab.ui.theme.lineColor
 fun LiveScreen(vm: MainViewModel) {
     val reference by vm.reference.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     val network = reference?.network
+    var correcting by rememberSaveable { mutableStateOf<Int?>(null) }
 
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -74,6 +80,9 @@ fun LiveScreen(vm: MainViewModel) {
 
         if (reference?.knowledge?.isEmpty == true) {
             Banner(stringResource(R.string.no_cell_data_banner))
+        }
+        if (state.running && state.problem == TrackingProblem.LOCATION_OFF) {
+            Banner(stringResource(R.string.warn_location_off_text), MaterialTheme.colorScheme.errorContainer)
         }
         if (state.running && state.problem == TrackingProblem.NO_CELLS) {
             Banner(stringResource(R.string.no_cells_banner), MaterialTheme.colorScheme.errorContainer)
@@ -88,8 +97,34 @@ fun LiveScreen(vm: MainViewModel) {
             }
         }
 
+        // Above the map: once the map fills the screen, swipes pan the map, not the page.
+        TrackingButton(state.running, onStart = { vm.startTracking() }, onStop = vm::stopTracking)
+
         if (network != null) {
             StationCard(state, network)
+            state.pendingFeedback?.takeIf { state.running }?.let { ask ->
+                network.stationById[ask.stationId]?.let { station ->
+                    val line = ask.lineId?.let { network.lineById[it] }
+                    val question = line?.let { stringResource(R.string.feedback_question_line, station.nameFa, it.nameFa) }
+                        ?: stringResource(R.string.feedback_question, station.nameFa)
+                    Banner(question, MaterialTheme.colorScheme.secondaryContainer) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { vm.feedback(ask.stationId, true) }) { Text(stringResource(R.string.feedback_yes)) }
+                            OutlinedButton(onClick = { correcting = ask.stationId }) { Text(stringResource(R.string.feedback_no)) }
+                        }
+                    }
+                }
+            }
+            if (state.running) {
+                SectionCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.feedback_toggle), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Switch(checked = settings.askFeedback, onCheckedChange = { v -> vm.updateSettings { it.copy(askFeedback = v) } })
+                    }
+                    Text(stringResource(R.string.feedback_toggle_desc), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             LiveMap(state, network, onSetDestination = { vm.startTrip(it, null) })
             state.estimate.confirmStationId?.takeIf { state.running }?.let { id ->
                 network.stationById[id]?.let { station ->
@@ -102,7 +137,27 @@ fun LiveScreen(vm: MainViewModel) {
             if (state.running) reference?.knowledge?.let { RadioSummary(state, it) }
         }
 
-        TrackingButton(state.running, onStart = { vm.startTracking() }, onStop = vm::stopTracking)
+    }
+
+    // "No" to a detected station: optionally say where we really are.
+    val wrong = correcting
+    if (wrong != null && network != null) {
+        AlertDialog(
+            onDismissRequest = { vm.feedback(wrong, false); correcting = null },
+            title = { Text(stringResource(R.string.feedback_pick)) },
+            text = {
+                StationPickerField(stringResource(R.string.current_station), network, null, { real ->
+                    vm.feedback(wrong, false, real)
+                    correcting = null
+                })
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { vm.feedback(wrong, false); correcting = null }) {
+                    Text(stringResource(R.string.feedback_skip))
+                }
+            },
+        )
     }
 }
 

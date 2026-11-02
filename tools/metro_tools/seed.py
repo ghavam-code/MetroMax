@@ -19,6 +19,8 @@ ROUTES_CSV = "routes.csv"
 ROUTE_STOPS_CSV = "route_stops.csv"
 SCHEMATIC_CSV = "schematic.csv"     # written by the `layout` command
 SCHEMATIC_BENDS_CSV = "schematic_bends.csv"
+# Hand-maintained: stations trains pass without stopping, and stations missing from OSM.
+SERVICE_OVERRIDES_CSV = "service_overrides.csv"
 
 LINE_FIELDS = ["id", "ref", "network", "name_fa", "name_en", "color"]
 STATION_FIELDS = ["id", "name_fa", "name_en", "lat", "lon", "underground", "osm_ids"]
@@ -107,6 +109,38 @@ def _nullable(value: str, cast):
     return None if value is None or value.strip() == "" else cast(value)
 
 
+def _apply_overrides(stops: list[dict], routes: list[dict], stations: list[dict],
+                     overrides: list[dict]) -> list[tuple]:
+    """route_stop rows (route_id, seq, station_id, service) with the manual overrides applied.
+
+    An override either flags a station of a line as passed without stopping, or - with
+    insert_between_a/b - adds a station OSM does not list between two neighbours.
+    """
+    by_name = {s["name_fa"]: int(s["id"]) for s in stations}
+    line_of = {r["id"]: r["line_id"] for r in routes}
+    seqs: dict[str, list[list[int]]] = {}
+    for s in sorted(stops, key=lambda s: (s["route_id"], int(s["seq"]))):
+        seqs.setdefault(s["route_id"], []).append([int(s["station_id"]), 1])
+    for o in overrides:
+        sid = by_name.get(o["station_name_fa"])
+        if sid is None:
+            raise KeyError(f"{SERVICE_OVERRIDES_CSV}: unknown station {o['station_name_fa']!r}")
+        a, b = by_name.get(o.get("insert_between_a") or ""), by_name.get(o.get("insert_between_b") or "")
+        for route_id, seq in seqs.items():
+            if line_of[route_id] != o["line_id"]:
+                continue
+            ids = [x[0] for x in seq]
+            if sid not in ids and a is not None and b is not None:
+                for i in range(len(ids) - 1):
+                    if {ids[i], ids[i + 1]} == {a, b}:
+                        seq.insert(i + 1, [sid, 1])
+                        break
+            for item in seq:
+                if item[0] == sid:
+                    item[1] = int(o["service"])
+    return [(route_id, n, sid, service) for route_id, seq in seqs.items() for n, (sid, service) in enumerate(seq)]
+
+
 def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str, int]:
     """Replace reference tables with the CSV content (stations are upserted, never deleted)."""
     lines = read_csv(seed_dir / LINES_CSV)
@@ -144,6 +178,6 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
         conn.executemany("INSERT INTO route (id, line_id, osm_id, name_fa, name_en) "
                          "VALUES (:id, :line_id, :osm_id, :name_fa, :name_en)",
                          [{**r, "osm_id": _nullable(r["osm_id"], int)} for r in routes])
-        conn.executemany("INSERT INTO route_stop (route_id, seq, station_id) VALUES (?, ?, ?)",
-                         [(s["route_id"], int(s["seq"]), int(s["station_id"])) for s in stops])
+        conn.executemany("INSERT INTO route_stop (route_id, seq, station_id, service) VALUES (?, ?, ?, ?)",
+                         _apply_overrides(stops, routes, stations, read_csv(seed_dir / SERVICE_OVERRIDES_CSV)))
     return {"lines": len(lines), "stations": len(stations), "routes": len(routes), "route_stops": len(stops)}

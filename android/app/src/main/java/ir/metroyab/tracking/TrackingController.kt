@@ -34,15 +34,24 @@ data class TrackingState(
     val marks: Int = 0,
     val lastMarkStationId: Int? = null,
     val alarmRinging: Boolean = false,
+    /** How often Android froze the scans this session (screen off / battery manager). */
+    val stalls: Int = 0,
+    val pendingFeedback: FeedbackRequest? = null,
     val hasCellData: Boolean = true,
     val problem: TrackingProblem? = null,
 )
 
-enum class TrackingProblem { NO_LOCATION_PERMISSION, NO_CELLS }
+enum class TrackingProblem { NO_LOCATION_PERMISSION, LOCATION_OFF, NO_CELLS }
+
+/** A detected station the user is asked to confirm. */
+data class FeedbackRequest(val stationId: Int, val lineId: String?, val askedAt: Long)
 
 sealed interface TrackingCommand {
+    /** Answer to a [FeedbackRequest]; [correctedStationId] = where the user really is (optional). */
+    data class Feedback(val stationId: Int, val correct: Boolean, val correctedStationId: Int? = null) : TrackingCommand
+
     /** The user states where they are; [kind] is one of [MarkKind]. */
-    data class Mark(val stationId: Int, val kind: String) : TrackingCommand
+    data class Mark(val stationId: Int, val kind: String, val lineId: String? = null) : TrackingCommand
 }
 
 /**
@@ -88,9 +97,14 @@ class TrackingController(private val context: Context) {
     }
 
     /** Ignored while not tracking, so nothing stale is replayed into the next session. */
-    fun mark(stationId: Int, kind: String = MarkKind.ARRIVED) {
+    fun mark(stationId: Int, kind: String = MarkKind.ARRIVED, lineId: String? = null) {
         if (!_state.value.running) return
-        _commands.trySend(TrackingCommand.Mark(stationId, kind))
+        _commands.trySend(TrackingCommand.Mark(stationId, kind, lineId))
+    }
+
+    fun feedback(stationId: Int, correct: Boolean, correctedStationId: Int? = null) {
+        if (!_state.value.running) return
+        _commands.trySend(TrackingCommand.Feedback(stationId, correct, correctedStationId))
     }
 
     internal fun clearTrip() {

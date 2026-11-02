@@ -42,6 +42,11 @@ android {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    // Replay tests find recorded rides and the reference DB relative to the repository.
+    systemProperty("metroyab.repo", rootProject.projectDir.parentFile.absolutePath)
+}
+
 room {
     // Room's schema JSON is also the input of tools/metro_tools/app_export.py.
     schemaDirectory("$projectDir/schemas")
@@ -71,4 +76,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Replay tests read the prepackaged reference DB directly.
+    testImplementation(libs.sqlite.jdbc)
 }

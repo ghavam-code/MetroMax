@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,6 +61,8 @@ private enum class Tab(val label: Int, val icon: ImageVector) {
 @Composable
 private fun MetroAppUi(vm: MainViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.LIVE) }
+    // Each tab keeps its own state (selections, scroll) while another tab is shown.
+    val tabStates = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -95,11 +98,13 @@ private fun MetroAppUi(vm: MainViewModel) {
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            when (tab) {
-                Tab.LIVE -> LiveScreen(vm)
-                Tab.TRIP -> TripScreen(vm)
-                Tab.SURVEY -> SurveyScreen(vm)
-                Tab.SETTINGS -> SettingsScreen(vm)
+            tabStates.SaveableStateProvider(tab.name) {
+                when (tab) {
+                    Tab.LIVE -> LiveScreen(vm)
+                    Tab.TRIP -> TripScreen(vm)
+                    Tab.SURVEY -> SurveyScreen(vm)
+                    Tab.SETTINGS -> SettingsScreen(vm)
+                }
             }
         }
     }

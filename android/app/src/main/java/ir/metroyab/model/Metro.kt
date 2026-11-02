@@ -29,7 +29,12 @@ data class Route(
     val nameFa: String,
     val nameEn: String,
     val stationIds: List<Int>,
-)
+    /** Stations of this route the trains pass without stopping (under construction). */
+    val passStationIds: Set<Int> = emptySet(),
+) {
+    /** The stations where trains of this route actually stop. */
+    val stopIds: List<Int> get() = stationIds.filter { it !in passStationIds }
+}
 
 /** A drawn track piece of one line between two neighbouring stations; [stationA] < [stationB]. */
 data class TrackKey(val lineId: String, val stationA: Int, val stationB: Int)
@@ -56,6 +61,9 @@ class MetroNetwork(
 
     private val linesAtStation: Map<Int, List<Line>>
 
+    /** Stations where no train stops at all (under construction on every line through them). */
+    val passOnly: Set<Int>
+
     init {
         val n = HashMap<Int, MutableSet<Int>>()
         val e = HashMap<Int, MutableSet<Pair<Int, String>>>()
@@ -70,10 +78,26 @@ class MetroNetwork(
         }
         neighbors = n
         edges = e.mapValues { it.value.toList() }
+        passOnly = l.keys.filterTo(HashSet()) { id ->
+            routes.filter { id in it.stationIds }.all { id in it.passStationIds }
+        }
         linesAtStation = l.mapValues { (_, ids) -> ids.mapNotNull(lineById::get).sortedBy { it.ref } }
     }
 
     fun linesOf(stationId: Int): List<Line> = linesAtStation[stationId].orEmpty()
+
+    /** Do trains of [lineId] stop at [stationId]? (null line = any line) */
+    fun isStop(lineId: String?, stationId: Int): Boolean =
+        if (lineId == null) stationId !in passOnly
+        else routes.any { it.lineId == lineId && stationId in it.stationIds && stationId !in it.passStationIds }
+
+    /** The two termini of a line, e.g. "آزادگان ↔ قائم", from its longest route. */
+    fun terminiOf(lineId: String): Pair<Station, Station>? {
+        val route = routesOfLine(lineId).maxByOrNull { it.stationIds.size } ?: return null
+        val a = stationById[route.stationIds.first()] ?: return null
+        val b = stationById[route.stationIds.last()] ?: return null
+        return a to b
+    }
 
     fun routesOfLine(lineId: String): List<Route> = routes.filter { it.lineId == lineId }
 

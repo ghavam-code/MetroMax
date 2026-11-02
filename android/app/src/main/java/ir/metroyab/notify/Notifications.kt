@@ -15,10 +15,12 @@ object Notifications {
     const val CHANNEL_LIVE = "live"
     const val CHANNEL_ARRIVAL = "arrival"
     const val CHANNEL_ALARM = "alarm"
+    const val CHANNEL_WARNING = "warning"
 
     const val ID_LIVE = 1
     const val ID_ARRIVAL = 2
     const val ID_ALARM = 3
+    const val ID_WARNING = 4
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -42,6 +44,19 @@ object Notifications {
                     setSound(null, null)
                     enableVibration(false)
                     setBypassDnd(true)
+                },
+        )
+        createWarningChannel(context, nm)
+    }
+
+    private fun createWarningChannel(context: Context, nm: NotificationManager) {
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_WARNING, context.getString(R.string.channel_warning), NotificationManager.IMPORTANCE_HIGH)
+                .apply {
+                    description = context.getString(R.string.channel_warning_desc)
+                    enableVibration(true)
+                    vibrationPattern = Haptics.PRE_ALARM
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                 },
         )
     }

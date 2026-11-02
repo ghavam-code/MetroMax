@@ -70,7 +70,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun cancelTrip() = container.tracking.setTrip(null)
 
-    fun mark(stationId: Int, kind: String = MarkKind.ARRIVED) = container.tracking.mark(stationId, kind)
+    fun mark(stationId: Int, kind: String = MarkKind.ARRIVED, lineId: String? = null) =
+        container.tracking.mark(stationId, kind, lineId)
+
+    fun feedback(stationId: Int, correct: Boolean, correctedStationId: Int? = null) =
+        container.tracking.feedback(stationId, correct, correctedStationId)
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         viewModelScope.launch { container.settings.update(transform) }

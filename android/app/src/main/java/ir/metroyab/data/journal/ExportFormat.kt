@@ -31,6 +31,7 @@ data class ExportSession(
     @SerialName("ended_at") val endedAt: Long?,
     val scans: List<ExportScan>,
     val marks: List<ExportMark>,
+    val events: List<ExportEvent> = emptyList(),
 )
 
 @Serializable
@@ -40,6 +41,9 @@ data class ExportScan(
     @SerialName("motion_level") val motionLevel: Float? = null,
     val pressure: Float? = null,
     val cells: List<ExportCell>,
+    @SerialName("est_station_id") val estStationId: Int? = null,
+    @SerialName("est_p") val estProbability: Float? = null,
+    @SerialName("est_line_id") val estLineId: String? = null,
 )
 
 @Serializable
@@ -62,4 +66,15 @@ data class ExportMark(
     val t: Long,
     @SerialName("station_id") val stationId: Int,
     val kind: String,
+    @SerialName("line_id") val lineId: String? = null,
+)
+
+@Serializable
+data class ExportEvent(
+    val t: Long,
+    val type: String,
+    @SerialName("station_id") val stationId: Int? = null,
+    @SerialName("line_id") val lineId: String? = null,
+    val value: Double? = null,
+    val detail: String? = null,
 )

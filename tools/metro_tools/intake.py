@@ -37,6 +37,7 @@ class ImportResult:
     scans: int = 0
     cells: int = 0
     marks: int = 0
+    events: int = 0
     skipped: dict[str, int] = field(default_factory=dict)
 
     def skip(self, reason: str) -> None:
@@ -94,6 +95,7 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
         return result
 
     known_stations = {r[0] for r in conn.execute("SELECT id FROM station")}
+    known_lines = {r[0] for r in conn.execute("SELECT id FROM line")}
     now = int(time.time() * 1000)
     latest = now + CLOCK_SKEW_MS
 
@@ -138,18 +140,22 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
                 if t is None or not started - 60_000 <= t <= limit:
                     result.skip("scan outside session")
                     continue
+                # Scans without any cell are kept: they show where coverage ends (and tell a
+                # dead zone apart from a phone that stopped scanning).
                 cells = [c for c in map(_clean_cell, scan.get("cells") or []) if c]
-                if not cells:
-                    result.skip("scan without cells")
-                    continue
                 pressure = scan.get("pressure")
                 pressure = float(pressure) if isinstance(pressure, (int, float)) and 300 < pressure < 1100 else None
                 level = scan.get("motion_level")
                 level = float(level) if isinstance(level, (int, float)) and 0 <= level < 100 else None
                 motion = scan.get("motion") if scan.get("motion") in MOTIONS else "UNKNOWN"
+                est = _int_or_none(scan.get("est_station_id"))
+                est = est if est in known_stations else None
+                est_p = scan.get("est_p") if est is not None and isinstance(scan.get("est_p"), (int, float)) else None
+                est_line = scan.get("est_line_id") if scan.get("est_line_id") in known_lines else None
                 cur = conn.execute(
-                    "INSERT OR IGNORE INTO scan (session_id, t, motion, motion_level, pressure) VALUES (?, ?, ?, ?, ?)",
-                    (sid, t, motion, level, pressure),
+                    "INSERT OR IGNORE INTO scan (session_id, t, motion, motion_level, pressure, est_station_id, est_p, est_line_id) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (sid, t, motion, level, pressure, est, est_p, est_line),
                 )
                 if cur.rowcount == 0:
                     result.skip("duplicate scan")
@@ -162,13 +168,31 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
                 result.scans += 1
                 result.cells += len(cells)
 
+            for ev in s.get("events") or []:
+                t, typ = _int_or_none(ev.get("t")), ev.get("type")
+                if t is None or not isinstance(typ, str) or not typ or len(typ) > 40:
+                    result.skip("bad event")
+                    continue
+                station = _int_or_none(ev.get("station_id"))
+                value = ev.get("value") if isinstance(ev.get("value"), (int, float)) else None
+                detail = ev.get("detail") if isinstance(ev.get("detail"), str) else None
+                conn.execute(
+                    "INSERT INTO session_event (session_id, t, type, station_id, line_id, value, detail) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (sid, t, typ, station if station in known_stations else None,
+                     ev.get("line_id") if ev.get("line_id") in known_lines else None, value,
+                     detail[:500] if detail else None),
+                )
+                result.events += 1
+
             for mark in s.get("marks") or []:
                 t, station = _int_or_none(mark.get("t")), _int_or_none(mark.get("station_id"))
                 if t is None or station not in known_stations or mark.get("kind") not in MARK_KINDS:
                     result.skip("bad mark")
                     continue
-                conn.execute("INSERT OR IGNORE INTO mark (session_id, t, station_id, kind) VALUES (?, ?, ?, ?)",
-                             (sid, t, station, mark["kind"]))
+                line = mark.get("line_id") if mark.get("line_id") in known_lines else None
+                conn.execute("INSERT OR IGNORE INTO mark (session_id, t, station_id, kind, line_id) VALUES (?, ?, ?, ?, ?)",
+                             (sid, t, station, mark["kind"], line))
                 result.marks += 1
 
     result.status = "imported"

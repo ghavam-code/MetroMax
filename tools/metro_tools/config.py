@@ -9,9 +9,10 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class LabelingConfig:
-    # A survey mark labels the non-moving scans around it within this window.
-    mark_before_ms: int = 45_000
-    mark_after_ms: int = 45_000
+    # A survey mark labels the scans around it that keep the mark's serving cell,
+    # within this window (the cell usually changes when the train leaves).
+    mark_before_ms: int = 30_000
+    mark_after_ms: int = 30_000
     # "Yes, I'm at X" answers are less deliberate than a survey tap.
     confirm_window_ms: int = 20_000
 
@@ -48,6 +49,10 @@ class PromotionConfig:
 
     # Neighbour (pci, arfcn) evidence is ambiguous; it needs more support.
     neighbor_min_samples: int = 5
+    # Even an admin's evidence needs a few samples: right after arriving, one SIM is often
+    # still camped on the previous station's cell (seen on the first rides), and a single
+    # such scan must not map that cell to this station.
+    min_admin_samples: int = 3
 
 
 LABELING = LabelingConfig()

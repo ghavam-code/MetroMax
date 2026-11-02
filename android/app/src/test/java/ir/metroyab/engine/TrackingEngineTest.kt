@@ -153,6 +153,63 @@ class TrackingEngineTest {
     }
 
     @Test
+    fun boardingTheWrongWayRaisesOffRoute() {
+        val engine = TrackingEngine(network, knowledge)
+        engine.startTrip(Trip(destinationId = 5, originId = 3))      // plan 3 -> 4 -> 5
+        val events = visit(engine, 2)                                  // ...but the train went to 2
+        val off = events.filterIsInstance<EngineEvent.OffRoute>().single()
+        assertTrue(off.wrongDirection)
+        assertEquals(4, off.expectedNextId)
+        // Re-planned from where we are: 2 -> 3 -> 4 -> 5.
+        assertEquals(3, engine.currentEstimate().trip?.stopsLeft)
+    }
+
+    @Test
+    fun passedStationsDoNotCountAsStops() {
+        val withWorks = MetroNetwork(network.lines, network.stations, network.routes.map {
+            if (it.lineId == "l1") it.copy(passStationIds = setOf(4)) else it
+        })
+        val engine = TrackingEngine(withWorks, knowledge)
+        engine.startTrip(Trip(destinationId = 5, alarmStopsBefore = 1, originId = 3))
+        // 3 -> (4, no stop) -> 5: one stop left, and that stop is the next one.
+        val trip = engine.currentEstimate().trip!!
+        assertEquals(1, trip.stopsLeft)
+        assertEquals(5, trip.nextStationId)
+    }
+
+    @Test
+    fun platformLineDecidesTheNextStationAtAnInterchange() {
+        // Cell 300 is station 3's line-2 platform.
+        val withPlatform = CellKnowledge(
+            serving = mapOf(ServingKey("432", "11", Rat.LTE, 300L) to listOf(StationLikelihood(3, 1.0, "l2"))) +
+                listOf(1, 2, 4, 5, 10, 11).associate {
+                    ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(StationLikelihood(it, 1.0))
+                },
+            neighbor = emptyMap(),
+        )
+        val engine = TrackingEngine(network, withPlatform)
+        visit(engine, 10)                                    // on line 2 from X(10) ...
+        repeat(4) { scan(engine, MotionState.STILL, cell(300)) }   // ... at C's line-2 platform
+        assertEquals("l2", engine.currentEstimate().lineId)
+        assertEquals(11, engine.currentEstimate().nextStationId)   // Y, not D of line 1
+    }
+
+    @Test
+    fun wrongPlatformIsWarnedBeforeBoarding() {
+        // Cell 203 = station 3's platform towards A (route l1b).
+        val sided = CellKnowledge(
+            serving = mapOf(ServingKey("432", "11", Rat.LTE, 203L) to listOf(StationLikelihood(3, 1.0, "l1", "l1b"))),
+            neighbor = emptyMap(),
+        )
+        val engine = TrackingEngine(network, sided)
+        engine.startTrip(Trip(destinationId = 5, originId = 3))     // wants 3 -> 4 -> 5
+        val events = (1..3).flatMap { scan(engine, MotionState.STILL, cell(203)).events }
+        val warning = events.filterIsInstance<EngineEvent.OffRoute>().single()   // once, not every scan
+        assertTrue(warning.wrongDirection)
+        assertEquals(4, warning.expectedNextId)
+    }
+
+    @Test
     fun planUsesTheInterchange() {
         val plan = network.plan(1, 11)!!
         assertEquals(listOf(1, 2, 3, 11), plan.map { it.stationId })

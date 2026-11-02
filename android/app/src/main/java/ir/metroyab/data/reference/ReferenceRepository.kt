@@ -24,6 +24,53 @@ data class ReferenceData(
     val dataVersion: String? get() = meta["data_version"]
 }
 
+/** The raw rows of the reference DB (from Room in the app, from JDBC in replay tests). */
+class ReferenceRows(
+    val lines: List<LineEntity>,
+    val stations: List<StationEntity>,
+    val routes: List<RouteEntity>,
+    val routeStops: List<RouteStopEntity>,
+    val cellStations: List<CellStationEntity>,
+    val neighborStations: List<NeighborStationEntity>,
+    val meta: List<MetaEntity>,
+    val trackBends: List<TrackBendEntity>,
+)
+
+/** Turns [ReferenceRows] into the in-memory model. Pure - shared by the app and the tests. */
+object ReferenceBuilder {
+    fun build(rows: ReferenceRows): ReferenceData {
+        val lines = rows.lines.map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color)) }
+        val stations = rows.stations.map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY) }
+        val stopsByRoute = rows.routeStops.sortedBy { it.seq }.groupBy { it.routeId }
+        val routes = rows.routes.map { r ->
+            val stops = stopsByRoute[r.id].orEmpty()
+            Route(r.id, r.lineId, r.nameFa, r.nameEn, stops.map { it.stationId },
+                passStationIds = stops.filter { it.service == 0 }.mapTo(HashSet()) { it.stationId })
+        }
+        val serving = rows.cellStations.mapNotNull { e ->
+            val rat = parseRat(e.rat) ?: return@mapNotNull null
+            ServingKey(e.mcc, e.mnc, rat, e.cid) to StationLikelihood(e.stationId, e.p, e.lineId, e.routeId)
+        }.groupBy({ it.first }, { it.second })
+        val neighbor = rows.neighborStations.mapNotNull { e ->
+            val rat = parseRat(e.rat) ?: return@mapNotNull null
+            NeighborKey(e.mcc, e.mnc, rat, e.arfcn, e.pci) to StationLikelihood(e.stationId, e.p)
+        }.groupBy({ it.first }, { it.second })
+        val bends = rows.trackBends.sortedBy { it.seq }.groupBy(
+            { TrackKey(it.lineId, it.stationA, it.stationB) }, { it.x to it.y },
+        )
+        return ReferenceData(
+            network = MetroNetwork(lines, stations, routes, bends),
+            knowledge = CellKnowledge(serving, neighbor),
+            meta = rows.meta.associate { it.key to it.value },
+        )
+    }
+
+    private fun parseRat(value: String): Rat? = Rat.entries.firstOrNull { it.name == value }
+
+    private fun parseColor(hex: String): Long =
+        hex.removePrefix("#").toLongOrNull(16)?.let { 0xFF000000 or it } ?: 0xFF888888
+}
+
 /** Loads the reference DB once into memory (a few hundred KB at most). */
 class ReferenceRepository(private val dbProvider: () -> ReferenceDatabase) {
     private val mutex = Mutex()
@@ -33,36 +80,10 @@ class ReferenceRepository(private val dbProvider: () -> ReferenceDatabase) {
         cached ?: withContext(Dispatchers.IO) { load(dbProvider().dao()) }.also { cached = it }
     }
 
-    private suspend fun load(dao: ReferenceDao): ReferenceData {
-        val lines = dao.lines().map {
-            Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color))
-        }
-        val stations = dao.stations().map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY) }
-        val stopsByRoute = dao.routeStops().groupBy({ it.routeId }, { it.stationId })
-        val routes = dao.routes().map {
-            Route(it.id, it.lineId, it.nameFa, it.nameEn, stopsByRoute[it.id].orEmpty())
-        }
-        val serving = dao.cellStations().mapNotNull { e ->
-            val rat = parseRat(e.rat) ?: return@mapNotNull null
-            ServingKey(e.mcc, e.mnc, rat, e.cid) to StationLikelihood(e.stationId, e.p)
-        }.groupBy({ it.first }, { it.second })
-        val neighbor = dao.neighborStations().mapNotNull { e ->
-            val rat = parseRat(e.rat) ?: return@mapNotNull null
-            NeighborKey(e.mcc, e.mnc, rat, e.arfcn, e.pci) to StationLikelihood(e.stationId, e.p)
-        }.groupBy({ it.first }, { it.second })
-
-        val bends = dao.trackBends().groupBy(
-            { TrackKey(it.lineId, it.stationA, it.stationB) }, { it.x to it.y },
-        )
-        return ReferenceData(
-            network = MetroNetwork(lines, stations, routes, bends),
-            knowledge = CellKnowledge(serving, neighbor),
-            meta = dao.meta().associate { it.key to it.value },
-        )
-    }
-
-    private fun parseRat(value: String): Rat? = Rat.entries.firstOrNull { it.name == value }
-
-    private fun parseColor(hex: String): Long =
-        hex.removePrefix("#").toLongOrNull(16)?.let { 0xFF000000 or it } ?: 0xFF888888
+    private suspend fun load(dao: ReferenceDao): ReferenceData = ReferenceBuilder.build(
+        ReferenceRows(
+            dao.lines(), dao.stations(), dao.routes(), dao.routeStops(), dao.cellStations(),
+            dao.neighborStations(), dao.meta(), dao.trackBends(),
+        ),
+    )
 }

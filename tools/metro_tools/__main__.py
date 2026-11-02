@@ -7,6 +7,7 @@ Typical flow:
   update         load-seed + import + label + promote + export-app in one go
   devices        list devices / set a device's role (e.g. make your phone 'admin')
   report         what the master database currently knows
+  review         timeline of a ride: detections, the user's answers, gaps, problems
 """
 
 import argparse
@@ -16,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import app_export, db, diagram, intake, labeling, osm, paths, promote, schematic, seed
+from . import app_export, db, diagram, intake, labeling, osm, paths, promote, review, schematic, seed
 
 PHONE_EXPORT_DIR = "/sdcard/Android/data/ir.metroyab/files/exports"
 
@@ -64,7 +65,8 @@ def cmd_import(args) -> None:
     if not results:
         print(f"nothing to import (put exported files in {paths.INCOMING})")
     for r in results:
-        print(f"{r.file}: {r.status}  sessions={r.sessions} scans={r.scans} cells={r.cells} marks={r.marks}"
+        print(f"{r.file}: {r.status}  sessions={r.sessions} scans={r.scans} cells={r.cells} marks={r.marks} "
+              f"events={r.events}"
               + (f"  skipped={r.skipped}" if r.skipped else ""))
 
 
@@ -125,6 +127,20 @@ def cmd_update(args) -> None:
         cmd_label(args)
         cmd_promote(args)
     cmd_export_app(args)
+
+
+def cmd_review(args) -> None:
+    with db.connect(args.db) as conn:
+        if args.all:
+            ids = [r[0] for r in conn.execute("SELECT id FROM session ORDER BY started_at")]
+        else:
+            sid = review.find_session(conn, args.session)
+            ids = [sid] if sid else []
+        if not ids:
+            print("no such session")
+        for sid in ids:
+            print("\n".join(review.review(conn, sid)))
+            print()
 
 
 def cmd_devices(args) -> None:
@@ -196,6 +212,11 @@ def main(argv=None) -> int:
     p.set_defaults(func=cmd_devices)
 
     sub.add_parser("report", help="summary of the master DB").set_defaults(func=cmd_report)
+
+    p = sub.add_parser("review", help="timeline and detection accuracy of a session (default: the latest)")
+    p.add_argument("session", nargs="?", help="session id prefix")
+    p.add_argument("--all", action="store_true", help="review every session")
+    p.set_defaults(func=cmd_review)
 
     args = parser.parse_args(argv)
     args.func(args)

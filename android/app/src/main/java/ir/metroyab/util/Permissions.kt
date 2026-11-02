@@ -76,4 +76,22 @@ object Permissions {
         Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))
 
     fun locationSettingsIntent() = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+
+    /**
+     * Honor/Huawei/Xiaomi/Oppo/Vivo freeze apps with the screen off unless the user allows
+     * background running in their own manager - Android's battery exemption is not enough.
+     * Returns the first such screen present on this phone, or null on stock Android.
+     */
+    fun oemBackgroundIntent(context: Context): Intent? = OEM_BACKGROUND_SCREENS
+        .map { (pkg, cls) -> Intent().setClassName(pkg, cls) }
+        .firstOrNull { context.packageManager.resolveActivity(it, 0) != null }
+
+    private val OEM_BACKGROUND_SCREENS = listOf(
+        "com.hihonor.systemmanager" to "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+        "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+        "com.huawei.systemmanager" to "com.huawei.systemmanager.optimize.process.ProtectActivity",
+        "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+        "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+        "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+    )
 }

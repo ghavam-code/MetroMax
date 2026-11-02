@@ -1,6 +1,7 @@
 package ir.metroyab.data.journal
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Insert
@@ -23,6 +24,10 @@ interface JournalDao {
     @Insert suspend fun insertScan(scan: ScanEntity): Long
     @Insert suspend fun insertCells(cells: List<ScanCellEntity>)
     @Insert suspend fun insertMark(mark: MarkEntity)
+    @Insert suspend fun insertEvent(event: EventEntity)
+
+    @Query("SELECT * FROM event WHERE session_id = :sessionId ORDER BY t, id")
+    suspend fun eventsOf(sessionId: String): List<EventEntity>
 
     @Transaction
     suspend fun insertScanWithCells(scan: ScanEntity, cells: List<ScanCellEntity>): Long {
@@ -64,9 +69,11 @@ interface JournalDao {
 }
 
 @Database(
-    entities = [SessionEntity::class, ScanEntity::class, ScanCellEntity::class, MarkEntity::class],
-    version = 1,
+    entities = [SessionEntity::class, ScanEntity::class, ScanCellEntity::class, MarkEntity::class, EventEntity::class],
+    version = 3,
     exportSchema = true,
+    // The journal holds the user's unsent recordings: always migrate, never wipe.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun dao(): JournalDao

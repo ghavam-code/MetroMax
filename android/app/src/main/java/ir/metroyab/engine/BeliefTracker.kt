@@ -81,6 +81,13 @@ class BeliefTracker(private val network: MetroNetwork, private val config: Engin
         return true
     }
 
+    /** The user said "not here": make this station unlikely (cells may still bring it back). */
+    fun suppress(stationId: Int, factor: Double = 0.05) {
+        val i = index[stationId] ?: return
+        belief[i] *= factor
+        normalize()
+    }
+
     fun probabilityOf(stationId: Int): Double = index[stationId]?.let { belief[it] } ?: 0.0
 
     fun top(k: Int): List<Pair<Int, Double>> =

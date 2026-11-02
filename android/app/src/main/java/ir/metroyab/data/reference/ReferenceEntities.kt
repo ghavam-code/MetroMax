@@ -46,6 +46,8 @@ data class RouteStopEntity(
     @ColumnInfo(name = "route_id") val routeId: String,
     val seq: Int,
     @ColumnInfo(name = "station_id") val stationId: Int,
+    /** 0 = trains pass without stopping (station under construction). */
+    val service: Int,
 )
 
 /** Bends of the drawn track between two neighbouring stations (map only); a < b, ordered a -> b. */
@@ -68,6 +70,10 @@ data class CellStationEntity(
     @ColumnInfo(name = "station_id") val stationId: Int,
     val p: Double,
     val samples: Int,
+    /** Line whose platform this cell covers (interchanges have one cell per platform). */
+    @ColumnInfo(name = "line_id") val lineId: String?,
+    /** Direction whose platform this cell covers (side platforms have one sector each). */
+    @ColumnInfo(name = "route_id") val routeId: String?,
 )
 
 @Entity(tableName = "neighbor_station", primaryKeys = ["mcc", "mnc", "rat", "arfcn", "pci", "station_id"])

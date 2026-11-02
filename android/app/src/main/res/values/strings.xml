@@ -8,6 +8,18 @@
     <string name="channel_arrival">رسیدن به ایستگاه</string>
     <string name="channel_arrival_desc">پیام کوتاه هنگام رسیدن به هر ایستگاه</string>
     <string name="channel_alarm">آلارم مقصد</string>
+    <string name="channel_warning">هشدارها</string>
+    <string name="channel_warning_desc">جهت اشتباه، خاموش شدن موقعیت مکانی و توقف اسکن</string>
+    <string name="warn_wrong_direction_title">جهت حرکت را بررسی کنید</string>
+    <string name="warn_off_route_title">از مسیر برنامه‌ریزی‌شده خارج شدید</string>
+    <string name="warn_off_route_text">الان در %1$s هستید.</string>
+    <string name="warn_expected_next">طبق مسیر، ایستگاه بعدی باید %1$s می‌بود.</string>
+    <string name="warn_check_route">مسیر را در اپ و تابلوهای ایستگاه چک کنید؛ مسیر جدید محاسبه شد.</string>
+    <string name="warn_location_off_title">موقعیت مکانی گوشی خاموش است</string>
+    <string name="warn_location_off_text">بدون آن اندروید اطلاعات آنتن نمی‌دهد. اپ در حال اجرا می‌ماند و با روشن کردن موقعیت، خودکار ادامه می‌دهد.</string>
+    <string name="warn_stalled_title">سیستم گوشی اسکن را متوقف کرد</string>
+    <string name="warn_stalled_text">اسکن %1$s ثانیه متوقف ماند. در تنظیمات اپ، «اجرا در پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</string>
+    <string name="live_passing">در حال عبور از %1$s</string>
     <string name="channel_alarm_desc">هشدار نزدیک شدن و رسیدن به ایستگاه مقصد</string>
 
     <!-- live notification -->
@@ -74,6 +86,20 @@
     <string name="perm_overlay">نمایش روی برنامه‌های دیگر</string>
     <string name="perm_battery">اجرا بدون محدودیت باتری</string>
     <string name="perm_fix">اصلاح</string>
+    <string name="perm_setup">تنظیم</string>
+    <string name="perm_done">انجام دادم</string>
+    <string name="feedback_question">آیا الان در ایستگاه %1$s هستید؟</string>
+    <string name="feedback_question_line">آیا الان در ایستگاه %1$s (%2$s) هستید؟</string>
+    <string name="feedback_yes">بله، درسته</string>
+    <string name="feedback_no">نه</string>
+    <string name="feedback_toggle">بعد از هر تشخیص از من بپرس</string>
+    <string name="feedback_toggle_desc">برای سنجش دقت: هر ایستگاهی که تشخیص داده شود، روی صفحه و روی اعلان (حتی با گوشی قفل) با «بله / نه» پرسیده می‌شود و جواب‌ها ثبت می‌شوند.</string>
+    <string name="feedback_pick">ایستگاه درست را انتخاب کنید (اختیاری)</string>
+    <string name="feedback_skip">نمی‌دانم</string>
+    <string name="perm_oem_background">اجرای پس‌زمینه در تنظیمات سازنده گوشی (برای ادامه اسکن با صفحه خاموش)</string>
+    <string name="line_with_termini">%1$s: %2$s ↔ %3$s</string>
+    <string name="survey_stalls">سیستم گوشی %1$s بار اسکن را متوقف کرد. در تب تنظیمات، «اجرای پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</string>
+    <string name="trip_passing">(بدون توقف)</string>
 
     <!-- trip screen -->
     <string name="trip_destination">ایستگاه مقصد</string>

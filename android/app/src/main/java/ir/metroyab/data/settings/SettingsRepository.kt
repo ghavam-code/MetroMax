@@ -24,6 +24,13 @@ data class AppSettings(
     val arrivalOverlay: Boolean = false,
     val alarmStopsBefore: Int = 1,
     val alarmSound: Boolean = true,
+    /**
+     * The user says they allowed background running in the phone maker's settings (Android
+     * cannot read that setting). Cleared again when the scans are seen frozen anyway.
+     */
+    val oemBackgroundConfirmed: Boolean = false,
+    /** After each detected station, ask the user "is this right?" (answers are logged). */
+    val askFeedback: Boolean = false,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -38,6 +45,8 @@ class SettingsRepository(private val context: Context) {
         val overlay = booleanPreferencesKey("arrival_overlay")
         val alarmStopsBefore = intPreferencesKey("alarm_stops_before")
         val alarmSound = booleanPreferencesKey("alarm_sound")
+        val oemBackground = booleanPreferencesKey("oem_background_confirmed")
+        val askFeedback = booleanPreferencesKey("ask_feedback")
         val deviceId = stringPreferencesKey("device_id")
     }
 
@@ -55,6 +64,8 @@ class SettingsRepository(private val context: Context) {
             p[Keys.overlay] = new.arrivalOverlay
             p[Keys.alarmStopsBefore] = new.alarmStopsBefore.coerceIn(0, 3)
             p[Keys.alarmSound] = new.alarmSound
+            p[Keys.oemBackground] = new.oemBackgroundConfirmed
+            p[Keys.askFeedback] = new.askFeedback
         }
     }
 
@@ -68,6 +79,8 @@ class SettingsRepository(private val context: Context) {
             arrivalOverlay = this[Keys.overlay] ?: d.arrivalOverlay,
             alarmStopsBefore = this[Keys.alarmStopsBefore] ?: d.alarmStopsBefore,
             alarmSound = this[Keys.alarmSound] ?: d.alarmSound,
+            oemBackgroundConfirmed = this[Keys.oemBackground] ?: d.oemBackgroundConfirmed,
+            askFeedback = this[Keys.askFeedback] ?: d.askFeedback,
         )
     }
 

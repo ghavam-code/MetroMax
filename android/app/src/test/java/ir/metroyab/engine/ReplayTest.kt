@@ -1,0 +1,186 @@
+package ir.metroyab.engine
+
+import ir.metroyab.data.journal.ExportDoc
+import ir.metroyab.data.journal.ExportSession
+import ir.metroyab.data.journal.MarkKind
+import ir.metroyab.data.reference.CellStationEntity
+import ir.metroyab.data.reference.LineEntity
+import ir.metroyab.data.reference.MetaEntity
+import ir.metroyab.data.reference.NeighborStationEntity
+import ir.metroyab.data.reference.ReferenceBuilder
+import ir.metroyab.data.reference.ReferenceData
+import ir.metroyab.data.reference.ReferenceRows
+import ir.metroyab.data.reference.RouteEntity
+import ir.metroyab.data.reference.RouteStopEntity
+import ir.metroyab.data.reference.StationEntity
+import ir.metroyab.data.reference.TrackBendEntity
+import ir.metroyab.model.CellObservation
+import ir.metroyab.model.MotionReading
+import ir.metroyab.model.MotionState
+import ir.metroyab.model.RadioSnapshot
+import ir.metroyab.model.Rat
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+import java.sql.DriverManager
+import java.sql.ResultSet
+
+/**
+ * Replays the rides recorded on real phones (the JSON files in data/processed) through the engine,
+ * against the reference DB shipped in the APK, and measures how quickly and how correctly
+ * stations are announced. Ground truth = the user's survey marks and "yes" answers.
+ * Report: android/app/build/reports/replay.txt. Skipped when the files are not there.
+ */
+class ReplayTest {
+    private val repo = File(System.getProperty("metroyab.repo") ?: "../..")
+    private val dbFile = File(repo, "android/app/src/main/assets/database/metro.db")
+    private val rides = File(repo, "data/processed")
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** Engine variants compared side by side; the first is the shipped default. */
+    private val variants = linkedMapOf(
+        "shipped" to EngineConfig(),
+        "before (v0.1)" to EngineConfig(signalWeighting = false, directionBias = 1.0, meanHopSeconds = 100.0),
+        "signal only" to EngineConfig(directionBias = 1.0, meanHopSeconds = 100.0),
+        "direction only" to EngineConfig(signalWeighting = false, meanHopSeconds = 100.0),
+        "signal+direction, hop 100" to EngineConfig(meanHopSeconds = 100.0),
+    )
+
+    @Test
+    fun replayRecordedRides() {
+        assumeTrue(dbFile.exists() && rides.isDirectory)
+        val ref = loadReference(dbFile)
+        val sessions = rides.listFiles { f -> f.name.endsWith(".json") }.orEmpty().sorted()
+            .flatMap { json.decodeFromString(ExportDoc.serializer(), it.readText()).sessions }
+            .filter { groundTruth(it).size >= 2 }
+        assumeTrue(sessions.isNotEmpty())
+
+        val report = StringBuilder()
+        var wrongInDefault = -1
+        for ((name, config) in variants) {
+            val results = sessions.map { replay(ref, it, config) }
+            val delays = results.flatMap { r -> r.stops.mapNotNull { it.delaySeconds } }.sorted()
+            val missed = results.sumOf { r -> r.stops.count { it.delaySeconds == null } }
+            val wrong = results.sumOf { it.wrongArrivals.size }
+            val nextChecked = results.flatMap { r -> r.stops.mapNotNull { it.nextCorrect } }
+            if (wrongInDefault < 0) wrongInDefault = wrong
+            report.appendLine("=== $name: stations ${delays.size + missed}, missed $missed, wrong arrivals $wrong, " +
+                "delay median ${delays.pct(0.5)}s p90 ${delays.pct(0.9)}s max ${delays.lastOrNull()}s, " +
+                "next station right ${nextChecked.count { it }}/${nextChecked.size}")
+            for (r in results) {
+                report.appendLine("  ride ${r.sessionId.take(8)} (${r.mode})")
+                for (s in r.stops) {
+                    report.appendLine("    %-22s delay %5s  next %-5s %s".format(
+                        ref.network.stationById[s.stationId]?.nameEn ?: s.stationId,
+                        s.delaySeconds?.let { "${it}s" } ?: "MISSED",
+                        when (s.nextCorrect) { true -> "ok"; false -> "WRONG"; null -> "-" },
+                        s.vsMarkSeconds?.let { "vs tap ${if (it >= 0) "+" else ""}${it}s" }.orEmpty(),
+                    ))
+                }
+                r.wrongArrivals.forEach { report.appendLine("    wrong arrival: ${ref.network.stationById[it]?.nameEn}") }
+            }
+        }
+        File(repo, "android/app/build/reports").mkdirs()
+        File(repo, "android/app/build/reports/replay.txt").writeText(report.toString())
+        println(report)
+        // The shipped engine must never announce a station that was not on the ride.
+        assertEquals(0, wrongInDefault)
+    }
+
+    // ------------------------------------------------------------------ replay
+
+    /** [vsMarkSeconds]: announcement minus the user's survey tap (doors open); negative = earlier. */
+    private class Stop(val stationId: Int, val delaySeconds: Long?, val nextCorrect: Boolean?, val vsMarkSeconds: Long? = null)
+    private class RideResult(val sessionId: String, val mode: String, val stops: List<Stop>, val wrongArrivals: List<Int>)
+    private class Arrival(val t: Long, val stationId: Int, val next: Int?)
+
+    /** Stations the user confirmed, in order (repeated marks of one station collapse). */
+    private fun groundTruth(session: ExportSession): List<Pair<Long, Int>> =
+        session.marks.filter { it.kind == MarkKind.ARRIVED || it.kind == MarkKind.CONFIRM_YES }
+            .sortedBy { it.t }
+            .map { it.t to it.stationId }
+            .fold(mutableListOf()) { acc, m -> if (acc.lastOrNull()?.second != m.second) acc += m; acc }
+
+    private fun replay(ref: ReferenceData, session: ExportSession, config: EngineConfig): RideResult {
+        val engine = TrackingEngine(ref.network, ref.knowledge, config)
+        val arrivals = mutableListOf<Arrival>()
+        var motion = MotionState.UNKNOWN
+        var since = 0L
+        val snapshots = session.scans.map { scan ->
+            RadioSnapshot(scan.t, emptyList(), scan.cells.mapNotNull { c ->
+                val rat = Rat.entries.firstOrNull { it.name == c.rat } ?: return@mapNotNull null
+                CellObservation(c.slot, c.mcc, c.mnc, rat, c.reg, c.area, c.cid, c.pci, c.arfcn, c.rsrp, c.rsrq)
+            })
+        }
+        for ((scan, snapshot) in session.scans.zip(snapshots)) {
+            val state = runCatching { MotionState.valueOf(scan.motion) }.getOrDefault(MotionState.UNKNOWN)
+            if (state != motion) { motion = state; since = scan.t }
+            val update = engine.onScan(snapshot, MotionReading(state, scan.motionLevel, since))
+            update.events.filterIsInstance<EngineEvent.Arrived>().forEach {
+                arrivals += Arrival(scan.t, it.stationId, update.estimate.nextStationId ?: it.nextStationId)
+            }
+        }
+
+        val truth = groundTruth(session)
+        // Onset = first scan after the previous station whose serving cell belongs to this one:
+        // the earliest moment the phone could possibly know.
+        var searchFrom = 0
+        var lastArrival = Long.MIN_VALUE
+        val stops = truth.mapIndexed { i, (markT, station) ->
+            val onsetIdx = (searchFrom until snapshots.size).firstOrNull { k ->
+                snapshots[k].serving.any { c -> c.servingKey?.let(ref.knowledge::forServing).orEmpty().any { it.stationId == station } }
+            }
+            val onset = onsetIdx?.let { snapshots[it].timeMillis }
+            if (onsetIdx != null) searchFrom = onsetIdx + 1
+            val arrival = arrivals.firstOrNull { it.stationId == station && it.t >= lastArrival && (onset == null || it.t >= onset - 60_000) }
+            if (arrival != null) lastArrival = arrival.t
+            val expectedNext = truth.getOrNull(i + 1)?.second
+            Stop(
+                stationId = station,
+                delaySeconds = if (arrival != null && onset != null) maxOf(0, (arrival.t - onset) / 1000) else null,
+                nextCorrect = if (arrival == null || expectedNext == null || arrival.next == null) null
+                else arrival.next == expectedNext,
+                vsMarkSeconds = if (session.mode == "survey" && arrival != null) (arrival.t - markT) / 1000 else null,
+            )
+        }
+        val onRide = truth.map { it.second }.toSet()
+        return RideResult(session.id, session.mode, stops, arrivals.map { it.stationId }.filter { it !in onRide })
+    }
+
+    private fun List<Long>.pct(q: Double): Long? = if (isEmpty()) null else this[((size - 1) * q).toInt()]
+
+    // ------------------------------------------------------------------ reference DB via JDBC
+
+    private fun loadReference(file: File): ReferenceData =
+        DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { db ->
+            fun <T> rows(sql: String, map: (ResultSet) -> T): List<T> =
+                db.createStatement().use { st -> st.executeQuery(sql).use { rs -> buildList { while (rs.next()) add(map(rs)) } } }
+            fun ResultSet.intOrNull(c: String) = getInt(c).takeUnless { wasNull() }
+            fun ResultSet.doubleOrNull(c: String) = getDouble(c).takeUnless { wasNull() }
+            ReferenceBuilder.build(ReferenceRows(
+                lines = rows("SELECT * FROM line") { LineEntity(it.getString("id"), it.getString("ref"), it.getString("name_fa"), it.getString("name_en"), it.getString("color")) },
+                stations = rows("SELECT * FROM station") {
+                    StationEntity(it.getInt("id"), it.getString("name_fa"), it.getString("name_en"), it.doubleOrNull("lat"),
+                        it.doubleOrNull("lon"), it.intOrNull("underground"), it.doubleOrNull("map_x"), it.doubleOrNull("map_y"))
+                },
+                routes = rows("SELECT * FROM route") { RouteEntity(it.getString("id"), it.getString("line_id"), it.getString("name_fa"), it.getString("name_en")) },
+                routeStops = rows("SELECT * FROM route_stop") { RouteStopEntity(it.getString("route_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("service")) },
+                cellStations = rows("SELECT * FROM cell_station") {
+                    CellStationEntity(it.getString("mcc"), it.getString("mnc"), it.getString("rat"), it.getLong("cid"),
+                        it.getInt("station_id"), it.getDouble("p"), it.getInt("samples"), it.getString("line_id"),
+                        it.getString("route_id"))
+                },
+                neighborStations = rows("SELECT * FROM neighbor_station") {
+                    NeighborStationEntity(it.getString("mcc"), it.getString("mnc"), it.getString("rat"), it.getInt("arfcn"),
+                        it.getInt("pci"), it.getInt("station_id"), it.getDouble("p"), it.getInt("samples"))
+                },
+                meta = rows("SELECT * FROM meta") { MetaEntity(it.getString("key"), it.getString("value")) },
+                trackBends = rows("SELECT * FROM track_bend") {
+                    TrackBendEntity(it.getString("line_id"), it.getInt("station_a"), it.getInt("station_b"), it.getInt("seq"),
+                        it.getDouble("x"), it.getDouble("y"))
+                },
+            ))
+        }
+}

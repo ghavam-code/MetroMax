@@ -33,6 +33,30 @@ class Acc:
     rsrp_n: int = 0
     authoritative: bool = False
     extra: dict = field(default_factory=dict)
+    lines: dict = field(default_factory=dict)      # line -> samples labeled with it
+    routes: dict = field(default_factory=dict)     # direction -> samples labeled with it
+
+    @staticmethod
+    def _dominant(counts: dict, min_total: int = 3) -> str | None:
+        total = sum(counts.values())
+        if total < min_total:
+            return None
+        key, n = max(counts.items(), key=lambda kv: kv[1])
+        return key if n / total >= 0.9 else None
+
+    @property
+    def platform_line(self) -> str | None:
+        """The line whose platform this cell serves, when the evidence is clear."""
+        return self._dominant(self.lines)
+
+    @property
+    def platform_route(self) -> str | None:
+        """The direction whose platform this cell serves (side platforms), when clear.
+
+        Cells heard in both directions (island platforms) never get one: a cell needs
+        >= 90 % of its direction-labeled samples in a single direction.
+        """
+        return self._dominant(self.routes, min_total=5)
 
     def add(self, weight: float, device: str, t: int, rsrp: int | None, authoritative: bool) -> None:
         self.weight += weight
@@ -87,7 +111,7 @@ def decide(per_station: dict[int, Acc], graph: MetroGraph, cfg: PromotionConfig,
             # Even an admin's single glimpse of a neighbour (pci, arfcn) is not enough:
             # those keys repeat across the city.
             status = "candidate"
-        elif acc.authoritative:
+        elif acc.authoritative and acc.samples >= cfg.min_admin_samples:
             status = "verified"
         elif (len(acc.devices) >= cfg.min_devices and len(acc.days) >= cfg.min_days
               and acc.weight >= cfg.min_weight):
@@ -108,14 +132,14 @@ def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteSt
     claims: dict[str, set] = defaultdict(set)
 
     rows = conn.execute("""
-        SELECT l.station_id, l.confidence, s.t, se.device_hash,
+        SELECT l.station_id, l.confidence, l.line_id, l.route_id, s.t, se.device_hash,
                c.mcc, c.mnc, c.rat, c.registered, c.cid, c.pci, c.arfcn, c.area_code, c.rsrp
         FROM label l
         JOIN scan s ON s.id = l.scan_id
         JOIN session se ON se.id = s.session_id
         JOIN scan_cell c ON c.scan_id = s.id
     """)
-    for (station, conf, t, dev, mcc, mnc, rat, registered, cid, pci, arfcn, area, rsrp) in rows:
+    for (station, conf, line, route, t, dev, mcc, mnc, rat, registered, cid, pci, arfcn, area, rsrp) in rows:
         role, trust = devices.get(dev, ("user", 0.5))
         weight = conf * device_weight(role, trust, cfg)
         if weight <= 0:
@@ -126,9 +150,26 @@ def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteSt
             acc = serving[key][station]
             acc.add(weight, dev, t, rsrp, authoritative)
             acc.extra.update(area_code=area, pci=pci, arfcn=arfcn)
+            if line:
+                acc.lines[line] = acc.lines.get(line, 0) + 1
+            if route:
+                acc.routes[route] = acc.routes.get(route, 0) + 1
             claims[dev].add((key, station))
         if pci is not None and arfcn is not None:
             neighbor[(mcc, mnc, rat, arfcn, pci)][station].add(weight, dev, t, rsrp, authoritative)
+
+    # A cell only tells the direction if its station was seen in both directions of the
+    # cell's own line: a cell heard on a one-way ride may just as well serve both platforms.
+    line_of_route = dict(conn.execute("SELECT id, line_id FROM route"))
+    station_routes: dict[tuple[int, str], set] = defaultdict(set)
+    for per_station in serving.values():
+        for station, acc in per_station.items():
+            for route in acc.routes:
+                station_routes[(station, line_of_route.get(route))].add(route)
+
+    def direction(station: int, acc: Acc) -> str | None:
+        route = acc.platform_route
+        return route if route and len(station_routes[(station, line_of_route.get(route))]) >= 2 else None
 
     now = int(time.time() * 1000)
     stats = PromoteStats()
@@ -140,7 +181,9 @@ def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteSt
         for station, (status, share) in decided.items():
             a = per_station[station]
             cell_rows.append((*key, station, status, round(a.weight, 3), round(share, 4), a.samples,
-                              len(a.devices), len(a.days), a.rsrp_avg, a.extra.get("area_code"),
+                              len(a.devices), len(a.days), a.rsrp_avg, a.platform_line,
+                              direction(station, a),
+                              a.extra.get("area_code"),
                               a.extra.get("pci"), a.extra.get("arfcn"), now))
             stats.cells[status] += 1
     for key, per_station in neighbor.items():
@@ -154,8 +197,8 @@ def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteSt
         conn.execute("DELETE FROM cell_station")
         conn.execute("DELETE FROM neighbor_station")
         conn.executemany("INSERT INTO cell_station (mcc, mnc, rat, cid, station_id, status, weight, share, samples, "
-                         "devices, days, rsrp_avg, area_code, pci, arfcn, updated_at) "
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", cell_rows)
+                         "devices, days, rsrp_avg, line_id, route_id, area_code, pci, arfcn, updated_at) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", cell_rows)
         conn.executemany("INSERT INTO neighbor_station (mcc, mnc, rat, arfcn, pci, station_id, status, weight, share, "
                          "samples, devices, days, rsrp_avg, updated_at) "
                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", neighbor_rows)

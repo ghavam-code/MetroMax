@@ -1,10 +1,8 @@
 package ir.metroyab.ui.survey
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +20,6 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +49,8 @@ import ir.metroyab.model.Rat
 import ir.metroyab.tracking.TrackingMode
 import ir.metroyab.tracking.TrackingState
 import ir.metroyab.ui.MainViewModel
+import ir.metroyab.ui.components.Banner
+import ir.metroyab.ui.components.Dropdown
 import ir.metroyab.ui.components.LineBadge
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.StationSearchDialog
@@ -62,24 +62,33 @@ import java.util.Locale
 fun SurveyScreen(vm: MainViewModel) {
     val reference by vm.reference.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
+    val resources = LocalResources.current
     val ref = reference ?: return
     val network = ref.network
 
     var lineId by rememberSaveable { mutableStateOf(network.lines.firstOrNull()?.id) }
     var routeId by rememberSaveable { mutableStateOf<String?>(null) }
     var stationId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var lastMarked by rememberSaveable { mutableStateOf<Int?>(null) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
 
     val routes = lineId?.let(network::routesOfLine).orEmpty()
     val route = routes.firstOrNull { it.id == routeId } ?: routes.firstOrNull()
     LaunchedEffect(route?.id) {
-        if (route == null || stationId in route.stationIds) return@LaunchedEffect
+        if (route == null || stationId in route.stopIds) return@LaunchedEffect
         // After changing line at an interchange, continue from the station just marked.
-        val ids = route.stationIds
+        val ids = route.stopIds
         val lastMark = state.lastMarkStationId
         stationId = when (lastMark) {
             in ids -> ids.getOrNull(ids.indexOf(lastMark) + 1) ?: lastMark
             else -> ids.firstOrNull()
+        }
+    }
+    LaunchedEffect(stationId, route?.id) {
+        // A terminus can only be left one way: pick the direction that starts there.
+        val id = stationId ?: return@LaunchedEffect
+        if (route != null && route.stopIds.lastOrNull() == id) {
+            routes.firstOrNull { it.stopIds.firstOrNull() == id }?.let { routeId = it.id }
         }
     }
     val surveying = state.running && state.mode == TrackingMode.SURVEY
@@ -108,31 +117,39 @@ fun SurveyScreen(vm: MainViewModel) {
                     network.stationById[id]?.let { Text(stringResource(R.string.survey_last_mark, it.nameFa)) }
                 }
             }
+            if (state.stalls > 0) {
+                Spacer(Modifier.height(6.dp))
+                Banner(stringResource(R.string.survey_stalls, persianDigits(state.stalls)), MaterialTheme.colorScheme.errorContainer)
+            }
         }
 
         // ---- where am I: line -> direction -> station
-        SectionCard(stringResource(R.string.survey_line)) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                network.lines.forEach { line ->
-                    FilterChip(
-                        selected = line.id == lineId,
-                        onClick = { lineId = line.id; routeId = null },
-                        label = { Text(line.nameFa) },
-                        leadingIcon = { LineBadge(line, 18) },
-                    )
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.survey_direction), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                routes.forEach { r ->
-                    FilterChip(selected = r.id == route?.id, onClick = { routeId = r.id }, label = { Text(r.nameFa) })
-                }
-            }
+        SectionCard {
+            Dropdown(
+                label = stringResource(R.string.survey_line),
+                options = network.lines,
+                selected = network.lines.firstOrNull { it.id == lineId },
+                optionText = { line ->
+                    network.terminiOf(line.id)?.let { (a, b) ->
+                        resources.getString(R.string.line_with_termini, line.nameFa, a.nameFa, b.nameFa)
+                    } ?: line.nameFa
+                },
+                onSelect = { lineId = it.id; routeId = null },
+                leading = { LineBadge(it, 22) },
+            )
+            Spacer(Modifier.height(8.dp))
+            Dropdown(
+                label = stringResource(R.string.survey_direction),
+                options = routes,
+                selected = route,
+                optionText = { it.nameFa },
+                onSelect = { routeId = it.id },
+            )
         }
 
         val station = stationId?.let { network.stationById[it] }
-        val stationIds = route?.stationIds.orEmpty()
+        // Only stations where trains stop: those under construction are skipped.
+        val stationIds = route?.stopIds.orEmpty()
         val index = stationIds.indexOf(stationId)
         val color = lineId?.let { network.lineById[it] }?.let { lineColor(it.color) }
         Card(
@@ -159,9 +176,20 @@ fun SurveyScreen(vm: MainViewModel) {
         Button(
             onClick = {
                 val id = stationId ?: return@Button
-                vm.mark(id)
-                // Next stop on this direction is the most likely next mark.
-                stationIds.getOrNull(stationIds.indexOf(id) + 1)?.let { stationId = it }
+                // Two marks in a row reveal the direction of travel: if the previous mark is the
+                // previous stop of the other direction, switch to it (so "next" moves the right way).
+                val prev = lastMarked
+                val direction = routes.firstOrNull { r ->
+                    val s = r.stopIds
+                    val i = s.indexOf(id)
+                    prev != null && i > 0 && s[i - 1] == prev
+                } ?: route
+                if (direction != null && direction.id != route?.id) routeId = direction.id
+                vm.mark(id, lineId = lineId)
+                lastMarked = id
+                // The next stop in this direction is the most likely next mark.
+                val stops = direction?.stopIds.orEmpty()
+                stops.getOrNull(stops.indexOf(id) + 1)?.let { stationId = it }
             },
             enabled = surveying && station != null,
             modifier = Modifier.fillMaxWidth().height(64.dp),

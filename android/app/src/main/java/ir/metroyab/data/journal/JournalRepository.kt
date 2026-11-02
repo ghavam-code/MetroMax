@@ -1,6 +1,7 @@
 package ir.metroyab.data.journal
 
 import android.os.Build
+import ir.metroyab.engine.Estimate
 import ir.metroyab.model.MotionReading
 import ir.metroyab.model.RadioSnapshot
 import kotlinx.coroutines.Dispatchers
@@ -26,11 +27,16 @@ class JournalRepository(private val dao: JournalDao) {
 
     suspend fun endSession(id: String, now: Long = System.currentTimeMillis()) = dao.endSession(id, now)
 
-    suspend fun record(sessionId: String, snapshot: RadioSnapshot, motion: MotionReading, pressure: Float?) {
-        if (snapshot.cells.isEmpty()) return
+    /** Scans without any cell are recorded too: they show coverage gaps (vs. a frozen app). */
+    suspend fun record(
+        sessionId: String, snapshot: RadioSnapshot, motion: MotionReading, pressure: Float?, estimate: Estimate? = null,
+    ) {
         val scan = ScanEntity(
             sessionId = sessionId, t = snapshot.timeMillis, motion = motion.state.name,
             motionLevel = motion.level, pressure = pressure,
+            estStationId = estimate?.stationId,
+            estProbability = estimate?.probability?.toFloat()?.takeIf { estimate.stationId != null },
+            estLineId = estimate?.lineId,
         )
         val cells = snapshot.cells.map {
             ScanCellEntity(
@@ -42,8 +48,14 @@ class JournalRepository(private val dao: JournalDao) {
         dao.insertScanWithCells(scan, cells)
     }
 
-    suspend fun mark(sessionId: String, stationId: Int, kind: String, now: Long = System.currentTimeMillis()) =
-        dao.insertMark(MarkEntity(sessionId = sessionId, t = now, stationId = stationId, kind = kind))
+    suspend fun event(
+        sessionId: String, type: String, stationId: Int? = null, lineId: String? = null,
+        value: Double? = null, detail: String? = null, now: Long = System.currentTimeMillis(),
+    ) = dao.insertEvent(EventEntity(sessionId = sessionId, t = now, type = type, stationId = stationId,
+        lineId = lineId, value = value, detail = detail))
+
+    suspend fun mark(sessionId: String, stationId: Int, kind: String, lineId: String?, now: Long = System.currentTimeMillis()) =
+        dao.insertMark(MarkEntity(sessionId = sessionId, t = now, stationId = stationId, kind = kind, lineId = lineId))
 
     /**
      * Writes all finished, not yet exported sessions to [dir] and flags them as exported.
@@ -90,9 +102,13 @@ class JournalRepository(private val dao: JournalDao) {
                         ExportCell(it.slot, it.mcc, it.mnc, it.rat, it.registered, it.areaCode, it.cid,
                             it.pci, it.arfcn, it.rsrp, it.rsrq)
                     },
+                    estStationId = scan.estStationId, estProbability = scan.estProbability, estLineId = scan.estLineId,
                 )
             },
-            marks = dao.marksOf(session.id).map { ExportMark(it.t, it.stationId, it.kind) },
+            marks = dao.marksOf(session.id).map { ExportMark(it.t, it.stationId, it.kind, it.lineId) },
+            events = dao.eventsOf(session.id).map {
+                ExportEvent(it.t, it.type, it.stationId, it.lineId, it.value, it.detail)
+            },
         )
     }
 

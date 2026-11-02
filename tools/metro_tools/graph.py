@@ -5,8 +5,12 @@ from collections import defaultdict, deque
 
 
 class MetroGraph:
-    def __init__(self, routes: dict[str, list[int]]):
+    def __init__(self, routes: dict[str, list[int]], passed: set[tuple[str, int]] = frozenset(),
+                 line_of: dict[str, str] | None = None):
         self.routes = routes
+        # (route_id, station) where trains do not stop
+        self.passed = set(passed)
+        self.line_of = line_of or {}
         self.adjacent: dict[int, set[int]] = defaultdict(set)
         for stations in routes.values():
             for a, b in zip(stations, stations[1:]):
@@ -17,9 +21,37 @@ class MetroGraph:
     @classmethod
     def load(cls, conn: sqlite3.Connection) -> "MetroGraph":
         routes: dict[str, list[int]] = defaultdict(list)
-        for row in conn.execute("SELECT route_id, station_id FROM route_stop ORDER BY route_id, seq"):
-            routes[row[0]].append(row[1])
-        return cls(dict(routes))
+        passed = set()
+        for route_id, station, service in conn.execute(
+                "SELECT route_id, station_id, service FROM route_stop ORDER BY route_id, seq"):
+            routes[route_id].append(station)
+            if not service:
+                passed.add((route_id, station))
+        line_of = dict(conn.execute("SELECT id, line_id FROM route"))
+        return cls(dict(routes), passed, line_of)
+
+    def stopping(self, route_id: str) -> list[int]:
+        """Stations of a route where trains actually stop."""
+        return [s for s in self.routes[route_id] if (route_id, s) not in self.passed]
+
+    def routes_linking(self, a: int, b: int) -> set[str]:
+        """Routes (directions) on which b is the next stop after a."""
+        found = set()
+        for route_id in self.routes:
+            stops = self.stopping(route_id)
+            if any((x, y) == (a, b) for x, y in zip(stops, stops[1:])):
+                found.add(route_id)
+        return found
+
+    def lines_linking(self, a: int, b: int) -> set[str]:
+        """Lines on which b is the next stop after a (in either direction)."""
+        found = set()
+        for route_id in self.routes:
+            stops = self.stopping(route_id)
+            for x, y in zip(stops, stops[1:]):
+                if (x, y) == (a, b):
+                    found.add(self.line_of.get(route_id, route_id))
+        return found
 
     def hops(self, a: int, b: int) -> int | None:
         """Number of hops between two stations (None if unconnected)."""
@@ -45,7 +77,8 @@ class MetroGraph:
         different routes disagree (ambiguous - better to label nothing).
         """
         found: set[tuple[int, ...]] = set()
-        for stations in self.routes.values():
+        for route_id in self.routes:
+            stations = self.stopping(route_id)      # a train only "stops" where it stops
             for i, s in enumerate(stations):
                 if s != a:
                     continue

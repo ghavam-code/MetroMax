@@ -24,8 +24,8 @@ def make_db(tmp: Path) -> sqlite3.Connection:
     conn.execute("INSERT INTO route VALUES ('t-1:a', 't-1', 1, 'به سمت F', 'towards F')")
     conn.execute("INSERT INTO route VALUES ('t-1:b', 't-1', 2, 'به سمت A', 'towards A')")
     for seq, st in enumerate(range(1, 7)):
-        conn.execute("INSERT INTO route_stop VALUES ('t-1:a', ?, ?)", (seq, st))
-        conn.execute("INSERT INTO route_stop VALUES ('t-1:b', ?, ?)", (seq, 7 - st))
+        conn.execute("INSERT INTO route_stop (route_id, seq, station_id) VALUES ('t-1:a', ?, ?)", (seq, st))
+        conn.execute("INSERT INTO route_stop (route_id, seq, station_id) VALUES ('t-1:b', ?, ?)", (seq, 7 - st))
     conn.commit()
     return conn
 
@@ -186,9 +186,59 @@ class PipelineTest(unittest.TestCase):
         self.conn.execute("UPDATE device SET role = 'admin'")
         self.conn.commit()
         self.process(rounds=1)
-        self.assertEqual(self.status(1001, 1), "verified")
+        # One scan is not enough, even from an admin (could be a cell left over from the
+        # previous station), for serving cells as well as neighbours.
+        self.assertEqual(self.status(1001, 1), "candidate")
         row = self.conn.execute("SELECT status FROM neighbor_station WHERE pci = 77").fetchone()
         self.assertEqual(row[0], "candidate")
+
+    def test_sandwich_skips_stations_trains_pass(self):
+        # B (2) is under construction: A -> C is one stop, the unknown stop is D... no:
+        # riding A, ?, D means the unknown stop is C, because the train does not stop at B.
+        self.conn.execute("UPDATE route_stop SET service = 0 WHERE station_id = 2")
+        self.conn.commit()
+        self.admin_survey(stations=(1, 4))
+        start = T0 + DAY
+        scans = ride(start, [(1, [cell(1001)]), (3, [cell(9003)]), (4, [cell(1004)])])
+        self.submit(export_doc("user-device-1", [session("ride-1", start, scans)]))
+        self.process()
+        self.assertEqual(self.status(9003, 3), "candidate")
+        self.assertIsNone(self.status(9003, 2))
+
+    def test_platform_line_is_inferred_from_neighbouring_marks(self):
+        # Second line X: E(5) - C(3) ... C is an interchange; a mark at C after B is line t-1.
+        self.conn.execute("INSERT INTO line VALUES ('t-2', '2', 'test', 'خط ۲', 'Line 2', '#00FF00')")
+        self.conn.execute("INSERT INTO route VALUES ('t-2:a', 't-2', 3, 'x', 'x')")
+        self.conn.executemany("INSERT INTO route_stop (route_id, seq, station_id) VALUES ('t-2:a', ?, ?)",
+                              [(0, 6), (1, 3)])
+        self.conn.commit()
+        graph = labeling.MetroGraph.load(self.conn)
+        marks = [(10, 2, "arrived", None), (20, 3, "arrived", None), (30, 3, "arrived", None), (40, 6, "arrived", None)]
+        inferred = labeling.infer_mark_lines(marks, graph)
+        lines = [m[3] for m in inferred]
+        self.assertEqual(inferred[1][4], "t-1:a")   # arriving at C from B = direction A -> F
+        self.assertEqual(lines[1], "t-1")      # came from B on line 1
+        self.assertIsNone(lines[2])            # t-2 route only goes 6 -> 3, not 3 -> 6
+
+    def test_events_and_estimates_are_imported_and_reviewed(self):
+        from metro_tools import review
+        start = T0
+        scans = [{"t": start, "motion": "STILL", "cells": [cell(1001)], "est_station_id": 1, "est_p": 0.9},
+                 {"t": start + 3 * S, "motion": "STILL", "cells": []},                 # no coverage
+                 {"t": start + 60 * S, "motion": "STILL", "cells": [cell(1001)]}]      # 57 s gap
+        events = [{"t": start, "type": "start", "detail": "mode=TRIP"},
+                  {"t": start + 1 * S, "type": "arrived", "station_id": 1, "value": 0.9},
+                  {"t": start + 1 * S, "type": "ask", "station_id": 1},
+                  {"t": start + 5 * S, "type": "feedback_yes", "station_id": 1},
+                  {"t": start + 9 * S, "type": "screen_off"},
+                  {"t": start + 9 * S, "type": "x" * 99}]                               # rejected
+        r = self.submit(export_doc("user-device-1", [{**session("e-1", start, scans), "events": events}]))
+        self.assertEqual((r.scans, r.events), (3, 5))
+        self.assertEqual(self.conn.execute("SELECT est_station_id FROM scan WHERE t = ?", (start,)).fetchone()[0], 1)
+        text = "\n".join(review.review(self.conn, "e-1"))
+        self.assertIn("without any cell: 1", text)
+        self.assertIn("57s", text)
+        self.assertIn("1 right, 0 wrong -> 100% correct", text)
 
     def test_import_validation_and_duplicates(self):
         start = T0

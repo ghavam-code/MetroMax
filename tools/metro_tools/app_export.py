@@ -20,13 +20,13 @@ PROVIDERS: dict[str, str] = {
     "line": "SELECT id, ref, name_fa, name_en, color FROM line ORDER BY id",
     "station": "SELECT id, name_fa, name_en, lat, lon, underground, map_x, map_y FROM station ORDER BY id",
     "route": "SELECT id, line_id, name_fa, name_en FROM route ORDER BY id",
-    "route_stop": "SELECT route_id, seq, station_id FROM route_stop ORDER BY route_id, seq",
+    "route_stop": "SELECT route_id, seq, station_id, service FROM route_stop ORDER BY route_id, seq",
     "track_bend": "SELECT line_id, station_a, station_b, seq, x, y FROM track_bend ORDER BY line_id, station_a, station_b, seq",
     # p = probability of the station given this cell, among verified stations only.
     "cell_station": """
         SELECT mcc, mnc, rat, cid, station_id,
                weight / SUM(weight) OVER (PARTITION BY mcc, mnc, rat, cid) AS p,
-               samples
+               samples, line_id, route_id
         FROM cell_station WHERE status = 'verified'""",
     "neighbor_station": """
         SELECT mcc, mnc, rat, arfcn, pci, station_id,

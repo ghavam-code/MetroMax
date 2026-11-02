@@ -6,9 +6,24 @@ data class EngineConfig(
     val servingWeight: Double = 3.0,
     /** Same for (arfcn, pci) neighbour matches - much weaker, they are not unique. */
     val neighborWeight: Double = 0.8,
+    /**
+     * Scale a serving cell's evidence by its signal. On arrival one SIM often stays camped on
+     * the previous station's fading cell for 30-45 s (first rides); its weak signal gives it away.
+     */
+    val signalWeighting: Boolean = true,
+    /** At or above this RSRP a cell counts fully ... */
+    val signalFullDbm: Int = -85,
+    /** ... and at or below this one only [signalMinFactor]. */
+    val signalWeakDbm: Int = -115,
+    val signalMinFactor: Double = 0.25,
+    /**
+     * Evidence that already points at the next station in the direction of travel counts
+     * this many times more (1 = off). It only reinforces cells actually heard.
+     */
+    val directionBias: Double = 2.0,
 
-    /** Average time from one station to the next while the train moves. */
-    val meanHopSeconds: Double = 100.0,
+    /** Average time from one station to the next (measured on the first rides: ~140 s). */
+    val meanHopSeconds: Double = 140.0,
     /** Chance per second of having moved on although the phone reports STILL. */
     val stillLeakPerSecond: Double = 0.002,
     /** Rate used when motion is unknown (no accelerometer data). */

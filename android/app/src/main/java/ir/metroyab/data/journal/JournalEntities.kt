@@ -16,6 +16,31 @@ object SessionMode {
     const val TRIP = "trip"
 }
 
+/** Types of [EventEntity]; also the "type" strings of the export format. */
+object EventType {
+    const val START = "start"
+    const val STOP = "stop"
+    const val SCREEN_ON = "screen_on"
+    const val SCREEN_OFF = "screen_off"
+    const val LOCATION_OFF = "location_off"
+    const val LOCATION_ON = "location_on"
+    const val NO_CELLS = "no_cells"
+    const val CELLS_BACK = "cells_back"
+    const val STALL = "stall"
+    const val ARRIVED = "arrived"
+    const val OFF_ROUTE = "off_route"
+    const val PRE_ALARM = "pre_alarm"
+    const val DESTINATION = "destination"
+    const val TRIP_SET = "trip_set"
+    const val TRIP_CLEARED = "trip_cleared"
+    const val ASK = "ask"
+    const val FEEDBACK_YES = "feedback_yes"
+    const val FEEDBACK_NO = "feedback_no"
+    const val FEEDBACK_CORRECTION = "feedback_correction"
+    const val FEEDBACK_TIMEOUT = "feedback_timeout"
+    const val ERROR = "error"
+}
+
 object MarkKind {
     const val ARRIVED = "arrived"
     const val CONFIRM_YES = "confirm_yes"
@@ -43,6 +68,10 @@ data class ScanEntity(
     val motion: String,
     @ColumnInfo(name = "motion_level") val motionLevel: Float?,
     val pressure: Float?,
+    /** What the app believed at this scan - lets the PC judge the detection afterwards. */
+    @ColumnInfo(name = "est_station_id") val estStationId: Int? = null,
+    @ColumnInfo(name = "est_p") val estProbability: Float? = null,
+    @ColumnInfo(name = "est_line_id") val estLineId: String? = null,
 )
 
 @Entity(
@@ -77,4 +106,27 @@ data class MarkEntity(
     val t: Long,
     @ColumnInfo(name = "station_id") val stationId: Int,
     val kind: String,
+    /** Line (platform) selected while marking; interchanges have one platform per line. */
+    @ColumnInfo(name = "line_id") val lineId: String? = null,
+)
+
+/**
+ * Everything that happened during a session besides the scans (app state, alarms,
+ * the user's answers). Useful even where no cell was heard at all.
+ */
+@Entity(
+    tableName = "event",
+    foreignKeys = [ForeignKey(SessionEntity::class, ["id"], ["session_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("session_id")],
+)
+data class EventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "session_id") val sessionId: String,
+    val t: Long,
+    /** One of [EventType]. */
+    val type: String,
+    @ColumnInfo(name = "station_id") val stationId: Int? = null,
+    @ColumnInfo(name = "line_id") val lineId: String? = null,
+    val value: Double? = null,
+    val detail: String? = null,
 )

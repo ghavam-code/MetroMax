@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +32,14 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import ir.metroyab.R
 import ir.metroyab.util.Permissions
 
-private data class PermissionRow(val label: Int, val ok: Boolean, val essential: Boolean, val fix: () -> Unit)
+/**
+ * [ok] = null: Android cannot tell (manufacturer setting) - offer the button and let the
+ * user confirm with [confirm].
+ */
+private data class PermissionRow(
+    val label: Int, val ok: Boolean?, val essential: Boolean,
+    val confirm: (() -> Unit)? = null, val fix: () -> Unit,
+)
 
 /** Re-reads permission state whenever the screen resumes (e.g. back from system settings). */
 @Composable
@@ -49,7 +57,11 @@ fun rememberResumeTick(): Int {
  *                true = full list with optional ones (Settings tab).
  */
 @Composable
-fun PermissionsPanel(showAll: Boolean) {
+fun PermissionsPanel(
+    showAll: Boolean,
+    oemConfirmed: Boolean = false,
+    onOemConfirmed: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     val resumeTick = rememberResumeTick()
@@ -62,13 +74,13 @@ fun PermissionsPanel(showAll: Boolean) {
     }
     val request = { launcher.launch(Permissions.runtime()) }
 
-    val rows = remember(tick, resumeTick) {
+    val rows = remember(tick, resumeTick, oemConfirmed) {
         listOf(
-            PermissionRow(R.string.perm_location, Permissions.hasLocation(context), true, request),
+            PermissionRow(R.string.perm_location, Permissions.hasLocation(context), true, fix = request),
             PermissionRow(R.string.perm_location_switch, Permissions.isLocationEnabled(context), true) {
                 context.open(Permissions.locationSettingsIntent())
             },
-            PermissionRow(R.string.perm_phone, Permissions.hasPhoneState(context), true, request),
+            PermissionRow(R.string.perm_phone, Permissions.hasPhoneState(context), true, fix = request),
             PermissionRow(R.string.perm_notifications, Permissions.canPostNotifications(context), true) {
                 if (Permissions.granted(context, android.Manifest.permission.POST_NOTIFICATIONS)) {
                     context.open(Permissions.notificationSettingsIntent(context))
@@ -83,10 +95,15 @@ fun PermissionsPanel(showAll: Boolean) {
             PermissionRow(R.string.perm_overlay, Permissions.canDrawOverlays(context), false) {
                 context.open(Permissions.overlayIntent(context))
             },
-        )
+        ) + listOfNotNull(Permissions.oemBackgroundIntent(context)?.let { intent ->
+            PermissionRow(
+                R.string.perm_oem_background, if (oemConfirmed) true else null, false,
+                confirm = { onOemConfirmed(true) },
+            ) { context.open(intent) }
+        })
     }
     val visible = if (showAll) rows else rows.filter { it.essential }
-    if (!showAll && visible.all { it.ok }) return
+    if (!showAll && visible.all { it.ok == true }) return
 
     SectionCard(stringResource(R.string.perm_title)) {
         Text(stringResource(R.string.perm_explain), style = MaterialTheme.typography.bodySmall)
@@ -94,11 +111,27 @@ fun PermissionsPanel(showAll: Boolean) {
             visible.forEach { row ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        if (row.ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline, null,
-                        tint = if (row.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        when (row.ok) {
+                            true -> Icons.Default.CheckCircle
+                            false -> Icons.Default.ErrorOutline
+                            null -> Icons.Default.Info
+                        },
+                        null,
+                        tint = when (row.ok) {
+                            true -> MaterialTheme.colorScheme.primary
+                            false -> MaterialTheme.colorScheme.error
+                            null -> MaterialTheme.colorScheme.tertiary
+                        },
                     )
                     Text(stringResource(row.label), Modifier.weight(1f).padding(horizontal = 8.dp))
-                    if (!row.ok) TextButton(onClick = row.fix) { Text(stringResource(R.string.perm_fix)) }
+                    when (row.ok) {
+                        false -> TextButton(onClick = row.fix) { Text(stringResource(R.string.perm_fix)) }
+                        null -> Column {
+                            TextButton(onClick = row.fix) { Text(stringResource(R.string.perm_setup)) }
+                            row.confirm?.let { TextButton(onClick = it) { Text(stringResource(R.string.perm_done)) } }
+                        }
+                        true -> Unit
+                    }
                 }
             }
         }
