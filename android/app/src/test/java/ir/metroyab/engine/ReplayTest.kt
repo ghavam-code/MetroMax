@@ -14,6 +14,12 @@ import ir.metroyab.data.reference.RouteEntity
 import ir.metroyab.data.reference.RouteStopEntity
 import ir.metroyab.data.reference.StationEntity
 import ir.metroyab.data.reference.TrackBendEntity
+import ir.metroyab.data.reference.TtPatternEntity
+import ir.metroyab.data.reference.TtPatternStopEntity
+import ir.metroyab.data.reference.TtTripEntity
+import ir.metroyab.schedule.ScheduleAdvisor
+import ir.metroyab.schedule.TehranClock
+import ir.metroyab.schedule.TrainMatcher
 import ir.metroyab.model.CellObservation
 import ir.metroyab.model.MotionReading
 import ir.metroyab.model.MotionState
@@ -82,6 +88,11 @@ class ReplayTest {
                 r.wrongArrivals.forEach { report.appendLine("    wrong arrival: ${ref.network.stationById[it]?.nameEn}") }
             }
         }
+        report.appendLine("=== timetable (shipped engine): train identification and arrival-time error")
+        val etaErrors = sessions.flatMap { scheduleReplay(ref, it, variants.values.first(), report) }.sorted()
+        if (etaErrors.isNotEmpty()) {
+            report.appendLine("  ETA error to the final station: median ${etaErrors.pct(0.5)}s p90 ${etaErrors.pct(0.9)}s max ${etaErrors.last()}s over ${etaErrors.size} predictions")
+        }
         File(repo, "android/app/build/reports").mkdirs()
         File(repo, "android/app/build/reports/replay.txt").writeText(report.toString())
         println(report)
@@ -94,7 +105,7 @@ class ReplayTest {
     /** [vsMarkSeconds]: announcement minus the user's survey tap (doors open); negative = earlier. */
     private class Stop(val stationId: Int, val delaySeconds: Long?, val nextCorrect: Boolean?, val vsMarkSeconds: Long? = null)
     private class RideResult(val sessionId: String, val mode: String, val stops: List<Stop>, val wrongArrivals: List<Int>)
-    private class Arrival(val t: Long, val stationId: Int, val next: Int?)
+    private class Arrival(val t: Long, val stationId: Int, val next: Int?, val travelRoute: String?)
 
     /** Stations the user confirmed, in order (repeated marks of one station collapse). */
     private fun groundTruth(session: ExportSession): List<Pair<Long, Int>> =
@@ -119,7 +130,8 @@ class ReplayTest {
             if (state != motion) { motion = state; since = scan.t }
             val update = engine.onScan(snapshot, MotionReading(state, scan.motionLevel, since))
             update.events.filterIsInstance<EngineEvent.Arrived>().forEach {
-                arrivals += Arrival(scan.t, it.stationId, update.estimate.nextStationId ?: it.nextStationId)
+                arrivals += Arrival(scan.t, it.stationId, update.estimate.nextStationId ?: it.nextStationId,
+                    update.estimate.travelRouteId)
             }
         }
 
@@ -146,7 +158,40 @@ class ReplayTest {
             )
         }
         val onRide = truth.map { it.second }.toSet()
+        lastArrivals = arrivals.filter { it.stationId in onRide }
         return RideResult(session.id, session.mode, stops, arrivals.map { it.stationId }.filter { it !in onRide })
+    }
+
+    private var lastArrivals: List<Arrival> = emptyList()
+
+    /**
+     * Timetable check of one ride: at every arrival, which scheduled train the matcher picks
+     * and how far the predicted arrival at the ride's last station is from the real one.
+     */
+    private fun scheduleReplay(ref: ReferenceData, session: ExportSession, config: EngineConfig, report: StringBuilder): List<Long> {
+        replay(ref, session, config)
+        val arrivals = lastArrivals
+        if (arrivals.size < 3 || ref.timetable.isEmpty) return emptyList()
+        val matcher = TrainMatcher(ref.network, ref.timetable)
+        val advisor = ScheduleAdvisor(ref.network, ref.timetable)
+        val final = arrivals.last()
+        val errors = mutableListOf<Long>()
+        report.appendLine("  ride ${session.id.take(8)}: final ${ref.network.stationById[final.stationId]?.nameEn} at ${TehranClock.hhmm(TehranClock.secondOfDay(final.t))}")
+        for (a in arrivals.dropLast(1)) {
+            val nowS = TehranClock.secondOfDay(a.t)
+            val day = TehranClock.dayType(a.t)
+            val match = matcher.onArrival(a.stationId, a.travelRoute, nowS, day)
+            val plan = ref.network.plan(a.stationId, final.stationId) ?: continue
+            val eta = advisor.journey(plan, match, nowS, day)?.arriveS
+            val actual = TehranClock.secondOfDay(final.t)
+            val err = eta?.let { (it - actual).toLong() }
+            if (err != null) errors += kotlin.math.abs(err)
+            report.appendLine("    %-22s train %-12s eta %s  error %s".format(
+                ref.network.stationById[a.stationId]?.nameEn,
+                match?.let { "#${it.train.tripNo} ${if (it.delayS >= 0) "+" else ""}${it.delayS}s${if (it.reliable) "" else " (off)"}" } ?: "-",
+                eta?.let { TehranClock.hhmm(it) } ?: "-", err?.let { "${if (it >= 0) "+" else ""}${it}s" } ?: "-"))
+        }
+        return errors
     }
 
     private fun List<Long>.pct(q: Double): Long? = if (isEmpty()) null else this[((size - 1) * q).toInt()]
@@ -181,6 +226,11 @@ class ReplayTest {
                     TrackBendEntity(it.getString("line_id"), it.getInt("station_a"), it.getInt("station_b"), it.getInt("seq"),
                         it.getDouble("x"), it.getDouble("y"))
                 },
+                ttPatterns = rows("SELECT * FROM tt_pattern") { TtPatternEntity(it.getInt("id"), it.getString("route_id"), it.getString("day_type")) },
+                ttPatternStops = rows("SELECT * FROM tt_pattern_stop") {
+                    TtPatternStopEntity(it.getInt("pattern_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("offset_s"))
+                },
+                ttTrips = rows("SELECT * FROM tt_trip") { TtTripEntity(it.getInt("pattern_id"), it.getInt("trip_no"), it.getInt("start_s")) },
             ))
         }
 }

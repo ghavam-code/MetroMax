@@ -43,6 +43,8 @@ import ir.metroyab.ui.components.LineBadge
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.StationPickerField
 import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.schedule.TehranClock
+import ir.metroyab.ui.live.JourneyLines
 import ir.metroyab.ui.theme.lineColor
 
 @Composable
@@ -51,6 +53,7 @@ fun TripScreen(vm: MainViewModel) {
     val state by vm.tracking.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val advisor by vm.advisor.collectAsStateWithLifecycle()
     val network = reference?.network ?: return
 
     var destination by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -104,9 +107,22 @@ fun TripScreen(vm: MainViewModel) {
         }
         if (dest != null && start != null) {
             if (plan == null) Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
-            else SectionCard(stringResource(R.string.trip_route) + " • " +
-                stringResource(R.string.trip_stops, persianDigits(plan.size - 1))) {
-                PlanList(plan, network, currentId = null)
+            else {
+                // Timetable preview: leaving now, when would we arrive, and how long are the waits?
+                advisor?.let { adv ->
+                    val now = System.currentTimeMillis()
+                    val minute = TehranClock.secondOfDay(now) / 60
+                    val journey = remember(plan, minute) {
+                        adv.journey(plan, null, TehranClock.secondOfDay(now), TehranClock.dayType(now))
+                    }
+                    journey?.let {
+                        SectionCard(stringResource(R.string.sched_journey)) { JourneyLines(it, network, dest, onBoardKnown = false) }
+                    }
+                }
+                SectionCard(stringResource(R.string.trip_route) + " • " +
+                    stringResource(R.string.trip_stops, persianDigits(plan.size - 1))) {
+                    PlanList(plan, network, currentId = null)
+                }
             }
         }
 

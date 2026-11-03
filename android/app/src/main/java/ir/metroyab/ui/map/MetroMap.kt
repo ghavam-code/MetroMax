@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DirectionsSubway
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.TextFields
@@ -41,7 +42,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -62,6 +65,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.metroyab.R
 import ir.metroyab.engine.Estimate
+import ir.metroyab.schedule.ScheduledTrain
+import ir.metroyab.schedule.TehranClock
+import ir.metroyab.schedule.Timetable
+import ir.metroyab.schedule.TrainPosition
 import ir.metroyab.model.MetroNetwork
 import kotlinx.coroutines.delay
 
@@ -80,6 +87,10 @@ fun MetroMap(
     selectedStationId: Int?,
     onStationTap: (Int?) -> Unit,
     modifier: Modifier = Modifier,
+    /** Official timetable: lets the map show every scheduled train (toggle). */
+    timetable: Timetable? = null,
+    /** The scheduled train the user rides, drawn highlighted. */
+    ownTrain: ScheduledTrain? = null,
 ) {
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
@@ -88,6 +99,18 @@ fun MetroMap(
     var offset by remember { mutableStateOf(Offset.Zero) }   // screen position of world origin
     var follow by remember { mutableStateOf(true) }
     var showNames by rememberSaveable { mutableStateOf(true) }
+    var showTrains by rememberSaveable { mutableStateOf(false) }
+    // Scheduled positions of all trains, refreshed every few seconds while shown (or while
+    // our own train is known: its heading turns the "you are here" dot into an arrow).
+    val needTrains = showTrains || ownTrain != null
+    val trains by produceState(emptyList<TrainPosition>(), needTrains, timetable) {
+        while (needTrains && timetable != null) {
+            val now = System.currentTimeMillis()
+            value = timetable.positions(TehranClock.dayType(now), TehranClock.secondOfDay(now))
+            delay(3_000)
+        }
+        value = emptyList()
+    }
 
     // Re-evaluate the marker twice a second so it keeps gliding while the train moves.
     val now by produceState(System.currentTimeMillis()) {
@@ -245,13 +268,34 @@ fun MetroMap(
                 }
             }
 
-            // 3) "you are here"
+            // 2b) scheduled trains: arrows pointing where they are heading
+            fun lineColor(lineId: String) = network.lineById[lineId]?.color?.let { Color(it.toInt()) } ?: Color.Gray
+            var ownArrow: Pair<Color, Offset>? = null   // our train: drawn at our real position below
+            for (pos in trains) {
+                val own = ownTrain != null && pos.train.pattern.id == ownTrain.pattern.id && pos.train.index == ownTrain.index
+                if (!own && !showTrains) continue
+                val point = geometry.pointBetween(pos.train.lineId, pos.fromStation, pos.toStation, pos.fraction) ?: continue
+                if (own && hasMarker) {
+                    ownArrow = lineColor(pos.train.lineId) to point.direction
+                    continue
+                }
+                val c = toScreen(point.position)
+                if (c.x < -20 || c.y < -20 || c.x > size.width + 20 || c.y > size.height + 20) continue
+                drawTrain(c, point.direction, (if (own) 10.dp else 7.dp).toPx(), lineColor(pos.train.lineId), own)
+            }
+
+            // 3) "you are here": the pulsing circle, on our train's arrow once the train is known
             if (hasMarker) {
                 val m = toScreen(marker)
                 val base = 9.dp.toPx()
                 drawCircle(colors.primary.copy(alpha = 0.45f * (1 - pulsePhase)), base + 22.dp.toPx() * pulsePhase, m)
-                drawCircle(Color.White, base + 2.dp.toPx(), m)
-                drawCircle(colors.primary, base, m)
+                val arrow = ownArrow
+                if (arrow != null && arrow.second != Offset.Zero) {
+                    drawTrain(m, arrow.second, 13.dp.toPx(), arrow.first, own = true)
+                } else {
+                    drawCircle(Color.White, base + 2.dp.toPx(), m)
+                    drawCircle(colors.primary, base, m)
+                }
             }
         }
 
@@ -278,6 +322,12 @@ fun MetroMap(
                 },
                 containerColor = if (showNames) colors.primaryContainer else colors.surfaceVariant,
             ) { Icon(Icons.Default.TextFields, stringResource(R.string.map_toggle_names)) }
+            if (timetable != null && !timetable.isEmpty) {
+                SmallFloatingActionButton(
+                    onClick = { showTrains = !showTrains },
+                    containerColor = if (showTrains) colors.primaryContainer else colors.surfaceVariant,
+                ) { Icon(Icons.Default.DirectionsSubway, stringResource(R.string.map_toggle_trains)) }
+            }
             if (hasMarker) {
                 SmallFloatingActionButton(
                     onClick = {
@@ -317,6 +367,32 @@ private inline fun zoomBy(
 }
 
 /** Station name on a translucent pill, to the side of the dot. */
+/**
+ * A train as a navigation arrow whose tip points along [direction] (unit vector), filled
+ * with the line colour and outlined so it stays visible on the track of the same colour.
+ * Without a direction (unknown track) it falls back to a dot.
+ */
+private fun DrawScope.drawTrain(center: Offset, direction: Offset, length: Float, color: Color, own: Boolean) {
+    if (direction == Offset.Zero) {
+        drawCircle(Color.White, length * 0.55f, center)
+        drawCircle(color, length * 0.4f, center)
+        return
+    }
+    val d = direction * length
+    val n = Offset(-direction.y, direction.x) * length
+    val arrow = Path().apply {
+        moveTo(center.x + d.x, center.y + d.y)                                       // tip
+        lineTo(center.x - d.x * 0.7f + n.x * 0.75f, center.y - d.y * 0.7f + n.y * 0.75f)
+        lineTo(center.x - d.x * 0.3f, center.y - d.y * 0.3f)                          // notch
+        lineTo(center.x - d.x * 0.7f - n.x * 0.75f, center.y - d.y * 0.7f - n.y * 0.75f)
+        close()
+    }
+    val outline = Stroke(width = length * 0.28f, join = StrokeJoin.Round)
+    drawPath(arrow, Color.White, style = outline)
+    drawPath(arrow, color)
+    if (own) drawPath(arrow, Color(0xFF212121), style = Stroke(width = length * 0.14f, join = StrokeJoin.Round))
+}
+
 private fun DrawScope.drawLabel(layout: TextLayoutResult, at: Offset, radius: Float, background: Color) {
     val pad = 3.dp.toPx()
     val topLeft = Offset(at.x - layout.size.width - radius - 2 * pad, at.y - layout.size.height / 2f)

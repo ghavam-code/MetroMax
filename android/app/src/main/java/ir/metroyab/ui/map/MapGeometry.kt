@@ -9,6 +9,9 @@ import ir.metroyab.model.TrackKey
 import kotlin.math.cos
 
 /** A drawable track piece between two neighbouring stations of one line, with bends in between. */
+/** A point on a track and the unit direction of travel there (zero when unknown). */
+data class TrackPoint(val position: Offset, val direction: Offset)
+
 data class MapSegment(val lineId: String, val color: Long, val from: Int, val to: Int, val via: List<Offset> = emptyList())
 
 /**
@@ -65,6 +68,49 @@ class MapGeometry(network: MetroNetwork) {
                 } else null
             }
         }
+    }
+
+    private val segmentByKey: Map<Triple<String, Int, Int>, MapSegment> by lazy {
+        segments.associateBy { Triple(it.lineId, it.from, it.to) }
+    }
+    private val routesByLine: Map<String, List<List<Int>>> = network.routes.groupBy({ it.lineId }, { it.stationIds })
+
+    /**
+     * Point [fraction] of the way from station [a] to station [b] along line [lineId]'s
+     * drawn track (bends and stations passed without stopping included).
+     */
+    fun pointBetween(lineId: String, a: Int, b: Int, fraction: Double): TrackPoint? {
+        val path = trackPath(lineId, a, b) ?: return null
+        if (path.size < 2) return path.firstOrNull()?.let { TrackPoint(it, Offset.Zero) }
+        val lengths = path.zipWithNext { p, q -> (q - p).getDistance() }
+        var remaining = lengths.sum() * fraction.coerceIn(0.0, 1.0).toFloat()
+        for ((i, len) in lengths.withIndex()) {
+            if (remaining <= len || i == lengths.lastIndex) {
+                val t = if (len > 0f) (remaining / len).coerceIn(0f, 1f) else 0f
+                val step = path[i + 1] - path[i]
+                return TrackPoint(path[i] + step * t, if (len > 0f) step / len else Offset.Zero)
+            }
+            remaining -= len
+        }
+        return TrackPoint(path.last(), Offset.Zero)
+    }
+
+    /** Polyline from [a] to [b] following one route of the line through the stations between. */
+    private fun trackPath(lineId: String, a: Int, b: Int): List<Offset>? {
+        val stations = routesByLine[lineId].orEmpty().firstNotNullOfOrNull { ids ->
+            val i = ids.indexOf(a)
+            val j = ids.indexOf(b)
+            if (i >= 0 && j > i) ids.subList(i, j + 1) else null
+        } ?: return null
+        val out = mutableListOf<Offset>()
+        for ((x, y) in stations.zipWithNext()) {
+            val seg = segmentByKey[Triple(lineId, minOf(x, y), maxOf(x, y))]
+            val piece = seg?.let(::polyline)?.let { if (seg.from == x) it else it.reversed() }
+                ?: listOfNotNull(points[x], points[y])
+            if (out.isNotEmpty()) out.removeAt(out.lastIndex)
+            out += piece
+        }
+        return out
     }
 
     /** Every straight piece of every track, bends included (for drawing and label avoidance). */

@@ -10,6 +10,7 @@ import ir.metroyab.data.journal.MarkKind
 import ir.metroyab.data.reference.ReferenceData
 import ir.metroyab.data.settings.AppSettings
 import ir.metroyab.engine.Trip
+import ir.metroyab.schedule.ScheduleAdvisor
 import ir.metroyab.tracking.TrackingMode
 import ir.metroyab.tracking.TrackingState
 import kotlinx.coroutines.channels.Channel
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -41,6 +43,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val settings: StateFlow<AppSettings> =
         container.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    /** Timetable calculations for screens that are not tracking (trip preview, tapped station). */
+    val advisor: StateFlow<ScheduleAdvisor?> = _reference
+        .map { ref -> ref?.takeIf { !it.timetable.isEmpty }?.let { ScheduleAdvisor(it.network, it.timetable) } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val journalStats: StateFlow<JournalStats?> =
         container.journal.stats.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

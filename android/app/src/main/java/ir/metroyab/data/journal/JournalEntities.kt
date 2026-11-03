@@ -39,6 +39,8 @@ object EventType {
     const val FEEDBACK_CORRECTION = "feedback_correction"
     const val FEEDBACK_TIMEOUT = "feedback_timeout"
     const val ERROR = "error"
+    /** The scheduled train the ride was matched to (detail: trip, delay). */
+    const val TRAIN = "train"
 }
 
 object MarkKind {

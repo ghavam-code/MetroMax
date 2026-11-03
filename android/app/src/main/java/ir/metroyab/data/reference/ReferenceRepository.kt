@@ -10,6 +10,9 @@ import ir.metroyab.model.Route
 import ir.metroyab.model.ServingKey
 import ir.metroyab.model.Station
 import ir.metroyab.model.TrackKey
+import ir.metroyab.schedule.PatternStop
+import ir.metroyab.schedule.SchedulePattern
+import ir.metroyab.schedule.Timetable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,6 +23,7 @@ data class ReferenceData(
     val network: MetroNetwork,
     val knowledge: CellKnowledge,
     val meta: Map<String, String>,
+    val timetable: Timetable = Timetable.Empty,
 ) {
     val dataVersion: String? get() = meta["data_version"]
 }
@@ -34,6 +38,9 @@ class ReferenceRows(
     val neighborStations: List<NeighborStationEntity>,
     val meta: List<MetaEntity>,
     val trackBends: List<TrackBendEntity>,
+    val ttPatterns: List<TtPatternEntity> = emptyList(),
+    val ttPatternStops: List<TtPatternStopEntity> = emptyList(),
+    val ttTrips: List<TtTripEntity> = emptyList(),
 )
 
 /** Turns [ReferenceRows] into the in-memory model. Pure - shared by the app and the tests. */
@@ -58,11 +65,27 @@ object ReferenceBuilder {
         val bends = rows.trackBends.sortedBy { it.seq }.groupBy(
             { TrackKey(it.lineId, it.stationA, it.stationB) }, { it.x to it.y },
         )
+        val network = MetroNetwork(lines, stations, routes, bends)
         return ReferenceData(
-            network = MetroNetwork(lines, stations, routes, bends),
+            network = network,
             knowledge = CellKnowledge(serving, neighbor),
             meta = rows.meta.associate { it.key to it.value },
+            timetable = timetable(rows, network),
         )
+    }
+
+    private fun timetable(rows: ReferenceRows, network: MetroNetwork): Timetable {
+        val stops = rows.ttPatternStops.groupBy { it.patternId }
+        val trips = rows.ttTrips.groupBy { it.patternId }
+        val lineOfRoute = network.routes.associate { it.id to it.lineId }
+        return Timetable(rows.ttPatterns.mapNotNull { p ->
+            val line = lineOfRoute[p.routeId] ?: return@mapNotNull null
+            val ps = stops[p.id].orEmpty().sortedBy { it.seq }.map { PatternStop(it.stationId, it.offsetS) }
+            val ts = trips[p.id].orEmpty().sortedBy { it.startS }
+            if (ps.size < 2 || ts.isEmpty()) return@mapNotNull null
+            SchedulePattern(p.id, p.routeId, line, p.dayType, ps,
+                ts.map { it.tripNo }.toIntArray(), ts.map { it.startS }.toIntArray())
+        })
     }
 
     private fun parseRat(value: String): Rat? = Rat.entries.firstOrNull { it.name == value }
@@ -84,6 +107,7 @@ class ReferenceRepository(private val dbProvider: () -> ReferenceDatabase) {
         ReferenceRows(
             dao.lines(), dao.stations(), dao.routes(), dao.routeStops(), dao.cellStations(),
             dao.neighborStations(), dao.meta(), dao.trackBends(),
+            dao.ttPatterns(), dao.ttPatternStops(), dao.ttTrips(),
         ),
     )
 }

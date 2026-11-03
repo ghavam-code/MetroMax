@@ -67,7 +67,8 @@ def review(conn: sqlite3.Connection, session_id: str) -> list[str]:
     out.append("timeline:")
     interesting = {"start", "stop", "arrived", "ask", "feedback_yes", "feedback_no", "feedback_correction",
                    "feedback_timeout", "off_route", "pre_alarm", "destination", "trip_set", "trip_cleared",
-                   "location_off", "location_on", "no_cells", "cells_back", "stall", "error", "screen_off", "screen_on"}
+                   "location_off", "location_on", "no_cells", "cells_back", "stall", "error", "screen_off", "screen_on",
+                   "train"}
     for t, typ, station, line, value, detail in events:
         if typ not in interesting:
             continue
@@ -77,7 +78,7 @@ def review(conn: sqlite3.Connection, session_id: str) -> list[str]:
         if line:
             parts.append(f"[{line}]")
         if value is not None:
-            parts.append(f"{value:.2f}" if typ == "arrived" else f"{value:g}")
+            parts.append(f"{value:.2f}" if typ == "arrived" else f"delay {value:+.0f}s" if typ == "train" else f"{value:g}")
         if detail:
             parts.append(f"({detail})")
         out.append(" ".join(parts))

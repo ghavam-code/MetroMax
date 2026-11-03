@@ -27,6 +27,8 @@ data class Estimate(
     val lineId: String? = null,
     /** Direction of the platform we are on, when the cells tell (side platforms). */
     val routeId: String? = null,
+    /** Direction of travel: the platform's, else the route from the previous to this station. */
+    val travelRouteId: String? = null,
     /** False while passing a station where trains do not stop. */
     val stationStops: Boolean = true,
 ) {
@@ -129,6 +131,7 @@ class TrackingEngine(
             confirmStationId = confirm,
             lineId = currentLine,
             routeId = currentRoute,
+            travelRouteId = travelRoute(),
             stationStops = current?.let(::stopsHere) ?: true,
         )
         return EngineUpdate(last, events)
@@ -142,7 +145,8 @@ class TrackingEngine(
         if (stationId == current) return emptyList()
         val events = arrive(stationId)
         last = last.copy(stationId = current, probability = belief.probabilityOf(stationId),
-            previousStationId = previous, nextStationId = nextStation(), trip = trips.progress(), confirmStationId = null)
+            previousStationId = previous, nextStationId = nextStation(), trip = trips.progress(), confirmStationId = null,
+            travelRouteId = travelRoute())
         return events
     }
 
@@ -201,6 +205,19 @@ class TrackingEngine(
             }
         }
         return events
+    }
+
+    /** The route we travel on: the platform's direction, else the one from previous to current. */
+    fun travelRoute(): String? {
+        currentRoute?.let { return it }
+        val cur = current ?: return null
+        val prev = previous ?: return null
+        return network.routes.firstOrNull { r ->
+            val i = r.stationIds.indexOf(prev)
+            val j = r.stationIds.indexOf(cur)
+            i >= 0 && j > i && r.stationIds.subList(i + 1, j).all { it in r.passStationIds } &&
+                (currentLine == null || r.lineId == currentLine)
+        }?.id
     }
 
     /**

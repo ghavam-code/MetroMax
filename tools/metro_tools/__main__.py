@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import app_export, db, diagram, intake, labeling, osm, paths, promote, review, schematic, seed
+from . import app_export, db, diagram, intake, labeling, osm, paths, promote, review, schematic, seed, timetable
 
 PHONE_EXPORT_DIR = "/sdcard/Android/data/ir.metroyab/files/exports"
 
@@ -54,6 +54,8 @@ def cmd_layout(args) -> None:
 def cmd_load_seed(args) -> None:
     with db.connect(args.db) as conn:
         print(f"seed loaded: {seed.load_seed(conn)}")
+        if timetable.official.TIMETABLE_CSV.exists():
+            print(f"timetable: {timetable.build(conn)}")
 
 
 def cmd_import(args) -> None:

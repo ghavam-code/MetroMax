@@ -93,3 +93,29 @@ data class MetaEntity(
     @PrimaryKey val key: String,
     val value: String,
 )
+
+/** Official timetable: trains sharing stations and travel times (see tools/metro_tools/timetable.py). */
+@Entity(tableName = "tt_pattern")
+data class TtPatternEntity(
+    @PrimaryKey val id: Int,
+    @ColumnInfo(name = "route_id") val routeId: String,
+    /** weekday | thursday | friday | any */
+    @ColumnInfo(name = "day_type") val dayType: String,
+)
+
+@Entity(tableName = "tt_pattern_stop", primaryKeys = ["pattern_id", "seq"])
+data class TtPatternStopEntity(
+    @ColumnInfo(name = "pattern_id") val patternId: Int,
+    val seq: Int,
+    @ColumnInfo(name = "station_id") val stationId: Int,
+    /** Seconds after the trip's first station. */
+    @ColumnInfo(name = "offset_s") val offsetS: Int,
+)
+
+@Entity(tableName = "tt_trip", primaryKeys = ["pattern_id", "trip_no"])
+data class TtTripEntity(
+    @ColumnInfo(name = "pattern_id") val patternId: Int,
+    @ColumnInfo(name = "trip_no") val tripNo: Int,
+    /** Seconds after midnight at the first station. */
+    @ColumnInfo(name = "start_s") val startS: Int,
+)

@@ -31,6 +31,9 @@ import ir.metroyab.notify.LiveNotification
 import ir.metroyab.notify.Notifications
 import ir.metroyab.notify.OverlayBanner
 import ir.metroyab.notify.WarningAlerts
+import ir.metroyab.schedule.ScheduleAdvisor
+import ir.metroyab.schedule.TehranClock
+import ir.metroyab.schedule.TrainMatcher
 import ir.metroyab.sensors.MotionSensor
 import ir.metroyab.sensors.PressureSensor
 import ir.metroyab.util.Permissions
@@ -60,6 +63,8 @@ class TrackingService : LifecycleService() {
 
     private var loopJob: Job? = null
     private var engine: TrackingEngine? = null
+    private var matcher: TrainMatcher? = null
+    private var advisor: ScheduleAdvisor? = null
     private var reference: ReferenceData? = null
     private var settings = AppSettings()
     private var mode = TrackingMode.TRIP
@@ -140,6 +145,10 @@ class TrackingService : LifecycleService() {
             val ref = container.reference.get()
             reference = ref
             val eng = TrackingEngine(ref.network, ref.knowledge)
+            if (!ref.timetable.isEmpty) {
+                matcher = TrainMatcher(ref.network, ref.timetable)
+                advisor = ScheduleAdvisor(ref.network, ref.timetable)
+            }
             engine = eng
             motion.start()
             pressure.start()
@@ -221,7 +230,31 @@ class TrackingService : LifecycleService() {
             )
         }
         handleEvents(update.events)
+        updateSchedule()
         refreshNotification()
+    }
+
+    /** Recomputes the timetable view (train, ETAs, departures) for this moment. */
+    private fun updateSchedule() {
+        val adv = advisor ?: return
+        val estimate = engine?.currentEstimate() ?: return
+        val now = System.currentTimeMillis()
+        val nowS = TehranClock.secondOfDay(now)
+        val info = runCatching {
+            adv.info(estimate.trip?.plan, estimate.stationId, matcher?.currentMatch(nowS), nowS, TehranClock.dayType(now))
+        }.onFailure { Log.e(TAG, "schedule failed", it) }.getOrNull()
+        controller.publish { it.copy(schedule = info) }
+    }
+
+    /** Feeds an arrival to the train matcher and logs which scheduled train we seem to be on. */
+    private fun matchTrain(stationId: Int, estimate: Estimate?) {
+        val m = matcher ?: return
+        val now = System.currentTimeMillis()
+        val match = m.onArrival(stationId, estimate?.travelRouteId, TehranClock.secondOfDay(now), TehranClock.dayType(now))
+            ?: return
+        log(EventType.TRAIN, stationId, match.train.lineId, match.delayS.toDouble(),
+            "trip=${match.train.tripNo} pattern=${match.train.pattern.id} route=${match.train.routeId} " +
+                "n=${match.observations} headway=${match.headwayS} reliable=${match.reliable}")
     }
 
     /**
@@ -267,6 +300,7 @@ class TrackingService : LifecycleService() {
                     handleEvents(eng.confirmStation(real))
                 }
                 controller.publish { it.copy(pendingFeedback = null, estimate = eng.currentEstimate()) }
+                updateSchedule()
                 refreshNotification()
             }
             is TrackingCommand.Mark -> {
@@ -294,7 +328,8 @@ class TrackingService : LifecycleService() {
                     val estimate = engine?.currentEstimate()
                     val line = estimate?.lineId
                     log(EventType.ARRIVED, event.stationId, line, estimate?.probability,
-                        "stops=${event.stops} next=${event.nextStationId} route=${estimate?.routeId}")
+                        "stops=${event.stops} next=${event.nextStationId} route=${estimate?.routeId} travel=${estimate?.travelRouteId}")
+                    matchTrain(event.stationId, estimate)
                     if (event.stops) {
                         val ask = settings.askFeedback
                         if (ask) {
@@ -439,6 +474,8 @@ class TrackingService : LifecycleService() {
         loopJob?.cancel()
         loopJob = null
         engine = null
+        matcher = null
+        advisor = null
         motion.stop()
         pressure.stop()
         alarm.stop()
@@ -450,7 +487,7 @@ class TrackingService : LifecycleService() {
         controller.clearTrip()
         controller.publish {
             it.copy(running = false, sessionId = null, alarmRinging = false, estimate = Estimate.Empty, snapshot = null,
-                pendingFeedback = null)
+                pendingFeedback = null, schedule = null)
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()

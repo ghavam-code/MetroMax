@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -59,16 +60,21 @@ import ir.metroyab.ui.components.PermissionsPanel
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.StationPickerField
 import ir.metroyab.ui.format.percent
+import ir.metroyab.schedule.ScheduleAdvisor
+import ir.metroyab.schedule.TehranClock
+import ir.metroyab.schedule.Timetable
 import ir.metroyab.ui.map.MapGeometry
 import ir.metroyab.ui.map.MetroMap
 import ir.metroyab.ui.format.persianDigits
 import ir.metroyab.ui.theme.lineColor
+import kotlinx.coroutines.delay
 
 @Composable
 fun LiveScreen(vm: MainViewModel) {
     val reference by vm.reference.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val advisor by vm.advisor.collectAsStateWithLifecycle()
     val network = reference?.network
     var correcting by rememberSaveable { mutableStateOf<Int?>(null) }
 
@@ -102,6 +108,12 @@ fun LiveScreen(vm: MainViewModel) {
 
         if (network != null) {
             StationCard(state, network)
+            state.schedule?.let { info ->
+                ScheduleCard(info, network, state.estimate.trip?.trip?.destinationId)
+                if (info.train == null) {
+                    DeparturesCard(info.departuresHere, info.nowS, network, stringResource(R.string.sched_departures))
+                }
+            }
             state.pendingFeedback?.takeIf { state.running }?.let { ask ->
                 network.stationById[ask.stationId]?.let { station ->
                     val line = ask.lineId?.let { network.lineById[it] }
@@ -125,7 +137,7 @@ fun LiveScreen(vm: MainViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            LiveMap(state, network, onSetDestination = { vm.startTrip(it, null) })
+            LiveMap(state, network, reference?.timetable, advisor, onSetDestination = { vm.startTrip(it, null) })
             state.estimate.confirmStationId?.takeIf { state.running }?.let { id ->
                 network.stationById[id]?.let { station ->
                     ConfirmCard(station.nameFa,
@@ -222,7 +234,10 @@ private fun StationCard(state: TrackingState, network: MetroNetwork) {
 }
 
 @Composable
-private fun LiveMap(state: TrackingState, network: MetroNetwork, onSetDestination: (Int) -> Unit) {
+private fun LiveMap(
+    state: TrackingState, network: MetroNetwork, timetable: Timetable?, advisor: ScheduleAdvisor?,
+    onSetDestination: (Int) -> Unit,
+) {
     val geometry = remember(network) { MapGeometry(network) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val trip = state.estimate.trip
@@ -239,6 +254,8 @@ private fun LiveMap(state: TrackingState, network: MetroNetwork, onSetDestinatio
             selectedStationId = selected,
             onStationTap = { selected = it },
             modifier = Modifier.fillMaxSize(),
+            timetable = timetable,
+            ownTrain = state.schedule?.train?.train,
         )
     }
     val station = selected?.let { network.stationById[it] } ?: return
@@ -256,6 +273,19 @@ private fun LiveMap(state: TrackingState, network: MetroNetwork, onSetDestinatio
             }
             OutlinedButton(onClick = { selected = null }) { Text(stringResource(R.string.map_close)) }
         }
+    }
+    // Next trains at the tapped station (from the timetable, also without tracking).
+    // A ticking clock keeps the "arriving in N min" counts falling while the station is open.
+    if (advisor != null) {
+        val now by produceState(System.currentTimeMillis()) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(1_000)
+            }
+        }
+        val nowS = TehranClock.secondOfDay(now)
+        val departures = remember(station.id, nowS / 15) { advisor.departuresAt(station.id, nowS, TehranClock.dayType(now)) }
+        DeparturesCard(departures, nowS, network, stringResource(R.string.sched_departures))
     }
 }
 

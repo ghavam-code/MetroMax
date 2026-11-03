@@ -20,6 +20,23 @@
     <string name="warn_stalled_title">سیستم گوشی اسکن را متوقف کرد</string>
     <string name="warn_stalled_text">اسکن %1$s ثانیه متوقف ماند. در تنظیمات اپ، «اجرا در پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</string>
     <string name="live_passing">در حال عبور از %1$s</string>
+    <string name="live_eta">رسیدن حدود %1$s</string>
+    <string name="sched_title">قطار شما (طبق برنامه رسمی)</string>
+    <string name="sched_train">قطار شماره %1$s • %2$s</string>
+    <string name="sched_on_time">طبق برنامه</string>
+    <string name="sched_off_schedule">خارج از برنامه</string>
+    <string name="sched_late">%1$s دقیقه تأخیر</string>
+    <string name="sched_early">%1$s دقیقه زودتر</string>
+    <string name="sched_eta_dest">رسیدن به %1$s حدود %2$s</string>
+    <string name="sched_transfer">در %1$s: %2$s ساعت %3$s (%4$s دقیقه انتظار)</string>
+    <string name="sched_no_more">امروز دیگر قطاری برای این مسیر نیست</string>
+    <string name="sched_departures">قطارهای بعدی در این ایستگاه</string>
+    <string name="sched_minutes">%1$s دقیقه</string>
+    <string name="sched_now">الان</string>
+    <string name="sched_note">زمان‌ها از برنامه رسمی مترو است و ممکن است کمی جابه‌جا شود.</string>
+    <string name="sched_journey">برنامه این سفر</string>
+    <string name="sched_leg">%1$s: حرکت %2$s ← رسیدن %3$s</string>
+    <string name="map_toggle_trains">نمایش قطارها طبق برنامه</string>
     <string name="channel_alarm_desc">هشدار نزدیک شدن و رسیدن به ایستگاه مقصد</string>
 
     <!-- live notification -->

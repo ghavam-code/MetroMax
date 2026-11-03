@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import ir.metroyab.R
 import ir.metroyab.model.MetroNetwork
+import ir.metroyab.schedule.TehranClock
 import ir.metroyab.tracking.TrackingMode
 import ir.metroyab.tracking.TrackingProblem
 import ir.metroyab.tracking.TrackingService
@@ -38,6 +39,9 @@ class LiveNotification(private val context: Context) {
             trip?.stopsLeft?.let { left ->
                 val dest = network?.stationById?.get(trip.trip.destinationId)?.nameFa.orEmpty()
                 add(context.getString(R.string.live_stops_left, persianDigits(left), dest))
+            }
+            state.schedule?.journey?.arriveS?.let {
+                add(context.getString(R.string.live_eta, persianDigits(TehranClock.hhmm(it))))
             }
             if (state.mode == TrackingMode.SURVEY) {
                 add(context.getString(R.string.live_survey_count, persianDigits(state.recordedScans)))

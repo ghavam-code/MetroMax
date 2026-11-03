@@ -279,3 +279,24 @@ class PipelineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TimetableTest(unittest.TestCase):
+    def test_trips_collapse_into_patterns_mapped_to_routes(self):
+        from metro_tools import official, timetable
+        with tempfile.TemporaryDirectory() as tmp:
+            conn = make_db(Path(tmp))
+            official.SOURCE_LINE["testline"] = "t-1"
+            rows = []
+            for trip, start in ((1, 6 * 3600), (2, 6 * 3600 + 600)):
+                for seq, (name, off) in enumerate((("B", 0), ("C", 120), ("D", 250))):
+                    t = start + off
+                    rows.append({"source": "testline", "sheet": "s", "day_type": "weekday", "trip": str(trip),
+                                 "express": "0", "seq": str(seq), "station": name,
+                                 "time": f"{t // 3600:02d}:{t % 3600 // 60:02d}:{t % 60:02d}"})
+            counts = timetable.build(conn, rows)
+            self.assertEqual(counts, {"patterns": 1, "pattern_stops": 3, "trips": 2})
+            self.assertEqual(conn.execute("SELECT route_id FROM tt_pattern").fetchone()[0], "t-1:a")
+            self.assertEqual([r[0] for r in conn.execute("SELECT offset_s FROM tt_pattern_stop ORDER BY seq")],
+                             [0, 120, 250])
+            conn.close()

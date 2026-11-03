@@ -1,6 +1,6 @@
 {
-  "data_version": 1793625776,
-  "schema_version": 5,
+  "data_version": 1793626929,
+  "schema_version": 6,
   "counts": {
     "line": 7,
     "station": 146,
@@ -8,6 +8,9 @@
     "route_stop": 332,
     "cell_station": 44,
     "neighbor_station": 106,
-    "track_bend": 6
+    "track_bend": 6,
+    "tt_pattern": 59,
+    "tt_pattern_stop": 1137,
+    "tt_trip": 5030
   }
 }

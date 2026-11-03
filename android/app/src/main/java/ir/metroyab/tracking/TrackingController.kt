@@ -8,6 +8,7 @@ import ir.metroyab.engine.Estimate
 import ir.metroyab.engine.Trip
 import ir.metroyab.model.MotionReading
 import ir.metroyab.model.RadioSnapshot
+import ir.metroyab.schedule.ScheduleInfo
 import ir.metroyab.util.Permissions
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -37,6 +38,8 @@ data class TrackingState(
     /** How often Android froze the scans this session (screen off / battery manager). */
     val stalls: Int = 0,
     val pendingFeedback: FeedbackRequest? = null,
+    /** Timetable view of the moment (train, ETAs, departures); null without a timetable. */
+    val schedule: ScheduleInfo? = null,
     val hasCellData: Boolean = true,
     val problem: TrackingProblem? = null,
 )

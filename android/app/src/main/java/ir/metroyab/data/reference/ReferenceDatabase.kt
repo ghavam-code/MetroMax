@@ -22,14 +22,18 @@ interface ReferenceDao {
     @Query("SELECT * FROM neighbor_station") suspend fun neighborStations(): List<NeighborStationEntity>
     @Query("SELECT * FROM meta") suspend fun meta(): List<MetaEntity>
     @Query("SELECT * FROM track_bend ORDER BY line_id, station_a, station_b, seq") suspend fun trackBends(): List<TrackBendEntity>
+    @Query("SELECT * FROM tt_pattern") suspend fun ttPatterns(): List<TtPatternEntity>
+    @Query("SELECT * FROM tt_pattern_stop ORDER BY pattern_id, seq") suspend fun ttPatternStops(): List<TtPatternStopEntity>
+    @Query("SELECT * FROM tt_trip ORDER BY pattern_id, start_s") suspend fun ttTrips(): List<TtTripEntity>
 }
 
 @Database(
     entities = [
         LineEntity::class, StationEntity::class, RouteEntity::class, RouteStopEntity::class,
         CellStationEntity::class, NeighborStationEntity::class, MetaEntity::class, TrackBendEntity::class,
+        TtPatternEntity::class, TtPatternStopEntity::class, TtTripEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class ReferenceDatabase : RoomDatabase() {

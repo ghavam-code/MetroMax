@@ -58,6 +58,32 @@ CREATE TABLE IF NOT EXISTS route_stop (
     PRIMARY KEY (route_id, seq)
 );
 
+---------------------------------------------------------------- official timetable
+-- Built by timetable.py from data/official/timetable.csv; safe to rebuild.
+
+CREATE TABLE IF NOT EXISTS tt_pattern (
+    id        INTEGER PRIMARY KEY,
+    route_id  TEXT NOT NULL REFERENCES route(id),
+    day_type  TEXT NOT NULL,               -- weekday | thursday | friday | any
+    source    TEXT,
+    sheet     TEXT
+);
+
+CREATE TABLE IF NOT EXISTS tt_pattern_stop (
+    pattern_id INTEGER NOT NULL REFERENCES tt_pattern(id) ON DELETE CASCADE,
+    seq        INTEGER NOT NULL,
+    station_id INTEGER NOT NULL REFERENCES station(id),
+    offset_s   INTEGER NOT NULL,           -- seconds after the trip's first station
+    PRIMARY KEY (pattern_id, seq)
+);
+
+CREATE TABLE IF NOT EXISTS tt_trip (
+    pattern_id INTEGER NOT NULL REFERENCES tt_pattern(id) ON DELETE CASCADE,
+    trip_no    INTEGER NOT NULL,
+    start_s    INTEGER NOT NULL,           -- seconds after midnight at the first station
+    PRIMARY KEY (pattern_id, trip_no)
+);
+
 ---------------------------------------------------------------- raw intake from phones
 
 CREATE TABLE IF NOT EXISTS device (
