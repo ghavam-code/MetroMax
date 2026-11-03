@@ -41,7 +41,6 @@ import ir.metroyab.profile.Ranks
 import ir.metroyab.profile.Tier
 import ir.metroyab.schedule.JalaliDate
 import ir.metroyab.schedule.TehranClock
-import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.SectionTitle
@@ -59,7 +58,7 @@ import ir.metroyab.ui.theme.OnBoardMuted
  * rank, and the yearly sponsored draw among them. Counts and the draw need the server.
  */
 @Composable
-fun CompetitionScreen(vm: MainViewModel) {
+fun CompetitionScreen(vm: ProfileViewModel) {
     val stats by vm.stats.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     LaunchedEffect(profile.quizPoints) { vm.refreshStats() }

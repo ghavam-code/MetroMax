@@ -48,7 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.R
 import ir.metroyab.chat.ChatRoom
 import ir.metroyab.schedule.TehranClock
-import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.LineBadge
 import ir.metroyab.ui.format.persianDigits
@@ -64,7 +63,7 @@ import ir.metroyab.ui.theme.OnBoardMuted
  * same station until the train is identified. Anonymous: a short name, no account.
  */
 @Composable
-fun ChatScreen(vm: MainViewModel) {
+fun ChatScreen(vm: ChatViewModel) {
     val reference by vm.reference.collectAsStateWithLifecycle()
     val room by vm.chatRoom.collectAsStateWithLifecycle()
     val connected by vm.chatConnected.collectAsStateWithLifecycle()

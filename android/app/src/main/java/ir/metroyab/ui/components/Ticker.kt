@@ -1,0 +1,98 @@
+package ir.metroyab.ui.components
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+
+/**
+ * The current time, refreshed every [periodMs] - but only while the screen is visible.
+ * Plain `produceState` loops kept ticking with the app in the background and made Compose
+ * rebuild the map twice a second for nobody (8 % of a core, Nov 2026 profile). Ticks are
+ * aligned to the period so several tickers on one screen fire together.
+ */
+@Composable
+fun rememberNow(periodMs: Long): State<Long> {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    return produceState(System.currentTimeMillis(), periodMs, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(periodMs - System.currentTimeMillis() % periodMs)
+            }
+        }
+    }
+}
+
+/** True when nothing should move; computed once at the root by [ProvideReducedMotion]. */
+val LocalReducedMotion = compositionLocalOf { false }
+
+/**
+ * Provides [LocalReducedMotion]: the app's [lowPower] setting, the phone's battery saver,
+ * or animations switched off in the phone's settings.
+ */
+@Composable
+fun ProvideReducedMotion(lowPower: Boolean, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val power = remember(context) { context.getSystemService(PowerManager::class.java) }
+    var saver by remember { mutableStateOf(power?.isPowerSaveMode == true) }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) { saver = power?.isPowerSaveMode == true }
+        }
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    // Re-read each time the screen comes back (the user may have changed it meanwhile).
+    val animationsOff by produceState(animationsOff(context), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { value = animationsOff(context) }
+    }
+    CompositionLocalProvider(LocalReducedMotion provides (lowPower || saver || animationsOff), content = content)
+}
+
+private fun animationsOff(context: Context): Boolean =
+    runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+        .getOrDefault(false)
+
+/**
+ * A 0..1 pulse phase for "you are here"-style marks: [fps] frames a second and only while
+ * [active], visible and motion is allowed (see [LocalReducedMotion]), else [rest]. A 60 fps
+ * infinite animation made the system re-render the whole window every frame (RenderThread
+ * 41 % + main 25 % of a core with the map open, Nov 2026); 6 fps reads the same for a slow pulse.
+ * Read [State.value] only while drawing, so a pulse redraws and never recomposes.
+ */
+@Composable
+fun rememberPulse(active: Boolean, periodMs: Long = 1_600, fps: Int = 6, rest: Float = 0f): State<Float> {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val run = active && !LocalReducedMotion.current
+    return produceState(rest, run, periodMs, fps, rest, lifecycle) {
+        if (!run) { value = rest; return@produceState }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val frame = 1_000L / fps
+            while (true) {
+                value = (System.currentTimeMillis() % periodMs) / periodMs.toFloat()
+                delay(frame)
+            }
+        }
+    }
+}

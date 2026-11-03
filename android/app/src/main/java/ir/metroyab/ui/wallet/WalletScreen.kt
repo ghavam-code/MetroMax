@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.R
 import ir.metroyab.profile.Validators
-import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.rememberDeviceAuth
 import ir.metroyab.ui.components.SectionTitle
@@ -96,7 +95,7 @@ private enum class Sheet { TOP_UP, PAY, RECEIVE, TRANSIT, CREDIT, PACKAGE, HISTO
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WalletScreen(vm: MainViewModel, payTo: String?, onPayToUsed: () -> Unit, onVerify: () -> Unit) {
+fun WalletScreen(vm: WalletViewModel, payTo: String?, onPayToUsed: () -> Unit, onVerify: () -> Unit) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val code by vm.userCode.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
@@ -259,7 +258,7 @@ private fun <T> WalletResult<T>.message(needsServer: String, ok: String): String
 }
 
 @Composable
-private fun TopUpForm(vm: MainViewModel, needsServer: String) {
+private fun TopUpForm(vm: WalletViewModel, needsServer: String) {
     var amount by remember { mutableStateOf<Long?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
     val ok = stringResource(R.string.wallet_done)
@@ -275,7 +274,7 @@ private fun TopUpForm(vm: MainViewModel, needsServer: String) {
  * sees who gets the money; the phone's own lock (fingerprint / PIN) confirms the payment.
  */
 @Composable
-private fun PayForm(vm: MainViewModel, prefill: String, needsServer: String) {
+private fun PayForm(vm: WalletViewModel, prefill: String, needsServer: String) {
     val context = LocalContext.current
     var code by rememberSaveable(prefill) { mutableStateOf(prefill) }
     var amount by remember { mutableStateOf<Long?>(null) }
@@ -343,7 +342,7 @@ private fun ReceiveCard(code: String) {
 }
 
 @Composable
-private fun TransitForm(vm: MainViewModel, needsServer: String) {
+private fun TransitForm(vm: WalletViewModel, needsServer: String) {
     val saved by remember { vm.transitCards }.collectAsStateWithLifecycle(emptyList())
     var number by rememberSaveable { mutableStateOf("") }
     var nickname by rememberSaveable { mutableStateOf("") }
@@ -377,7 +376,7 @@ private fun TransitForm(vm: MainViewModel, needsServer: String) {
 
 /** Mobile credit, or ([packages]) internet packages, for this or another number. */
 @Composable
-private fun CreditForm(vm: MainViewModel, ownMobile: String, needsServer: String, packages: Boolean) {
+private fun CreditForm(vm: WalletViewModel, ownMobile: String, needsServer: String, packages: Boolean) {
     var mobile by rememberSaveable { mutableStateOf(ownMobile) }
     var op by rememberSaveable { mutableStateOf(Operators.of(ownMobile)) }
     LaunchedEffect(mobile) { Operators.of(mobile)?.let { op = it } }
@@ -404,7 +403,7 @@ private fun CreditForm(vm: MainViewModel, ownMobile: String, needsServer: String
 }
 
 @Composable
-private fun HistoryView(vm: MainViewModel, needsServer: String) {
+private fun HistoryView(vm: WalletViewModel, needsServer: String) {
     var result by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.wallet({ history() }) { r -> result = if (r is WalletResult.Ok) null else r.message(needsServer, "") } }
     SheetHeader(R.drawable.wl_receipt, R.string.wallet_svc_history)

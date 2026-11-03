@@ -17,7 +17,9 @@ import androidx.core.content.ContextCompat
 import ir.metroyab.model.CellObservation
 import ir.metroyab.model.RadioSnapshot
 import ir.metroyab.model.SimInfo
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -38,11 +40,28 @@ class CellScanner(private val context: Context) {
 
     fun hasLocationPermission(): Boolean = granted(Manifest.permission.ACCESS_FINE_LOCATION)
 
-    suspend fun scan(now: Long = System.currentTimeMillis()): RadioSnapshot {
-        if (!hasLocationPermission()) return RadioSnapshot(now, emptyList(), emptyList())
-        val sims = activeSims()
-        val targets = if (sims.isEmpty()) listOf(null to telephony)
-        else sims.map { it to telephony.createForSubscriptionId(it.subscriptionId) }
+    /** SIMs and their per-subscription managers, re-read once a minute (not every scan). */
+    private var cachedTargets: List<Pair<SimInfo?, TelephonyManager>> = emptyList()
+    private var cachedSims: List<SimInfo> = emptyList()
+    private var cachedAt = 0L
+
+    private fun targets(now: Long): Pair<List<SimInfo>, List<Pair<SimInfo?, TelephonyManager>>> {
+        // Asking for the SIM list is a system call on every scan (Nov 2026 profile); SIMs
+        // rarely change during a ride. An empty answer is retried at once.
+        if (cachedTargets.isEmpty() || cachedSims.isEmpty() || now - cachedAt > SIMS_TTL_MS) {
+            val sims = activeSims()
+            cachedSims = sims
+            cachedTargets = if (sims.isEmpty()) listOf(null to telephony)
+            else sims.map { it to telephony.createForSubscriptionId(it.subscriptionId) }
+            cachedAt = now
+        }
+        return cachedSims to cachedTargets
+    }
+
+    /** One scan of all SIMs; the binder calls run off the main thread. */
+    suspend fun scan(now: Long = System.currentTimeMillis()): RadioSnapshot = withContext(Dispatchers.IO) {
+        if (!hasLocationPermission()) return@withContext RadioSnapshot(now, emptyList(), emptyList())
+        val (sims, targets) = targets(now)
 
         val cells = coroutineScope {
             targets.map { (sim, tm) ->
@@ -55,7 +74,7 @@ class CellScanner(private val context: Context) {
                 }
             }.awaitAll().flatten()
         }
-        return RadioSnapshot(now, sims, dedupe(cells))
+        RadioSnapshot(now, sims, dedupe(cells))
     }
 
     @SuppressLint("MissingPermission")
@@ -123,5 +142,6 @@ class CellScanner(private val context: Context) {
     private companion object {
         const val TAG = "CellScanner"
         const val REQUEST_TIMEOUT_MS = 4_000L
+        const val SIMS_TTL_MS = 60_000L
     }
 }

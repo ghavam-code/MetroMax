@@ -32,9 +32,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metroyab.R
+import ir.metroyab.ui.components.rememberNow
 import ir.metroyab.chat.ChatRoom
 import ir.metroyab.quiz.QuizQuestion
-import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.format.persianDigits
 import ir.metroyab.ui.theme.BoardInk
 import ir.metroyab.ui.theme.MetroYellow
@@ -51,10 +51,8 @@ import kotlinx.coroutines.delay
  * and the points of the question are shared by those who got it right.
  */
 @Composable
-fun QuizCard(vm: MainViewModel, room: ChatRoom, answers: Map<Long, Int>, totalPoints: Int) {
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) { value = System.currentTimeMillis(); delay(500) }
-    }
+fun QuizCard(vm: ChatViewModel, room: ChatRoom, answers: Map<Long, Int>, totalPoints: Int) {
+    val now by rememberNow(1_000)
     val minute = now / 60_000
     val second = (now / 1000 % 60).toInt()
     val q = remember(room.id, minute) { vm.quizQuestion(room, minute) } ?: return

@@ -114,6 +114,9 @@ fun SettingsScreen(vm: MainViewModel) {
                     )
                 }
             }
+            Toggle(R.string.settings_low_power, settings.lowPower) { v -> vm.updateSettings { it.copy(lowPower = v) } }
+            Text(stringResource(R.string.settings_low_power_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         SectionCard(stringResource(R.string.settings_data)) {

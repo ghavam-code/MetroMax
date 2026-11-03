@@ -73,7 +73,6 @@ import ir.metroyab.data.shops.ShopStatus
 import ir.metroyab.data.shops.ShopSummary
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.schedule.TehranClock
-import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.LineBadges
 import ir.metroyab.ui.components.SectionCard
@@ -89,7 +88,7 @@ import ir.metroyab.ui.theme.OnBoardMuted
 
 /** Shops inside the stations: hours, products and prices (entered by the seller), reviews. */
 @Composable
-fun ShopsScreen(vm: MainViewModel, initialStationId: Int?, initialShopId: Long? = null, onPay: (String) -> Unit) {
+fun ShopsScreen(vm: CommerceViewModel, initialStationId: Int?, initialShopId: Long? = null, onPay: (String) -> Unit) {
     val reference by vm.reference.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
     val network = reference?.network ?: return
@@ -253,7 +252,7 @@ private fun categoryLabel(key: String): String = stringResource(
 
 @Composable
 private fun ShopDetail(
-    vm: MainViewModel, network: MetroNetwork, shopId: Long, onBack: () -> Unit, onEdit: (ShopEntity) -> Unit, onPay: (String) -> Unit,
+    vm: CommerceViewModel, network: MetroNetwork, shopId: Long, onBack: () -> Unit, onEdit: (ShopEntity) -> Unit, onPay: (String) -> Unit,
 ) {
     val shop by remember(shopId) { vm.shop(shopId) }.collectAsStateWithLifecycle(null)
     val products by remember(shopId) { vm.products(shopId) }.collectAsStateWithLifecycle(emptyList())

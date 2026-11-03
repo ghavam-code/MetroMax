@@ -44,7 +44,10 @@ import ir.metroyab.model.MotionState
 import ir.metroyab.util.Permissions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import ir.metroyab.schedule.ScheduleInfo
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -76,16 +79,16 @@ class TrackingService : LifecycleService() {
     private var sessionId: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var destinationReached = false
-    private var lastScanAt = 0L
-    private var stallWarned = false
     private var locationWasOn = true
     private var hadCells = true
-    /** Last arrival (station, time), to spot stations the train ran through. */
-    private var lastArrival: Pair<Int, Long>? = null
-    /** The last arrival came from a previous station (false: where the session started). */
-    private var lastArrivalRode = false
-    /** Since when no known metro cell has been heard (0 = one is heard now). */
-    private var noMetroSince = 0L
+    private val passes = PassDetector()
+    private val leftMetro = LeftMetroWatchdog()
+    private val walking = WalkWatcher()
+    private val stalls = StallWatch()
+    private val pacer = ScanPacer()
+    /** The interval the loop waits now, to log when the pacer changes it. */
+    private var pacedMs = 0L
+    private val notificationGate = ChangeGate<List<Any?>>()
 
     override fun onCreate() {
         super.onCreate()
@@ -203,7 +206,7 @@ class TrackingService : LifecycleService() {
                     log(EventType.ERROR, detail = e.toString().take(300))
                 }
                 val elapsed = SystemClock.elapsedRealtime() - started
-                delay((settings.scanIntervalSeconds * 1000L - elapsed).coerceAtLeast(MIN_GAP_MS))
+                delay((nextIntervalMs() - elapsed).coerceAtLeast(MIN_GAP_MS))
             }
         }
     }
@@ -224,8 +227,9 @@ class TrackingService : LifecycleService() {
             hadCells = hasCells
         }
         val update = eng.onScan(snapshot)
-        // Steps only matter at a station; on a running train the accelerometer is switched off.
-        walk.setArmed(update.estimate.motion != MotionState.MOVING)
+        // Walking matters at a station (getting on, changing lines, getting off): the
+        // accelerometer listens only there, never on a running train or in the street.
+        walk.setArmed(update.estimate.stationId != null && update.estimate.motion != MotionState.MOVING)
         walk.refresh()
         val steps = walk.reading.value
         // Recorded per scan: the radio's standing/moving and the walking cadence (steps/min).
@@ -242,24 +246,42 @@ class TrackingService : LifecycleService() {
             snapshot.cells.isEmpty() -> TrackingProblem.NO_CELLS
             else -> null
         }
-        controller.publish {
-            it.copy(
-                estimate = update.estimate, snapshot = snapshot, motion = reading, walk = steps,
-                pressureHpa = pressure.latestHpa, problem = problem,
-                recordedScans = it.recordedScans + if (recorded) 1 else 0,
-            )
-        }
         handleEvents(update.events)
         checkWalking(update.estimate, steps)
         if (checkLeftMetro(update.estimate)) return
-        updateSchedule()
+        // One state update per scan (every update compares and re-emits the whole state).
+        val schedule = scheduleNow(eng.currentEstimate())
+        controller.publish {
+            it.copy(
+                estimate = eng.currentEstimate(), snapshot = snapshot, motion = reading, walk = steps,
+                pressureHpa = pressure.latestHpa, problem = problem, schedule = schedule ?: it.schedule,
+                recordedScans = it.recordedScans + if (recorded) 1 else 0,
+            )
+        }
         refreshNotification()
     }
 
-    /** Recomputes the timetable view (train, ETAs, departures) for this moment. */
-    private fun updateSchedule() {
-        val adv = advisor ?: return
+    /** The wait between two scans: the user's interval, longer while the metro is silent (see [ScanPacer]). */
+    private fun nextIntervalMs(): Long {
+        val base = settings.scanIntervalSeconds * 1000L
+        val interval = pacer.intervalMs(base, leftMetro.silentMs(System.currentTimeMillis()))
+        if (interval != pacedMs) {
+            if (pacedMs != 0L) log(EventType.SCAN_PACE, value = interval / 1000.0)
+            pacedMs = interval
+        }
+        return interval
+    }
+
+    /** Recomputes the timetable view (train, ETAs, departures) for this moment and publishes it. */
+    private suspend fun updateSchedule() {
         val estimate = engine?.currentEstimate() ?: return
+        val info = scheduleNow(estimate) ?: return
+        controller.publish { it.copy(schedule = info) }
+    }
+
+    /** The timetable view for [estimate], computed off the main thread (null without a timetable). */
+    private suspend fun scheduleNow(estimate: Estimate): ScheduleInfo? {
+        val adv = advisor ?: return null
         val now = System.currentTimeMillis()
         val nowS = TehranClock.secondOfDay(now)
         // The matched train only while we can still be on it: not once the platform tells another
@@ -268,10 +290,10 @@ class TrackingService : LifecycleService() {
             (estimate.lineId == null || estimate.lineId == m.train.lineId) &&
                 (estimate.stationId == null || m.train.pattern.serves(estimate.stationId))
         }
-        val info = runCatching {
-            adv.info(estimate.trip?.plan, estimate.stationId, match, nowS, TehranClock.dayType(now))
-        }.onFailure { Log.e(TAG, "schedule failed", it) }.getOrNull()
-        controller.publish { it.copy(schedule = info) }
+        return withContext(Dispatchers.Default) {
+            runCatching { adv.info(estimate.trip?.plan, estimate.stationId, match, nowS, TehranClock.dayType(now)) }
+                .onFailure { Log.e(TAG, "schedule failed", it) }.getOrNull()
+        }
     }
 
     /** Feeds an arrival to the train matcher and logs which scheduled train we seem to be on. */
@@ -285,71 +307,38 @@ class TrackingService : LifecycleService() {
                 "n=${match.observations} headway=${match.headwayS} reliable=${match.reliable}")
     }
 
-    /**
-     * A station where the radio never went steady, left quickly, was run through (trains skip
-     * stations to catch up a delay: Abdol Abad and Shahrak-e Shariati, Nov 2026, 65-80 s to
-     * the next station and no steady signal, against a steady stretch at every real stop).
-     * Judged when the next station is reached.
-     */
+    /** Logs and shows a station the train ran through (see [PassDetector]). */
     private fun detectPassed(stationId: Int, previousStopped: Boolean?, estimate: Estimate?) {
-        val now = System.currentTimeMillis()
-        val last = lastArrival
-        val rodeIntoPrevious = lastArrivalRode
-        lastArrival = stationId to now
-        lastArrivalRode = last != null
-        // Where tracking started the train may already have been leaving: no verdict there
-        // (17 Shahrivar, Nov 2026, flagged "passed" 45 s after starting on the platform).
-        if (!rodeIntoPrevious) return
-        val (prev, at) = last ?: return
-        if (prev != estimate?.previousStationId || prev == stationId) return
-        val tookS = ((now - at) / 1000).toInt()
-        val scheduledS = estimate.travelRouteId?.let { route -> reference?.timetable?.runTimeS(route, prev, stationId) }
-        // The radio never went steady there (no stop), and the hop was short.
-        val passed = previousStopped == false && tookS < PASS_MAX_S
-        if (!passed) return
-        log(EventType.PASSED, prev, estimate.lineId, tookS.toDouble(), "next=$stationId scheduled=$scheduledS")
+        val passed = passes.onArrival(stationId, previousStopped, estimate?.previousStationId, System.currentTimeMillis()) ?: return
+        val prev = passed.stationId
+        val scheduledS = estimate?.travelRouteId?.let { route -> reference?.timetable?.runTimeS(route, prev, stationId) }
+        log(EventType.PASSED, prev, estimate?.lineId, passed.tookS.toDouble(), "next=$stationId scheduled=$scheduledS")
         controller.publish { it.copy(passedStationIds = (it.passedStationIds - prev) + prev) }
     }
 
-    private var walkingLogged = false
-    /** Station already warned about (got off early), once per station. */
-    private var gotOffWarnedAt: Int? = null
-
-    /**
-     * Walking at a station: logged, and on a trip a warning when it is not where the user
-     * should get off (Ahang, Nov 2026: got off one stop early after the pre-alarm).
-     */
+    /** Walking at a station: logged, and a warning on getting off early (see [WalkWatcher]). */
     private fun checkWalking(estimate: Estimate, steps: WalkReading) {
-        if (steps.walking != walkingLogged) {
-            walkingLogged = steps.walking
-            log(if (steps.walking) EventType.WALK_START else EventType.WALK_STOP, estimate.stationId, estimate.lineId,
+        val verdict = walking.onScan(estimate, steps, reference?.network, SystemClock.elapsedRealtime())
+        verdict.walkingChanged?.let { started ->
+            log(if (started) EventType.WALK_START else EventType.WALK_STOP, estimate.stationId, estimate.lineId,
                 steps.cadence.toDouble(), "source=${steps.source}")
         }
-        val network = reference?.network ?: return
+        val here = verdict.gotOffEarlyAt ?: return
         val trip = estimate.trip ?: return
-        val here = estimate.stationId ?: return
-        if (!steps.walking || SystemClock.elapsedRealtime() - steps.sinceElapsed < GOT_OFF_WALK_MS) return
-        // Only off a train that stopped here, mid-trip: not at the origin, the transfer or the destination.
-        if (!estimate.stoppedHere || estimate.previousStationId == null || gotOffWarnedAt == here) return
-        if (here == trip.trip.destinationId || here == TransferGuide.next(network, trip.plan)?.stationId) return
-        gotOffWarnedAt = here
+        val network = reference?.network ?: return
         log(EventType.GOT_OFF_EARLY, here, estimate.lineId, detail = "destination=${trip.trip.destinationId} left=${trip.stopsLeft}")
         warnings.gotOffEarly(network, here, trip.trip.destinationId, trip.stopsLeft)
     }
 
     /**
-     * The ride is over: no known metro cell for [LEFT_METRO_MS] (the user left the metro;
-     * Azadegan, Nov 2026: tracking ran on at home). Stops tracking with a notification, so
-     * the battery is not drained. Trip mode only: a survey may be on unmapped lines on purpose.
-     * True when stopped.
+     * Stops tracking with a notification once the user has left the metro (see
+     * [LeftMetroWatchdog]), so the battery is not drained. Trip mode only: a survey may be on
+     * unmapped lines on purpose. True when stopped.
      */
     private fun checkLeftMetro(estimate: Estimate): Boolean {
         if (mode != TrackingMode.TRIP || reference?.knowledge?.isEmpty != false) return false
-        val now = System.currentTimeMillis()
-        if (estimate.knownServing > 0) { noMetroSince = 0L; return false }
-        if (noMetroSince == 0L) noMetroSince = now
-        if (now - noMetroSince < LEFT_METRO_MS) return false
-        log(EventType.AUTO_STOP, detail = "no_metro_cells_${LEFT_METRO_MS / 60_000}min")
+        if (!leftMetro.onScan(estimate.knownServing, System.currentTimeMillis())) return false
+        log(EventType.AUTO_STOP, detail = "no_metro_cells_${leftMetro.limitMs / 60_000}min")
         warnings.autoStopped()
         shutdown()
         return true
@@ -366,27 +355,17 @@ class TrackingService : LifecycleService() {
         else getString(ir.metroyab.R.string.transfer_now, line)
     }
 
-    /**
-     * The loop runs every few seconds; a much longer gap means Android froze the app
-     * (typical of OEM battery managers with the screen off). Warn once per session.
-     */
+    /** Android froze the app (see [StallWatch]): logged, warned once per session. */
     private fun checkStall() {
-        val now = SystemClock.elapsedRealtime()
-        val gap = if (lastScanAt == 0L) 0L else now - lastScanAt
-        lastScanAt = now
-        val limit = maxOf(STALL_MIN_MS, settings.scanIntervalSeconds * 1000L * 5)
-        if (gap <= limit) return
-        Log.w(TAG, "scan loop stalled for ${gap / 1000} s")
-        log(EventType.STALL, value = gap / 1000.0)
+        val stall = stalls.onScan(SystemClock.elapsedRealtime(), settings.scanIntervalSeconds * 1000L) ?: return
+        Log.w(TAG, "scan loop stalled for ${stall.gapMs / 1000} s")
+        log(EventType.STALL, value = stall.gapMs / 1000.0)
         controller.publish { it.copy(stalls = it.stalls + 1) }
         // Frozen despite the user's "done": that setting evidently did not take effect.
         if (settings.oemBackgroundConfirmed) {
             container.appScope.launch { container.settings.update { it.copy(oemBackgroundConfirmed = false) } }
         }
-        if (!stallWarned) {
-            stallWarned = true
-            warnings.scanStalled(gap / 1000)
-        }
+        if (stall.firstInSession) warnings.scanStalled(stall.gapMs / 1000)
     }
 
     private suspend fun handle(command: TrackingCommand, eng: TrackingEngine) {
@@ -565,11 +544,13 @@ class TrackingService : LifecycleService() {
         refreshNotification()
     }
 
+    /** Re-posts the live notification when what it shows changed. */
     @SuppressLint("MissingPermission")
     private fun refreshNotification() {
         if (loopJob == null) return
-        val notification = liveNotification.build(controller.state.value, reference?.network)
-        NotificationManagerCompat.from(this).notify(Notifications.ID_LIVE, notification)
+        val state = controller.state.value
+        if (!notificationGate.changed(liveNotification.contentKey(state))) return
+        NotificationManagerCompat.from(this).notify(Notifications.ID_LIVE, liveNotification.build(state, reference?.network))
     }
 
     private fun acquireWakeLock() {
@@ -603,11 +584,11 @@ class TrackingService : LifecycleService() {
         wakeLock?.takeIf { it.isHeld }?.release()
         wakeLock = null
         destinationReached = false
-        lastArrival = null
-        lastArrivalRode = false
-        noMetroSince = 0L
-        walkingLogged = false
-        gotOffWarnedAt = null
+        passes.reset()
+        leftMetro.reset()
+        pacedMs = 0L
+        walking.reset()
+        notificationGate.reset()
         // A trip ends with the tracking; otherwise its alarm would ring again on a later ride.
         controller.clearTrip()
         controller.publish {
@@ -620,6 +601,7 @@ class TrackingService : LifecycleService() {
 
     override fun onDestroy() {
         if (loopJob != null || sessionId != null) shutdown()
+        walk.release()
         super.onDestroy()
     }
 
@@ -634,11 +616,7 @@ class TrackingService : LifecycleService() {
         const val EXTRA_CORRECT = "correct"
 
         private const val MIN_GAP_MS = 500L
-        private const val STALL_MIN_MS = 20_000L
         private const val FEEDBACK_TIMEOUT_MS = 3 * 60_000L
-        private const val PASS_MAX_S = 120
-        private const val GOT_OFF_WALK_MS = 12_000L
-        private const val LEFT_METRO_MS = 20 * 60_000L
         private const val NOTE_MAX_CHARS = 1000
         private const val MAX_TRACKING_MS = 4 * 60 * 60 * 1000L
     }

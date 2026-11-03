@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.R
+import ir.metroyab.ui.components.rememberNow
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.model.PlannedStop
 import ir.metroyab.ui.MainViewModel
@@ -63,9 +64,7 @@ fun TripScreen(vm: MainViewModel) {
     /** Short route (icons) instead of the detailed one. */
     var summary by rememberSaveable { mutableStateOf(false) }
     // Times are recomputed every 15 s and at every new station.
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) { delay(15_000); value = System.currentTimeMillis() }
-    }
+    val now by rememberNow(15_000)
     val nowS = TehranClock.secondOfDay(now)
 
     Column(

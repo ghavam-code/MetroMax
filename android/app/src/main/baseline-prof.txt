@@ -1,0 +1,5 @@
+# Ahead-of-time compiled at install (installed by androidx.profileinstaller): the app's own
+# code, so the first screens and the tracking loop do not start in the slow interpreter.
+# The Compose libraries ship their own profiles.
+HSPLir/metroyab/**;->**(**)**
+Lir/metroyab/**;

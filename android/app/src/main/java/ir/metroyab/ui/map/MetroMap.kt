@@ -1,14 +1,16 @@
 package ir.metroyab.ui.map
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -63,7 +65,15 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import ir.metroyab.R
+import ir.metroyab.ui.components.rememberNow
+import ir.metroyab.ui.components.rememberPulse
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ir.metroyab.ui.theme.Vazirmatn
 import ir.metroyab.engine.Estimate
 import ir.metroyab.schedule.TrainMatch
@@ -108,23 +118,24 @@ fun MetroMap(
     var showNames by rememberSaveable { mutableStateOf(true) }
     var showTrainsWanted by rememberSaveable { mutableStateOf(false) }
     val showTrains = showTrainsWanted && liveTrainsAllowed
-    // Scheduled positions of all trains, refreshed every few seconds while shown.
-    val trains by produceState(emptyList<TrainPosition>(), showTrains, timetable) {
-        while (showTrains && timetable != null) {
-            val now = System.currentTimeMillis()
-            value = timetable.positions(TehranClock.dayType(now), TehranClock.secondOfDay(now))
-            delay(3_000)
+    // Scheduled positions of all trains, refreshed every few seconds while shown and visible,
+    // computed off the main thread (a few thousand trips).
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val trains by produceState(emptyList<TrainPosition>(), showTrains, timetable, lifecycle) {
+        if (showTrains && timetable != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                value = withContext(Dispatchers.Default) { timetable.positions(TehranClock.dayType(now), TehranClock.secondOfDay(now)) }
+                delay(3_000)
+            }
         }
         value = emptyList()
     }
 
-    // Re-evaluate the marker twice a second so it keeps gliding while the train moves.
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) {
-            delay(500)
-            value = System.currentTimeMillis()
-        }
-    }
+    // The marker moves with time only on a train (or with our train known): only then a clock,
+    // once a second and only while visible. Otherwise nothing on the map changes by itself.
+    val clocked = riding || ownTrain != null
+    val now = if (clocked) rememberNow(1_000).value else 0L
     // Our train where its timetable plus the measured delay puts it.
     val ownPosition = ownTrain?.let { m ->
         timetable?.positionOf(m.train, TehranClock.secondOfDay(now) - m.delayS)
@@ -148,10 +159,7 @@ fun MetroMap(
             else -> markerAnim.animateTo(markerTarget, tween(900, easing = LinearEasing))
         }
     }
-    val marker = markerAnim.value
-
-    val pulse = rememberInfiniteTransition(label = "pulse")
-    val pulsePhase by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart), label = "phase")
+    // markerAnim.value is read only while drawing: a gliding marker redraws, it never recomposes.
 
     val fitScale = remember(size, geometry) { fitScale(geometry.bounds, size) }
     val coreScale = remember(size, geometry) { fitScale(geometry.coreBounds, size) }
@@ -162,14 +170,15 @@ fun MetroMap(
         offset = Offset(size.width / 2, size.height / 2) - geometry.coreBounds.center * scale
     }
     // In follow mode the marker is kept in the centre; otherwise the user's pan applies.
-    val effectiveOffset = if (follow && hasMarker && scale > 0f) {
-        Offset(size.width / 2, size.height / 2) - marker * scale
-    } else offset
+    // A function, called while drawing and in gestures, so it reads the latest values.
+    val markerVisible by rememberUpdatedState(hasMarker)
+    val offsetNow: () -> Offset = {
+        if (follow && markerVisible && scale > 0f) Offset(size.width / 2, size.height / 2) - markerAnim.value * scale else offset
+    }
 
     val minScale = fitScale * 0.5f
     val maxScale = fitScale * 40f
     // Gesture handlers are installed once; read the latest values through these.
-    val currentOffset by rememberUpdatedState(effectiveOffset)
     val currentScale by rememberUpdatedState(scale)
     val currentMin by rememberUpdatedState(minScale)
     val currentMax by rememberUpdatedState(maxScale)
@@ -210,10 +219,14 @@ fun MetroMap(
         network.stations.associate { it.id to textMeasurer.measure(it.nameFa, bold, constraints = Constraints(maxWidth = wrapAt)) }
     }
 
-    Box(modifier) {
+    // Pulse only while the map is on screen (the live screen scrolls it out of view).
+    var onScreen by remember { mutableStateOf(true) }
+    Box(modifier.onGloballyPositioned { c -> onScreen = c.boundsInWindow().let { it.width > 0f && it.height > 0f } }) {
+        // Layer 1, the map itself: redrawn on pan, zoom or new data - not every frame.
         Canvas(
             Modifier
                 .fillMaxSize()
+                .graphicsLayer()
                 .onSizeChanged { size = Size(it.width.toFloat(), it.height.toFloat()) }
                 .pointerInput(geometry) {
                     detectTransformGestures { centroid, pan, zoom, _ ->
@@ -221,7 +234,7 @@ fun MetroMap(
                         if (old <= 0f) return@detectTransformGestures
                         val newScale = (old * zoom).coerceIn(currentMin, currentMax)
                         // Zoom around the fingers, then apply the pan.
-                        offset = centroid - (centroid - currentOffset) * (newScale / old) + pan
+                        offset = centroid - (centroid - offsetNow()) * (newScale / old) + pan
                         scale = newScale
                         if (pan != Offset.Zero || zoom != 1f) follow = false
                     }
@@ -230,14 +243,15 @@ fun MetroMap(
                     detectTapGestures { tap ->
                         val radius = with(density) { 28.dp.toPx() }
                         val hit = geometry.points.minByOrNull { (_, p) ->
-                            (p * currentScale + currentOffset - tap).getDistance()
-                        }?.takeIf { (_, p) -> (p * currentScale + currentOffset - tap).getDistance() <= radius }
+                            (p * currentScale + offsetNow() - tap).getDistance()
+                        }?.takeIf { (_, p) -> (p * currentScale + offsetNow() - tap).getDistance() <= radius }
                         onStationTap(hit?.key)
                     }
                 },
         ) {
             if (scale <= 0f) return@Canvas
-            val toScreen = { p: Offset -> p * scale + effectiveOffset }
+            val o0 = offsetNow()
+            val toScreen = { p: Offset -> p * scale + o0 }
             val dimOthers = pathStations.isNotEmpty()
             // Shrink dots and tracks when zoomed out so the centre does not turn into a blob.
             val detail = (scale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
@@ -318,36 +332,25 @@ fun MetroMap(
                 drawTrain(c, point.direction, 7.dp.toPx(), lineColor(pos.train.lineId), own = false)
             }
 
-            // 3) our train and "you are here" are two marks: the train where the timetable and its
-            // delay put it, the pulsing dot where the cells put us. Only when both agree (we
-            // know the station and the train is about there) do they sit on top of each other.
-            val ownColor = ownTrain?.let { lineColor(it.train.lineId) }
-            val together = hasMarker && ownPosition != null &&
-                (ownPosition.position - marker).getDistance() <= OWN_TRAIN_SNAP
-            if (ownPosition != null && ownColor != null && !together) {
-                drawTrain(toScreen(ownPosition.position), ownPosition.direction, 10.dp.toPx(), ownColor, own = true)
-            }
-            if (hasMarker) {
-                val m = toScreen(marker)
-                val base = 9.dp.toPx()
-                drawCircle(colors.primary.copy(alpha = 0.45f * (1 - pulsePhase)), base + 22.dp.toPx() * pulsePhase, m)
-                if (together && ownColor != null && ownPosition != null) {
-                    val heading = markerPoint?.direction?.takeIf { it != Offset.Zero } ?: ownPosition.direction
-                    drawTrain(m, heading, 14.dp.toPx(), ownColor, own = true)
-                    drawCircle(Color.White, 5.dp.toPx(), m)
-                    drawCircle(colors.primary, 4.dp.toPx(), m)
-                } else {
-                    drawCircle(Color.White, base + 2.dp.toPx(), m)
-                    drawCircle(colors.primary, base, m)
-                }
-            }
+        }
+
+        // Layer 2: our train and "you are here". Only this small layer animates every frame.
+        if (scale > 0f && (hasMarker || ownPosition != null)) {
+            // Pulsing while it means something - on the move or just arrived; still otherwise.
+            val pulsing = riding || (estimate.arrivedAtMillis > 0 && System.currentTimeMillis() - estimate.arrivedAtMillis < PULSE_AFTER_ARRIVAL_MS)
+            MarkerLayer(
+                scale = scale, offsetNow = offsetNow, marker = { markerAnim.value }, hasMarker = hasMarker, pulsing = pulsing && onScreen,
+                heading = markerPoint?.direction ?: Offset.Zero, ownPosition = ownPosition,
+                ownColor = ownTrain?.let { network.lineById[it.train.lineId]?.color?.let { c -> Color(c.toInt()) } },
+                dot = colors.primary,
+            )
         }
 
         Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
-            SmallFloatingActionButton(onClick = { zoomBy(1.6f, size, minScale, maxScale, scale, effectiveOffset) { s, o -> scale = s; offset = o } }) {
+            SmallFloatingActionButton(onClick = { zoomBy(1.6f, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = o } }) {
                 Icon(Icons.Default.Add, null)
             }
-            SmallFloatingActionButton(onClick = { zoomBy(1 / 1.6f, size, minScale, maxScale, scale, effectiveOffset) { s, o -> scale = s; offset = o } }) {
+            SmallFloatingActionButton(onClick = { zoomBy(1 / 1.6f, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = o } }) {
                 Icon(Icons.Default.Remove, null)
             }
             SmallFloatingActionButton(onClick = {
@@ -361,7 +364,7 @@ fun MetroMap(
                     // Turning names on while zoomed far out: zoom in until they can be read.
                     val wanted = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
                     if (showNames && scale < wanted) {
-                        zoomBy(wanted / scale, size, minScale, maxScale, scale, effectiveOffset) { s, o -> scale = s; offset = o }
+                        zoomBy(wanted / scale, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = o }
                     }
                 },
                 containerColor = if (showNames) colors.primaryContainer else colors.surfaceVariant,
@@ -385,6 +388,64 @@ fun MetroMap(
     }
 }
 
+/**
+ * The pulsing "you are here" and our own train: the two marks may sit on top of each other
+ * only when both agree (train about where the cells put us). The halo is drawn once into a
+ * small layer of its own and the pulse only scales and fades that layer, so a pulse frame
+ * redraws nothing - the GPU moves one small texture. The dot and the train redraw only when
+ * they move.
+ */
+@Composable
+private fun BoxScope.MarkerLayer(
+    scale: Float, offsetNow: () -> Offset, marker: () -> Offset, hasMarker: Boolean, pulsing: Boolean, heading: Offset,
+    ownPosition: TrackPoint?, ownColor: Color?, dot: Color,
+) {
+    // Not pulsing: a still halo of the same size and look.
+    val pulse = rememberPulse(hasMarker && pulsing, rest = HALO_REST)
+    if (hasMarker) {
+        val density = LocalDensity.current
+        val (base, grow) = with(density) { MARKER_DOT.toPx() to HALO_GROW.toPx() }
+        val halo = dot.copy(alpha = 0.45f)
+        Box(
+            Modifier.align(AbsoluteAlignment.TopLeft).size(with(density) { ((base + grow) * 2).toDp() })
+                .graphicsLayer {
+                    val c = marker() * scale + offsetNow()
+                    translationX = c.x - size.width / 2
+                    translationY = c.y - size.height / 2
+                    val p = pulse.value
+                    val s = (base + grow * p) / (base + grow)
+                    scaleX = s
+                    scaleY = s
+                    alpha = 1 - p
+                }
+                .drawBehind { drawCircle(halo) },
+        )
+    }
+    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+        val o = offsetNow()
+        val toScreen = { p: Offset -> p * scale + o }
+        val m = marker()
+        val together = hasMarker && ownPosition != null && (ownPosition.position - m).getDistance() <= OWN_TRAIN_SNAP
+        if (ownPosition != null && ownColor != null && !together) {
+            drawTrain(toScreen(ownPosition.position), ownPosition.direction, 10.dp.toPx(), ownColor, own = true)
+        }
+        if (!hasMarker) return@Canvas
+        val c = toScreen(m)
+        val base = MARKER_DOT.toPx()
+        if (together && ownColor != null) {
+            drawTrain(c, heading.takeIf { it != Offset.Zero } ?: ownPosition.direction, 14.dp.toPx(), ownColor, own = true)
+            drawCircle(Color.White, 5.dp.toPx(), c)
+            drawCircle(dot, 4.dp.toPx(), c)
+        } else {
+            drawCircle(Color.White, base + 2.dp.toPx(), c)
+            drawCircle(dot, base, c)
+        }
+    }
+}
+
+private val MARKER_DOT = 9.dp
+private val HALO_GROW = 22.dp
+private const val HALO_REST = 0.35f
 private const val DETAIL_DISTANCE_M = 1_000f  // full-size dots once one hop spans 40 dp
 private val UNDER_CONSTRUCTION = Color(0xFF7B2D4E)  // dark ring, as on the official map
 private const val WORLD_NAME_HEIGHT = 300f    // station-name line height in world units (0.3 hop)
@@ -393,6 +454,7 @@ private const val DOT_OBSTACLE = 130f         // station dot size the names keep
 private val MIN_NAME_HEIGHT = 7.dp            // below this the names are unreadable: hide them
 private val COMFORT_NAME_HEIGHT = 12.dp       // zoom target when the user switches names on
 private const val FOLLOW_ZOOM = 5f
+private const val PULSE_AFTER_ARRIVAL_MS = 15_000L
 private const val OWN_TRAIN_SNAP = 600f       // world units (0.6 hop): train and user "agree"
 
 private fun fitScale(bounds: Rect, size: Size): Float {

@@ -1,7 +1,5 @@
 package ir.metroyab.ui.profile
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,7 +7,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -18,7 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
+import ir.metroyab.ui.components.rememberNow
 
 /** The seven rainbow colours the Pro badge walks through. */
 private val Rainbow = listOf(
@@ -26,16 +23,14 @@ private val Rainbow = listOf(
     Color(0xFF1E88E5), Color(0xFF3949AB), Color(0xFF8E24AA),
 )
 
-/** "PRO", changing to the next rainbow colour every 30 seconds (black on the home-screen icon). */
+/** "PRO", switching to the next rainbow colour every 30 seconds (black on the home-screen icon). */
 @Composable
 fun ProBadge(modifier: Modifier = Modifier, fontSize: TextUnit = 11.sp) {
-    val step by produceState(((System.currentTimeMillis() / STEP_MS) % Rainbow.size).toInt()) {
-        while (true) {
-            delay(STEP_MS - System.currentTimeMillis() % STEP_MS)
-            value = (value + 1) % Rainbow.size
-        }
-    }
-    val color by animateColorAsState(Rainbow[step], tween(1_500), label = "pro")
+    val now by rememberNow(STEP_MS)
+    val step = ((now / STEP_MS) % Rainbow.size).toInt()
+    // Switched at once: a 1.5 s fade at 60 fps is up to 90 frames every 30 s - about all the
+    // idle live screen drew (68-80 frames per 30 s, Nov 2026).
+    val color = Rainbow[step]
     Text(
         "PRO",
         color = if (color.luminance() > 0.5f) Color.Black else Color.White,

@@ -156,6 +156,20 @@ class MapGeometry(network: MetroNetwork) {
     }?.key
 
     companion object {
+        /**
+         * Only what the map shows of [estimate] (see [markerPosition]): two scans that look
+         * the same on the map give equal values, so the map - and its full redraw - is
+         * skipped instead of repeated every few seconds.
+         */
+        fun mapView(estimate: Estimate): Estimate = Estimate.Empty.copy(
+            stationId = estimate.stationId,
+            nextStationId = estimate.nextStationId,
+            departedAtMillis = estimate.departedAtMillis,
+            arrivedAtMillis = estimate.arrivedAtMillis,
+            lineId = estimate.lineId,
+            probability = if (estimate.probability >= AT_STATION_PROBABILITY) 1.0 else 0.0,
+        )
+
         private const val METERS_PER_DEGREE_LAT = 110_540.0
         /** One schematic hop in world units - about one real hop in metres, so both modes zoom alike. */
         const val UNIT = 1_000.0

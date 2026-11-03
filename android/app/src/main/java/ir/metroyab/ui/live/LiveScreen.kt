@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.R
+import ir.metroyab.ui.components.rememberNow
 import ir.metroyab.data.journal.MarkKind
 import ir.metroyab.engine.CellKnowledge
 import ir.metroyab.engine.TransferGuide
@@ -201,6 +202,11 @@ private fun LiveMap(
     val riding = state.running && estimate.previousStationId != null && estimate.travelRouteId != null &&
         estimate.stationId != transferAt && estimate.stationId != trip?.trip?.destinationId
     val passed = remember(state.passedStationIds) { state.passedStationIds.toSet() }
+    // Every scan brings new but often equal objects; remember(x) { x } keeps the first equal
+    // one, so the map sees the same instance and skips (no full redraw every few seconds).
+    val mapView = MapGeometry.mapView(estimate)
+    val mapEstimate = remember(mapView) { mapView }
+    val ownTrain = remember(state.schedule?.train) { state.schedule?.train }
     var trainsLocked by remember { mutableStateOf(false) }
 
     // About half the screen: room to read the map on a small phone, the board stays in view.
@@ -213,7 +219,7 @@ private fun LiveMap(
         MetroMap(
             network = network,
             geometry = geometry,
-            estimate = estimate,
+            estimate = mapEstimate,
             riding = riding,
             destinationId = trip?.trip?.destinationId,
             pathStations = path,
@@ -221,7 +227,7 @@ private fun LiveMap(
             onStationTap = { selected = it },
             modifier = Modifier.fillMaxSize(),
             timetable = timetable,
-            ownTrain = state.schedule?.train,
+            ownTrain = ownTrain,
             liveTrainsAllowed = pro,
             onTrainsLocked = { trainsLocked = true },
             passedStations = passed,
@@ -247,12 +253,7 @@ private fun LiveMap(
     // Next trains at the tapped station (from the timetable, also without tracking).
     // A ticking clock keeps the "arriving in N min" counts falling while the station is open.
     if (advisor != null) {
-        val now by produceState(System.currentTimeMillis()) {
-            while (true) {
-                value = System.currentTimeMillis()
-                delay(1_000)
-            }
-        }
+        val now by rememberNow(5_000)
         val nowS = TehranClock.secondOfDay(now)
         val departures = remember(station.id, nowS / 15) { advisor.departuresAt(station.id, nowS, TehranClock.dayType(now)) }
         DeparturesCard(departures, nowS, network, stringResource(R.string.sched_departures))
@@ -287,7 +288,7 @@ private fun TripSummary(trip: TripProgress, network: MetroNetwork, journey: Jour
         }
         return
     }
-    val now by produceState(System.currentTimeMillis()) { while (true) { delay(15_000); value = System.currentTimeMillis() } }
+    val now by rememberNow(15_000)
     val nowS = TehranClock.secondOfDay(now)
     val times = remember(trip.plan, journey, nowS / 15) { JourneyTimes.of(network, trip.plan, journey, nowS) }
     JourneyHero(times, network, trip.trip.destinationId, trip.totalStops, trip.stopsLeft)

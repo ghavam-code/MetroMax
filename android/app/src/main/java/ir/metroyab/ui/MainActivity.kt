@@ -26,14 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsSubway
-import androidx.compose.material.icons.filled.EditLocationAlt
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Route
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.Train
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -53,17 +46,14 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -71,42 +61,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.R
 import ir.metroyab.data.settings.ThemeMode
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.AccountCircle
-import ir.metroyab.ui.wallet.WalletScreen
-import androidx.compose.material.icons.filled.RateReview
 import ir.metroyab.profile.Invites
-import ir.metroyab.ui.feedback.FeedbackScreen
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.sp
 import ir.metroyab.profile.Avatars
 import ir.metroyab.profile.Profile
-import ir.metroyab.ui.admin.AdminScreen
-import ir.metroyab.ui.chat.ChatScreen
-import ir.metroyab.ui.profile.CompetitionScreen
 import ir.metroyab.ui.profile.AvatarView
 import ir.metroyab.ui.profile.ProBadge
-import ir.metroyab.ui.profile.ProfileScreen
 import ir.metroyab.ui.format.persianDigits
-import ir.metroyab.ui.guide.GuideScreen
-import ir.metroyab.ui.live.LiveScreen
-import ir.metroyab.ui.settings.SettingsScreen
 import ir.metroyab.ui.settings.shareExport
-import ir.metroyab.ui.shops.ShopsScreen
-import ir.metroyab.ui.survey.SurveyScreen
-import ir.metroyab.ui.theme.BoardInk
 import ir.metroyab.ui.theme.MetroTheme
+import ir.metroyab.ui.components.ProvideReducedMotion
 import ir.metroyab.ui.theme.MetroYellow
 import ir.metroyab.ui.theme.BoardAccent
 import ir.metroyab.ui.theme.BoardBg
 import ir.metroyab.ui.theme.OnBoard
 import ir.metroyab.ui.theme.OnBoardMuted
 import ir.metroyab.ui.trip.RideAlertStrip
-import ir.metroyab.ui.trip.TripScreen
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -130,7 +101,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
-            MetroTheme(mode) { MetroAppUi(vm) }
+            MetroTheme(mode) { ProvideReducedMotion(settings.lowPower) { MetroAppUi(vm) } }
         }
         readInvite(intent)
     }
@@ -154,33 +125,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val label: Int, val icon: ImageVector, val group: Int) {
-    LIVE(R.string.tab_live, Icons.Default.Train, R.string.menu_group_ride),
-    TRIP(R.string.tab_trip, Icons.Default.Route, R.string.menu_group_ride),
-    GUIDE(R.string.tab_guide, Icons.Default.Explore, R.string.menu_group_city),
-    SHOPS(R.string.tab_shops, Icons.Default.Storefront, R.string.menu_group_city),
-    PROFILE(R.string.tab_profile, Icons.Default.AccountCircle, R.string.menu_group_people),
-    COMPETITION(R.string.tab_competition, Icons.Default.EmojiEvents, R.string.menu_group_people),
-    CHAT(R.string.tab_chat, Icons.Default.Forum, R.string.menu_group_people),
-    WALLET(R.string.tab_wallet, Icons.Default.AccountBalanceWallet, R.string.menu_group_people),
-    SURVEY(R.string.tab_survey, Icons.Default.EditLocationAlt, R.string.menu_group_app),
-    FEEDBACK(R.string.tab_feedback, Icons.Default.RateReview, R.string.menu_group_app),
-    SETTINGS(R.string.tab_settings, Icons.Default.Settings, R.string.menu_group_app),
-    /** Only on admin phones. */
-    ADMIN(R.string.tab_admin, Icons.Default.AdminPanelSettings, R.string.menu_group_app),
-}
-
 @Composable
 private fun MetroAppUi(vm: MainViewModel) {
-    var tab by rememberSaveable { mutableStateOf(Tab.LIVE) }
+    val nav = rememberSaveable(saver = AppNav.Saver) { AppNav(SectionKeys.LIVE) }
     val invite by vm.pendingInvite.collectAsStateWithLifecycle()
-    LaunchedEffect(invite) { if (invite != null) tab = Tab.PROFILE }
-    /** Station the shops section opens on (from a station page of the guide). */
-    var shopsStation by rememberSaveable { mutableStateOf<Int?>(null) }
-    /** Seller code to pay, handed from a shop or vendor to the wallet. */
-    var payTo by rememberSaveable { mutableStateOf<String?>(null) }
-    /** The user's own shop, opened from the profile to manage its products. */
-    var openShopId by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(invite) { if (invite != null) nav.go(SectionKeys.PROFILE) }
     // Each section keeps its own state (selections, scroll) while another one is shown.
     val tabStates = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
@@ -210,43 +159,29 @@ private fun MetroAppUi(vm: MainViewModel) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val admin by vm.isAdmin.collectAsStateWithLifecycle()
     val pro = profile.isPro()
+    // An admin-only section never shows on other phones, even restored from saved state.
+    val section = sectionOf(nav.current).takeIf { !it.adminOnly || admin } ?: AppSections.first()
     // The menu slides in from the right (the start side in right-to-left). Swiping only
     // closes it: a swipe to open would fight the map's own panning.
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = drawer.isOpen,
         drawerContent = {
-            MenuSheet(tab, tracking.running, profile, admin) { t ->
-                tab = t
+            MenuSheet(section, tracking.running, profile, admin) { s ->
+                nav.go(s.key)
                 scope.launch { drawer.close() }
             }
         },
     ) {
         Scaffold(
-            topBar = { BrandBar(tab, running = tracking.running, pro = pro, onMenu = { scope.launch { drawer.open() } }) },
+            topBar = { BrandBar(section, running = tracking.running, pro = pro, onMenu = { scope.launch { drawer.open() } }) },
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             Column(Modifier.padding(padding)) {
             // What to do now on the ride, whatever screen is open.
             reference?.network?.let { RideAlertStrip(tracking, it) }
             Box(Modifier.weight(1f)) {
-                tabStates.SaveableStateProvider(tab.name) {
-                    when (tab) {
-                        Tab.LIVE -> LiveScreen(vm)
-                        Tab.TRIP -> TripScreen(vm)
-                        Tab.GUIDE -> GuideScreen(vm, onOpenShops = { shopsStation = it; tab = Tab.SHOPS }, onRoute = { tab = Tab.LIVE })
-                        Tab.SHOPS -> ShopsScreen(vm, shopsStation, openShopId, onPay = { payTo = it; tab = Tab.WALLET })
-                        Tab.WALLET -> WalletScreen(vm, payTo, onPayToUsed = { payTo = null }, onVerify = { tab = Tab.PROFILE })
-                        Tab.PROFILE -> ProfileScreen(vm, onCompetition = { tab = Tab.COMPETITION },
-                            onOpenShop = { openShopId = it; tab = Tab.SHOPS })
-                        Tab.COMPETITION -> CompetitionScreen(vm)
-                        Tab.ADMIN -> AdminScreen(vm)
-                        Tab.CHAT -> ChatScreen(vm)
-                        Tab.FEEDBACK -> FeedbackScreen(vm)
-                        Tab.SURVEY -> SurveyScreen(vm)
-                        Tab.SETTINGS -> SettingsScreen(vm)
-                    }
-                }
+                tabStates.SaveableStateProvider(section.key) { section.content(nav) }
             }
             }
         }
@@ -254,7 +189,7 @@ private fun MetroAppUi(vm: MainViewModel) {
 }
 
 @Composable
-private fun MenuSheet(current: Tab, running: Boolean, profile: Profile, admin: Boolean, onSelect: (Tab) -> Unit) {
+private fun MenuSheet(current: Section, running: Boolean, profile: Profile, admin: Boolean, onSelect: (Section) -> Unit) {
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             // Brand header, as a station sign.
@@ -264,7 +199,7 @@ private fun MenuSheet(current: Tab, running: Boolean, profile: Profile, admin: B
                     if (profile.isPro()) { Spacer(Modifier.width(8.dp)); ProBadge() }
                     Spacer(Modifier.weight(1f))
                     // Me: avatar and name, a tap opens the profile.
-                    AvatarView(Avatars.get(profile.avatar), 48.dp, Modifier.clickable { onSelect(Tab.PROFILE) })
+                    AvatarView(Avatars.get(profile.avatar), 48.dp, Modifier.clickable { onSelect(sectionOf(SectionKeys.PROFILE)) })
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = OnBoard)
@@ -274,16 +209,16 @@ private fun MenuSheet(current: Tab, running: Boolean, profile: Profile, admin: B
                     style = MaterialTheme.typography.bodySmall, color = if (running) MetroYellow else OnBoardMuted,
                 )
             }
-            Tab.entries.filter { it != Tab.ADMIN || admin }.groupBy { it.group }.forEach { (group, tabs) ->
+            AppSections.filter { !it.adminOnly || admin }.groupBy { it.group }.forEach { (group, sections) ->
                 Text(
-                    stringResource(group), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(group.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 28.dp, top = 16.dp, bottom = 6.dp),
                 )
-                tabs.forEach { t ->
+                sections.forEach { t ->
                     NavigationDrawerItem(
                         label = { Text(stringResource(t.label), style = MaterialTheme.typography.titleSmall) },
                         icon = { Icon(t.icon, null) },
-                        selected = t == current,
+                        selected = t.key == current.key,
                         onClick = { onSelect(t) },
                         colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = MaterialTheme.colorScheme.primaryContainer),
                         modifier = Modifier.padding(horizontal = 12.dp),
@@ -306,7 +241,7 @@ private fun Logo(size: Int) {
 /** Menu button, logo and the section's name; a live dot while tracking runs. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BrandBar(tab: Tab, running: Boolean, pro: Boolean, onMenu: () -> Unit) {
+private fun BrandBar(section: Section, running: Boolean, pro: Boolean, onMenu: () -> Unit) {
     TopAppBar(
         navigationIcon = { IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, stringResource(R.string.menu_open)) } },
         title = {
@@ -317,7 +252,7 @@ private fun BrandBar(tab: Tab, running: Boolean, pro: Boolean, onMenu: () -> Uni
                     // The Pro mark sits at the top right, by the name (right-to-left start).
                     if (pro) ProBadge(fontSize = 9.sp)
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(tab.label), style = MaterialTheme.typography.labelMedium,
+                    Text(stringResource(section.label), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

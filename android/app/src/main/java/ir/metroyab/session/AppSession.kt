@@ -1,0 +1,58 @@
+package ir.metroyab.session
+
+import ir.metroyab.AppContainer
+import ir.metroyab.data.guide.GuideData
+import ir.metroyab.data.reference.ReferenceData
+import ir.metroyab.profile.AdminAccess
+import ir.metroyab.profile.Profile
+import ir.metroyab.wallet.UserCode
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * What every section shares: who this phone is, the metro data and the profile. Loaded once
+ * per process (on first use) instead of once per section, so a section's own view model only
+ * holds what that section needs and can be added or removed without touching the others.
+ */
+class AppSession(private val container: AppContainer) {
+    private val scope = container.appScope
+
+    private val _deviceId = MutableStateFlow<String?>(null)
+    val deviceId: StateFlow<String?> = _deviceId.asStateFlow()
+
+    private val _reference = MutableStateFlow<ReferenceData?>(null)
+    val reference: StateFlow<ReferenceData?> = _reference.asStateFlow()
+
+    private val _guide = MutableStateFlow<GuideData?>(null)
+    val guide: StateFlow<GuideData?> = _guide.asStateFlow()
+
+    val profile: StateFlow<Profile> = container.profile.profile
+        .stateIn(scope, SharingStarted.Eagerly, Profile())
+    val isAdmin: StateFlow<Boolean> = deviceId.map { AdminAccess.isAdmin(it) }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
+    /** This person's numeric code (user id): customers pay them by it, at a stall or a shop. */
+    val userCode: StateFlow<String?> = deviceId.map { it?.let(UserCode::forDevice) }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** Invite code from a link the app was opened with, to fill the profile's field. */
+    val pendingInvite = MutableStateFlow<String?>(null)
+
+    init {
+        scope.launch { container.settings.migrate() }
+        scope.launch { _deviceId.value = container.settings.deviceId() }
+        scope.launch { _reference.value = container.reference.get() }
+        scope.launch { _guide.value = runCatching { container.guide.get() }.getOrNull() }
+    }
+
+    fun deviceIdOrEmpty(): String = deviceId.value.orEmpty()
+
+    fun updateProfile(transform: (Profile) -> Profile) {
+        scope.launch { container.profile.update(transform) }
+    }
+}

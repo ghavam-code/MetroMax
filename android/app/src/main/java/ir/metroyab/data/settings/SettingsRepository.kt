@@ -38,6 +38,8 @@ data class AppSettings(
     /** Alarm loudness, percent of the alarm stream. */
     val alarmVolume: Int = 100,
     val alarmVibrate: Boolean = true,
+    /** No pulses or other motion (also when the phone's battery saver or "remove animations" is on). */
+    val lowPower: Boolean = false,
 )
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -62,6 +64,7 @@ class SettingsRepository(private val context: Context) {
         val alarmSoundUri = stringPreferencesKey("alarm_sound_uri")
         val alarmVolume = intPreferencesKey("alarm_volume")
         val alarmVibrate = booleanPreferencesKey("alarm_vibrate")
+        val lowPower = booleanPreferencesKey("low_power")
         val deviceId = stringPreferencesKey("device_id")
     }
 
@@ -99,6 +102,7 @@ class SettingsRepository(private val context: Context) {
             if (new.alarmSoundUri != null) p[Keys.alarmSoundUri] = new.alarmSoundUri else p.remove(Keys.alarmSoundUri)
             p[Keys.alarmVolume] = new.alarmVolume.coerceIn(10, 100)
             p[Keys.alarmVibrate] = new.alarmVibrate
+            p[Keys.lowPower] = new.lowPower
         }
     }
 
@@ -118,6 +122,7 @@ class SettingsRepository(private val context: Context) {
             alarmSoundUri = this[Keys.alarmSoundUri],
             alarmVolume = this[Keys.alarmVolume] ?: d.alarmVolume,
             alarmVibrate = this[Keys.alarmVibrate] ?: d.alarmVibrate,
+            lowPower = this[Keys.lowPower] ?: d.lowPower,
         )
     }
 

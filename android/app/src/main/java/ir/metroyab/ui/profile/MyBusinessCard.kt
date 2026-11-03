@@ -32,7 +32,7 @@ import ir.metroyab.R
 import ir.metroyab.data.shops.ShopEntity
 import ir.metroyab.data.shops.ShopStatus
 import ir.metroyab.data.shops.VendorEntity
-import ir.metroyab.ui.MainViewModel
+import ir.metroyab.ui.shops.CommerceViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.rememberDeviceAuth
 import ir.metroyab.ui.components.SectionCard
@@ -49,7 +49,7 @@ import ir.metroyab.wallet.UserCode
  * (deleting is not offered for now).
  */
 @Composable
-fun MyBusinessCard(vm: MainViewModel, onOpenShop: (Long) -> Unit) {
+fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
     val reference by vm.reference.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val shop by remember { vm.myShop }.collectAsStateWithLifecycle(null)

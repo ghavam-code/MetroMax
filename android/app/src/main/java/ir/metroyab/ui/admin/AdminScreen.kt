@@ -23,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.R
-import ir.metroyab.ui.MainViewModel
+import ir.metroyab.ui.shops.CommerceViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.SectionTitle
@@ -31,7 +31,7 @@ import ir.metroyab.ui.format.persianDigits
 
 /** Admins: shops waiting for approval (nothing is public before this). */
 @Composable
-fun AdminScreen(vm: MainViewModel) {
+fun AdminScreen(vm: CommerceViewModel) {
     val admin by vm.isAdmin.collectAsStateWithLifecycle()
     val reference by vm.reference.collectAsStateWithLifecycle()
     val pending by remember { vm.pendingShops }.collectAsStateWithLifecycle(emptyList())

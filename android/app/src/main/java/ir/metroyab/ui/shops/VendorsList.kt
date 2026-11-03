@@ -53,7 +53,6 @@ import ir.metroyab.R
 import ir.metroyab.data.shops.ShopStatus
 import ir.metroyab.data.shops.VendorEntity
 import ir.metroyab.model.MetroNetwork
-import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.LineBadge
 import ir.metroyab.ui.components.SectionCard
@@ -71,7 +70,7 @@ import ir.metroyab.wallet.UserCode
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun VendorsList(vm: MainViewModel, network: MetroNetwork, lineId: String?, query: String, onPay: (String) -> Unit) {
+fun VendorsList(vm: CommerceViewModel, network: MetroNetwork, lineId: String?, query: String, onPay: (String) -> Unit) {
     var line by rememberSaveable(lineId) { mutableStateOf(lineId) }
     val vendors by remember(line) { vm.vendors(line) }.collectAsStateWithLifecycle(emptyList())
     val me = vm.deviceIdOrEmpty()

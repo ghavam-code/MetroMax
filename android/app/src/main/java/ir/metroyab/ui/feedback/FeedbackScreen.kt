@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.R
 import ir.metroyab.schedule.TehranClock
-import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.format.persianDigits
@@ -39,7 +38,7 @@ private val KINDS = listOf("suggestion" to R.string.fb_suggestion, "complaint" t
  * sheet (Telegram, e-mail...) until the server receives them directly.
  */
 @Composable
-fun FeedbackScreen(vm: MainViewModel) {
+fun FeedbackScreen(vm: FeedbackViewModel) {
     val history by remember { vm.feedbackHistory }.collectAsStateWithLifecycle(emptyList())
     val context = LocalContext.current
     var kind by rememberSaveable { mutableStateOf("suggestion") }

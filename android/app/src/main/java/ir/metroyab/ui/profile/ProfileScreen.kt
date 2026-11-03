@@ -1,5 +1,6 @@
 package ir.metroyab.ui.profile
 
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -70,7 +71,6 @@ import ir.metroyab.profile.ProPlans
 import ir.metroyab.profile.Profile
 import ir.metroyab.profile.Ranks
 import ir.metroyab.profile.Validators
-import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.format.persianDigits
@@ -87,7 +87,7 @@ import java.time.ZoneId
 
 /** Profile: who I am, identity checks, the Pro subscription, my avatar and my rank. */
 @Composable
-fun ProfileScreen(vm: MainViewModel, onCompetition: () -> Unit, onOpenShop: (Long) -> Unit = {}) {
+fun ProfileScreen(vm: ProfileViewModel, onCompetition: () -> Unit, onOpenShop: (Long) -> Unit = {}) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val stats by vm.stats.collectAsStateWithLifecycle()
     val admin by vm.isAdmin.collectAsStateWithLifecycle()
@@ -128,7 +128,7 @@ fun ProfileScreen(vm: MainViewModel, onCompetition: () -> Unit, onOpenShop: (Lon
 
         PersonalCard(profile, onSave = { f, l, n, m -> vm.updateProfile { it.copy(firstName = f, lastName = l, nationalId = n, mobile = m) } })
         IdentityCard(vm, profile)
-        MyBusinessCard(vm, onOpenShop)
+        MyBusinessCard(viewModel(), onOpenShop)
         InviteCard(vm)
         ProCard(vm, profile, admin)
         AvatarCard(profile.avatar, pro) { n -> vm.updateProfile { it.copy(avatar = n) } }
@@ -165,7 +165,7 @@ private fun PersonalCard(profile: Profile, onSave: (String, String, String, Stri
 }
 
 @Composable
-private fun IdentityCard(vm: MainViewModel, profile: Profile) {
+private fun IdentityCard(vm: ProfileViewModel, profile: Profile) {
     var code by rememberSaveable { mutableStateOf("") }
     var codeSent by rememberSaveable { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -216,7 +216,7 @@ private fun StepRow(text: String, done: Boolean) {
 }
 
 @Composable
-private fun ProCard(vm: MainViewModel, profile: Profile, admin: Boolean) {
+private fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
     var message by remember { mutableStateOf<String?>(null) }
     val needsServer = stringResource(R.string.account_needs_server)
     val unverified = stringResource(R.string.pro_needs_verify)
@@ -284,7 +284,7 @@ private fun ProCard(vm: MainViewModel, profile: Profile, admin: Boolean) {
 
 /** Invite friends: a personal code and link; on sign-up both get 30 days of Pro. */
 @Composable
-private fun InviteCard(vm: MainViewModel) {
+private fun InviteCard(vm: ProfileViewModel) {
     val code by vm.inviteCode.collectAsStateWithLifecycle()
     val pending by vm.pendingInvite.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()

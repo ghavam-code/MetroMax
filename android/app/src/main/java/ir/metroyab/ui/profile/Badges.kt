@@ -1,10 +1,6 @@
 package ir.metroyab.ui.profile
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -40,11 +36,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.metroyab.profile.Avatar
+import ir.metroyab.ui.components.rememberPulse
 import ir.metroyab.profile.Rank
 import ir.metroyab.profile.Rarity
 import ir.metroyab.ui.format.persianDigits
 import kotlin.math.cos
 import kotlin.math.sin
+
+private val GLEAM_MIN_SIZE = 80.dp
 
 /** Frame colours per rarity: ring gradient and the card behind the figure. */
 private fun rarityColors(r: Rarity): Triple<Color, Color, Color> = when (r) {
@@ -63,18 +62,19 @@ fun AvatarView(avatar: Avatar, size: Dp, modifier: Modifier = Modifier, dim: Boo
     val (deep, light, back) = rarityColors(avatar.group.rarity)
     val shape = RoundedCornerShape(size * 0.28f)
     val legendary = avatar.group.rarity == Rarity.LEGENDARY
-    val gleam = if (legendary) {
-        val t = rememberInfiniteTransition(label = "gleam")
-        t.animateFloat(-1f, 2f, infiniteRepeatable(tween(3_200, easing = LinearEasing), RepeatMode.Restart), label = "x").value
-    } else null
+    // The gleam sweeps across big legendary cards only (the profile header), at a low rate;
+    // a grid of dozens of small cards animating all the time would keep the screen redrawing.
+    val gleamPhase = rememberPulse(legendary && size >= GLEAM_MIN_SIZE, periodMs = 3_200, fps = 12)
+    val gleams = legendary && size >= GLEAM_MIN_SIZE
     Box(
         modifier.size(size).clip(shape)
             .background(Brush.radialGradient(listOf(lerp(back, light, 0.25f), back)))
             .border(size * 0.045f, Brush.linearGradient(listOf(light, deep, light)), shape)
             .drawWithContent {
                 drawContent()
-                if (gleam != null) {
-                    val x = this.size.width * gleam
+                if (gleams) {
+                    // Read here, while drawing: the gleam redraws the card, it never recomposes it.
+                    val x = this.size.width * (gleamPhase.value * 3f - 1f)
                     drawRect(Brush.linearGradient(
                         listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent),
                         start = Offset(x - this.size.width * 0.3f, 0f), end = Offset(x + this.size.width * 0.3f, this.size.height),

@@ -56,6 +56,8 @@ object EventType {
     const val CHAT = "chat"
     /** Tracking stopped by itself: the destination was reached and the user left the metro. */
     const val AUTO_STOP = "auto_stop"
+    /** Scan interval changed by the pacer (value = seconds; slower away from the metro). */
+    const val SCAN_PACE = "scan_pace"
 }
 
 object MarkKind {

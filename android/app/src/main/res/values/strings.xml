@@ -211,6 +211,8 @@
     <string name="settings_theme_system">مثل گوشی</string>
     <string name="settings_theme_light">روشن</string>
     <string name="settings_theme_dark">تاریک</string>
+    <string name="settings_low_power">حالت کم‌مصرف (بدون انیمیشن)</string>
+    <string name="settings_low_power_hint">نشانگرها ثابت می‌مانند. با روشن بودن «صرفه‌جویی باتری» گوشی یا خاموش بودن انیمیشن‌های گوشی هم خودکار همین‌طور است.</string>
 
     <!-- Alarm -->
     <string name="settings_alarm">آلارم مقصد</string>

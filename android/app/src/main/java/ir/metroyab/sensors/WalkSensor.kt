@@ -6,6 +6,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.SystemClock
 import ir.metroyab.util.Permissions
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +55,13 @@ class WalkSensor(private val context: Context) : SensorEventListener {
 
     private val steps = StepWindow()
     private val finder = StepFinder()
+    /**
+     * Samples arrive on their own thread: at 25-50 Hz they used to wake the main thread for
+     * every one of them (2 % of a core, Nov 2026 profile). [steps] and [finder] are only
+     * touched there.
+     */
+    private val thread = HandlerThread("metroyab-steps").apply { start() }
+    private val handler = Handler(thread.looper)
     private var source = StepSource.NONE
     private var running = false
     private var accelOn = false
@@ -68,7 +77,7 @@ class WalkSensor(private val context: Context) : SensorEventListener {
             accelerometer != null -> StepSource.ACCELEROMETER
             else -> StepSource.NONE
         }
-        if (source == StepSource.HARDWARE) sensorManager.registerListener(this, stepDetector, SensorManager.SENSOR_DELAY_NORMAL)
+        if (source == StepSource.HARDWARE) sensorManager.registerListener(this, stepDetector, SensorManager.SENSOR_DELAY_NORMAL, handler)
         _reading.value = WalkReading(false, 0, source)
     }
 
@@ -77,12 +86,15 @@ class WalkSensor(private val context: Context) : SensorEventListener {
         if (!running || source != StepSource.ACCELEROMETER || armed == accelOn) return
         accelOn = armed
         if (armed) {
-            sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME)
+            // 25 Hz is plenty for a 2 Hz walking rhythm, and half the wake-ups of "GAME".
+            sensorManager.registerListener(this, accelerometer, ACCEL_PERIOD_US, handler)
         } else {
             sensorManager.unregisterListener(this, accelerometer)
-            finder.reset()
-            steps.clear()
-            publish(SystemClock.elapsedRealtime())
+            handler.post {
+                finder.reset()
+                steps.clear()
+                publish(SystemClock.elapsedRealtime())
+            }
         }
     }
 
@@ -90,25 +102,38 @@ class WalkSensor(private val context: Context) : SensorEventListener {
         running = false
         accelOn = false
         sensorManager.unregisterListener(this)
-        steps.clear()
-        finder.reset()
-        _reading.value = WalkReading.None
+        handler.post {
+            steps.clear()
+            finder.reset()
+            _reading.value = WalkReading.None
+        }
+    }
+
+    /** Ends the sensor thread (the service is going away). */
+    fun release() {
+        stop()
+        thread.quitSafely()
     }
 
     override fun onSensorChanged(event: SensorEvent) {
         val now = SystemClock.elapsedRealtime()
-        when (event.sensor.type) {
-            Sensor.TYPE_STEP_DETECTOR -> steps.add(now)
+        val step = when (event.sensor.type) {
+            Sensor.TYPE_STEP_DETECTOR -> true
             Sensor.TYPE_ACCELEROMETER -> {
-                val (x, y, z) = Triple(event.values[0], event.values[1], event.values[2])
-                if (finder.add(now, sqrt(x * x + y * y + z * z))) steps.add(now)
+                val x = event.values[0]; val y = event.values[1]; val z = event.values[2]
+                finder.add(now, sqrt(x * x + y * y + z * z))
             }
+            else -> false
         }
-        publish(now)
+        // Only a step can change the reading; plain samples cost nothing more.
+        if (step) {
+            steps.add(now)
+            publish(now)
+        }
     }
 
     /** Re-evaluates without a new sample (a step detector is silent while the user stands). */
-    fun refresh() = publish(SystemClock.elapsedRealtime())
+    fun refresh() { handler.post { publish(SystemClock.elapsedRealtime()) } }
 
     private fun publish(now: Long) {
         val old0 = _reading.value
@@ -116,14 +141,16 @@ class WalkSensor(private val context: Context) : SensorEventListener {
         // a gate or a stair does not flip it (it flipped every 5 s on the Nov 2026 rides).
         val walking = steps.isWalking(now) || (old0.walking && steps.lastStepAt()?.let { now - it < HOLD_MS } == true)
         val old = _reading.value
-        _reading.value = WalkReading(walking, if (walking) steps.cadence(now) else 0, source,
+        val next = WalkReading(walking, if (walking) steps.cadence(now) else 0, source,
             if (walking != old.walking) now else old.sinceElapsed)
+        if (next != old) _reading.value = next
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     private companion object {
         const val HOLD_MS = 10_000L
+        const val ACCEL_PERIOD_US = 40_000
     }
 }
 

@@ -1,5 +1,7 @@
 package ir.metroyab.ui.guide
 
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.metroyab.ui.shops.CommerceViewModel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -271,7 +273,7 @@ private fun StationPage(
     val station = network.stationById[stationId] ?: return
     val lines = network.linesOf(stationId)
     val places = data.byStation[stationId].orEmpty()
-    val shopCount by vm.shopCounts.collectAsStateWithLifecycle()
+    val shopCount by viewModel<CommerceViewModel>().shopCounts.collectAsStateWithLifecycle()
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {

@@ -90,8 +90,23 @@ class BeliefTracker(private val network: MetroNetwork, private val config: Engin
 
     fun probabilityOf(stationId: Int): Double = index[stationId]?.let { belief[it] } ?: 0.0
 
-    fun top(k: Int): List<Pair<Int, Double>> =
-        ids.indices.sortedByDescending { belief[it] }.take(k).map { ids[it] to belief[it] }
+    /**
+     * The [k] most likely stations. A partial selection, not a full sort of all ~150
+     * stations on every scan (it was a visible share of the scan, Nov 2026 profile).
+     */
+    fun top(k: Int): List<Pair<Int, Double>> {
+        val best = IntArray(k) { -1 }
+        for (i in ids.indices) {
+            var j = k - 1
+            if (best[j] >= 0 && belief[best[j]] >= belief[i]) continue
+            while (j > 0 && (best[j - 1] < 0 || belief[best[j - 1]] < belief[i])) {
+                best[j] = best[j - 1]
+                j--
+            }
+            best[j] = i
+        }
+        return best.filter { it >= 0 }.map { ids[it] to belief[it] }
+    }
 
     private fun mixUniform() {
         val u = config.teleport / ids.size

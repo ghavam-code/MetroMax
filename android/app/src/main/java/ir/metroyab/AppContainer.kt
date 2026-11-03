@@ -21,6 +21,7 @@ import ir.metroyab.data.reference.ReferenceDatabase
 import ir.metroyab.data.reference.ReferenceRepository
 import ir.metroyab.data.settings.SettingsRepository
 import ir.metroyab.radio.CellScanner
+import ir.metroyab.session.AppSession
 import ir.metroyab.tracking.TrackingController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,4 +60,6 @@ class AppContainer(context: Context) {
     val profile = ProfileRepository(app)
     /** Identity checks, SMS codes and payments: local stand-in until the server exists. */
     val account: AccountService = LocalAccountService()
+    /** State all sections share (device id, metro data, profile); started on first use. */
+    val session by lazy { AppSession(this) }
 }

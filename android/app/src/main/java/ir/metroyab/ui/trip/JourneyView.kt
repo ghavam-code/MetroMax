@@ -1,10 +1,6 @@
 package ir.metroyab.ui.trip
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -61,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import ir.metroyab.R
+import ir.metroyab.ui.components.rememberPulse
 import ir.metroyab.model.Line
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.model.PlannedStop
@@ -257,9 +254,8 @@ private fun StationRow(
     id: Int?, name: String, timeS: Int?, color: Color, kind: RowKind, modifier: Modifier = Modifier,
     top: Boolean = true, bottom: Boolean = true,
 ) {
-    val pulse = if (kind == RowKind.HERE) {
-        rememberInfiniteTransition(label = "here").animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "p").value
-    } else 0f
+    // Read only while drawing: the pulse redraws this small dot, it never recomposes the row.
+    val pulseState = rememberPulse(kind == RowKind.HERE, periodMs = 1_400)
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.width(28.dp).fillMaxHeight()) {
             val x = size.width / 2
@@ -269,6 +265,7 @@ private fun StationRow(
             val c = Offset(x, size.height / 2)
             when (kind) {
                 RowKind.HERE -> {
+                    val pulse = pulseState.value
                     drawCircle(MetroYellow.copy(alpha = 0.4f * (1 - pulse)), 9.dp.toPx() + 8.dp.toPx() * pulse, c)
                     drawCircle(MetroYellow, 8.dp.toPx(), c)
                     drawCircle(Color.Black, 3.dp.toPx(), c)

@@ -19,12 +19,30 @@ import ir.metroyab.ui.format.persianDigits
  */
 class LiveNotification(private val context: Context) {
 
+    /**
+     * Everything [build] shows. The service re-posts the notification only when this changes:
+     * rebuilding it on every scan woke the system UI every few seconds for nothing.
+     */
+    fun contentKey(state: TrackingState): List<Any?> {
+        val e = state.estimate
+        return listOf(
+            state.problem, state.hasCellData, state.mode, state.alarmRinging,
+            e.stationId, e.lineId, e.nextStationId, e.stationStops,
+            e.trip?.trip?.destinationId, e.trip?.stopsLeft, e.trip?.totalStops,
+            state.schedule?.journey?.arriveS?.div(60),
+            if (state.mode == TrackingMode.SURVEY) state.recordedScans else null,
+        )
+    }
+
     fun build(state: TrackingState, network: MetroNetwork?): Notification {
         val estimate = state.estimate
         val station = estimate.stationId?.let { network?.stationById?.get(it) }
         val next = estimate.nextStationId?.let { network?.stationById?.get(it) }
         val trip = estimate.trip
-        val lineColor = estimate.stationId?.let { network?.linesOf(it)?.firstOrNull()?.color?.toInt() }
+        // The colour of the line we are on (interchanges have several).
+        val lineColor = estimate.stationId?.let { id ->
+            network?.linesOf(id)?.let { lines -> lines.firstOrNull { it.id == estimate.lineId } ?: lines.firstOrNull() }?.color?.toInt()
+        }
 
         val title = when {
             state.problem == TrackingProblem.NO_LOCATION_PERMISSION -> context.getString(R.string.live_no_permission)
