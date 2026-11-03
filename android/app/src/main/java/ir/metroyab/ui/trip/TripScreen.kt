@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -58,6 +60,13 @@ fun TripScreen(vm: MainViewModel) {
 
     var destination by rememberSaveable { mutableStateOf<Int?>(null) }
     var origin by rememberSaveable { mutableStateOf<Int?>(null) }
+    /** Short route (icons) instead of the detailed one. */
+    var summary by rememberSaveable { mutableStateOf(false) }
+    // Times are recomputed every 15 s and at every new station.
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) { delay(15_000); value = System.currentTimeMillis() }
+    }
+    val nowS = TehranClock.secondOfDay(now)
 
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -66,15 +75,21 @@ fun TripScreen(vm: MainViewModel) {
         val active = trip
         if (active != null) {
             val progress = state.estimate.trip
-            val dest = network.stationById[active.destinationId]?.nameFa.orEmpty()
-            SectionCard(stringResource(R.string.trip_to, dest)) {
-                val plan = progress?.plan.orEmpty()
-                if (plan.isEmpty()) Text(stringResource(R.string.waiting_first_station))
-                else PlanList(plan, network, currentId = state.estimate.stationId)
-                OutlinedButton(onClick = vm::cancelTrip, modifier = Modifier.padding(top = 12.dp)) {
-                    Text(stringResource(R.string.trip_cancel))
+            val plan = progress?.plan.orEmpty()
+            if (plan.size < 2) {
+                SectionCard(stringResource(R.string.trip_to, network.stationById[active.destinationId]?.nameFa.orEmpty())) {
+                    Text(stringResource(R.string.waiting_first_station))
                 }
+            } else {
+                val times = remember(plan, state.schedule?.journey, nowS / 15, state.estimate.stationId) {
+                    JourneyTimes.of(network, plan, state.schedule?.journey, nowS)
+                }
+                JourneyHero(times, network, active.destinationId, progress?.totalStops, progress?.stopsLeft)
+                if (summary) JourneySummary(times, network)
+                else JourneyTimeline(times, network, state.estimate.stationId, walking = state.walk.walking)
+                RouteModeButton(summary) { summary = !summary }
             }
+            OutlinedButton(onClick = vm::cancelTrip, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.trip_cancel)) }
             return@Column
         }
 
@@ -105,70 +120,27 @@ fun TripScreen(vm: MainViewModel) {
         val plan = remember(start, dest, network) {
             if (start != null && dest != null) network.plan(start, dest) else null
         }
-        if (dest != null && start != null) {
-            if (plan == null) Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
-            else {
-                // Timetable preview: leaving now, when would we arrive, and how long are the waits?
-                advisor?.let { adv ->
-                    val now = System.currentTimeMillis()
-                    val minute = TehranClock.secondOfDay(now) / 60
-                    val journey = remember(plan, minute) {
-                        adv.journey(plan, null, TehranClock.secondOfDay(now), TehranClock.dayType(now))
-                    }
-                    journey?.let {
-                        SectionCard(stringResource(R.string.sched_journey)) { JourneyLines(it, network, dest, onBoardKnown = false) }
-                    }
-                }
-                SectionCard(stringResource(R.string.trip_route) + " • " +
-                    stringResource(R.string.trip_stops, persianDigits(plan.size - 1))) {
-                    PlanList(plan, network, currentId = null)
-                }
-            }
-        }
-
         Button(
-            onClick = { dest?.let { vm.startTrip(it, origin) } },
+            onClick = {
+                dest?.let { vm.startTrip(it, origin) }
+                // The origin is for this start only; left in the form it pulled a later trip
+                // (restarted mid-ride) back to the old origin (Ahang -> Azadegan, Nov 2026).
+                origin = null
+            },
             enabled = dest != null,
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) { Text(stringResource(R.string.trip_start)) }
-    }
-}
-
-/** Vertical list of stops with the colour of the line used to reach each one. */
-@Composable
-private fun PlanList(plan: List<PlannedStop>, network: MetroNetwork, currentId: Int?) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        plan.forEachIndexed { i, stop ->
-            val station = network.stationById[stop.stationId] ?: return@forEachIndexed
-            // The line leaving this stop (the next stop's lineId) colours its dot.
-            val lineId = plan.getOrNull(i + 1)?.lineId ?: stop.lineId
-            val line = lineId?.let { network.lineById[it] }
-            val color = line?.let { lineColor(it.color) } ?: Color.Gray
-            val isEnd = i == 0 || i == plan.lastIndex
-            val passing = !network.isStop(stop.lineId, stop.stationId)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(if (isEnd || stop.isTransfer) 14.dp else 10.dp).background(color, CircleShape))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    if (passing) station.nameFa + " " + stringResource(R.string.trip_passing) else station.nameFa,
-                    modifier = Modifier.weight(1f),
-                    fontWeight = if (isEnd || stop.isTransfer || stop.stationId == currentId) FontWeight.Bold else FontWeight.Normal,
-                    color = when {
-                        stop.stationId == currentId -> MaterialTheme.colorScheme.primary
-                        passing -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> Color.Unspecified
-                    },
-                )
-                if (stop.isTransfer || i == 0) line?.let { LineBadge(it, 20) }
-            }
-            if (stop.isTransfer) {
-                Text(
-                    stringResource(R.string.transfer_at, station.nameFa),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.padding(start = 24.dp),
-                )
+        if (dest != null && start != null) {
+            if (plan == null) Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
+            else {
+                // Leaving now: when would we arrive, and how does the route go?
+                val journey = remember(plan, nowS / 60, advisor) { advisor?.journey(plan, null, nowS, TehranClock.dayType(now)) }
+                val times = remember(plan, journey, nowS / 15) { JourneyTimes.of(network, plan, journey, nowS) }
+                JourneyHero(times, network, dest, null, null)
+                if (summary) JourneySummary(times, network) else JourneyTimeline(times, network, currentId = null)
+                RouteModeButton(summary) { summary = !summary }
             }
         }
+
     }
 }

@@ -1,5 +1,6 @@
 package ir.metroyab.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -46,6 +48,7 @@ import ir.metroyab.model.Line
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.model.Station
 import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.ui.theme.MetroYellow
 import ir.metroyab.ui.theme.lineColor
 
 /** Round coloured badge with the line number, as on metro maps. */
@@ -67,16 +70,30 @@ fun LineBadges(lines: List<Line>, size: Int = 26) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { lines.forEach { LineBadge(it, size) } }
 }
 
+/** A card with a signage-style heading: short yellow bar, bold title. */
 @Composable
 fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Card(modifier = modifier.fillMaxWidth(), colors = CardDefaults.cardColors()) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
         Column(Modifier.padding(16.dp)) {
             if (title != null) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
+                SectionTitle(title)
+                Spacer(Modifier.height(10.dp))
             }
             content()
         }
+    }
+}
+
+@Composable
+fun SectionTitle(title: String, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 4.dp, height = 18.dp).background(MetroYellow, RoundedCornerShape(2.dp)))
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium)
     }
 }
 

@@ -132,21 +132,36 @@ class Timetable(val patterns: List<SchedulePattern>) {
             // trips running now: start in [now - duration, now]
             var k = p.firstAtOrAfter(0, nowS - dur)
             while (k < p.starts.size && p.starts[k] <= nowS) {
-                val t = nowS - p.starts[k]
-                val stops = p.stops
-                var seg = 0
-                while (seg < stops.lastIndex && stops[seg + 1].offsetS <= t) seg++
-                if (seg < stops.lastIndex) {
-                    val a = stops[seg]
-                    val b = stops[seg + 1]
-                    val span = (b.offsetS - a.offsetS).coerceAtLeast(1)
-                    out += TrainPosition(ScheduledTrain(p, k), a.stationId, b.stationId, (t - a.offsetS).toDouble() / span)
-                }
+                positionOf(ScheduledTrain(p, k), nowS)?.let(out::add)
                 k++
             }
         }
         return out
     }
+
+    /** Where [train] is at [timeS] (null before its start or after its end). */
+    fun positionOf(train: ScheduledTrain, timeS: Int): TrainPosition? {
+        val t = timeS - train.startS
+        val stops = train.pattern.stops
+        if (t < 0) return null
+        var seg = 0
+        while (seg < stops.lastIndex && stops[seg + 1].offsetS <= t) seg++
+        if (seg >= stops.lastIndex) return null
+        val a = stops[seg]
+        val b = stops[seg + 1]
+        val span = (b.offsetS - a.offsetS).coerceAtLeast(1)
+        return TrainPosition(train, a.stationId, b.stationId, (t - a.offsetS).toDouble() / span)
+    }
+
+    /** Scheduled time from [a] to the next stop [b] on [routeId] (dwell at [a] included). */
+    fun runTimeS(routeId: String, a: Int, b: Int): Int? = patterns.asSequence()
+        .filter { it.routeId == routeId }
+        .mapNotNull { p ->
+            val i = p.indexOfStation(a) ?: return@mapNotNull null
+            val j = p.indexOfStation(b) ?: return@mapNotNull null
+            if (j > i) p.stops[j].offsetS - p.stops[i].offsetS else null
+        }
+        .firstOrNull()
 
     companion object {
         val Empty = Timetable(emptyList())

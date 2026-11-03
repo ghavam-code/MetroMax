@@ -64,8 +64,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.metroyab.R
+import ir.metroyab.ui.theme.Vazirmatn
 import ir.metroyab.engine.Estimate
-import ir.metroyab.schedule.ScheduledTrain
+import ir.metroyab.schedule.TrainMatch
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.schedule.Timetable
 import ir.metroyab.schedule.TrainPosition
@@ -81,7 +82,8 @@ fun MetroMap(
     network: MetroNetwork,
     geometry: MapGeometry,
     estimate: Estimate,
-    motionSinceMillis: Long,
+    /** The user is on a train (not waiting on a platform or walking to a transfer). */
+    riding: Boolean,
     destinationId: Int?,
     pathStations: Set<Int>,
     selectedStationId: Int?,
@@ -89,8 +91,13 @@ fun MetroMap(
     modifier: Modifier = Modifier,
     /** Official timetable: lets the map show every scheduled train (toggle). */
     timetable: Timetable? = null,
-    /** The scheduled train the user rides, drawn highlighted. */
-    ownTrain: ScheduledTrain? = null,
+    /** The scheduled train the user rides (with its delay), drawn highlighted. */
+    ownTrain: TrainMatch? = null,
+    /** Stations the train ran through without stopping on this ride. */
+    passedStations: Set<Int> = emptySet(),
+    /** Live movement of all trains is a Pro feature; [onTrainsLocked] explains it otherwise. */
+    liveTrainsAllowed: Boolean = true,
+    onTrainsLocked: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
@@ -99,12 +106,11 @@ fun MetroMap(
     var offset by remember { mutableStateOf(Offset.Zero) }   // screen position of world origin
     var follow by remember { mutableStateOf(true) }
     var showNames by rememberSaveable { mutableStateOf(true) }
-    var showTrains by rememberSaveable { mutableStateOf(false) }
-    // Scheduled positions of all trains, refreshed every few seconds while shown (or while
-    // our own train is known: its heading turns the "you are here" dot into an arrow).
-    val needTrains = showTrains || ownTrain != null
-    val trains by produceState(emptyList<TrainPosition>(), needTrains, timetable) {
-        while (needTrains && timetable != null) {
+    var showTrainsWanted by rememberSaveable { mutableStateOf(false) }
+    val showTrains = showTrainsWanted && liveTrainsAllowed
+    // Scheduled positions of all trains, refreshed every few seconds while shown.
+    val trains by produceState(emptyList<TrainPosition>(), showTrains, timetable) {
+        while (showTrains && timetable != null) {
             val now = System.currentTimeMillis()
             value = timetable.positions(TehranClock.dayType(now), TehranClock.secondOfDay(now))
             delay(3_000)
@@ -119,7 +125,18 @@ fun MetroMap(
             value = System.currentTimeMillis()
         }
     }
-    val markerTarget = geometry.markerPosition(estimate, motionSinceMillis, now)
+    // Our train where its timetable plus the measured delay puts it.
+    val ownPosition = ownTrain?.let { m ->
+        timetable?.positionOf(m.train, TehranClock.secondOfDay(now) - m.delayS)
+            ?.let { geometry.pointBetween(m.train.lineId, it.fromStation, it.toStation, it.fraction) }
+    }
+    val runMillis = ownTrain?.train?.let { t ->
+        val a = estimate.stationId?.let(t::timeAt)
+        val b = estimate.nextStationId?.let(t::timeAt)
+        if (a != null && b != null && b > a) (b - a) * 1000L else null
+    } ?: MapGeometry.DEFAULT_HOP_MS
+    val markerPoint = geometry.markerPosition(estimate, now, riding, runMillis)
+    val markerTarget = markerPoint?.position
     val hasMarker = markerTarget != null
     // Glide between positions, but jump straight to the first fix (no sweep across the city).
     val markerAnim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
@@ -163,7 +180,7 @@ fun MetroMap(
     }
 
     val textMeasurer = rememberTextMeasurer(cacheSize = 256)
-    val labelStyle = TextStyle(fontSize = 12.sp, color = colors.onSurface)
+    val labelStyle = TextStyle(fontSize = 12.sp, color = colors.onSurface, fontFamily = Vazirmatn)
     // Station names are part of the map: measured once, sized in world units and
     // scaled with the zoom, so a placement that is free of overlaps stays free.
     val names: Map<Int, TextLayoutResult> = remember(network, labelStyle) {
@@ -185,6 +202,12 @@ fun MetroMap(
     val boldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle) {
         val bold = labelStyle.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp)
         network.stations.associate { it.id to textMeasurer.measure(it.nameFa, bold) }
+    }
+    // The same names in bold at the map's own size: drawn in the overlap-free placements.
+    val boldWorldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle) {
+        val wrapAt = with(density) { (12.sp.toPx() * 7).toInt() }
+        val bold = labelStyle.copy(fontWeight = FontWeight.Bold)
+        network.stations.associate { it.id to textMeasurer.measure(it.nameFa, bold, constraints = Constraints(maxWidth = wrapAt)) }
     }
 
     Box(modifier) {
@@ -233,65 +256,86 @@ fun MetroMap(
             // 2) station names (world-scaled), then dots
             val important = setOfNotNull(estimate.stationId, estimate.nextStationId, destinationId, selectedStationId)
             val namesReadable = WORLD_NAME_HEIGHT * scale >= MIN_NAME_HEIGHT.toPx()
-            if (showNames && namesReadable) {
+            val placedNames = showNames && namesReadable
+            if (placedNames) {
                 val textScale = scale * worldPerTextPx
                 for ((id, placement) in placements) {
-                    if (id in important) continue
-                    val layout = names[id] ?: continue
+                    val emphasised = id in important
+                    val layout = (if (emphasised) boldWorldLabels[id] else names[id]) ?: continue
                     val o = toScreen(placement.origin)
                     if (o.x < -size.width || o.y < -size.height || o.x > 2 * size.width || o.y > 2 * size.height) continue
                     withTransform({
                         translate(o.x, o.y)
                         rotate(placement.rotationDeg, pivot = Offset.Zero)
                         scale(textScale, textScale, pivot = Offset.Zero)
-                    }) { drawText(layout) }
+                    }) {
+                        // Important names keep their own overlap-free spot; a pill makes them stand out.
+                        if (emphasised) {
+                            val pad = layout.size.height * 0.15f
+                            drawRoundRect(colors.surface.copy(alpha = 0.85f), Offset(-pad, -pad / 2),
+                                Size(layout.size.width + 2 * pad, layout.size.height + pad), CornerRadius(pad * 2))
+                        }
+                        drawText(layout)
+                    }
                 }
             }
+            // Fixed-size names (zoomed out): each takes the first side of its dot that is free.
+            val takenLabels = mutableListOf<Rect>()
             for ((id, p) in geometry.points) {
                 val c = toScreen(p)
                 if (c.x < -50 || c.y < -50 || c.x > size.width + 50 || c.y > size.height + 50) continue
                 val interchange = id in geometry.interchanges
                 val r = (if (interchange) 6.dp else 4.dp).toPx() * detail
                 drawCircle(Color.White, r, c)
-                if (id in geometry.passOnly) {
+                if (id in passedStations) {
+                    // Run through on this ride: grey dot, struck through.
+                    drawCircle(Color(0xFF9E9E9E), r, c)
+                    val k = r * 1.6f
+                    drawLine(Color(0xFF616161), c + Offset(-k, k), c + Offset(k, -k), strokeWidth = 2.dp.toPx() * detail)
+                } else if (id in geometry.passOnly) {
                     drawCircle(UNDER_CONSTRUCTION, r, c, style = Stroke(2.5.dp.toPx() * detail))
                 } else {
                     drawCircle(Color(0xFF263238), r, c, style = Stroke((if (interchange) 2.dp else 1.5.dp).toPx() * detail))
                 }
                 if (id == destinationId) drawCircle(Color(0xFF2E7D32), r + 5.dp.toPx(), c, style = Stroke(3.dp.toPx()))
                 if (id == selectedStationId) drawCircle(colors.primary, r + 4.dp.toPx(), c, style = Stroke(2.dp.toPx()))
-                if (id in important) {
+                if (id in important && !placedNames) {
                     val layout = boldLabels[id] ?: continue
                     // Keep the current station's name clear of the "you are here" marker.
                     val gap = if (hasMarker && id == estimate.stationId) 14.dp.toPx() else r
-                    drawLabel(layout, c, gap, colors.surface)
+                    drawLabel(layout, c, gap, colors.surface, takenLabels)
                 }
             }
 
             // 2b) scheduled trains: arrows pointing where they are heading
             fun lineColor(lineId: String) = network.lineById[lineId]?.color?.let { Color(it.toInt()) } ?: Color.Gray
-            var ownArrow: Pair<Color, Offset>? = null   // our train: drawn at our real position below
             for (pos in trains) {
-                val own = ownTrain != null && pos.train.pattern.id == ownTrain.pattern.id && pos.train.index == ownTrain.index
-                if (!own && !showTrains) continue
+                val own = ownTrain != null && pos.train.pattern.id == ownTrain.train.pattern.id && pos.train.index == ownTrain.train.index
+                if (own) continue   // drawn below at its delay-corrected position
                 val point = geometry.pointBetween(pos.train.lineId, pos.fromStation, pos.toStation, pos.fraction) ?: continue
-                if (own && hasMarker) {
-                    ownArrow = lineColor(pos.train.lineId) to point.direction
-                    continue
-                }
                 val c = toScreen(point.position)
                 if (c.x < -20 || c.y < -20 || c.x > size.width + 20 || c.y > size.height + 20) continue
-                drawTrain(c, point.direction, (if (own) 10.dp else 7.dp).toPx(), lineColor(pos.train.lineId), own)
+                drawTrain(c, point.direction, 7.dp.toPx(), lineColor(pos.train.lineId), own = false)
             }
 
-            // 3) "you are here": the pulsing circle, on our train's arrow once the train is known
+            // 3) our train and "you are here" are two marks: the train where the timetable and its
+            // delay put it, the pulsing dot where the cells put us. Only when both agree (we
+            // know the station and the train is about there) do they sit on top of each other.
+            val ownColor = ownTrain?.let { lineColor(it.train.lineId) }
+            val together = hasMarker && ownPosition != null &&
+                (ownPosition.position - marker).getDistance() <= OWN_TRAIN_SNAP
+            if (ownPosition != null && ownColor != null && !together) {
+                drawTrain(toScreen(ownPosition.position), ownPosition.direction, 10.dp.toPx(), ownColor, own = true)
+            }
             if (hasMarker) {
                 val m = toScreen(marker)
                 val base = 9.dp.toPx()
                 drawCircle(colors.primary.copy(alpha = 0.45f * (1 - pulsePhase)), base + 22.dp.toPx() * pulsePhase, m)
-                val arrow = ownArrow
-                if (arrow != null && arrow.second != Offset.Zero) {
-                    drawTrain(m, arrow.second, 13.dp.toPx(), arrow.first, own = true)
+                if (together && ownColor != null && ownPosition != null) {
+                    val heading = markerPoint?.direction?.takeIf { it != Offset.Zero } ?: ownPosition.direction
+                    drawTrain(m, heading, 14.dp.toPx(), ownColor, own = true)
+                    drawCircle(Color.White, 5.dp.toPx(), m)
+                    drawCircle(colors.primary, 4.dp.toPx(), m)
                 } else {
                     drawCircle(Color.White, base + 2.dp.toPx(), m)
                     drawCircle(colors.primary, base, m)
@@ -324,7 +368,7 @@ fun MetroMap(
             ) { Icon(Icons.Default.TextFields, stringResource(R.string.map_toggle_names)) }
             if (timetable != null && !timetable.isEmpty) {
                 SmallFloatingActionButton(
-                    onClick = { showTrains = !showTrains },
+                    onClick = { if (liveTrainsAllowed) showTrainsWanted = !showTrainsWanted else onTrainsLocked() },
                     containerColor = if (showTrains) colors.primaryContainer else colors.surfaceVariant,
                 ) { Icon(Icons.Default.DirectionsSubway, stringResource(R.string.map_toggle_trains)) }
             }
@@ -349,6 +393,7 @@ private const val DOT_OBSTACLE = 130f         // station dot size the names keep
 private val MIN_NAME_HEIGHT = 7.dp            // below this the names are unreadable: hide them
 private val COMFORT_NAME_HEIGHT = 12.dp       // zoom target when the user switches names on
 private const val FOLLOW_ZOOM = 5f
+private const val OWN_TRAIN_SNAP = 600f       // world units (0.6 hop): train and user "agree"
 
 private fun fitScale(bounds: Rect, size: Size): Float {
     if (size.width <= 0 || size.height <= 0) return 0f
@@ -366,7 +411,6 @@ private inline fun zoomBy(
     apply(newScale, center - (center - offset) * (newScale / scale))
 }
 
-/** Station name on a translucent pill, to the side of the dot. */
 /**
  * A train as a navigation arrow whose tip points along [direction] (unit vector), filled
  * with the line colour and outlined so it stays visible on the track of the same colour.
@@ -393,9 +437,24 @@ private fun DrawScope.drawTrain(center: Offset, direction: Offset, length: Float
     if (own) drawPath(arrow, Color(0xFF212121), style = Stroke(width = length * 0.14f, join = StrokeJoin.Round))
 }
 
-private fun DrawScope.drawLabel(layout: TextLayoutResult, at: Offset, radius: Float, background: Color) {
+/**
+ * Station name on a translucent pill beside the dot: left, right, above or below, whichever
+ * is first clear of the names already in [taken] (current, next and destination often sit
+ * next to each other and used to overlap).
+ */
+private fun DrawScope.drawLabel(layout: TextLayoutResult, at: Offset, radius: Float, background: Color, taken: MutableList<Rect>) {
     val pad = 3.dp.toPx()
-    val topLeft = Offset(at.x - layout.size.width - radius - 2 * pad, at.y - layout.size.height / 2f)
+    val w = layout.size.width.toFloat()
+    val h = layout.size.height.toFloat()
+    val options = listOf(
+        Offset(at.x - w - radius - 2 * pad, at.y - h / 2f),
+        Offset(at.x + radius + 2 * pad, at.y - h / 2f),
+        Offset(at.x - w / 2f, at.y - radius - pad - h),
+        Offset(at.x - w / 2f, at.y + radius + pad),
+    )
+    fun box(o: Offset) = Rect(o.x - pad, o.y - pad / 2, o.x + w + pad, o.y + h + pad / 2)
+    val topLeft = options.firstOrNull { o -> taken.none { it.overlaps(box(o)) } } ?: options.first()
+    taken += box(topLeft)
     drawRoundRect(
         background.copy(alpha = 0.8f),
         topLeft = topLeft - Offset(pad, pad / 2),

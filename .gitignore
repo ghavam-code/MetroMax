@@ -30,3 +30,6 @@ android/captures/
 # Official downloads (re-downloadable); the converted timetable.csv is tracked
 data/official/raw/
 data/official/extracted/
+
+# Graphify output (rebuild with: graphify extract .)
+graphify-out/

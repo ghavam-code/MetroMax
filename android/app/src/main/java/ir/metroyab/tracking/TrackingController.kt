@@ -9,6 +9,7 @@ import ir.metroyab.engine.Trip
 import ir.metroyab.model.MotionReading
 import ir.metroyab.model.RadioSnapshot
 import ir.metroyab.schedule.ScheduleInfo
+import ir.metroyab.sensors.WalkReading
 import ir.metroyab.util.Permissions
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -29,7 +30,10 @@ data class TrackingState(
     val sessionId: String? = null,
     val estimate: Estimate = Estimate.Empty,
     val snapshot: RadioSnapshot? = null,
+    /** Train standing/moving, from the radio (never the accelerometer); level = walking cadence. */
     val motion: MotionReading = MotionReading.Unknown,
+    /** The user walking (getting on, changing lines, getting off). */
+    val walk: WalkReading = WalkReading.None,
     val pressureHpa: Float? = null,
     val recordedScans: Int = 0,
     val marks: Int = 0,
@@ -42,6 +46,10 @@ data class TrackingState(
     val schedule: ScheduleInfo? = null,
     val hasCellData: Boolean = true,
     val problem: TrackingProblem? = null,
+    /** Stations the train seems to have passed without stopping this session (newest last). */
+    val passedStationIds: List<Int> = emptyList(),
+    /** Notes the user wrote during this session. */
+    val notes: Int = 0,
 )
 
 enum class TrackingProblem { NO_LOCATION_PERMISSION, LOCATION_OFF, NO_CELLS }
@@ -55,6 +63,12 @@ sealed interface TrackingCommand {
 
     /** The user states where they are; [kind] is one of [MarkKind]. */
     data class Mark(val stationId: Int, val kind: String, val lineId: String? = null) : TrackingCommand
+
+    /** Free text (or a quick tag) the user reports during the ride; logged with time and place. */
+    data class Note(val text: String) : TrackingCommand
+
+    /** A chat message the user sent; logged with the ride like a note. */
+    data class Chat(val text: String, val roomId: String) : TrackingCommand
 }
 
 /**
@@ -108,6 +122,29 @@ class TrackingController(private val context: Context) {
     fun feedback(stationId: Int, correct: Boolean, correctedStationId: Int? = null) {
         if (!_state.value.running) return
         _commands.trySend(TrackingCommand.Feedback(stationId, correct, correctedStationId))
+    }
+
+    private var lastNoteAt = 0L
+
+    /** Seconds until the next note may be sent (one every [NOTE_GAP_MS], against spam). */
+    fun noteWaitSeconds(now: Long = System.currentTimeMillis()): Int =
+        ((lastNoteAt + NOTE_GAP_MS - now + 999) / 1000).toInt().coerceAtLeast(0)
+
+    /** False when ignored: not tracking, empty, or sooner than 30 s after the last note. */
+    fun note(text: String): Boolean {
+        if (!_state.value.running || text.isBlank() || noteWaitSeconds() > 0) return false
+        lastNoteAt = System.currentTimeMillis()
+        _commands.trySend(TrackingCommand.Note(text.trim()))
+        return true
+    }
+
+    fun chat(text: String, roomId: String) {
+        if (!_state.value.running || text.isBlank()) return
+        _commands.trySend(TrackingCommand.Chat(text.trim(), roomId))
+    }
+
+    companion object {
+        const val NOTE_GAP_MS = 30_000L
     }
 
     internal fun clearTrip() {

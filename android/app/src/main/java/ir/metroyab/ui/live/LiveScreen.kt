@@ -1,5 +1,7 @@
 package ir.metroyab.ui.live
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.AlarmOff
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -40,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.R
 import ir.metroyab.data.journal.MarkKind
 import ir.metroyab.engine.CellKnowledge
+import ir.metroyab.engine.TransferGuide
 import ir.metroyab.engine.TripProgress
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.model.MotionState
@@ -58,12 +64,16 @@ import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.LineBadges
 import ir.metroyab.ui.components.PermissionsPanel
 import ir.metroyab.ui.components.SectionCard
+import ir.metroyab.ui.components.SectionTitle
 import ir.metroyab.ui.components.StationPickerField
 import ir.metroyab.ui.format.percent
 import ir.metroyab.schedule.ScheduleAdvisor
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.schedule.Timetable
 import ir.metroyab.ui.map.MapGeometry
+import ir.metroyab.schedule.JourneyEta
+import ir.metroyab.ui.trip.JourneyHero
+import ir.metroyab.ui.trip.JourneyTimes
 import ir.metroyab.ui.map.MetroMap
 import ir.metroyab.ui.format.persianDigits
 import ir.metroyab.ui.theme.lineColor
@@ -75,6 +85,7 @@ fun LiveScreen(vm: MainViewModel) {
     val state by vm.tracking.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val advisor by vm.advisor.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
     val network = reference?.network
     var correcting by rememberSaveable { mutableStateOf<Int?>(null) }
 
@@ -103,17 +114,10 @@ fun LiveScreen(vm: MainViewModel) {
             }
         }
 
-        // Above the map: once the map fills the screen, swipes pan the map, not the page.
-        TrackingButton(state.running, onStart = { vm.startTracking() }, onStop = vm::stopTracking)
-
         if (network != null) {
-            StationCard(state, network)
-            state.schedule?.let { info ->
-                ScheduleCard(info, network, state.estimate.trip?.trip?.destinationId)
-                if (info.train == null) {
-                    DeparturesCard(info.departuresHere, info.nowS, network, stringResource(R.string.sched_departures))
-                }
-            }
+            // Above the map: once the map fills the screen, swipes pan the map, not the page.
+            StationBoard(state, network, onStart = { vm.startTracking() }, onStop = vm::stopTracking)
+            // Questions first: they are only useful right now.
             state.pendingFeedback?.takeIf { state.running }?.let { ask ->
                 network.stationById[ask.stationId]?.let { station ->
                     val line = ask.lineId?.let { network.lineById[it] }
@@ -127,17 +131,6 @@ fun LiveScreen(vm: MainViewModel) {
                     }
                 }
             }
-            if (state.running) {
-                SectionCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.feedback_toggle), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        Switch(checked = settings.askFeedback, onCheckedChange = { v -> vm.updateSettings { it.copy(askFeedback = v) } })
-                    }
-                    Text(stringResource(R.string.feedback_toggle_desc), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            LiveMap(state, network, reference?.timetable, advisor, onSetDestination = { vm.startTrip(it, null) })
             state.estimate.confirmStationId?.takeIf { state.running }?.let { id ->
                 network.stationById[id]?.let { station ->
                     ConfirmCard(station.nameFa,
@@ -145,10 +138,29 @@ fun LiveScreen(vm: MainViewModel) {
                         onNo = { vm.mark(id, MarkKind.CONFIRM_NO) })
                 }
             }
-            state.estimate.trip?.let { TripSummary(it, network, onCancel = vm::cancelTrip) }
-            if (state.running) reference?.knowledge?.let { RadioSummary(state, it) }
+            state.estimate.trip?.takeIf { state.running }?.let { trip ->
+                TransferGuide.next(network, trip.plan)?.let { t ->
+                    val here = state.estimate.stationId == t.stationId
+                    val until = trip.plan.indexOfFirst { it.stationId == t.stationId }
+                        .takeIf { it > 0 }?.let { i -> trip.plan.subList(1, i + 1).count { network.isStop(it.lineId, it.stationId) } }
+                    TransferCard(t, network, state.schedule?.journey, here, until, walking = state.walk.walking)
+                }
+            }
+            LiveMap(state, network, reference?.timetable, advisor, pro = profile.isPro(), onSetDestination = { vm.startTrip(it, null) })
+            state.estimate.trip?.let { TripSummary(it, network, state.schedule?.journey, onCancel = vm::cancelTrip) }
+            state.schedule?.let { info ->
+                ScheduleCard(info, network, state.estimate.trip?.trip?.destinationId)
+                if (info.train == null) {
+                    DeparturesCard(info.departuresHere, info.nowS, network, stringResource(R.string.sched_departures))
+                }
+            }
+            if (state.running) {
+                PassedCard(state.passedStationIds, network)
+                NotesCard(state.notes, onSend = vm::note, waitSeconds = vm::noteWaitSeconds)
+                DetailsCard(state, settings.askFeedback, reference?.knowledge,
+                    onAskFeedback = { v -> vm.updateSettings { it.copy(askFeedback = v) } })
+            }
         }
-
     }
 
     // "No" to a detected station: optionally say where we really are.
@@ -174,90 +186,48 @@ fun LiveScreen(vm: MainViewModel) {
 }
 
 @Composable
-private fun StationCard(state: TrackingState, network: MetroNetwork) {
-    val estimate = state.estimate
-    val station = estimate.stationId?.let { network.stationById[it] }
-    val lines = station?.let { network.linesOf(it.id) }.orEmpty()
-    val container = lines.firstOrNull()?.let { lineColor(it.color).copy(alpha = 0.15f) }
-        ?: MaterialTheme.colorScheme.surfaceVariant
-
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = container)) {
-        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.current_station), style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = when {
-                    !state.running -> stringResource(R.string.tracking_off)
-                    station != null -> station.nameFa
-                    else -> stringResource(R.string.live_searching)
-                },
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            if (lines.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                LineBadges(lines, 30)
-            }
-            if (state.running) {
-                Spacer(Modifier.height(12.dp))
-                LinearProgressIndicator(
-                    progress = { estimate.probability.toFloat().coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = {}, label = { Text(stringResource(R.string.confidence, percent(estimate.probability))) })
-                    MotionChip(state.motion.state)
-                }
-            }
-            val next = estimate.nextStationId?.let { network.stationById[it] }
-            val previous = estimate.previousStationId?.let { network.stationById[it] }
-            if (next != null || previous != null) {
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    LabeledName(stringResource(R.string.previous_station), previous?.nameFa ?: "—")
-                    LabeledName(stringResource(R.string.next_station), next?.nameFa ?: "—")
-                }
-            }
-            if (state.running && station == null && estimate.candidates.isNotEmpty() && estimate.candidates[0].probability > 0.05) {
-                Spacer(Modifier.height(10.dp))
-                Text(stringResource(R.string.candidates), style = MaterialTheme.typography.labelMedium)
-                estimate.candidates.forEach { c ->
-                    network.stationById[c.stationId]?.let {
-                        Text("${it.nameFa}  ${percent(c.probability)}", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun LiveMap(
     state: TrackingState, network: MetroNetwork, timetable: Timetable?, advisor: ScheduleAdvisor?,
-    onSetDestination: (Int) -> Unit,
+    pro: Boolean, onSetDestination: (Int) -> Unit,
 ) {
     val geometry = remember(network) { MapGeometry(network) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val trip = state.estimate.trip
     val path = remember(trip) { trip?.plan?.mapTo(HashSet()) { it.stationId }.orEmpty() }
+    val estimate = state.estimate
+    // On a train: we arrived here from the previous station and keep going. Not at the trip's
+    // line change or its destination, where the user gets off.
+    val transferAt = remember(trip) { trip?.let { TransferGuide.next(network, it.plan)?.stationId } }
+    val riding = state.running && estimate.previousStationId != null && estimate.travelRouteId != null &&
+        estimate.stationId != transferAt && estimate.stationId != trip?.trip?.destinationId
+    val passed = remember(state.passedStationIds) { state.passedStationIds.toSet() }
+    var trainsLocked by remember { mutableStateOf(false) }
 
-    Card(Modifier.fillMaxWidth().height(440.dp)) {
+    // About half the screen: room to read the map on a small phone, the board stays in view.
+    val mapHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).coerceIn(300f, 520f).dp
+    Card(
+        Modifier.fillMaxWidth().height(mapHeight),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
         MetroMap(
             network = network,
             geometry = geometry,
-            estimate = state.estimate,
-            motionSinceMillis = state.motion.sinceMillis,
+            estimate = estimate,
+            riding = riding,
             destinationId = trip?.trip?.destinationId,
             pathStations = path,
             selectedStationId = selected,
             onStationTap = { selected = it },
             modifier = Modifier.fillMaxSize(),
             timetable = timetable,
-            ownTrain = state.schedule?.train?.train,
+            ownTrain = state.schedule?.train,
+            liveTrainsAllowed = pro,
+            onTrainsLocked = { trainsLocked = true },
+            passedStations = passed,
         )
     }
+    if (trainsLocked) Banner(stringResource(R.string.pro_live_trains_locked))
     val station = selected?.let { network.stationById[it] } ?: return
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -298,16 +268,6 @@ private fun LabeledName(label: String, name: String) {
 }
 
 @Composable
-private fun MotionChip(motion: MotionState) {
-    val (icon, label) = when (motion) {
-        MotionState.MOVING -> Icons.Default.Train to R.string.motion_moving
-        MotionState.STILL -> Icons.Default.PauseCircle to R.string.motion_still
-        MotionState.UNKNOWN -> Icons.AutoMirrored.Filled.DirectionsWalk to R.string.motion_unknown
-    }
-    AssistChip(onClick = {}, label = { Text(stringResource(label)) }, leadingIcon = { Icon(icon, null) })
-}
-
-@Composable
 private fun ConfirmCard(stationName: String, onYes: () -> Unit, onNo: () -> Unit) {
     Banner(stringResource(R.string.confirm_question, stationName), MaterialTheme.colorScheme.secondaryContainer) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -317,32 +277,48 @@ private fun ConfirmCard(stationName: String, onYes: () -> Unit, onNo: () -> Unit
     }
 }
 
+/** The trip at a glance: minutes left, arrival time, progress by line (details in the trip tab). */
 @Composable
-private fun TripSummary(trip: TripProgress, network: MetroNetwork, onCancel: () -> Unit) {
-    val dest = network.stationById[trip.trip.destinationId]?.nameFa.orEmpty()
-    SectionCard(stringResource(R.string.trip_to, dest)) {
-        val left = trip.stopsLeft
-        Text(
-            if (left == null) stringResource(R.string.waiting_first_station)
-            else stringResource(R.string.stops_left, persianDigits(left)),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        trip.nextTransferStationId?.let { id ->
-            network.stationById[id]?.let { Text(stringResource(R.string.transfer_at, it.nameFa)) }
+private fun TripSummary(trip: TripProgress, network: MetroNetwork, journey: JourneyEta?, onCancel: () -> Unit) {
+    if (trip.plan.size < 2) {
+        SectionCard(stringResource(R.string.trip_to, network.stationById[trip.trip.destinationId]?.nameFa.orEmpty())) {
+            Text(stringResource(R.string.waiting_first_station))
+            OutlinedButton(onClick = onCancel, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.trip_cancel)) }
         }
-        val total = trip.totalStops
-        if (total != null && left != null && total > 0) {
-            Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(progress = { (total - left).toFloat() / total }, modifier = Modifier.fillMaxWidth())
+        return
+    }
+    val now by produceState(System.currentTimeMillis()) { while (true) { delay(15_000); value = System.currentTimeMillis() } }
+    val nowS = TehranClock.secondOfDay(now)
+    val times = remember(trip.plan, journey, nowS / 15) { JourneyTimes.of(network, trip.plan, journey, nowS) }
+    JourneyHero(times, network, trip.trip.destinationId, trip.totalStops, trip.stopsLeft)
+    OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.trip_cancel)) }
+}
+
+/** Technical details, folded away: the "is this right?" question and what each SIM hears. */
+@Composable
+private fun DetailsCard(state: TrackingState, askFeedback: Boolean, knowledge: CellKnowledge?, onAskFeedback: (Boolean) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    SectionCard {
+        Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle(stringResource(R.string.live_details), Modifier.weight(1f))
+            Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
         }
-        OutlinedButton(onClick = onCancel, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.trip_cancel)) }
+        if (!open) return@SectionCard
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.feedback_toggle), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Switch(checked = askFeedback, onCheckedChange = onAskFeedback)
+        }
+        Text(stringResource(R.string.feedback_toggle_desc), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        knowledge?.let { RadioLines(state, it) }
     }
 }
 
 @Composable
-private fun RadioSummary(state: TrackingState, knowledge: CellKnowledge) {
+private fun RadioLines(state: TrackingState, knowledge: CellKnowledge) {
     val snapshot = state.snapshot ?: return
-    SectionCard {
+    Column(Modifier.padding(top = 8.dp)) {
         snapshot.cells.groupBy { it.slot }.toSortedMap().forEach { (slot, cells) ->
             val name = snapshot.sims.firstOrNull { it.slot == slot }?.name
                 ?: stringResource(R.string.survey_sim, persianDigits(slot + 1))
@@ -351,26 +327,6 @@ private fun RadioSummary(state: TrackingState, knowledge: CellKnowledge) {
                 stringResource(R.string.sim_summary, name, persianDigits(cells.size), persianDigits(known)),
                 style = MaterialTheme.typography.bodySmall,
             )
-        }
-    }
-}
-
-@Composable
-private fun TrackingButton(running: Boolean, onStart: () -> Unit, onStop: () -> Unit) {
-    if (running) {
-        OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Icon(Icons.Default.Stop, null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.stop_tracking))
-        }
-    } else {
-        Button(
-            onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp),
-            colors = ButtonDefaults.buttonColors(),
-        ) {
-            Icon(Icons.Default.PlayArrow, null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.start_tracking))
         }
     }
 }

@@ -21,7 +21,15 @@ object Permissions {
         add(Manifest.permission.ACCESS_COARSE_LOCATION)
         add(Manifest.permission.READ_PHONE_STATE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+        add(Manifest.permission.ACTIVITY_RECOGNITION)
     }.toTypedArray()
+
+    /** The phone has a step-detector chip (newer phones); others count steps from the accelerometer. */
+    fun hasStepDetector(context: Context): Boolean =
+        context.getSystemService(android.hardware.SensorManager::class.java)
+            ?.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_DETECTOR) != null
+
+    fun hasActivityRecognition(context: Context) = granted(context, Manifest.permission.ACTIVITY_RECOGNITION)
 
     fun granted(context: Context, permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

@@ -4,6 +4,8 @@ package ir.metroyab.engine
 data class EngineConfig(
     /** Log-likelihood added per verified serving cell (x its p). Two SIMs agreeing double it. */
     val servingWeight: Double = 3.0,
+    /** Evidence of an unknown sector of a station's own base station, relative to a known cell. */
+    val baseStationFactor: Double = 0.8,
     /** Same for (arfcn, pci) neighbour matches - much weaker, they are not unique. */
     val neighborWeight: Double = 0.8,
     /**
@@ -41,6 +43,8 @@ data class EngineConfig(
     val arrivalConfirmScans: Int = 2,
     /** Belief given to a station the user explicitly confirmed. */
     val pinStrength: Double = 0.9,
+    /** Above this belief in the current station a trip's origin does not override it. */
+    val keepPositionProbability: Double = 0.8,
 
     /** Ask "are you at X?" after standing still this long with an unsure estimate. */
     val confirmAfterStillMillis: Long = 12_000,

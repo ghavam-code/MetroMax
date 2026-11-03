@@ -3,7 +3,6 @@ package ir.metroyab.engine
 import ir.metroyab.model.CellObservation
 import ir.metroyab.model.Line
 import ir.metroyab.model.MetroNetwork
-import ir.metroyab.model.MotionReading
 import ir.metroyab.model.MotionState
 import ir.metroyab.model.Rat
 import ir.metroyab.model.RadioSnapshot
@@ -49,10 +48,8 @@ class TrackingEngineTest {
 
     private fun scan(engine: TrackingEngine, motion: MotionState, vararg cells: CellObservation): EngineUpdate {
         clock += 3_000
-        return engine.onScan(
-            RadioSnapshot(clock, emptyList(), cells.toList()),
-            MotionReading(motion, 0.1f, clock - 30_000),
-        )
+        // [motion] only documents the scenario: the engine reads standing/moving from the radio.
+        return engine.onScan(RadioSnapshot(clock, emptyList(), cells.toList()))
     }
 
     /** Stand at a station for a few scans, then ride towards the next one. */
@@ -196,17 +193,87 @@ class TrackingEngineTest {
 
     @Test
     fun wrongPlatformIsWarnedBeforeBoarding() {
-        // Cell 203 = station 3's platform towards A (route l1b).
+        // Cell 203 = station 3's platform towards A (route l1b), heard by both SIMs.
         val sided = CellKnowledge(
-            serving = mapOf(ServingKey("432", "11", Rat.LTE, 203L) to listOf(StationLikelihood(3, 1.0, "l1", "l1b"))),
+            serving = listOf("11", "35").associate { ServingKey("432", it, Rat.LTE, 203L) to listOf(StationLikelihood(3, 1.0, "l1", "l1b")) },
             neighbor = emptyMap(),
         )
         val engine = TrackingEngine(network, sided)
         engine.startTrip(Trip(destinationId = 5, originId = 3))     // wants 3 -> 4 -> 5
-        val events = (1..3).flatMap { scan(engine, MotionState.STILL, cell(203)).events }
+        val events = (1..3).flatMap { scan(engine, MotionState.STILL, cell(203), cell(203, "35", 1)).events }
         val warning = events.filterIsInstance<EngineEvent.OffRoute>().single()   // once, not every scan
         assertTrue(warning.wrongDirection)
         assertEquals(4, warning.expectedNextId)
+    }
+
+    @Test
+    fun aStaleOriginDoesNotThrowAConfidentPositionBack() {
+        // Ahang, Nov 2026: the cells said Ahang for minutes; restarting the trip with the
+        // origin still set to the first station must not move the user back there.
+        val engine = TrackingEngine(network, knowledge)
+        visit(engine, 3)
+        repeat(4) { scan(engine, MotionState.STILL, cell(103)) }
+        val events = engine.startTrip(Trip(destinationId = 5, originId = 1))
+        assertTrue(events.none { it is EngineEvent.Arrived })
+        assertEquals(3, engine.currentEstimate().stationId)
+        assertEquals(2, engine.currentEstimate().trip?.stopsLeft)
+    }
+
+    @Test
+    fun noWrongPlatformWarningWhileRidingTheRightWay() {
+        // Molavi, Nov 2026: a cell wrongly tagged with the opposite direction, heard on a
+        // train that had just come from the previous station of the planned direction.
+        val sided = CellKnowledge(
+            serving = mapOf(ServingKey("432", "11", Rat.LTE, 203L) to listOf(StationLikelihood(3, 1.0, "l1", "l1b"))) +
+                listOf(1, 2, 4, 5).associate { ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(StationLikelihood(it, 1.0)) },
+            neighbor = emptyMap(),
+        )
+        val engine = TrackingEngine(network, sided)
+        engine.startTrip(Trip(destinationId = 5, originId = 1))
+        visit(engine, 2)
+        val events = (1..4).flatMap { scan(engine, MotionState.STILL, cell(203)).events }
+        assertEquals(3, engine.currentEstimate().stationId)
+        assertTrue(events.none { it is EngineEvent.OffRoute })
+    }
+
+    @Test
+    fun transferGuideNamesLineAndPlatform() {
+        val plan = network.plan(1, 11)!!
+        val t = TransferGuide.next(network, plan)!!
+        assertEquals(3, t.stationId)
+        assertEquals("l1", t.fromLineId)
+        assertEquals("l2", t.toLineId)
+        assertEquals("l2a", t.routeId)
+        assertEquals(11, t.towardsStationId)   // the platform is signed with the terminus
+        assertEquals(11, t.nextStopId)
+        assertNull(TransferGuide.next(network, network.plan(1, 5)!!))
+    }
+
+    @Test
+    fun arrivalTimeIsKeptForTheMap() {
+        val engine = TrackingEngine(network, knowledge)
+        visit(engine, 1)
+        val at = engine.currentEstimate().arrivedAtMillis
+        assertTrue(at > 0)
+        repeat(3) { scan(engine, MotionState.MOVING, cell(101)) }
+        assertEquals(at, engine.currentEstimate().arrivedAtMillis)
+    }
+
+    @Test
+    fun anUnknownSectorOfAKnownBaseStationStillNamesTheStation() {
+        // Cells 101..: eNB = cid / 256. Station 3's known cell is 3 * 256 + 11; the phone
+        // moves to sector 13 of the same eNB (a transfer corridor) - still station 3.
+        val k = CellKnowledge(
+            serving = listOf(1, 2, 3, 4, 5).associate { ServingKey("432", "11", Rat.LTE, it * 256L + 11) to listOf(StationLikelihood(it, 1.0)) },
+            neighbor = emptyMap(),
+        )
+        assertEquals(3, k.forBaseStation(ServingKey("432", "11", Rat.LTE, 3 * 256L + 13)))
+        assertNull(k.forBaseStation(ServingKey("432", "11", Rat.LTE, 9 * 256L + 13)))
+        val engine = TrackingEngine(network, k)
+        repeat(4) { scan(engine, MotionState.STILL, cell(3 * 256L + 11)) }
+        repeat(20) { scan(engine, MotionState.STILL, cell(3 * 256L + 13)) }
+        assertEquals(3, engine.currentEstimate().stationId)
+        assertTrue(engine.currentEstimate().probability > 0.9)
     }
 
     @Test

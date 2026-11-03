@@ -115,4 +115,12 @@ class JournalRepository(private val dao: JournalDao) {
     private companion object {
         val json = Json { explicitNulls = false; encodeDefaults = true }
     }
+
+    /** Rides, stations and contributions recorded on this phone. */
+    suspend fun rideStats(): ir.metroyab.profile.RideStats = ir.metroyab.profile.RideStats(
+        trips = dao.tripCount(),
+        stations = dao.arrivalCount(),
+        distinctStations = dao.distinctStationCount(),
+        dataPoints = dao.markCount(),
+    )
 }

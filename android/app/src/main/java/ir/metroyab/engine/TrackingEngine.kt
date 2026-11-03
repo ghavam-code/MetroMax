@@ -1,7 +1,6 @@
 package ir.metroyab.engine
 
 import ir.metroyab.model.MetroNetwork
-import ir.metroyab.model.MotionReading
 import ir.metroyab.model.MotionState
 import ir.metroyab.model.RadioSnapshot
 
@@ -31,6 +30,12 @@ data class Estimate(
     val travelRouteId: String? = null,
     /** False while passing a station where trains do not stop. */
     val stationStops: Boolean = true,
+    /** When [stationId] was reached (0 = unknown). */
+    val arrivedAtMillis: Long = 0,
+    /** The train stood at [stationId] (radio steady) since arriving. */
+    val stoppedHere: Boolean = false,
+    /** When the train left [stationId] (0 = still there, or unknown). */
+    val departedAtMillis: Long = 0,
 ) {
     companion object {
         val Empty = Estimate(0, null, 0.0, null, null, emptyList(), MotionState.UNKNOWN, 0, 0, null, null)
@@ -39,7 +44,11 @@ data class Estimate(
 
 sealed interface EngineEvent {
     /** [stops] = false: passing a station under construction (no pop-up for it). */
-    data class Arrived(val stationId: Int, val nextStationId: Int?, val trip: TripProgress?, val stops: Boolean = true) : EngineEvent
+    /** [previousStopped]: whether the train stood at the station it came from (null = no previous). */
+    data class Arrived(
+        val stationId: Int, val nextStationId: Int?, val trip: TripProgress?, val stops: Boolean = true,
+        val previousStopped: Boolean? = null,
+    ) : EngineEvent
     data class OffRoute(val stationId: Int, val expectedNextId: Int?, val wrongDirection: Boolean) : EngineEvent
     data class PreAlarm(val destinationId: Int, val stopsLeft: Int) : EngineEvent
     data class DestinationReached(val destinationId: Int) : EngineEvent
@@ -48,7 +57,8 @@ sealed interface EngineEvent {
 data class EngineUpdate(val estimate: Estimate, val events: List<EngineEvent>)
 
 /**
- * Pure Kotlin, no Android types: radio snapshot + motion in, station estimate + events out.
+ * Pure Kotlin, no Android types: radio snapshot in, station estimate + events out. Whether
+ * the train moves comes from the radio too ([SignalMotion]), never from the accelerometer.
  * Not thread-safe; the tracking service calls it from one coroutine.
  */
 class TrackingEngine(
@@ -70,14 +80,23 @@ class TrackingEngine(
     private var candidateScore = 0
     /** Station the user just answered "no" to; not asked again until the train moves. */
     private var rejectedConfirm: Int? = null
+    private var arrivedAt = 0L
+    private var lastScanAt = 0L
+    private var lastSnapshot: RadioSnapshot? = null
+    private val signal = SignalMotion()
+    private var stoppedHere = false
+    private var departedAt = 0L
     private var last: Estimate = Estimate.Empty
 
     val hasCellData: Boolean get() = !knowledge.isEmpty
 
-    fun onScan(snapshot: RadioSnapshot, motion: MotionReading): EngineUpdate {
+    fun onScan(snapshot: RadioSnapshot): EngineUpdate {
         val now = snapshot.timeMillis
-        belief.predict(now, motion.state)
-        val evidence = EvidenceBuilder.build(snapshot, knowledge, config, nextStation())
+        lastScanAt = now
+        val motion = signal.update(snapshot)
+        trackStop(now, motion)
+        belief.predict(now, motion)
+        val evidence = EvidenceBuilder.build(snapshot, knowledge, config, nextStation(), current)
         belief.update(evidence, trips.pathStations())
 
         val top = belief.top(3)
@@ -86,10 +105,10 @@ class TrackingEngine(
 
         if (topId != null && topP >= config.arrivalMinProbability && !evidence.isEmpty) {
             if (topId == candidate) {
-                candidateScore += if (motion.state == MotionState.STILL) 2 else 1
+                candidateScore += if (motion == MotionState.STILL) 2 else 1
             } else {
                 candidate = topId
-                candidateScore = if (motion.state == MotionState.STILL) 2 else 1
+                candidateScore = if (motion == MotionState.STILL) 2 else 1
             }
             if (candidateScore >= config.arrivalConfirmScans && topId != current) {
                 events += arrive(topId)
@@ -99,7 +118,7 @@ class TrackingEngine(
             candidate = null
             candidateScore = 0
         }
-        if (motion.state == MotionState.MOVING) rejectedConfirm = null
+        if (motion == MotionState.MOVING) rejectedConfirm = null
 
         current?.let { cur ->
             knowledge.platformLine(snapshot, cur)?.let { currentLine = it }
@@ -108,9 +127,10 @@ class TrackingEngine(
                 network.routes.firstOrNull { it.id == route }?.let { currentLine = it.lineId }
             }
         }
+        lastSnapshot = snapshot
         wrongPlatform()?.let { events += it }
 
-        val stillFor = if (motion.state == MotionState.STILL) now - motion.sinceMillis else 0L
+        val stillFor = if (motion == MotionState.STILL) now - signal.sinceMillis else 0L
         val confirm = topId?.takeIf {
             hasCellData && stillFor >= config.confirmAfterStillMillis &&
                 topP in config.confirmMinProbability..<config.arrivalMinProbability &&
@@ -124,7 +144,7 @@ class TrackingEngine(
             previousStationId = previous,
             nextStationId = nextStation(),
             candidates = top.map { (id, p) -> Candidate(id, p) },
-            motion = motion.state,
+            motion = motion,
             knownServing = evidence.knownServing,
             unknownServing = evidence.unknownServing,
             trip = trips.progress(),
@@ -133,6 +153,9 @@ class TrackingEngine(
             routeId = currentRoute,
             travelRouteId = travelRoute(),
             stationStops = current?.let(::stopsHere) ?: true,
+            arrivedAtMillis = arrivedAt,
+            stoppedHere = stoppedHere,
+            departedAtMillis = departedAt,
         )
         return EngineUpdate(last, events)
     }
@@ -146,7 +169,8 @@ class TrackingEngine(
         val events = arrive(stationId)
         last = last.copy(stationId = current, probability = belief.probabilityOf(stationId),
             previousStationId = previous, nextStationId = nextStation(), trip = trips.progress(), confirmStationId = null,
-            travelRouteId = travelRoute())
+            travelRouteId = travelRoute(), arrivedAtMillis = arrivedAt, stoppedHere = stoppedHere,
+            departedAtMillis = departedAt)
         return events
     }
 
@@ -169,12 +193,22 @@ class TrackingEngine(
             nextStationId = nextStation())
     }
 
-    /** Starts following [trip]; a chosen origin pins the current station (may emit Arrived). */
+    /**
+     * Starts following [trip]; a chosen origin pins the current station (may emit Arrived),
+     * unless the cells clearly place the user elsewhere: an origin picked earlier (or left
+     * over in the form) must not throw a confident position back (Ahang, Nov 2026).
+     */
     fun startTrip(trip: Trip): List<EngineEvent> {
-        val events = trip.originId?.takeIf { it != current }?.let(::confirmStation).orEmpty()
+        val events = trip.originId?.takeIf { it != current && !keepsPositionAgainst(it) }?.let(::confirmStation).orEmpty()
         trips.start(trip, current)
         last = last.copy(trip = trips.progress(), nextStationId = nextStation())
         return events
+    }
+
+    /** True when the cells place the user at another station too firmly for [originId] to override. */
+    fun keepsPositionAgainst(originId: Int): Boolean {
+        val cur = current ?: return false
+        return cur != originId && belief.probabilityOf(cur) >= config.keepPositionProbability
     }
 
     fun clearTrip() {
@@ -184,19 +218,38 @@ class TrackingEngine(
 
     fun currentEstimate(): Estimate = last
 
+    /**
+     * Stop and departure at the current station, from the radio: steady = standing; moving
+     * after standing = left. A train that never stood and keeps moving past [PASS_THROUGH_MS]
+     * runs through (it left on arrival, for the map).
+     */
+    private fun trackStop(now: Long, motion: MotionState) {
+        if (current == null) return
+        when {
+            motion == MotionState.STILL -> { stoppedHere = true; departedAt = 0L }
+            motion == MotionState.MOVING && stoppedHere && departedAt == 0L -> departedAt = now
+            motion == MotionState.MOVING && !stoppedHere && departedAt == 0L && arrivedAt > 0 &&
+                now - arrivedAt >= PASS_THROUGH_MS -> departedAt = arrivedAt
+        }
+    }
+
     private fun arrive(stationId: Int): List<EngineEvent> {
+        val previousStopped = current?.takeIf { it != stationId }?.let { stoppedHere }
+        stoppedHere = signal.state == MotionState.STILL
+        departedAt = 0L
         if (current != null && current != stationId) previous = current
         // A new station: keep the line only if it runs through here (re-read from the cells next scan).
         if (currentLine != null && network.linesOf(stationId).none { it.id == currentLine }) currentLine = null
         // The direction belongs to one platform: re-read it from the cells at every station.
         currentRoute = null
         current = stationId
+        arrivedAt = lastScanAt
         val tripEvents = trips.onArrived(stationId)
         val events = mutableListOf<EngineEvent>()
         tripEvents.filterIsInstance<TripEvent.OffRoute>().forEach {
             events += EngineEvent.OffRoute(it.stationId, it.expectedNextId, it.wrongDirection)
         }
-        events += EngineEvent.Arrived(stationId, nextStation(), trips.progress(), stopsHere(stationId))
+        events += EngineEvent.Arrived(stationId, nextStation(), trips.progress(), stopsHere(stationId), previousStopped)
         tripEvents.forEach {
             when (it) {
                 is TripEvent.PreAlarm -> events += EngineEvent.PreAlarm(it.destinationId, it.stopsLeft)
@@ -233,11 +286,35 @@ class TrackingEngine(
         val nextLeg = progress.plan.getOrNull(1)?.lineId ?: return null
         val route = network.routes.firstOrNull { it.id == routeId } ?: return null
         if (route.lineId != nextLeg || warnedPlatform == cur to routeId) return null
+        // Arrived on a train of that line heading for the planned next stop: we are riding in
+        // the right direction already, whatever the cell's direction tag says (Molavi, Nov 2026).
+        if (arrivedAlong(nextLeg, cur, planNext)) return null
+        // One SIM's sector is no proof: the phone may camp on the other platform's cell
+        // (17 Shahrivar, Nov 2026, warned "wrong direction" on the right platform). Both SIMs must agree.
+        if ((lastSnapshot?.let { knowledge.platformRouteVotes(it, cur, routeId) } ?: 0) < MIN_PLATFORM_VOTES) return null
         val i = route.stationIds.indexOf(cur)
         val routeNext = route.stationIds.drop(i + 1).firstOrNull { it !in route.passStationIds }
         if (i < 0 || routeNext == null || routeNext == planNext) return null
         warnedPlatform = cur to routeId
         return EngineEvent.OffRoute(cur, planNext, wrongDirection = true)
+    }
+
+    /** previous -> [cur] -> [next] lie in this order on one direction of [lineId]. */
+    private fun arrivedAlong(lineId: String, cur: Int, next: Int): Boolean {
+        val prev = previous ?: return false
+        return network.routes.any { r ->
+            if (r.lineId != lineId) return@any false
+            val i = r.stationIds.indexOf(prev)
+            val j = r.stationIds.indexOf(cur)
+            val k = r.stationIds.indexOf(next)
+            i >= 0 && i < j && j < k
+        }
+    }
+
+    private companion object {
+        /** Moving this long after "arrived" without ever standing: the train runs through. */
+        const val PASS_THROUGH_MS = 90_000L
+        const val MIN_PLATFORM_VOTES = 2
     }
 
     private fun stopsHere(stationId: Int): Boolean =

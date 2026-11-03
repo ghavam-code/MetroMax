@@ -170,6 +170,10 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
         conn.executemany("INSERT INTO track_bend (line_id, station_a, station_b, seq, x, y) VALUES (?, ?, ?, ?, ?, ?)",
                          [(r["line_id"], int(r["station_a"]), int(r["station_b"]), int(r["seq"]),
                            float(r["x"]), float(r["y"])) for r in read_csv(seed_dir / SCHEMATIC_BENDS_CSV)])
+        # The timetable references routes; cmd_load_seed rebuilds it right after.
+        conn.execute("DELETE FROM tt_trip")
+        conn.execute("DELETE FROM tt_pattern_stop")
+        conn.execute("DELETE FROM tt_pattern")
         conn.execute("DELETE FROM route_stop")
         conn.execute("DELETE FROM route")
         conn.execute("DELETE FROM line")

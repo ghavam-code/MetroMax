@@ -1,0 +1,9 @@
+# Graphify: only the project's own code and docs go into the graph.
+# Recordings from the phones (cell ids, times, places) stay out, as do generated files.
+data/
+android/app/schemas/
+android/app/src/main/assets/database/
+android/app/src/main/res/drawable-nodpi/
+android/app/src/main/res/font/
+android/gradle/
+graphify-out/

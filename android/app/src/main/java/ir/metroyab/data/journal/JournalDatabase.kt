@@ -26,6 +26,14 @@ interface JournalDao {
     @Insert suspend fun insertMark(mark: MarkEntity)
     @Insert suspend fun insertEvent(event: EventEntity)
 
+    // --- Competition stats (exported sessions deleted from the phone no longer count) ---
+    @Query("SELECT COUNT(*) FROM (SELECT session_id FROM event WHERE type = 'arrived' GROUP BY session_id HAVING COUNT(DISTINCT station_id) >= 2)")
+    suspend fun tripCount(): Int
+    @Query("SELECT COUNT(*) FROM event WHERE type = 'arrived'") suspend fun arrivalCount(): Int
+    @Query("SELECT COUNT(DISTINCT station_id) FROM event WHERE type = 'arrived'") suspend fun distinctStationCount(): Int
+    @Query("SELECT COUNT(*) FROM mark") suspend fun markCount(): Int
+    @Query("SELECT COUNT(*) FROM event WHERE type = 'note'") suspend fun noteCount(): Int
+
     @Query("SELECT * FROM event WHERE session_id = :sessionId ORDER BY t, id")
     suspend fun eventsOf(sessionId: String): List<EventEntity>
 

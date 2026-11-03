@@ -35,6 +35,7 @@ class Acc:
     extra: dict = field(default_factory=dict)
     lines: dict = field(default_factory=dict)      # line -> samples labeled with it
     routes: dict = field(default_factory=dict)     # direction -> samples labeled with it
+    route_sessions: dict = field(default_factory=dict)  # direction -> sessions it was seen in
 
     @staticmethod
     def _dominant(counts: dict, min_total: int = 3) -> str | None:
@@ -54,9 +55,13 @@ class Acc:
         """The direction whose platform this cell serves (side platforms), when clear.
 
         Cells heard in both directions (island platforms) never get one: a cell needs
-        >= 90 % of its direction-labeled samples in a single direction.
+        >= 90 % of its direction-labeled samples in a single direction, seen on at least two
+        rides: on one ride the phone may camp on a cell that serves both platforms (Molavi,
+        Nov 2026: sector 11 on one ride towards Ketab looked one-way, the next ride used it
+        towards Takhti too).
         """
-        return self._dominant(self.routes, min_total=5)
+        route = self._dominant(self.routes, min_total=5)
+        return route if route and len(self.route_sessions.get(route, ())) >= 2 else None
 
     def add(self, weight: float, device: str, t: int, rsrp: int | None, authoritative: bool) -> None:
         self.weight += weight
@@ -132,14 +137,14 @@ def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteSt
     claims: dict[str, set] = defaultdict(set)
 
     rows = conn.execute("""
-        SELECT l.station_id, l.confidence, l.line_id, l.route_id, s.t, se.device_hash,
+        SELECT l.station_id, l.confidence, l.line_id, l.route_id, s.t, se.device_hash, se.id,
                c.mcc, c.mnc, c.rat, c.registered, c.cid, c.pci, c.arfcn, c.area_code, c.rsrp
         FROM label l
         JOIN scan s ON s.id = l.scan_id
         JOIN session se ON se.id = s.session_id
         JOIN scan_cell c ON c.scan_id = s.id
     """)
-    for (station, conf, line, route, t, dev, mcc, mnc, rat, registered, cid, pci, arfcn, area, rsrp) in rows:
+    for (station, conf, line, route, t, dev, session, mcc, mnc, rat, registered, cid, pci, arfcn, area, rsrp) in rows:
         role, trust = devices.get(dev, ("user", 0.5))
         weight = conf * device_weight(role, trust, cfg)
         if weight <= 0:
@@ -154,6 +159,7 @@ def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteSt
                 acc.lines[line] = acc.lines.get(line, 0) + 1
             if route:
                 acc.routes[route] = acc.routes.get(route, 0) + 1
+                acc.route_sessions.setdefault(route, set()).add(session)
             claims[dev].add((key, station))
         if pci is not None and arfcn is not None:
             neighbor[(mcc, mnc, rat, arfcn, pci)][station].add(weight, dev, t, rsrp, authoritative)

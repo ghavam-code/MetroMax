@@ -1,0 +1,191 @@
+package ir.metroyab.ui.chat
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.metroyab.R
+import ir.metroyab.chat.ChatRoom
+import ir.metroyab.schedule.TehranClock
+import ir.metroyab.ui.MainViewModel
+import ir.metroyab.ui.components.Banner
+import ir.metroyab.ui.components.LineBadge
+import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.ui.theme.BoardInk
+import ir.metroyab.ui.theme.MetroYellow
+import ir.metroyab.ui.theme.BoardAccent
+import ir.metroyab.ui.theme.BoardBg
+import ir.metroyab.ui.theme.OnBoard
+import ir.metroyab.ui.theme.OnBoardMuted
+
+/**
+ * Chat with the people on the same train (room = line + scheduled train + day), or at the
+ * same station until the train is identified. Anonymous: a short name, no account.
+ */
+@Composable
+fun ChatScreen(vm: MainViewModel) {
+    val reference by vm.reference.collectAsStateWithLifecycle()
+    val room by vm.chatRoom.collectAsStateWithLifecycle()
+    val connected by vm.chatConnected.collectAsStateWithLifecycle()
+    val detected by vm.detectedRoom.collectAsStateWithLifecycle()
+    val tracking by vm.tracking.collectAsStateWithLifecycle()
+    val all by vm.chatMessages.collectAsStateWithLifecycle()
+    val network = reference?.network
+    val messages = room?.let { r -> all.filter { it.roomId == r.id } }.orEmpty()
+    var text by rememberSaveable { mutableStateOf("") }
+    val list = rememberLazyListState()
+    val answers by vm.quizAnswers.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    var wait by remember { mutableStateOf(0) }
+    LaunchedEffect(wait > 0) { while (wait > 0) { delay(1_000); wait = vm.chatWaitSeconds() } }
+    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.animateScrollToItem(messages.lastIndex) }
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        // The room, as a small station sign.
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp).clip(MaterialTheme.shapes.medium).background(BoardBg).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val line = room?.lineId?.let { network?.lineById?.get(it) }
+            if (line != null) LineBadge(line, 30) else Icon(Icons.Default.Forum, null, tint = BoardAccent)
+            Spacer(Modifier.size(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.chat_room_label), style = MaterialTheme.typography.labelMedium, color = OnBoardMuted)
+                Text(
+                    when (room?.kind) {
+                        ChatRoom.Kind.TRAIN -> stringResource(R.string.chat_room_train, line?.nameFa.orEmpty(), persianDigits(room?.tripNo ?: 0))
+                        ChatRoom.Kind.STATION -> stringResource(R.string.chat_room_station,
+                            room?.stationId?.let { network?.stationById?.get(it)?.nameFa }.orEmpty())
+                        null -> stringResource(R.string.chat_room_none)
+                    },
+                    style = MaterialTheme.typography.titleMedium, color = OnBoard,
+                )
+            }
+            // Leaving is only ever the user's choice (the ride may end, the room stays).
+            if (room != null) {
+                TextButton(onClick = vm::leaveRoom) { Text(stringResource(R.string.chat_leave), color = OnBoardMuted) }
+            }
+        }
+        // On another train or at another station now: offer to move, never move by itself.
+        val other = detected
+        if (room != null && other != null && other.id != room?.id) {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Banner(stringResource(R.string.chat_other_room)) {
+                    TextButton(onClick = vm::joinDetectedRoom) { Text(stringResource(R.string.chat_join_current)) }
+                }
+            }
+        }
+        if (!connected) {
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                Banner(stringResource(R.string.chat_offline))
+            }
+        }
+
+        // The quiz runs while riding (a room exists only while tracking).
+        // Quiz points are for riders: the challenge runs while tracking is on.
+        room?.takeIf { tracking.running }?.let { QuizCard(vm, it, answers, profile.quizPoints) }
+
+        LazyColumn(
+            state = list,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (messages.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(if (room == null) R.string.chat_start_tracking else R.string.chat_empty),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                    )
+                }
+            }
+            items(messages, key = { it.sentAt.toString() + it.text.hashCode() }) { m ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.Start else Arrangement.End) {
+                    Column(
+                        Modifier.widthIn(max = 300.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        if (!m.mine) Text(m.sender, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(m.text, style = MaterialTheme.typography.bodyLarge)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            persianDigits(TehranClock.hhmm(TehranClock.secondOfDay(m.sentAt))) +
+                                if (m.pending) " • " + stringResource(R.string.chat_pending) else "",
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val send = {
+                if (text.isNotBlank() && room != null) {
+                    if (vm.sendChat(text)) text = ""
+                    wait = vm.chatWaitSeconds()
+                }
+            }
+            OutlinedTextField(
+                value = text, onValueChange = { text = it },
+                modifier = Modifier.weight(1f),
+                enabled = room != null,
+                placeholder = {
+                    Text(if (wait > 0) stringResource(R.string.chat_wait, persianDigits(wait)) else stringResource(R.string.chat_placeholder))
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { send() }),
+                maxLines = 4,
+                shape = RoundedCornerShape(24.dp),
+                leadingIcon = if (!connected) ({ Icon(Icons.Default.CloudOff, null) }) else null,
+            )
+            Spacer(Modifier.size(8.dp))
+            FilledIconButton(onClick = send, enabled = room != null && text.isNotBlank() && wait == 0) {
+                Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.chat_send))
+            }
+        }
+    }
+}

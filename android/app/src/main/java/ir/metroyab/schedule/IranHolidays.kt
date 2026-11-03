@@ -8,8 +8,13 @@ import java.time.temporal.ChronoField
 data class JalaliDate(val year: Int, val month: Int, val day: Int) {
     fun toGregorian(): LocalDate = Jalali.toGregorian(this)
 
+    /** "۱۲ آذر ۱۴۰۵" (digits converted by the UI). */
+    fun label(): String = "$day ${MONTHS[month - 1]} $year"
+
     companion object {
         fun of(date: LocalDate): JalaliDate = Jalali.fromGregorian(date)
+
+        val MONTHS = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
     }
 }
 

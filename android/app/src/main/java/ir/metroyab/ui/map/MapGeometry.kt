@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import ir.metroyab.engine.Estimate
 import ir.metroyab.model.MetroNetwork
-import ir.metroyab.model.MotionState
 import ir.metroyab.model.TrackKey
 import kotlin.math.cos
 
@@ -121,16 +120,40 @@ class MapGeometry(network: MetroNetwork) {
     }
 
     /**
-     * Where to draw "you are here": at the current station, or part-way to the next one
-     * while the train moves (assuming an average hop time).
+     * Where to draw "you are here". At the station until the radio says the train left
+     * ([Estimate.departedAtMillis]), then along the track towards the next station by the
+     * time since departure ([runMillis]: the scheduled run when the train is known). Only
+     * while [riding]: someone waiting on a platform or walking to a transfer stays put.
+     *
+     * The accelerometer is never used: it cannot tell a standing train from a moving one,
+     * and its flips made the marker jump back and forth (Chehel Tan -> Ahang, Nov 2026).
+     * Time since departure only grows, so the marker never moves backwards - except when the
+     * train should long have reached the next station while the cells still firmly say this
+     * one: then the user is on the platform after all (got off early, Ahang).
      */
-    fun markerPosition(estimate: Estimate, motionSince: Long, now: Long, hopMillis: Long = DEFAULT_HOP_MS): Offset? {
-        val here = estimate.stationId?.let(points::get) ?: return null
-        val next = estimate.nextStationId?.let(points::get)
-        if (estimate.motion != MotionState.MOVING || next == null) return here
-        val t = ((now - motionSince).toFloat() / hopMillis).coerceIn(0f, MAX_PROGRESS)
-        return here + (next - here) * t
+    fun markerPosition(estimate: Estimate, now: Long, riding: Boolean, runMillis: Long = DEFAULT_HOP_MS): TrackPoint? {
+        val cur = estimate.stationId ?: return null
+        val here = points[cur] ?: return null
+        val atStation = TrackPoint(here, Offset.Zero)
+        val next = estimate.nextStationId ?: return atStation
+        val left = estimate.departedAtMillis
+        if (!riding || left <= 0L || next !in points) return atStation
+        val since = now - left
+        // The scheduled run includes a stop; the part after departure is the run itself.
+        val run = (runMillis - DWELL_MS).coerceAtLeast(MIN_RUN_MS)
+        if (since > run * OVERDUE_FACTOR && estimate.probability >= AT_STATION_PROBABILITY) return atStation
+        val t = (since.toDouble() / run).coerceIn(0.0, MAX_PROGRESS)
+        if (t <= 0.0) return atStation
+        val line = estimate.lineId?.takeIf { trackPath(it, cur, next) != null } ?: lineBetween(cur, next)
+        line?.let { pointBetween(it, cur, next, t) }?.let { return it }
+        val to = points.getValue(next) - here
+        return TrackPoint(here + to * t.toFloat(), to / to.getDistance().coerceAtLeast(1f))
     }
+
+    /** A line on which [a] and [b] are on one route (either direction). */
+    private fun lineBetween(a: Int, b: Int): String? = routesByLine.entries.firstOrNull { (_, routes) ->
+        routes.any { ids -> ids.indexOf(a).let { i -> i >= 0 && ids.indexOf(b) > i } }
+    }?.key
 
     companion object {
         private const val METERS_PER_DEGREE_LAT = 110_540.0
@@ -140,6 +163,12 @@ class MapGeometry(network: MetroNetwork) {
         private const val CORE_LOW = 0.08f
         private const val CORE_HIGH = 0.92f
         /** Never draw the marker *at* the next station before the engine confirms arrival. */
-        private const val MAX_PROGRESS = 0.85f
+        private const val MAX_PROGRESS = 0.85
+        /** Typical stop, included in the timetable's station-to-station times. */
+        private const val DWELL_MS = 30_000L
+        private const val MIN_RUN_MS = 30_000L
+        /** No arrival after this many run times: the train left without us. */
+        private const val OVERDUE_FACTOR = 2.5
+        private const val AT_STATION_PROBABILITY = 0.8
     }
 }

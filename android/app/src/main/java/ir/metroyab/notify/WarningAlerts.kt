@@ -26,6 +26,19 @@ class WarningAlerts(private val context: Context) {
         show(title, text, Haptics.PRE_ALARM)
     }
 
+    /** Walking at a station that is neither the destination nor the line change. */
+    fun gotOffEarly(network: MetroNetwork, stationId: Int, destinationId: Int, stopsLeft: Int?) {
+        val here = network.stationById[stationId]?.nameFa.orEmpty()
+        val dest = network.stationById[destinationId]?.nameFa.orEmpty()
+        val text = if (stopsLeft != null && stopsLeft > 0) context.getString(R.string.warn_got_off_text, here, dest, persianDigits(stopsLeft))
+        else context.getString(R.string.warn_got_off_text_short, here, dest)
+        show(context.getString(R.string.warn_got_off_title), text, Haptics.PRE_ALARM)
+    }
+
+    fun autoStopped() = show(
+        context.getString(R.string.warn_auto_stop_title), context.getString(R.string.warn_auto_stop_text), Haptics.SHORT,
+    )
+
     fun locationOff() = show(
         context.getString(R.string.warn_location_off_title), context.getString(R.string.warn_location_off_text), Haptics.SHORT,
     )

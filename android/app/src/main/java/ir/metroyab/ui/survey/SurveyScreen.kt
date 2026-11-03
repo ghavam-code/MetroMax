@@ -101,11 +101,11 @@ fun SurveyScreen(vm: MainViewModel) {
             Text(stringResource(R.string.survey_explain), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             when {
-                surveying -> OutlinedButton(onClick = vm::stopTracking, modifier = Modifier.fillMaxWidth()) {
+                surveying -> OutlinedButton(onClick = vm::stopSurvey, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Stop, null); Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.stop_tracking))
+                    Text(stringResource(R.string.survey_stop))
                 }
-                else -> Button(onClick = { vm.startTracking(TrackingMode.SURVEY) }, modifier = Modifier.fillMaxWidth()) {
+                else -> Button(onClick = vm::startSurvey, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.FiberManualRecord, null); Spacer(Modifier.width(6.dp))
                     Text(stringResource(if (state.running) R.string.survey_switch else R.string.survey_start))
                 }

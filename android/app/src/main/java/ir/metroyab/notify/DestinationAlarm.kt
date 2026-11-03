@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.Ringtone
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
@@ -31,7 +32,10 @@ class DestinationAlarm(private val context: Context, private val onStopped: () -
 
     fun preAlarm(network: MetroNetwork, destinationId: Int, stopsLeft: Int, settings: AppSettings) {
         val dest = network.stationById[destinationId]?.nameFa ?: return
-        val text = context.getString(R.string.prealarm_text, persianDigits(stopsLeft), dest)
+        // Said plainly: a pre-alarm right at the stop before the destination was taken for the
+        // arrival itself and the user got off one station early (Ahang, Nov 2026).
+        val text = if (stopsLeft == 1) context.getString(R.string.prealarm_text_one, dest)
+        else context.getString(R.string.prealarm_text, persianDigits(stopsLeft), dest)
         notify(context.getString(R.string.prealarm_title), text, fullScreen = false)
         if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.PRE_ALARM, alarm = true)
     }
@@ -41,8 +45,8 @@ class DestinationAlarm(private val context: Context, private val onStopped: () -
         val title = context.getString(R.string.alarm_title, dest)
         notify(title, context.getString(R.string.alarm_text), fullScreen = true)
         isRinging = true
-        if (settings.alarmSound) startSound()
-        Haptics.vibrate(context, Haptics.ALARM, repeatFrom = 0, alarm = true)
+        if (settings.alarmSound) startSound(settings)
+        if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.ALARM, repeatFrom = 0, alarm = true)
         handler.removeCallbacks(autoStop)
         handler.postDelayed(autoStop, MAX_RING_MS)
     }
@@ -58,13 +62,28 @@ class DestinationAlarm(private val context: Context, private val onStopped: () -
         if (wasRinging) onStopped()
     }
 
-    private fun startSound() {
+    /** Plays the alarm as configured for a few seconds (settings screen "test"). */
+    fun preview(settings: AppSettings) {
+        if (isRinging) return
+        startSound(settings)
+        if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.ALARM, alarm = true)
+        handler.removeCallbacks(endPreview)
+        handler.postDelayed(endPreview, PREVIEW_MS)
+    }
+
+    private val endPreview = Runnable { if (!isRinging) { ringtone?.stop(); ringtone = null } }
+
+    private fun startSound(settings: AppSettings) {
         ringtone?.stop()
-        ringtone = RingtoneManager.getRingtone(context, Notifications.defaultAlarmUri())?.apply {
-            audioAttributes = Notifications.alarmAudio
-            isLooping = true
-            play()
-        }
+        val chosen = settings.alarmSoundUri?.let(Uri::parse)
+        // A music file whose access was lost (deleted, permission revoked) falls back to the alarm sound.
+        ringtone = (chosen?.let { RingtoneManager.getRingtone(context, it) } ?: RingtoneManager.getRingtone(context, Notifications.defaultAlarmUri()))
+            ?.apply {
+                audioAttributes = Notifications.alarmAudio
+                isLooping = true
+                volume = settings.alarmVolume.coerceIn(10, 100) / 100f
+                play()
+            }
     }
 
     private fun notify(title: String, text: String, fullScreen: Boolean) {
@@ -97,5 +116,6 @@ class DestinationAlarm(private val context: Context, private val onStopped: () -
 
     private companion object {
         const val MAX_RING_MS = 60_000L
+        const val PREVIEW_MS = 5_000L
     }
 }

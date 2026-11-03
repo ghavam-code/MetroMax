@@ -2,6 +2,7 @@ package ir.metroyab.engine
 
 import ir.metroyab.model.CellObservation
 import ir.metroyab.model.NeighborKey
+import ir.metroyab.model.Rat
 import ir.metroyab.model.RadioSnapshot
 import ir.metroyab.model.ServingKey
 import kotlin.math.ln
@@ -17,7 +18,24 @@ class CellKnowledge(
     val servingCellCount: Int get() = serving.size
     val isEmpty: Boolean get() = serving.isEmpty() && neighbor.isEmpty()
 
+    /**
+     * LTE base stations (eNB = cell id / 256) whose known sectors all belong to one station.
+     * Every metro station has its own eNB per operator (Nov 2026 rides), so a sector never
+     * seen before (transfer corridors, other platforms) still says which station it is:
+     * at Mahdiyeh the phone sat 80 s on new sectors 96721-11 / 170072-71 while changing
+     * lines, the belief drained away and "Ghiyam" was announced.
+     */
+    private val enbStation: Map<Triple<String, String, Long>, Int> = serving.entries
+        .filter { it.key.rat == Rat.LTE }
+        .groupBy({ Triple(it.key.mcc, it.key.mnc, it.key.cid ushr 8) }, { e -> e.value.map { it.stationId }.toSet() })
+        .mapNotNull { (enb, sets) -> sets.flatten().toSet().singleOrNull()?.let { enb to it } }
+        .toMap()
+
     fun forServing(key: ServingKey): List<StationLikelihood> = serving[key].orEmpty()
+
+    /** The station of an unknown sector's base station, when that eNB belongs to one station only. */
+    fun forBaseStation(key: ServingKey): Int? =
+        if (key.rat == Rat.LTE && key !in serving) enbStation[Triple(key.mcc, key.mnc, key.cid ushr 8)] else null
     fun forNeighbor(key: NeighborKey): List<StationLikelihood> = neighbor[key].orEmpty()
 
     /** Which platform (line) of [stationId] the serving cells in [snapshot] point at, if any. */
@@ -36,9 +54,14 @@ class CellKnowledge(
             .groupingBy { it.routeId!! }.eachCount()
             .maxByOrNull { it.value }?.key
 
+    /** How many serving cells in [snapshot] say [stationId]'s platform is the one towards [routeId]. */
+    fun platformRouteVotes(snapshot: RadioSnapshot, stationId: Int, routeId: String): Int =
+        snapshot.cells.count { c -> c.servingKey?.let(::forServing).orEmpty().any { it.stationId == stationId && it.routeId == routeId } }
+
     /** Stations a cell is mapped to, preferring the full serving identity. */
     fun stationsFor(cell: CellObservation): List<StationLikelihood> =
         cell.servingKey?.let(::forServing)?.takeIf { it.isNotEmpty() }
+            ?: cell.servingKey?.let(::forBaseStation)?.let { listOf(StationLikelihood(it, 1.0)) }
             ?: cell.neighborKey?.let(::forNeighbor).orEmpty()
 
     companion object {
@@ -57,7 +80,12 @@ data class Evidence(
 
 object EvidenceBuilder {
     /** @param expectedNext next station in the direction of travel, if known (see [EngineConfig.directionBias]). */
-    fun build(snapshot: RadioSnapshot, knowledge: CellKnowledge, config: EngineConfig, expectedNext: Int? = null): Evidence {
+    /**
+     * @param current the station we are at: an unknown sector of its own base station keeps
+     *   us there (transfer corridors), but never announces another station - at Chehel Tan
+     *   such a sector covers the approach tunnel, 90 s before the platform.
+     */
+    fun build(snapshot: RadioSnapshot, knowledge: CellKnowledge, config: EngineConfig, expectedNext: Int? = null, current: Int? = null): Evidence {
         val scores = HashMap<Int, Double>()
         var known = 0
         var unknown = 0
@@ -70,6 +98,14 @@ object EvidenceBuilder {
             if (serving.isNotEmpty()) {
                 val signal = signalFactor(cell.rsrp, config)
                 serving.forEach { scores.merge(it.stationId, config.servingWeight * it.p * signal, Double::plus) }
+                continue
+            }
+            // A new sector of the current station's base station: nearly as good as a known cell.
+            val enb = if (cell.registered) cell.servingKey?.let(knowledge::forBaseStation)?.takeIf { it == current } else null
+            if (enb != null) {
+                known++
+                unknown--
+                scores.merge(enb, config.servingWeight * config.baseStationFactor * signalFactor(cell.rsrp, config), Double::plus)
                 continue
             }
             val key = cell.neighborKey ?: continue

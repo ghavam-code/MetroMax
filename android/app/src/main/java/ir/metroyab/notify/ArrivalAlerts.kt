@@ -18,6 +18,8 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
     fun onArrived(
         network: MetroNetwork, stationId: Int, nextStationId: Int?, settings: AppSettings,
         ask: Boolean = false, lineId: String? = null,
+        /** Replaces the "next station" line, e.g. the transfer instruction at an interchange. */
+        instruction: String? = null,
     ) {
         val station = network.stationById[stationId] ?: return
         val next = nextStationId?.let { network.stationById[it] }
@@ -27,7 +29,7 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
             line?.let { context.getString(R.string.feedback_question_line, station.nameFa, it.nameFa) }
                 ?: context.getString(R.string.feedback_question, station.nameFa)
         } else context.getString(R.string.arrival_title, station.nameFa)
-        val text = next?.let { context.getString(R.string.live_next, it.nameFa) }
+        val text = instruction ?: next?.let { context.getString(R.string.live_next, it.nameFa) }
             ?: lines.joinToString(" ، ") { it.nameFa }
 
         if ((settings.arrivalHeadsUp || ask) && canNotify()) {

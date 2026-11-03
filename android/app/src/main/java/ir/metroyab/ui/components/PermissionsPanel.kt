@@ -75,7 +75,7 @@ fun PermissionsPanel(
     val request = { launcher.launch(Permissions.runtime()) }
 
     val rows = remember(tick, resumeTick, oemConfirmed) {
-        listOf(
+        listOfNotNull(
             PermissionRow(R.string.perm_location, Permissions.hasLocation(context), true, fix = request),
             PermissionRow(R.string.perm_location_switch, Permissions.isLocationEnabled(context), true) {
                 context.open(Permissions.locationSettingsIntent())
@@ -86,6 +86,8 @@ fun PermissionsPanel(
                     context.open(Permissions.notificationSettingsIntent(context))
                 } else request()
             },
+            PermissionRow(R.string.perm_steps, Permissions.hasActivityRecognition(context), false, fix = request)
+                .takeIf { Permissions.hasStepDetector(context) },
             PermissionRow(R.string.perm_full_screen, Permissions.canUseFullScreenIntent(context), false) {
                 context.open(Permissions.fullScreenIntentSettings(context))
             },

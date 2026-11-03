@@ -41,6 +41,21 @@ object EventType {
     const val ERROR = "error"
     /** The scheduled train the ride was matched to (detail: trip, delay). */
     const val TRAIN = "train"
+    /** The train probably passed this station without stopping (value: seconds to the next station). */
+    const val PASSED = "passed"
+    /** Something the user wrote during the ride (detail: the text). */
+    const val NOTE = "note"
+    /** A trip's origin was ignored because the cells clearly placed the user elsewhere. */
+    const val ORIGIN_IGNORED = "origin_ignored"
+    /** The user started / stopped walking (value: cadence, detail: step source). */
+    const val WALK_START = "walk_start"
+    const val WALK_STOP = "walk_stop"
+    /** Walking at a station before the destination: warned that this is not the stop. */
+    const val GOT_OFF_EARLY = "got_off_early"
+    /** A message the user sent in the ride chat (detail: text). */
+    const val CHAT = "chat"
+    /** Tracking stopped by itself: the destination was reached and the user left the metro. */
+    const val AUTO_STOP = "auto_stop"
 }
 
 object MarkKind {

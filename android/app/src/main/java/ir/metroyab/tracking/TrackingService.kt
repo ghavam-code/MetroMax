@@ -25,6 +25,7 @@ import ir.metroyab.data.settings.AppSettings
 import ir.metroyab.engine.EngineEvent
 import ir.metroyab.engine.Estimate
 import ir.metroyab.engine.TrackingEngine
+import ir.metroyab.engine.TransferGuide
 import ir.metroyab.notify.ArrivalAlerts
 import ir.metroyab.notify.DestinationAlarm
 import ir.metroyab.notify.LiveNotification
@@ -34,8 +35,12 @@ import ir.metroyab.notify.WarningAlerts
 import ir.metroyab.schedule.ScheduleAdvisor
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.schedule.TrainMatcher
-import ir.metroyab.sensors.MotionSensor
 import ir.metroyab.sensors.PressureSensor
+import ir.metroyab.sensors.StepSource
+import ir.metroyab.sensors.WalkReading
+import ir.metroyab.sensors.WalkSensor
+import ir.metroyab.model.MotionReading
+import ir.metroyab.model.MotionState
 import ir.metroyab.util.Permissions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -58,7 +63,7 @@ class TrackingService : LifecycleService() {
     private lateinit var alarm: DestinationAlarm
     private lateinit var overlay: OverlayBanner
     private lateinit var warnings: WarningAlerts
-    private lateinit var motion: MotionSensor
+    private lateinit var walk: WalkSensor
     private lateinit var pressure: PressureSensor
 
     private var loopJob: Job? = null
@@ -75,6 +80,12 @@ class TrackingService : LifecycleService() {
     private var stallWarned = false
     private var locationWasOn = true
     private var hadCells = true
+    /** Last arrival (station, time), to spot stations the train ran through. */
+    private var lastArrival: Pair<Int, Long>? = null
+    /** The last arrival came from a previous station (false: where the session started). */
+    private var lastArrivalRode = false
+    /** Since when no known metro cell has been heard (0 = one is heard now). */
+    private var noMetroSince = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -83,7 +94,7 @@ class TrackingService : LifecycleService() {
         arrivals = ArrivalAlerts(this, overlay)
         alarm = DestinationAlarm(this, onStopped = ::onAlarmStopped)
         warnings = WarningAlerts(this)
-        motion = MotionSensor(this)
+        walk = WalkSensor(this)
         pressure = PressureSensor(this)
     }
 
@@ -150,7 +161,7 @@ class TrackingService : LifecycleService() {
                 advisor = ScheduleAdvisor(ref.network, ref.timetable)
             }
             engine = eng
-            motion.start()
+            walk.start()
             pressure.start()
             acquireWakeLock()
             openSessionIfNeeded()
@@ -168,6 +179,10 @@ class TrackingService : LifecycleService() {
                         eng.clearTrip()
                     } else {
                         log(EventType.TRIP_SET, trip.destinationId, detail = "origin=${trip.originId} alarm=${trip.alarmStopsBefore}")
+                        if (trip.originId?.let(eng::keepsPositionAgainst) == true) {
+                            val here = eng.currentEstimate()
+                            log(EventType.ORIGIN_IGNORED, trip.originId, detail = "at=${here.stationId} p=${here.probability}")
+                        }
                         handleEvents(eng.startTrip(trip))
                     }
                     controller.publish { it.copy(estimate = eng.currentEstimate()) }
@@ -208,8 +223,13 @@ class TrackingService : LifecycleService() {
             log(if (hasCells) EventType.CELLS_BACK else EventType.NO_CELLS)
             hadCells = hasCells
         }
-        val reading = motion.reading.value
-        val update = eng.onScan(snapshot, reading)
+        val update = eng.onScan(snapshot)
+        // Steps only matter at a station; on a running train the accelerometer is switched off.
+        walk.setArmed(update.estimate.motion != MotionState.MOVING)
+        walk.refresh()
+        val steps = walk.reading.value
+        // Recorded per scan: the radio's standing/moving and the walking cadence (steps/min).
+        val reading = MotionReading(update.estimate.motion, steps.cadence.toFloat().takeIf { steps.source != StepSource.NONE }, 0L)
         expireFeedback()
         val recorded = sessionId?.let { sid ->
             runCatching { container.journal.record(sid, snapshot, reading, pressure.latestHpa, update.estimate) }
@@ -224,12 +244,14 @@ class TrackingService : LifecycleService() {
         }
         controller.publish {
             it.copy(
-                estimate = update.estimate, snapshot = snapshot, motion = reading,
+                estimate = update.estimate, snapshot = snapshot, motion = reading, walk = steps,
                 pressureHpa = pressure.latestHpa, problem = problem,
                 recordedScans = it.recordedScans + if (recorded) 1 else 0,
             )
         }
         handleEvents(update.events)
+        checkWalking(update.estimate, steps)
+        if (checkLeftMetro(update.estimate)) return
         updateSchedule()
         refreshNotification()
     }
@@ -240,8 +262,14 @@ class TrackingService : LifecycleService() {
         val estimate = engine?.currentEstimate() ?: return
         val now = System.currentTimeMillis()
         val nowS = TehranClock.secondOfDay(now)
+        // The matched train only while we can still be on it: not once the platform tells another
+        // line (walking to a transfer, Mahdiyeh Nov 2026) or at a station it does not serve.
+        val match = matcher?.currentMatch(nowS)?.takeIf { m ->
+            (estimate.lineId == null || estimate.lineId == m.train.lineId) &&
+                (estimate.stationId == null || m.train.pattern.serves(estimate.stationId))
+        }
         val info = runCatching {
-            adv.info(estimate.trip?.plan, estimate.stationId, matcher?.currentMatch(nowS), nowS, TehranClock.dayType(now))
+            adv.info(estimate.trip?.plan, estimate.stationId, match, nowS, TehranClock.dayType(now))
         }.onFailure { Log.e(TAG, "schedule failed", it) }.getOrNull()
         controller.publish { it.copy(schedule = info) }
     }
@@ -255,6 +283,87 @@ class TrackingService : LifecycleService() {
         log(EventType.TRAIN, stationId, match.train.lineId, match.delayS.toDouble(),
             "trip=${match.train.tripNo} pattern=${match.train.pattern.id} route=${match.train.routeId} " +
                 "n=${match.observations} headway=${match.headwayS} reliable=${match.reliable}")
+    }
+
+    /**
+     * A station where the radio never went steady, left quickly, was run through (trains skip
+     * stations to catch up a delay: Abdol Abad and Shahrak-e Shariati, Nov 2026, 65-80 s to
+     * the next station and no steady signal, against a steady stretch at every real stop).
+     * Judged when the next station is reached.
+     */
+    private fun detectPassed(stationId: Int, previousStopped: Boolean?, estimate: Estimate?) {
+        val now = System.currentTimeMillis()
+        val last = lastArrival
+        val rodeIntoPrevious = lastArrivalRode
+        lastArrival = stationId to now
+        lastArrivalRode = last != null
+        // Where tracking started the train may already have been leaving: no verdict there
+        // (17 Shahrivar, Nov 2026, flagged "passed" 45 s after starting on the platform).
+        if (!rodeIntoPrevious) return
+        val (prev, at) = last ?: return
+        if (prev != estimate?.previousStationId || prev == stationId) return
+        val tookS = ((now - at) / 1000).toInt()
+        val scheduledS = estimate.travelRouteId?.let { route -> reference?.timetable?.runTimeS(route, prev, stationId) }
+        // The radio never went steady there (no stop), and the hop was short.
+        val passed = previousStopped == false && tookS < PASS_MAX_S
+        if (!passed) return
+        log(EventType.PASSED, prev, estimate.lineId, tookS.toDouble(), "next=$stationId scheduled=$scheduledS")
+        controller.publish { it.copy(passedStationIds = (it.passedStationIds - prev) + prev) }
+    }
+
+    private var walkingLogged = false
+    /** Station already warned about (got off early), once per station. */
+    private var gotOffWarnedAt: Int? = null
+
+    /**
+     * Walking at a station: logged, and on a trip a warning when it is not where the user
+     * should get off (Ahang, Nov 2026: got off one stop early after the pre-alarm).
+     */
+    private fun checkWalking(estimate: Estimate, steps: WalkReading) {
+        if (steps.walking != walkingLogged) {
+            walkingLogged = steps.walking
+            log(if (steps.walking) EventType.WALK_START else EventType.WALK_STOP, estimate.stationId, estimate.lineId,
+                steps.cadence.toDouble(), "source=${steps.source}")
+        }
+        val network = reference?.network ?: return
+        val trip = estimate.trip ?: return
+        val here = estimate.stationId ?: return
+        if (!steps.walking || SystemClock.elapsedRealtime() - steps.sinceElapsed < GOT_OFF_WALK_MS) return
+        // Only off a train that stopped here, mid-trip: not at the origin, the transfer or the destination.
+        if (!estimate.stoppedHere || estimate.previousStationId == null || gotOffWarnedAt == here) return
+        if (here == trip.trip.destinationId || here == TransferGuide.next(network, trip.plan)?.stationId) return
+        gotOffWarnedAt = here
+        log(EventType.GOT_OFF_EARLY, here, estimate.lineId, detail = "destination=${trip.trip.destinationId} left=${trip.stopsLeft}")
+        warnings.gotOffEarly(network, here, trip.trip.destinationId, trip.stopsLeft)
+    }
+
+    /**
+     * The ride is over: no known metro cell for [LEFT_METRO_MS] (the user left the metro;
+     * Azadegan, Nov 2026: tracking ran on at home). Stops tracking with a notification, so
+     * the battery is not drained. Trip mode only: a survey may be on unmapped lines on purpose.
+     * True when stopped.
+     */
+    private fun checkLeftMetro(estimate: Estimate): Boolean {
+        if (mode != TrackingMode.TRIP || reference?.knowledge?.isEmpty != false) return false
+        val now = System.currentTimeMillis()
+        if (estimate.knownServing > 0) { noMetroSince = 0L; return false }
+        if (noMetroSince == 0L) noMetroSince = now
+        if (now - noMetroSince < LEFT_METRO_MS) return false
+        log(EventType.AUTO_STOP, detail = "no_metro_cells_${LEFT_METRO_MS / 60_000}min")
+        warnings.autoStopped()
+        shutdown()
+        return true
+    }
+
+    /** At the trip's line change: what to do there, for the arrival notification. */
+    private fun transferText(stationId: Int, estimate: Estimate?): String? {
+        val network = reference?.network ?: return null
+        val plan = estimate?.trip?.plan ?: return null
+        val t = TransferGuide.next(network, plan)?.takeIf { it.stationId == stationId } ?: return null
+        val line = network.lineById[t.toLineId]?.nameFa ?: return null
+        val towards = t.towardsStationId?.let { network.stationById[it]?.nameFa }
+        return if (towards != null) getString(ir.metroyab.R.string.transfer_now_towards, line, towards)
+        else getString(ir.metroyab.R.string.transfer_now, line)
     }
 
     /**
@@ -303,6 +412,15 @@ class TrackingService : LifecycleService() {
                 updateSchedule()
                 refreshNotification()
             }
+            is TrackingCommand.Note -> {
+                val estimate = eng.currentEstimate()
+                log(EventType.NOTE, estimate.stationId, estimate.lineId, detail = command.text.take(NOTE_MAX_CHARS))
+                controller.publish { it.copy(notes = it.notes + 1) }
+            }
+            is TrackingCommand.Chat -> {
+                val estimate = eng.currentEstimate()
+                log(EventType.CHAT, estimate.stationId, estimate.lineId, detail = "${command.roomId} ${command.text.take(NOTE_MAX_CHARS)}")
+            }
             is TrackingCommand.Mark -> {
                 sessionId?.let { container.journal.mark(it, command.stationId, command.kind, command.lineId) }
                 if (command.kind == MarkKind.CONFIRM_NO) eng.rejectStation(command.stationId)
@@ -329,6 +447,7 @@ class TrackingService : LifecycleService() {
                     val line = estimate?.lineId
                     log(EventType.ARRIVED, event.stationId, line, estimate?.probability,
                         "stops=${event.stops} next=${event.nextStationId} route=${estimate?.routeId} travel=${estimate?.travelRouteId}")
+                    detectPassed(event.stationId, event.previousStopped, estimate)
                     matchTrain(event.stationId, estimate)
                     if (event.stops) {
                         val ask = settings.askFeedback
@@ -338,7 +457,8 @@ class TrackingService : LifecycleService() {
                             }
                             log(EventType.ASK, event.stationId, line)
                         }
-                        arrivals.onArrived(network, event.stationId, event.nextStationId, settings, ask, line)
+                        arrivals.onArrived(network, event.stationId, event.nextStationId, settings, ask, line,
+                            transferText(event.stationId, estimate))
                     }
                 }
                 is EngineEvent.OffRoute -> {
@@ -476,18 +596,23 @@ class TrackingService : LifecycleService() {
         engine = null
         matcher = null
         advisor = null
-        motion.stop()
+        walk.stop()
         pressure.stop()
         alarm.stop()
         overlay.dismiss()
         wakeLock?.takeIf { it.isHeld }?.release()
         wakeLock = null
         destinationReached = false
+        lastArrival = null
+        lastArrivalRode = false
+        noMetroSince = 0L
+        walkingLogged = false
+        gotOffWarnedAt = null
         // A trip ends with the tracking; otherwise its alarm would ring again on a later ride.
         controller.clearTrip()
         controller.publish {
             it.copy(running = false, sessionId = null, alarmRinging = false, estimate = Estimate.Empty, snapshot = null,
-                pendingFeedback = null, schedule = null)
+                pendingFeedback = null, schedule = null, passedStationIds = emptyList(), notes = 0)
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -511,6 +636,10 @@ class TrackingService : LifecycleService() {
         private const val MIN_GAP_MS = 500L
         private const val STALL_MIN_MS = 20_000L
         private const val FEEDBACK_TIMEOUT_MS = 3 * 60_000L
+        private const val PASS_MAX_S = 120
+        private const val GOT_OFF_WALK_MS = 12_000L
+        private const val LEFT_METRO_MS = 20 * 60_000L
+        private const val NOTE_MAX_CHARS = 1000
         private const val MAX_TRACKING_MS = 4 * 60 * 60 * 1000L
     }
 }

@@ -48,6 +48,7 @@ class ReplayTest {
     /** Engine variants compared side by side; the first is the shipped default. */
     private val variants = linkedMapOf(
         "shipped" to EngineConfig(),
+        "without base-station fallback" to EngineConfig(baseStationFactor = 0.0),
         "before (v0.1)" to EngineConfig(signalWeighting = false, directionBias = 1.0, meanHopSeconds = 100.0),
         "signal only" to EngineConfig(directionBias = 1.0, meanHopSeconds = 100.0),
         "direction only" to EngineConfig(signalWeighting = false, meanHopSeconds = 100.0),
@@ -117,8 +118,6 @@ class ReplayTest {
     private fun replay(ref: ReferenceData, session: ExportSession, config: EngineConfig): RideResult {
         val engine = TrackingEngine(ref.network, ref.knowledge, config)
         val arrivals = mutableListOf<Arrival>()
-        var motion = MotionState.UNKNOWN
-        var since = 0L
         val snapshots = session.scans.map { scan ->
             RadioSnapshot(scan.t, emptyList(), scan.cells.mapNotNull { c ->
                 val rat = Rat.entries.firstOrNull { it.name == c.rat } ?: return@mapNotNull null
@@ -126,9 +125,7 @@ class ReplayTest {
             })
         }
         for ((scan, snapshot) in session.scans.zip(snapshots)) {
-            val state = runCatching { MotionState.valueOf(scan.motion) }.getOrDefault(MotionState.UNKNOWN)
-            if (state != motion) { motion = state; since = scan.t }
-            val update = engine.onScan(snapshot, MotionReading(state, scan.motionLevel, since))
+            val update = engine.onScan(snapshot)
             update.events.filterIsInstance<EngineEvent.Arrived>().forEach {
                 arrivals += Arrival(scan.t, it.stationId, update.estimate.nextStationId ?: it.nextStationId,
                     update.estimate.travelRouteId)
