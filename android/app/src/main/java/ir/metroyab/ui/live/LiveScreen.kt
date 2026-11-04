@@ -1,5 +1,7 @@
 package ir.metroyab.ui.live
 
+import androidx.compose.runtime.LaunchedEffect
+import ir.metroyab.model.TransitMode
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -147,7 +149,8 @@ fun LiveScreen(vm: MainViewModel) {
                     TransferCard(t, network, state.schedule?.journey, here, until, walking = state.walk.walking)
                 }
             }
-            LiveMap(state, network, reference?.timetable, advisor, pro = profile.isPro(), onSetDestination = { vm.startTrip(it, null) })
+            LiveMap(state, network, reference?.metro ?: network, reference?.timetable, advisor, pro = profile.isPro(),
+                onSetDestination = { vm.startTrip(it, null) })
             state.estimate.trip?.let { TripSummary(it, network, state.schedule?.journey, onCancel = vm::cancelTrip) }
             state.schedule?.let { info ->
                 ScheduleCard(info, network, state.estimate.trip?.trip?.destinationId)
@@ -188,9 +191,15 @@ fun LiveScreen(vm: MainViewModel) {
 
 @Composable
 private fun LiveMap(
-    state: TrackingState, network: MetroNetwork, timetable: Timetable?, advisor: ScheduleAdvisor?,
+    state: TrackingState, all: MetroNetwork, metro: MetroNetwork, timetable: Timetable?, advisor: ScheduleAdvisor?,
     pro: Boolean, onSetDestination: (Int) -> Unit,
 ) {
+    // The BRT layer: off by default (the metro map stays as it was), on by itself on the BRT.
+    val hasBrt = all.lines.size != metro.lines.size
+    var brtWanted by rememberSaveable { mutableStateOf(false) }
+    val onBrt = state.transit == TransitMode.BRT
+    LaunchedEffect(onBrt) { if (onBrt) brtWanted = true }
+    val network = if (hasBrt && brtWanted) all else metro
     val geometry = remember(network) { MapGeometry(network) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val trip = state.estimate.trip
@@ -231,6 +240,8 @@ private fun LiveMap(
             liveTrainsAllowed = pro,
             onTrainsLocked = { trainsLocked = true },
             passedStations = passed,
+            brtShown = if (hasBrt) brtWanted else null,
+            onToggleBrt = { brtWanted = !brtWanted },
         )
     }
     if (trainsLocked) Banner(stringResource(R.string.pro_live_trains_locked))

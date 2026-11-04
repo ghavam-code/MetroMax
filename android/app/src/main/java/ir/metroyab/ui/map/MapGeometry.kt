@@ -5,13 +5,18 @@ import androidx.compose.ui.geometry.Rect
 import ir.metroyab.engine.Estimate
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.model.TrackKey
+import ir.metroyab.model.TransitMode
 import kotlin.math.cos
 
 /** A drawable track piece between two neighbouring stations of one line, with bends in between. */
 /** A point on a track and the unit direction of travel there (zero when unknown). */
 data class TrackPoint(val position: Offset, val direction: Offset)
 
-data class MapSegment(val lineId: String, val color: Long, val from: Int, val to: Int, val via: List<Offset> = emptyList())
+data class MapSegment(
+    val lineId: String, val color: Long, val from: Int, val to: Int, val via: List<Offset> = emptyList(),
+    /** A BRT corridor (drawn thinner and dashed, under the metro). */
+    val brt: Boolean = false,
+)
 
 /**
  * Station positions in a flat "world", y down. Uses the schematic layout from the
@@ -29,6 +34,9 @@ class MapGeometry(network: MetroNetwork) {
     val interchanges: Set<Int> = network.stations.filter { network.linesOf(it.id).size > 1 }.map { it.id }.toSet()
     /** Under construction: trains pass without stopping (drawn as a dark ring). */
     val passOnly: Set<Int> = network.passOnly
+    /** BRT stations (drawn as small squares, the bus-stop sign). */
+    val brtStations: Set<Int> = network.lines.filter { it.mode == TransitMode.BRT }
+        .flatMapTo(HashSet()) { line -> network.routesOfLine(line.id).flatMap { it.stationIds } }
 
     init {
         val located = network.stations.filter { it.lat != null && it.lon != null }
@@ -36,7 +44,11 @@ class MapGeometry(network: MetroNetwork) {
         val lon0 = located.map { it.lon!! }.average().takeIf { !it.isNaN() } ?: 51.4
         val kx = METERS_PER_DEGREE_LAT * cos(Math.toRadians(lat0))
         val laidOut = network.stations.filter { it.mapX != null && it.mapY != null }
-        isSchematic = laidOut.isNotEmpty() && laidOut.size >= network.stations.size * 0.8
+        // Judged on the metro: BRT stops the data cannot place yet (no position) are simply not drawn.
+        val metroIds = network.lines.filter { it.mode != TransitMode.BRT }
+            .flatMapTo(HashSet()) { line -> network.routesOfLine(line.id).flatMap { r -> r.stationIds } }
+        val metroStations = network.stations.filter { it.id in metroIds || metroIds.isEmpty() }
+        isSchematic = laidOut.isNotEmpty() && metroStations.count { it.mapX != null && it.mapY != null } >= metroStations.size * 0.8
         points = if (isSchematic) {
             laidOut.associate { it.id to Offset((it.mapX!! * UNIT).toFloat(), (it.mapY!! * UNIT).toFloat()) }
         } else {
@@ -56,14 +68,16 @@ class MapGeometry(network: MetroNetwork) {
         }
         // Both directions of a line share the same track: draw each piece once.
         val seen = HashSet<Triple<String, Int, Int>>()
-        segments = network.routes.flatMap { route ->
+        // BRT first, so the metro is drawn on top where the two cross.
+        segments = network.routes.sortedBy { network.lineById[it.lineId]?.mode != TransitMode.BRT }.flatMap { route ->
             val color = network.lineById[route.lineId]?.color ?: 0xFF888888
             route.stationIds.zipWithNext().mapNotNull { (a, b) ->
                 val key = Triple(route.lineId, minOf(a, b), maxOf(a, b))
                 if (a in points && b in points && seen.add(key)) {
                     val bends = if (isSchematic) network.trackBends[TrackKey(route.lineId, minOf(a, b), maxOf(a, b))] else null
                     val via = bends.orEmpty().map { (x, y) -> Offset((x * UNIT).toFloat(), (y * UNIT).toFloat()) }
-                    MapSegment(route.lineId, color, minOf(a, b), maxOf(a, b), via)
+                    MapSegment(route.lineId, color, minOf(a, b), maxOf(a, b), via,
+                        brt = network.lineById[route.lineId]?.mode == TransitMode.BRT)
                 } else null
             }
         }

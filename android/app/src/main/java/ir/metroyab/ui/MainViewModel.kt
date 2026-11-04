@@ -39,7 +39,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     /** Timetable calculations for screens that are not tracking (trip preview, tapped station). */
     val advisor: StateFlow<ScheduleAdvisor?> = reference
-        .map { ref -> ref?.takeIf { !it.timetable.isEmpty }?.let { ScheduleAdvisor(it.network, it.timetable) } }
+        .map { ref -> ref?.takeIf { !it.timetable.isEmpty }?.let { ScheduleAdvisor(it.network, it.timetable, lineTimes = it.lineTimes) } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val journalStats: StateFlow<JournalStats?> =

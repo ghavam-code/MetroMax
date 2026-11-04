@@ -25,15 +25,16 @@ interface ReferenceDao {
     @Query("SELECT * FROM tt_pattern") suspend fun ttPatterns(): List<TtPatternEntity>
     @Query("SELECT * FROM tt_pattern_stop ORDER BY pattern_id, seq") suspend fun ttPatternStops(): List<TtPatternStopEntity>
     @Query("SELECT * FROM tt_trip ORDER BY pattern_id, start_s") suspend fun ttTrips(): List<TtTripEntity>
+    @Query("SELECT * FROM line_time") suspend fun lineTimes(): List<LineTimeEntity>
 }
 
 @Database(
     entities = [
         LineEntity::class, StationEntity::class, RouteEntity::class, RouteStopEntity::class,
         CellStationEntity::class, NeighborStationEntity::class, MetaEntity::class, TrackBendEntity::class,
-        TtPatternEntity::class, TtPatternStopEntity::class, TtTripEntity::class,
+        TtPatternEntity::class, TtPatternStopEntity::class, TtTripEntity::class, LineTimeEntity::class,
     ],
-    version = 6,
+    version = 8,
     exportSchema = true,
 )
 abstract class ReferenceDatabase : RoomDatabase() {

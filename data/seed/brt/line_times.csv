@@ -1,0 +1,11 @@
+line_id,end_to_end_min,headway_day_min,headway_night_min,first,last,source
+brt-1,60,2,30,,,flytoday.ir/blog/tehran-brt (55-65 min; peak every 2, night every 30)
+brt-2,47.5,3,40,,,flytoday.ir/blog/tehran-brt (45-50 min)
+brt-3,37.5,4,45,,,flytoday.ir/blog/tehran-brt (35-40 min)
+brt-4,55,3,35,,,flytoday.ir/blog/tehran-brt (50-60 min)
+brt-5,27.5,5,5,,,flytoday.ir/blog/tehran-brt (25-30 min)
+brt-6,40,6,6,06:00,22:30,flytoday.ir + alibaba.ir: daytime only (35-45 min)
+brt-7,55,1.5,20,,,flytoday.ir/blog/tehran-brt (50-60 min)
+brt-8,17.5,5,5,,,flytoday.ir/blog/tehran-brt (15-20 min)
+brt-9,77.5,4,40,,,flytoday.ir/blog/tehran-brt (70-85 min)
+brt-10,30,5,5,,,flytoday.ir/blog/tehran-brt (25-35 min)

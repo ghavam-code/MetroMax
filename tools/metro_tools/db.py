@@ -23,7 +23,19 @@ _ADDED_COLUMNS = [
     ("scan", "est_line_id", "TEXT"),
     ("label", "route_id", "TEXT"),
     ("cell_station", "route_id", "TEXT"),
+    # GPS fix of the scan (BRT, Nov 2026).
+    ("scan", "gps_lat", "REAL"),
+    ("scan", "gps_lon", "REAL"),
+    ("scan", "gps_acc", "REAL"),
+    ("scan", "gps_speed", "REAL"),
+    ("scan", "gps_age_ms", "INTEGER"),
 ]
+
+
+#: SQL condition on `station`: not a BRT stop. Metro-only tools (timetable, schematic
+#: layout) look stations up by name, and BRT stops share many names with the metro's.
+METRO_STATION = ("id NOT IN (SELECT rs.station_id FROM route_stop rs JOIN route r ON r.id = rs.route_id "
+                 "JOIN line l ON l.id = r.line_id WHERE l.network = 'تندروی تهران')")
 
 
 def connect(path: Path = paths.MASTER_DB) -> sqlite3.Connection:

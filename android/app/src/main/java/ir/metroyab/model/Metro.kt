@@ -2,6 +2,9 @@ package ir.metroyab.model
 
 import java.util.PriorityQueue
 
+/** How a line is ridden: decides how its stations are detected (cells underground, GPS first above). */
+enum class TransitMode { METRO, BRT }
+
 data class Line(
     val id: String,
     val ref: String,
@@ -9,7 +12,16 @@ data class Line(
     val nameEn: String,
     /** ARGB, e.g. 0xFFFF0F04 */
     val color: Long,
-)
+    /** The operator's network, e.g. "متروی تهران" or [BRT_NETWORK]. */
+    val network: String = "",
+) {
+    val mode: TransitMode get() = if (network == BRT_NETWORK) TransitMode.BRT else TransitMode.METRO
+
+    companion object {
+        /** Network name of Tehran's bus rapid transit (tools/metro_tools/brt.py). */
+        const val BRT_NETWORK = "تندروی تهران"
+    }
+}
 
 data class Station(
     val id: Int,
@@ -85,6 +97,17 @@ class MetroNetwork(
     }
 
     fun linesOf(stationId: Int): List<Line> = linesAtStation[stationId].orEmpty()
+
+    /** The part of the network ridden in [mode]: its lines, their routes and stations. */
+    fun subnetwork(mode: TransitMode): MetroNetwork {
+        // All of one mode (no BRT in the data): this very network, unchanged.
+        if (lines.all { it.mode == mode }) return this
+        val ids = lines.filter { it.mode == mode }.mapTo(HashSet()) { it.id }
+        val keep = routes.filter { it.lineId in ids }
+        val onRoutes = keep.flatMapTo(HashSet()) { it.stationIds }
+        return MetroNetwork(lines.filter { it.id in ids }, stations.filter { it.id in onRoutes }, keep,
+            trackBends.filterKeys { it.lineId in ids })
+    }
 
     /** Do trains of [lineId] stop at [stationId]? (null line = any line) */
     fun isStop(lineId: String?, stationId: Int): Boolean =

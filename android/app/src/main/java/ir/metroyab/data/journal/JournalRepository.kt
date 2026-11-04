@@ -1,5 +1,8 @@
 package ir.metroyab.data.journal
 
+import ir.metroyab.model.GpsFix
+import ir.metroyab.model.Rat
+import ir.metroyab.model.ServingKey
 import android.os.Build
 import ir.metroyab.engine.Estimate
 import ir.metroyab.model.MotionReading
@@ -30,6 +33,7 @@ class JournalRepository(private val dao: JournalDao) {
     /** Scans without any cell are recorded too: they show coverage gaps (vs. a frozen app). */
     suspend fun record(
         sessionId: String, snapshot: RadioSnapshot, motion: MotionReading, pressure: Float?, estimate: Estimate? = null,
+        gps: GpsFix? = null,
     ) {
         val scan = ScanEntity(
             sessionId = sessionId, t = snapshot.timeMillis, motion = motion.state.name,
@@ -37,6 +41,8 @@ class JournalRepository(private val dao: JournalDao) {
             estStationId = estimate?.stationId,
             estProbability = estimate?.probability?.toFloat()?.takeIf { estimate.stationId != null },
             estLineId = estimate?.lineId,
+            gpsLat = gps?.lat, gpsLon = gps?.lon, gpsAccuracy = gps?.accuracyM, gpsSpeed = gps?.speedMps,
+            gpsAgeMs = gps?.let { (snapshot.timeMillis - it.timeMillis).coerceAtLeast(0) },
         )
         val cells = snapshot.cells.map {
             ScanCellEntity(
@@ -53,6 +59,22 @@ class JournalRepository(private val dao: JournalDao) {
         value: Double? = null, detail: String? = null, now: Long = System.currentTimeMillis(),
     ) = dao.insertEvent(EventEntity(sessionId = sessionId, t = now, type = type, stationId = stationId,
         lineId = lineId, value = value, detail = detail))
+
+    /** [cells] were heard at BRT [stationId] while the GPS placed the phone there. */
+    suspend fun learnCells(stationId: Int, cells: List<ServingKey>, now: Long = System.currentTimeMillis()) =
+        cells.forEach { dao.learnCell(it.mcc, it.mnc, it.rat.name, it.cid, stationId, now) }
+
+    suspend fun learnStation(stationId: Int, fix: GpsFix, now: Long = System.currentTimeMillis()) =
+        dao.learnStation(stationId, fix.lat, fix.lon, now)
+
+    /** cell -> station -> times heard there. */
+    suspend fun learnedCells(): Map<ServingKey, Map<Int, Int>> = dao.learnedCells()
+        .mapNotNull { e -> Rat.entries.firstOrNull { it.name == e.rat }?.let { ServingKey(e.mcc, e.mnc, it, e.cid) to e } }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { (_, rows) -> rows.associate { it.stationId to it.samples } }
+
+    suspend fun learnedStations(): Map<Int, Pair<Double, Double>> =
+        dao.learnedStations().associate { it.stationId to (it.lat to it.lon) }
 
     suspend fun mark(sessionId: String, stationId: Int, kind: String, lineId: String?, now: Long = System.currentTimeMillis()) =
         dao.insertMark(MarkEntity(sessionId = sessionId, t = now, stationId = stationId, kind = kind, lineId = lineId))
@@ -103,6 +125,8 @@ class JournalRepository(private val dao: JournalDao) {
                             it.pci, it.arfcn, it.rsrp, it.rsrq)
                     },
                     estStationId = scan.estStationId, estProbability = scan.estProbability, estLineId = scan.estLineId,
+                    gps = if (scan.gpsLat != null && scan.gpsLon != null && scan.gpsAccuracy != null)
+                        ExportGps(scan.gpsLat, scan.gpsLon, scan.gpsAccuracy, scan.gpsSpeed, scan.gpsAgeMs) else null,
                 )
             },
             marks = dao.marksOf(session.id).map { ExportMark(it.t, it.stationId, it.kind, it.lineId) },

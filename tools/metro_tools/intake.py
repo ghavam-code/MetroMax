@@ -44,6 +44,18 @@ class ImportResult:
         self.skipped[reason] = self.skipped.get(reason, 0) + 1
 
 
+
+def _clean_gps(gps) -> tuple:
+    """(lat, lon, acc, speed, age_ms) of a scan's GPS fix; all None when absent or implausible."""
+    if not isinstance(gps, dict):
+        return (None,) * 5
+    lat, lon, acc = gps.get("lat"), gps.get("lon"), gps.get("acc")
+    if not all(isinstance(v, (int, float)) for v in (lat, lon, acc)) or not (-90 <= lat <= 90 and -180 <= lon <= 180) or acc < 0:
+        return (None,) * 5
+    speed = gps.get("speed") if isinstance(gps.get("speed"), (int, float)) else None
+    age = gps.get("age_ms") if isinstance(gps.get("age_ms"), int) else None
+    return float(lat), float(lon), float(acc), speed, age
+
 def _read(path: Path) -> tuple[bytes, dict]:
     raw = path.read_bytes()
     text = gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw
@@ -152,10 +164,12 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
                 est = est if est in known_stations else None
                 est_p = scan.get("est_p") if est is not None and isinstance(scan.get("est_p"), (int, float)) else None
                 est_line = scan.get("est_line_id") if scan.get("est_line_id") in known_lines else None
+                gps = _clean_gps(scan.get("gps"))
                 cur = conn.execute(
-                    "INSERT OR IGNORE INTO scan (session_id, t, motion, motion_level, pressure, est_station_id, est_p, est_line_id) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (sid, t, motion, level, pressure, est, est_p, est_line),
+                    "INSERT OR IGNORE INTO scan (session_id, t, motion, motion_level, pressure, est_station_id, est_p, est_line_id, "
+                    "gps_lat, gps_lon, gps_acc, gps_speed, gps_age_ms) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (sid, t, motion, level, pressure, est, est_p, est_line, *gps),
                 )
                 if cur.rowcount == 0:
                     result.skip("duplicate scan")

@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import paths
+from .db import METRO_STATION
 
 from .seed import SCHEMATIC_CSV
 
@@ -45,7 +46,7 @@ class LayoutConfig:
 
 def load_network(conn: sqlite3.Connection):
     """Geographic points (metres, y down), unique edges, and per-route station sequences."""
-    rows = conn.execute("SELECT id, lat, lon FROM station WHERE lat IS NOT NULL AND lon IS NOT NULL").fetchall()
+    rows = conn.execute(f"SELECT id, lat, lon FROM station WHERE lat IS NOT NULL AND lon IS NOT NULL AND {METRO_STATION}").fetchall()
     lat0 = sum(r[1] for r in rows) / len(rows)
     lon0 = sum(r[2] for r in rows) / len(rows)
     kx = 110_540.0 * math.cos(math.radians(lat0))

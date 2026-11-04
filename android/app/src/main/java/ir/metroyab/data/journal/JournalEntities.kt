@@ -58,6 +58,12 @@ object EventType {
     const val AUTO_STOP = "auto_stop"
     /** Scan interval changed by the pacer (value = seconds; slower away from the metro). */
     const val SCAN_PACE = "scan_pace"
+    /** Metro <-> BRT switch (detail: the new mode and the fix's accuracy). */
+    const val TRANSIT_MODE = "transit_mode"
+    /** The BRT engine started (detail: stations, how many located, learned cells). */
+    const val BRT_READY = "brt_ready"
+    /** A marked BRT station's GPS position (value = accuracy m, detail: lat/lon). */
+    const val BRT_STATION_FIX = "brt_station_fix"
 }
 
 object MarkKind {
@@ -91,6 +97,14 @@ data class ScanEntity(
     @ColumnInfo(name = "est_station_id") val estStationId: Int? = null,
     @ColumnInfo(name = "est_p") val estProbability: Float? = null,
     @ColumnInfo(name = "est_line_id") val estLineId: String? = null,
+    /** The GPS fix of this scan (BRT; null without a recent fix). */
+    @ColumnInfo(name = "gps_lat") val gpsLat: Double? = null,
+    @ColumnInfo(name = "gps_lon") val gpsLon: Double? = null,
+    /** Radius of 68 % confidence, metres. */
+    @ColumnInfo(name = "gps_acc") val gpsAccuracy: Float? = null,
+    @ColumnInfo(name = "gps_speed") val gpsSpeed: Float? = null,
+    /** How old the fix was at the scan, ms. */
+    @ColumnInfo(name = "gps_age") val gpsAgeMs: Long? = null,
 )
 
 @Entity(
@@ -148,4 +162,30 @@ data class EventEntity(
     @ColumnInfo(name = "line_id") val lineId: String? = null,
     val value: Double? = null,
     val detail: String? = null,
+)
+
+/**
+ * Serving cell heard at a BRT station while the GPS placed the phone there (standing, precise
+ * fix). Learned on this phone so the cells can stand in when the GPS is lost; kept when the
+ * recordings are exported and deleted.
+ */
+@Entity(tableName = "learned_cell", primaryKeys = ["mcc", "mnc", "rat", "cid", "station_id"])
+data class LearnedCellEntity(
+    val mcc: String,
+    val mnc: String,
+    val rat: String,
+    val cid: Long,
+    @ColumnInfo(name = "station_id") val stationId: Int,
+    val samples: Int,
+    @ColumnInfo(name = "last_seen") val lastSeen: Long,
+)
+
+/** A BRT station's position as the GPS measured it when the user marked the station (running mean). */
+@Entity(tableName = "learned_station")
+data class LearnedStationEntity(
+    @PrimaryKey @ColumnInfo(name = "station_id") val stationId: Int,
+    val lat: Double,
+    val lon: Double,
+    val samples: Int,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )

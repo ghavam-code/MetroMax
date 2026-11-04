@@ -1,10 +1,14 @@
 package ir.metroyab.engine
 
+import ir.metroyab.model.GpsFix
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.model.MotionState
 import ir.metroyab.model.RadioSnapshot
 
 data class Candidate(val stationId: Int, val probability: Double)
+
+/** What placed the user on this scan. */
+enum class PositionSource { CELLS, GPS }
 
 /** Everything the UI and notifications need after one scan. */
 data class Estimate(
@@ -36,6 +40,8 @@ data class Estimate(
     val stoppedHere: Boolean = false,
     /** When the train left [stationId] (0 = still there, or unknown). */
     val departedAtMillis: Long = 0,
+    /** GPS (BRT, sky in view) or the cells (metro, or GPS lost). */
+    val source: PositionSource = PositionSource.CELLS,
 ) {
     companion object {
         val Empty = Estimate(0, null, 0.0, null, null, emptyList(), MotionState.UNKNOWN, 0, 0, null, null)
@@ -59,12 +65,15 @@ data class EngineUpdate(val estimate: Estimate, val events: List<EngineEvent>)
 /**
  * Pure Kotlin, no Android types: radio snapshot in, station estimate + events out. Whether
  * the train moves comes from the radio too ([SignalMotion]), never from the accelerometer.
+ * With [gps] (BRT) a usable fix comes first: it places the bus and tells standing from
+ * driving; the cells take over only while the fix is missing or too rough.
  * Not thread-safe; the tracking service calls it from one coroutine.
  */
 class TrackingEngine(
     private val network: MetroNetwork,
-    private val knowledge: CellKnowledge,
+    private var knowledge: CellKnowledge,
     private val config: EngineConfig = EngineConfig(),
+    private val gps: GpsPositioning? = null,
 ) {
     private val belief = BeliefTracker(network, config)
     private val trips = TripTracker(network)
@@ -84,19 +93,33 @@ class TrackingEngine(
     private var lastScanAt = 0L
     private var lastSnapshot: RadioSnapshot? = null
     private val signal = SignalMotion()
+    /** This scan's standing / moving (the radio's, or the GPS speed's on BRT). */
+    private var motionNow = MotionState.UNKNOWN
+    /** Since when [motionNow] has held (GPS speed; the radio keeps its own). */
+    private var motionSince = 0L
     private var stoppedHere = false
     private var departedAt = 0L
     private var last: Estimate = Estimate.Empty
 
     val hasCellData: Boolean get() = !knowledge.isEmpty
 
-    fun onScan(snapshot: RadioSnapshot): EngineUpdate {
+    /** New cell mappings (learned on rides); the belief is kept. */
+    fun updateKnowledge(newKnowledge: CellKnowledge) { knowledge = newKnowledge }
+
+    fun onScan(snapshot: RadioSnapshot, fix: GpsFix? = null): EngineUpdate {
         val now = snapshot.timeMillis
         lastScanAt = now
-        val motion = signal.update(snapshot)
+        val radioMotion = signal.update(snapshot)
+        val located = fix?.takeIf { gps?.usable(it, now) == true }
+        val motion = located?.let { gps?.motion(it) } ?: radioMotion
+        if (motion != motionNow) motionSince = now
+        motionNow = motion
+        // Without GPS the radio's own "since" (it judges over a window), exactly as before BRT.
+        val motionStart = if (located == null) signal.sinceMillis else motionSince
         trackStop(now, motion)
         belief.predict(now, motion)
-        val evidence = EvidenceBuilder.build(snapshot, knowledge, config, nextStation(), current)
+        val evidence = if (located != null) gps!!.evidence(located)
+            else EvidenceBuilder.build(snapshot, knowledge, config, nextStation(), current)
         belief.update(evidence, trips.pathStations())
 
         val top = belief.top(3)
@@ -130,7 +153,7 @@ class TrackingEngine(
         lastSnapshot = snapshot
         wrongPlatform()?.let { events += it }
 
-        val stillFor = if (motion == MotionState.STILL) now - signal.sinceMillis else 0L
+        val stillFor = if (motion == MotionState.STILL) now - motionStart else 0L
         val confirm = topId?.takeIf {
             hasCellData && stillFor >= config.confirmAfterStillMillis &&
                 topP in config.confirmMinProbability..<config.arrivalMinProbability &&
@@ -156,6 +179,7 @@ class TrackingEngine(
             arrivedAtMillis = arrivedAt,
             stoppedHere = stoppedHere,
             departedAtMillis = departedAt,
+            source = if (located != null) PositionSource.GPS else PositionSource.CELLS,
         )
         return EngineUpdate(last, events)
     }
@@ -235,7 +259,7 @@ class TrackingEngine(
 
     private fun arrive(stationId: Int): List<EngineEvent> {
         val previousStopped = current?.takeIf { it != stationId }?.let { stoppedHere }
-        stoppedHere = signal.state == MotionState.STILL
+        stoppedHere = motionNow == MotionState.STILL
         departedAt = 0L
         if (current != null && current != stationId) previous = current
         // A new station: keep the line only if it runs through here (re-read from the cells next scan).

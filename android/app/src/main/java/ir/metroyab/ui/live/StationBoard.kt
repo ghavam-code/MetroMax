@@ -1,5 +1,10 @@
 package ir.metroyab.ui.live
 
+import ir.metroyab.ui.theme.BoardAccent
+import androidx.compose.material.icons.filled.DirectionsSubway
+import androidx.compose.material.icons.filled.DirectionsBus
+import ir.metroyab.engine.PositionSource
+import ir.metroyab.model.TransitMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,6 +92,8 @@ fun StationBoard(state: TrackingState, network: MetroNetwork, onStart: () -> Uni
                     }
                 }
             }
+            // Metro or BRT, and what placed us - only once the data has a BRT at all.
+            if (state.running && network.lines.any { it.mode == TransitMode.BRT }) TransitLine(state)
             Spacer(Modifier.height(4.dp))
             Text(
                 text = when {
@@ -186,5 +193,26 @@ private fun StatusPill(text: String, dot: Color? = null, icon: ImageVector? = nu
             Spacer(Modifier.width(4.dp))
         }
         Text(text, style = MaterialTheme.typography.labelMedium, color = OnBoard)
+    }
+}
+
+/** "Metro" or "BRT · position from GPS / the cells", with the matching icon. */
+@Composable
+private fun TransitLine(state: TrackingState) {
+    val brt = state.transit == TransitMode.BRT
+    val source = when {
+        !brt -> null
+        state.estimate.source == PositionSource.GPS -> stringResource(R.string.source_gps)
+        state.gpsOn && state.gps == null -> stringResource(R.string.gps_searching)
+        else -> stringResource(R.string.source_cells)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+        Icon(if (brt) Icons.Default.DirectionsBus else Icons.Default.DirectionsSubway, null,
+            tint = BoardAccent, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            listOfNotNull(stringResource(if (brt) R.string.transit_brt else R.string.transit_metro), source).joinToString(" · "),
+            style = MaterialTheme.typography.labelMedium, color = OnBoardMuted,
+        )
     }
 }

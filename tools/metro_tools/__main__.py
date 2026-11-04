@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import app_export, db, diagram, intake, labeling, osm, paths, promote, review, schematic, seed, timetable
+from . import app_export, brt, db, diagram, intake, labeling, osm, paths, promote, review, schematic, seed, timetable
 
 PHONE_EXPORT_DIR = "/sdcard/Android/data/ir.metroyab/files/exports"
 
@@ -27,6 +27,19 @@ def cmd_fetch_osm(args) -> None:
         osm.fetch()
     counts = seed.write_seed_from_osm(osm.parse())
     print(f"seed written to {paths.SEED}: {counts}")
+
+
+def cmd_fetch_brt(args) -> None:
+    raw = brt.RAW_FILE if args.offline and brt.RAW_FILE.exists() else brt.fetch()
+    osm_lines = brt.parse(raw)
+    print(f"BRT OSM: {len(osm_lines)} lines, {sum(len(l.stops) for l in osm_lines)} stops")
+    # The city's own GIS layer (data/official/brt_stops_mytehran.json) first, OSM fills in.
+    official = brt.parse_official()
+    print(f"BRT official: {len(official)} lines, {sum(len(l.stops) for l in official)} stations")
+    lines = brt.apply_guide(brt.combine(official, osm_lines), seed.read_csv(brt.SEED_DIR / brt.GUIDE_CSV))
+    stops = [s for l in lines for s in l.stops]
+    print(f"BRT: {len(lines)} lines, {len(stops)} stops, {sum(s.located for s in stops)} with a position")
+    print(f"BRT seed written: {brt.write_seed(lines)}")
 
 
 def cmd_layout(args) -> None:
@@ -54,6 +67,7 @@ def cmd_layout(args) -> None:
 def cmd_load_seed(args) -> None:
     with db.connect(args.db) as conn:
         print(f"seed loaded: {seed.load_seed(conn)}")
+        print(f"BRT stations placed on the map: {brt.layout(conn)}")
         if timetable.official.TIMETABLE_CSV.exists():
             print(f"timetable: {timetable.build(conn)}")
 
@@ -74,6 +88,10 @@ def cmd_import(args) -> None:
 
 def cmd_label(args) -> None:
     with db.connect(args.db) as conn:
+        # BRT stations marked on rides get their GPS position first: the gps labels need it.
+        placed = brt.place_from_marks(conn)
+        if placed:
+            print(f"BRT stations placed from GPS-marked rides: {placed}")
         stats = labeling.run(conn)
     print(f"labels: sessions={stats.sessions} {dict(stats.labels)} dropped_marks={stats.dropped_marks}")
 
@@ -191,6 +209,9 @@ def main(argv=None) -> int:
     p.add_argument("--offline", action="store_true", help="reuse the last downloaded raw file")
     p.set_defaults(func=cmd_fetch_osm)
 
+    p = sub.add_parser("fetch-brt", help="download Tehran BRT from OSM and (re)write data/seed/brt/*.csv")
+    p.add_argument("--offline", action="store_true", help="reuse the last download (data/osm/raw/brt.json)")
+    p.set_defaults(func=cmd_fetch_brt)
     p = sub.add_parser("layout", help=f"map layout from data/seed/{diagram.LAYOUT_JSON} (or --auto)")
     p.add_argument("--preview", metavar="PNG", help="also render a preview image (needs Pillow)")
     p.add_argument("--auto", action="store_true", help="ignore the traced layout; compute one (~20 s)")

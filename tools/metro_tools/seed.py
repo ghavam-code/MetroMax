@@ -141,12 +141,48 @@ def _apply_overrides(stops: list[dict], routes: list[dict], stations: list[dict]
     return [(route_id, n, sid, service) for route_id, seq in seqs.items() for n, (sid, service) in enumerate(seq)]
 
 
+def _clock_s(value: str) -> int | None:
+    """'06:30' -> seconds after midnight; empty -> None."""
+    if not value or not value.strip():
+        return None
+    h, m = value.strip().split(":")
+    return int(h) * 3600 + int(m) * 60
+
+
+def _line_times(rows: list[dict], stops: list[dict], routes: list[dict]) -> list[tuple]:
+    """line_time rows: the end-to-end time spread over the line's hops (its longest route)."""
+    line_of = {r["id"]: r["line_id"] for r in routes}
+    per_route: dict[str, int] = {}
+    for s in stops:
+        per_route[s["route_id"]] = per_route.get(s["route_id"], 0) + 1
+    hops: dict[str, int] = {}
+    for route_id, n in per_route.items():
+        line = line_of.get(route_id)
+        if line:
+            hops[line] = max(hops.get(line, 0), n - 1)
+    out = []
+    for r in rows:
+        n = hops.get(r["line_id"])
+        if not n:
+            continue
+        out.append((r["line_id"], round(float(r["end_to_end_min"]) * 60 / n),
+                    round(float(r["headway_day_min"]) * 60), round(float(r["headway_night_min"]) * 60),
+                    _clock_s(r.get("first", "")), _clock_s(r.get("last", ""))))
+    return out
+
+
 def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str, int]:
     """Replace reference tables with the CSV content (stations are upserted, never deleted)."""
     lines = read_csv(seed_dir / LINES_CSV)
     stations = read_csv(seed_dir / STATIONS_CSV)
     routes = read_csv(seed_dir / ROUTES_CSV)
     stops = read_csv(seed_dir / ROUTE_STOPS_CSV)
+    # The BRT keeps its own seed (brt.py) so re-fetching either never touches the other.
+    brt_dir = seed_dir / "brt"
+    brt_stops = read_csv(brt_dir / ROUTE_STOPS_CSV)
+    lines += read_csv(brt_dir / LINES_CSV)
+    stations += read_csv(brt_dir / STATIONS_CSV)
+    routes += read_csv(brt_dir / ROUTES_CSV)
     if not stations:
         raise FileNotFoundError(f"no stations in {seed_dir}; run `fetch-osm` first")
     schematic = {int(r["station_id"]): (float(r["map_x"]), float(r["map_y"]))
@@ -175,6 +211,7 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
         conn.execute("DELETE FROM tt_pattern_stop")
         conn.execute("DELETE FROM tt_pattern")
         conn.execute("DELETE FROM route_stop")
+        conn.execute("DELETE FROM line_time")
         conn.execute("DELETE FROM route")
         conn.execute("DELETE FROM line")
         conn.executemany("INSERT INTO line (id, ref, network, name_fa, name_en, color) "
@@ -184,4 +221,9 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
                          [{**r, "osm_id": _nullable(r["osm_id"], int)} for r in routes])
         conn.executemany("INSERT INTO route_stop (route_id, seq, station_id, service) VALUES (?, ?, ?, ?)",
                          _apply_overrides(stops, routes, stations, read_csv(seed_dir / SERVICE_OVERRIDES_CSV)))
-    return {"lines": len(lines), "stations": len(stations), "routes": len(routes), "route_stops": len(stops)}
+        # Every BRT bus stops at every station (no overrides).
+        conn.executemany("INSERT INTO route_stop (route_id, seq, station_id, service) VALUES (?, ?, ?, 1)",
+                         [(r["route_id"], int(r["seq"]), int(r["station_id"])) for r in brt_stops])
+        conn.executemany("INSERT INTO line_time (line_id, hop_s, headway_day_s, headway_night_s, first_s, last_s) "
+                         "VALUES (?, ?, ?, ?, ?, ?)", _line_times(read_csv(brt_dir / "line_times.csv"), brt_stops, routes))
+    return {"lines": len(lines), "stations": len(stations), "routes": len(routes), "route_stops": len(stops) + len(brt_stops)}

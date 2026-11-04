@@ -64,6 +64,22 @@ class CellKnowledge(
             ?: cell.servingKey?.let(::forBaseStation)?.let { listOf(StationLikelihood(it, 1.0)) }
             ?: cell.neighborKey?.let(::forNeighbor).orEmpty()
 
+    /**
+     * These mappings plus cells learned on rides ([learned]: cell -> station -> times heard
+     * there; p = the station's share). A verified cell is never overridden by a learned guess,
+     * and a learned one counts only once heard [minSamples] times at its station.
+     */
+    fun plusLearned(learned: Map<ServingKey, Map<Int, Int>>, minSamples: Int): CellKnowledge {
+        val merged = HashMap(serving)
+        for ((key, byStation) in learned) {
+            if (key in merged) continue
+            val counted = byStation.filterValues { it >= minSamples }
+            val total = counted.values.sum().takeIf { it > 0 } ?: continue
+            merged[key] = counted.map { (station, n) -> StationLikelihood(station, n.toDouble() / total) }
+        }
+        return if (merged.size == serving.size) this else CellKnowledge(merged, neighbor)
+    }
+
     companion object {
         val Empty = CellKnowledge(emptyMap(), emptyMap())
     }

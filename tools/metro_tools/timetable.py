@@ -10,6 +10,7 @@ import sqlite3
 from collections import defaultdict
 
 from . import official
+from .db import METRO_STATION
 from .db import transaction
 
 # Day types used by the app. Iranian week: Saturday-Wednesday = weekday.
@@ -32,7 +33,7 @@ def _route_for(conn_routes: dict[str, list[int]], line: str, stations: list[int]
 
 def build(conn: sqlite3.Connection, rows: list[dict] | None = None) -> dict[str, int]:
     rows = rows if rows is not None else official.load_timetable()
-    ours = {official.norm(n): sid for sid, n in conn.execute("SELECT id, name_fa FROM station")}
+    ours = {official.norm(n): sid for sid, n in conn.execute(f"SELECT id, name_fa FROM station WHERE {METRO_STATION}")}
     routes: dict[str, list[int]] = defaultdict(list)
     for route_id, sid in conn.execute("SELECT route_id, station_id FROM route_stop ORDER BY route_id, seq"):
         routes[route_id].append(sid)

@@ -58,6 +58,17 @@ CREATE TABLE IF NOT EXISTS route_stop (
     PRIMARY KEY (route_id, seq)
 );
 
+-- BRT has no timetable: average time per station and buses' headway per line
+-- (from data/seed/brt/line_times.csv, see brt.py). first_s/last_s NULL = all day.
+CREATE TABLE IF NOT EXISTS line_time (
+    line_id         TEXT PRIMARY KEY REFERENCES line(id) ON DELETE CASCADE,
+    hop_s           INTEGER NOT NULL,   -- one station to the next, stop included
+    headway_day_s   INTEGER NOT NULL,   -- 06:00-21:00
+    headway_night_s INTEGER NOT NULL,
+    first_s         INTEGER,            -- first bus, seconds after midnight
+    last_s          INTEGER
+);
+
 ---------------------------------------------------------------- official timetable
 -- Built by timetable.py from data/official/timetable.csv; safe to rebuild.
 
@@ -127,6 +138,11 @@ CREATE TABLE IF NOT EXISTS scan (
     est_station_id INTEGER,             -- what the app believed at this scan
     est_p      REAL,
     est_line_id TEXT,                    -- hPa, NULL when the phone has no barometer
+    gps_lat    REAL,                    -- GPS fix of the scan (BRT); NULL without one
+    gps_lon    REAL,
+    gps_acc    REAL,                    -- metres, 68 % radius
+    gps_speed  REAL,                    -- m/s
+    gps_age_ms INTEGER,                 -- age of the fix at the scan
     UNIQUE (session_id, t)
 );
 
@@ -179,7 +195,7 @@ CREATE TABLE IF NOT EXISTS mark (
 CREATE TABLE IF NOT EXISTS label (
     scan_id    INTEGER PRIMARY KEY REFERENCES scan(id) ON DELETE CASCADE,
     station_id INTEGER NOT NULL REFERENCES station(id),
-    method     TEXT NOT NULL,           -- 'survey' | 'confirm' | 'sandwich'
+    method     TEXT NOT NULL,           -- 'survey' | 'confirm' | 'sandwich' | 'gps'
     confidence REAL NOT NULL,
     line_id    TEXT,                    -- platform/line, when known or inferable
     route_id   TEXT                     -- direction of travel, when inferable

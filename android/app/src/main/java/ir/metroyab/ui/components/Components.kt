@@ -1,5 +1,6 @@
 package ir.metroyab.ui.components
 
+import ir.metroyab.model.TransitMode
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,12 +55,15 @@ import ir.metroyab.ui.theme.lineColor
 /** Round coloured badge with the line number, as on metro maps. */
 @Composable
 fun LineBadge(line: Line, size: Int = 26) {
+    // Metro: a disc; BRT: a rounded square like its stops on the map, with the number only.
+    val brt = line.mode == TransitMode.BRT
     Box(
-        modifier = Modifier.size(size.dp).background(lineColor(line.color), CircleShape),
+        modifier = Modifier.size(size.dp).background(lineColor(line.color),
+            if (brt) RoundedCornerShape((size * 0.25f).dp) else CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            persianDigits(line.ref), color = Color.White, fontWeight = FontWeight.Bold,
+            persianDigits(if (brt) line.ref.filter(Char::isDigit) else line.ref), color = Color.White, fontWeight = FontWeight.Bold,
             fontSize = (size * 0.5).sp,
         )
     }

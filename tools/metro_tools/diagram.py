@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import paths
+from .db import METRO_STATION
 from .seed import SCHEMATIC_BENDS_CSV
 
 LAYOUT_JSON = "map_layout.json"
@@ -62,7 +63,7 @@ def load_layout(seed_dir: Path = paths.SEED) -> dict | None:
 
 def build(conn: sqlite3.Connection, layout: dict) -> DiagramResult:
     scale = float(layout.get("px_per_hop", 20))
-    by_name = {name: sid for sid, name in conn.execute("SELECT id, name_fa FROM station")}
+    by_name = {name: sid for sid, name in conn.execute(f"SELECT id, name_fa FROM station WHERE {METRO_STATION}")}
     warnings: list[str] = []
 
     paths_: list[Polyline] = []

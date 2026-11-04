@@ -69,6 +69,23 @@ interface JournalDao {
     @Query("DELETE FROM session WHERE exported_at IS NOT NULL")
     suspend fun deleteExported(): Int
 
+    // --- Learned on BRT rides (GPS-placed); never exported nor deleted with the sessions ---
+
+    @Query("""INSERT INTO learned_cell (mcc, mnc, rat, cid, station_id, samples, last_seen)
+              VALUES (:mcc, :mnc, :rat, :cid, :stationId, 1, :now)
+              ON CONFLICT (mcc, mnc, rat, cid, station_id) DO UPDATE SET samples = samples + 1, last_seen = :now""")
+    suspend fun learnCell(mcc: String, mnc: String, rat: String, cid: Long, stationId: Int, now: Long)
+
+    @Query("SELECT * FROM learned_cell") suspend fun learnedCells(): List<LearnedCellEntity>
+
+    @Query("""INSERT INTO learned_station (station_id, lat, lon, samples, updated_at) VALUES (:stationId, :lat, :lon, 1, :now)
+              ON CONFLICT (station_id) DO UPDATE SET
+                  lat = (lat * samples + :lat) / (samples + 1), lon = (lon * samples + :lon) / (samples + 1),
+                  samples = samples + 1, updated_at = :now""")
+    suspend fun learnStation(stationId: Int, lat: Double, lon: Double, now: Long)
+
+    @Query("SELECT * FROM learned_station") suspend fun learnedStations(): List<LearnedStationEntity>
+
     @Query("""SELECT (SELECT COUNT(*) FROM session) AS sessions,
                      (SELECT COUNT(*) FROM session WHERE exported_at IS NULL) AS unexportedSessions,
                      (SELECT COUNT(*) FROM scan) AS scans,
@@ -77,11 +94,12 @@ interface JournalDao {
 }
 
 @Database(
-    entities = [SessionEntity::class, ScanEntity::class, ScanCellEntity::class, MarkEntity::class, EventEntity::class],
-    version = 3,
+    entities = [SessionEntity::class, ScanEntity::class, ScanCellEntity::class, MarkEntity::class, EventEntity::class,
+        LearnedCellEntity::class, LearnedStationEntity::class],
+    version = 4,
     exportSchema = true,
     // The journal holds the user's unsent recordings: always migrate, never wipe.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun dao(): JournalDao

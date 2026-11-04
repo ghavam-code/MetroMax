@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.DirectionsSubway
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
@@ -45,6 +46,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -108,6 +110,9 @@ fun MetroMap(
     /** Live movement of all trains is a Pro feature; [onTrainsLocked] explains it otherwise. */
     liveTrainsAllowed: Boolean = true,
     onTrainsLocked: () -> Unit = {},
+    /** BRT layer shown (null: the data has no BRT, no button). */
+    brtShown: Boolean? = null,
+    onToggleBrt: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
@@ -256,14 +261,16 @@ fun MetroMap(
             // Shrink dots and tracks when zoomed out so the centre does not turn into a blob.
             val detail = (scale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
             val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
+            val brtDash = PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
 
             // 1) tracks
             for (s in geometry.segments) {
                 val onPath = s.from in pathStations && s.to in pathStations
                 val color = Color(s.color.toInt()).copy(alpha = if (dimOthers && !onPath) 0.25f else 1f)
-                val width = if (onPath) lineWidth * 1.6f else lineWidth
+                val width = (if (onPath) lineWidth * 1.6f else lineWidth) * if (s.brt) BRT_WIDTH else 1f
+                val dash = if (s.brt) brtDash else null
                 for ((a, b) in geometry.polyline(s).zipWithNext()) {
-                    drawLine(color, toScreen(a), toScreen(b), strokeWidth = width, cap = StrokeCap.Round)
+                    drawLine(color, toScreen(a), toScreen(b), strokeWidth = width, cap = StrokeCap.Round, pathEffect = dash)
                 }
             }
 
@@ -300,6 +307,16 @@ fun MetroMap(
                 if (c.x < -50 || c.y < -50 || c.x > size.width + 50 || c.y > size.height + 50) continue
                 val interchange = id in geometry.interchanges
                 val r = (if (interchange) 6.dp else 4.dp).toPx() * detail
+                if (id in geometry.brtStations) {
+                    // The bus-stop sign: a small square, smaller than a metro station.
+                    val h = r * 0.8f
+                    drawRect(Color.White, c - Offset(h, h), Size(2 * h, 2 * h))
+                    drawRect(Color(0xFF263238), c - Offset(h, h), Size(2 * h, 2 * h), style = Stroke(1.2.dp.toPx() * detail))
+                    if (id == destinationId) drawCircle(Color(0xFF2E7D32), r + 5.dp.toPx(), c, style = Stroke(3.dp.toPx()))
+                    if (id == selectedStationId) drawCircle(colors.primary, r + 4.dp.toPx(), c, style = Stroke(2.dp.toPx()))
+                    if (id in important && !placedNames) boldLabels[id]?.let { drawLabel(it, c, r, colors.surface, takenLabels) }
+                    continue
+                }
                 drawCircle(Color.White, r, c)
                 if (id in passedStations) {
                     // Run through on this ride: grey dot, struck through.
@@ -374,6 +391,12 @@ fun MetroMap(
                     onClick = { if (liveTrainsAllowed) showTrainsWanted = !showTrainsWanted else onTrainsLocked() },
                     containerColor = if (showTrains) colors.primaryContainer else colors.surfaceVariant,
                 ) { Icon(Icons.Default.DirectionsSubway, stringResource(R.string.map_toggle_trains)) }
+            }
+            if (brtShown != null) {
+                SmallFloatingActionButton(
+                    onClick = onToggleBrt,
+                    containerColor = if (brtShown) colors.primaryContainer else colors.surfaceVariant,
+                ) { Icon(Icons.Default.DirectionsBus, stringResource(R.string.map_toggle_brt)) }
             }
             if (hasMarker) {
                 SmallFloatingActionButton(
@@ -455,6 +478,7 @@ private val MIN_NAME_HEIGHT = 7.dp            // below this the names are unread
 private val COMFORT_NAME_HEIGHT = 12.dp       // zoom target when the user switches names on
 private const val FOLLOW_ZOOM = 5f
 private const val PULSE_AFTER_ARRIVAL_MS = 15_000L
+private const val BRT_WIDTH = 0.55f           // BRT corridors: thinner than metro tracks
 private const val OWN_TRAIN_SNAP = 600f       // world units (0.6 hop): train and user "agree"
 
 private fun fitScale(bounds: Rect, size: Size): Float {

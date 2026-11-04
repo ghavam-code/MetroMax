@@ -116,7 +116,7 @@ class ReplayTest {
             .fold(mutableListOf()) { acc, m -> if (acc.lastOrNull()?.second != m.second) acc += m; acc }
 
     private fun replay(ref: ReferenceData, session: ExportSession, config: EngineConfig): RideResult {
-        val engine = TrackingEngine(ref.network, ref.knowledge, config)
+        val engine = TrackingEngine(ref.metro, ref.knowledge, config)   // as the app: the metro alone
         val arrivals = mutableListOf<Arrival>()
         val snapshots = session.scans.map { scan ->
             RadioSnapshot(scan.t, emptyList(), scan.cells.mapNotNull { c ->

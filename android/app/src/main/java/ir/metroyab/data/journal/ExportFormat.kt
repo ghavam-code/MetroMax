@@ -44,6 +44,20 @@ data class ExportScan(
     @SerialName("est_station_id") val estStationId: Int? = null,
     @SerialName("est_p") val estProbability: Float? = null,
     @SerialName("est_line_id") val estLineId: String? = null,
+    /** The scan's GPS fix (BRT), absent without one. */
+    val gps: ExportGps? = null,
+)
+
+@Serializable
+data class ExportGps(
+    val lat: Double,
+    val lon: Double,
+    /** metres (68 % radius) */
+    val acc: Float,
+    /** m/s */
+    val speed: Float? = null,
+    /** age of the fix at the scan, ms */
+    @SerialName("age_ms") val ageMs: Long? = null,
 )
 
 @Serializable

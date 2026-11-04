@@ -10,6 +10,8 @@ import ir.metroyab.model.Route
 import ir.metroyab.model.ServingKey
 import ir.metroyab.model.Station
 import ir.metroyab.model.TrackKey
+import ir.metroyab.model.TransitMode
+import ir.metroyab.schedule.LineTiming
 import ir.metroyab.schedule.PatternStop
 import ir.metroyab.schedule.SchedulePattern
 import ir.metroyab.schedule.Timetable
@@ -18,12 +20,22 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Everything static the app knows: the network and the verified cell mappings. */
+/**
+ * Everything static the app knows: the network and the verified cell mappings.
+ * [network] is all of it (metro and BRT) for the screens; detection runs per mode on
+ * [metro] / [brt] with [knowledge] / [brtKnowledge], so the BRT never changes the metro's.
+ */
 data class ReferenceData(
     val network: MetroNetwork,
     val knowledge: CellKnowledge,
     val meta: Map<String, String>,
     val timetable: Timetable = Timetable.Empty,
+    val metro: MetroNetwork = network,
+    /** Null when the data has no BRT line. */
+    val brt: MetroNetwork? = null,
+    val brtKnowledge: CellKnowledge = CellKnowledge.Empty,
+    /** BRT lines' average hop time and headway (no timetable exists for buses). */
+    val lineTimes: Map<String, LineTiming> = emptyMap(),
 ) {
     val dataVersion: String? get() = meta["data_version"]
 }
@@ -41,12 +53,13 @@ class ReferenceRows(
     val ttPatterns: List<TtPatternEntity> = emptyList(),
     val ttPatternStops: List<TtPatternStopEntity> = emptyList(),
     val ttTrips: List<TtTripEntity> = emptyList(),
+    val lineTimes: List<LineTimeEntity> = emptyList(),
 )
 
 /** Turns [ReferenceRows] into the in-memory model. Pure - shared by the app and the tests. */
 object ReferenceBuilder {
     fun build(rows: ReferenceRows): ReferenceData {
-        val lines = rows.lines.map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color)) }
+        val lines = rows.lines.map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color), it.network) }
         val stations = rows.stations.map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY) }
         val stopsByRoute = rows.routeStops.sortedBy { it.seq }.groupBy { it.routeId }
         val routes = rows.routes.map { r ->
@@ -66,11 +79,22 @@ object ReferenceBuilder {
             { TrackKey(it.lineId, it.stationA, it.stationB) }, { it.x to it.y },
         )
         val network = MetroNetwork(lines, stations, routes, bends)
+        val metro = network.subnetwork(TransitMode.METRO)
+        val brt = network.subnetwork(TransitMode.BRT).takeIf { it.lines.isNotEmpty() }
+        val brtIds = brt?.stations?.mapTo(HashSet()) { it.id }.orEmpty()
+        fun <K> split(m: Map<K, List<StationLikelihood>>, inBrt: Boolean) =
+            m.mapValues { (_, l) -> l.filter { (it.stationId in brtIds) == inBrt } }.filterValues { it.isNotEmpty() }
         return ReferenceData(
             network = network,
-            knowledge = CellKnowledge(serving, neighbor),
+            knowledge = if (brtIds.isEmpty()) CellKnowledge(serving, neighbor) else CellKnowledge(split(serving, false), split(neighbor, false)),
             meta = rows.meta.associate { it.key to it.value },
             timetable = timetable(rows, network),
+            metro = metro,
+            brt = brt,
+            brtKnowledge = CellKnowledge(split(serving, true), split(neighbor, true)),
+            lineTimes = rows.lineTimes.associate {
+                it.lineId to LineTiming(it.lineId, it.hopS, it.headwayDayS, it.headwayNightS, it.firstS, it.lastS)
+            },
         )
     }
 
@@ -107,7 +131,7 @@ class ReferenceRepository(private val dbProvider: () -> ReferenceDatabase) {
         ReferenceRows(
             dao.lines(), dao.stations(), dao.routes(), dao.routeStops(), dao.cellStations(),
             dao.neighborStations(), dao.meta(), dao.trackBends(),
-            dao.ttPatterns(), dao.ttPatternStops(), dao.ttTrips(),
+            dao.ttPatterns(), dao.ttPatternStops(), dao.ttTrips(), dao.lineTimes(),
         ),
     )
 }

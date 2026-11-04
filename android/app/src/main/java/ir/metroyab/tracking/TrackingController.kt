@@ -1,5 +1,7 @@
 package ir.metroyab.tracking
 
+import ir.metroyab.model.GpsFix
+import ir.metroyab.model.TransitMode
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
@@ -50,6 +52,12 @@ data class TrackingState(
     val passedStationIds: List<Int> = emptyList(),
     /** Notes the user wrote during this session. */
     val notes: Int = 0,
+    /** Metro or BRT, chosen by [ModeArbiter]. */
+    val transit: TransitMode = TransitMode.METRO,
+    /** The receiver is on (BRT, or out of reach of the metro's cells). */
+    val gpsOn: Boolean = false,
+    /** The latest GPS fix while the receiver is on. */
+    val gps: GpsFix? = null,
 )
 
 enum class TrackingProblem { NO_LOCATION_PERMISSION, LOCATION_OFF, NO_CELLS }

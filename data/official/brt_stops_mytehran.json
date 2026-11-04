@@ -1,0 +1,2918 @@
+{
+"source": "https://srv162-apigateway.tehran.ir/ApiContainer.GIS.RCL1/api/v1/getbypoints/GetTrafficBRTStop",
+"fetched": "2026-11-04",
+"stops": [
+{
+"name": "شیان غربی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4877713909825 35.775687871242)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شیان شرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4879789401257 35.7756941322164)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پارک ملت",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4129767079219 35.7762748476999)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پارک ملت",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4133753491534 35.7781011231851)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "لویزان غربی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4901124406503 35.7789841336239)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "لویزان شرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4903643231017 35.7790691923182)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "خبرنگاران",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4143179110985 35.7823655227564)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "خبرنگاران",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4145620681424 35.7834747192284)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "امانیه",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4150756264462 35.7858258746448)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "امانیه",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.415599058827 35.788217865809)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پارک وی",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.41598289435 35.789957931903)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پایانه شهید افشار پایانه جنوب",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.4181693853302 35.7910492375573)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پایانه شهید افشارمقصد",
+"lineStation": "221-104-904",
+"wkT_Geometry": "POINT (51.4174001698794 35.7911946814493)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "گلشن غربی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4912129556841 35.7914830498946)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "گلشن شرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4915665751751 35.7916559924665)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "محمودیه",
+"lineStation": "907",
+"wkT_Geometry": "POINT (51.4166640107978 35.7932240513493)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "محمودیه",
+"lineStation": "907",
+"wkT_Geometry": "POINT (51.4170212451473 35.7943457175067)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "همایونی",
+"lineStation": "907",
+"wkT_Geometry": "POINT (51.4177182067994 35.7977003320355)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "همایونی",
+"lineStation": "907",
+"wkT_Geometry": "POINT (51.418129613935 35.7982915845624)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهرک شهید محلاتی شمالی ",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.5069935294511 35.7980249761602)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پیام نور جنوبی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4998427702617 35.7990224818071)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پسیان",
+"lineStation": "907",
+"wkT_Geometry": "POINT (51.4188872317846 35.7999008988268)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پسیان",
+"lineStation": "907",
+"wkT_Geometry": "POINT (51.4191175340329 35.8007006904544)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "اوشان",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4959749166977 35.8004283814886)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "اراج",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4899811932749 35.8011705422964)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "باغ فردوس",
+"lineStation": "907",
+"wkT_Geometry": "POINT (51.4199720908692 35.8023917963859)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "باغ فردوس",
+"lineStation": "907-218",
+"wkT_Geometry": "POINT (51.4209648547776 35.8038631044878)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید کاظمی",
+"lineStation": "907-218",
+"wkT_Geometry": "POINT (51.42287554531 35.8058524019009)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید کاظمی",
+"lineStation": "218-907",
+"wkT_Geometry": "POINT (51.4234604908302 35.8062473793816)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پایانه تجریش میدان راه آهن",
+"lineStation": "907",
+"wkT_Geometry": "POINT (51.4287228964763 35.8067479055297)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پایانه تجریش تخلیه ",
+"lineStation": "907",
+"wkT_Geometry": "POINT (51.4277243968389 35.8067624618665)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "ملاصدرا",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3872585773747 35.7568290267515)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "ملاصدرا",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3871724622384 35.7568485112611)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان ونک",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4096657818696 35.7584400851059)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پونک",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3347071600312 35.7588031242605)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان ونک",
+"lineStation": "234-107-907",
+"wkT_Geometry": "POINT (51.4095082854536 35.7591603115611)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پونک",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3355529615695 35.7608596614267)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میرداماد",
+"lineStation": "234-907-107",
+"wkT_Geometry": "POINT (51.4100350694848 35.7629219760875)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میرداماد",
+"lineStation": "234-107-907",
+"wkT_Geometry": "POINT (51.4101572315249 35.7634616468791)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "ظفر",
+"lineStation": "234-907-107",
+"wkT_Geometry": "POINT (51.4109948754956 35.7672820060672)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید آبشناسان",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3374494054206 35.7679539215439)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید آبشناسان",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3375453998823 35.7681764137934)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پل مدیریت ",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3876409221972 35.7710277613668)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پل مدیریت ",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3875379419352 35.771040326446)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "آیت الله طالقانی",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3363754546434 35.7745297804896)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "آیت الله طالقانی",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3364384443168 35.7747074819625)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید آیت الله اشرفی اصفهانی",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3359466150624 35.7772972934188)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید آیت الله اشرفی اصفهانی",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3360320306811 35.7776247595631)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "مخابرات",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3224137881589 35.7783404529938)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "الوند",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3306082958834 35.7783443843075)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "مخابرات",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3222250841893 35.778374475692)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "الوند",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3304664926402 35.7784250626773)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دانشگاه علوم و تحقیقات",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3170699426354 35.7800674095513)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "دانشگاه علوم و تحقیقات",
+"lineStation": "451",
+"wkT_Geometry": "POINT (51.3163942162554 35.7805768769745)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "دانشگاه علوم و تحقیقات",
+"lineStation": "110-910-171",
+"wkT_Geometry": "POINT (51.3165102515595 35.7806612655942)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "دانشگاه علوم و تحقیقات",
+"lineStation": "171",
+"wkT_Geometry": "POINT (51.3173247926211 35.7817631635057)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "آتی ساز ",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.391863771813 35.7874785768401)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "آتی ساز ",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3919544098946 35.7874867296111)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "نمایشگاه",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.399598007174 35.7925900260347)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پمپ بنزین",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.4050634321554 35.7927368861417)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "نمایشگاه",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3994227443656 35.7927605183909)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پمپ بنزین",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.4044776410311 35.7933459511391)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پایانه علم و صنعت پایانه خاوران",
+"lineStation": "103-903",
+"wkT_Geometry": "POINT (51.5072499816242 35.7338061635415)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه علم و صنعت پایانه بیهقی",
+"lineStation": "105-905",
+"wkT_Geometry": "POINT (51.5072919122036 35.7336283327443)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهرک شهید محلاتی جنوبی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.5082635597481 35.7972825241771)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "داریوش",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.5091560641194 35.7203813051457)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "داریوش",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.5091560641194 35.7203813051457)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "قائم شمالی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.5171843463288 35.7957850993331)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "قائم جنوبی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.5183084217083 35.7950614394998)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "چهارراه تهرانپارس ",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.5190339882147 35.7233979139872)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "چهارراه تهرانپارس ",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.5200040515001 35.7235604714389)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "کوثر شمالی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.5217976665658 35.7947813426796)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "کوثر جنوبی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.5224120124717 35.794149328104)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه لاله مقصد ",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.5309551846506 35.7919617485651)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه لاله",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.5317217112553 35.7918724826312)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان ولیعصر",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.407128576959 35.7127825454593)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان ولیعصر",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4073740962593 35.7138118479137)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "مترو صادقیه",
+"lineStation": "171-110-910",
+"wkT_Geometry": "POINT (51.335895325022 35.7159559688044)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "مترو صادقیه",
+"lineStation": "110-910-171",
+"wkT_Geometry": "POINT (51.3359722657351 35.7160547505406)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید گلاب",
+"lineStation": "",
+"wkT_Geometry": "POINT (51.3359543294603 35.7165896253314)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید گوهری مهر",
+"lineStation": "",
+"wkT_Geometry": "POINT (51.3357793327666 35.7170783249186)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "قدس",
+"lineStation": "907-107-306",
+"wkT_Geometry": "POINT (51.4080975720947 35.7179905039573)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "قدس",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4082382464972 35.7191870570626)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "صادقیه",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3353913761563 35.7206380164677)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "صادقیه",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3354726966328 35.7209574848684)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "سازمان آب",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.334956924886 35.7246390436645)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "سازمان آب",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3350009259151 35.7248586964079)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "کوی نصر",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3817292124876 35.7248095676048)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "کوی نصر",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3811462784606 35.7248191865289)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "مسجد جامع",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3343068075752 35.7286893866109)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "مسجد جامع",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3343469674971 35.7289290924553)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پله سوم",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4106975418393 35.733190646451)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "مرزداران",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3335678855743 35.7346643411495)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "مرزداران",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.333614365174 35.7349085448384)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "آبشار",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4098062514629 35.7352086251682)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "آبشار",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.409246544097 35.7366171094326)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "سی و دوم",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4097117407976 35.7406993246141)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "سی و دوم",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4099327970341 35.741478681857)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "باغ فیض",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3324265391238 35.7437279575962)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "باغ فیض",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3324692011309 35.7440618974201)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "تیراژه",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3319551596779 35.7475951877133)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "تیراژه",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3320111207618 35.7478803974936)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید مخبری",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3330013269316 35.7542944596784)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید مخبری",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3331538061311 35.7544310333203)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میدان ونک",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4103042115444 35.7556149743941)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان ونک",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4100609066208 35.7566081320015)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "ظفر",
+"lineStation": "234-107-907",
+"wkT_Geometry": "POINT (51.4113245359895 35.7687841506032)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید مطهری",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4111118639363 35.7245572160774)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید همت",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4113352356931 35.750990976012)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "توانیر",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4113702362236 35.7466221155976)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید مطهری",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4113376916695 35.7247530020403)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید همت",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4115071728863 35.7501850037956)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "توانیر",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4115967376844 35.7476148775417)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "نیایش",
+"lineStation": "234-907-107",
+"wkT_Geometry": "POINT (51.4118244953264 35.7710575339664)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "نیایش",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4120580056075 35.7721235550653)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پله اول",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4119051339314 35.7306502049734)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پله اول",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4128917437508 35.7286305255322)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید بهشتی",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4133982889435 35.7272005799375)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پایانه بیهقی مقصد ",
+"lineStation": "905-105-358",
+"wkT_Geometry": "POINT (51.4166660559499 35.7370166357309)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه بیهقی پایانه علم و صنعت ",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4167974735706 35.7376637655124)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "مصلی امام خمینی رضوان الله تعالی علیه",
+"lineStation": "234-905-105-396-386-400",
+"wkT_Geometry": "POINT (51.4272004533537 35.740602980822)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "مصلی امام خمینی",
+"lineStation": "105-905",
+"wkT_Geometry": "POINT (51.427777308513 35.7401801470987)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "بهشت مادران شرقی",
+"lineStation": "905-105-396-386-400",
+"wkT_Geometry": "POINT (51.4391600543219 35.7427509583374)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "بهشت مادران غربی",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4391637037225 35.7426468100758)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "سید خندان",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4522410466301 35.7415585544846)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "سید خندان",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.45224610135 35.7416214354992)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید مدنی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.456580328972 35.7123155149773)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید مدنی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4566482419902 35.7123183345738)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید اکبرنژاد",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4579565075944 35.7162272356961)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید اکبرنژاد",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4580197679001 35.7161851477008)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "سبلان",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4644493235247 35.7204410112749)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "سبلان",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.464522700805 35.7204113954263)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید استاد حسن بنا",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4676361439152 35.7401869388853)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید استاد حسن بنا",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4676494671571 35.7402545115942)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید اثنی عشری",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4716105596108 35.7396263469028)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید اثنی عشری",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4716256378197 35.7396995384188)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "فدک شرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4747292656357 35.7268752114121)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "وحیدیه",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4792541347724 35.711174160077)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "وحیدیه",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4792541347724 35.711174160077)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "کرمان",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4799159949202 35.7380392755988)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "کرمان",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4799400975189 35.7381129800583)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شمس آباد مجیدیه غربی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4832268142774 35.7448687042904)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شمس آباد مجیدیه شرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4834618090716 35.7450365628368)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "فرجام غربی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4838285739324 35.7412863600932)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پل",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.483839570056 35.7125642481241)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پل",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.483839570056 35.7125642481241)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "فرجام شرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4840904747507 35.7415430778907)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "مبارک آباد حسین آباد غربی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.486161568426 35.7696136904587)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "مبارک آباد حسین آبادشرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4863383021482 35.7697065008438)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میدان رسالت",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4873542240402 35.7368489235196)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان رسالت",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.487371365823 35.7369300110219)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید آیت",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4898075517029 35.7144043329539)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید آیت",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4898075517029 35.7144043329539)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید آیت جنوبی",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4902975551136 35.7141641828928)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید آیت شمالی",
+"lineStation": "103-903",
+"wkT_Geometry": "POINT (51.490644617811 35.7151043985546)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "تلفنخانه ",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4917549739603 35.7198758367037)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "تلفنخانه شمالی",
+"lineStation": "103-903",
+"wkT_Geometry": "POINT (51.4918526015102 35.7206156635072)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "نبوت",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.493207926137 35.7274197552354)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "نبوت",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.493207926137 35.7274197552354)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید آیت",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4940642323049 35.7358943564414)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "سرسبز",
+"lineStation": "103-903",
+"wkT_Geometry": "POINT (51.4946616348971 35.7348631287558)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "سرسبز",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4946618950558 35.7348644269257)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "ابوریحان",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4951675481706 35.7160507738552)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "ابوریحان",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4951675481706 35.7160507738552)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید آیت",
+"lineStation": "905-105",
+"wkT_Geometry": "POINT (51.4956931923188 35.7355471475356)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پل خاقانی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.5015512052575 35.7180288451962)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پل خاقانی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.5015512052575 35.7180288451962)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه علم و صنعت جنوبی مقصد ",
+"lineStation": "905-399-903-206-224-105-401-103",
+"wkT_Geometry": "POINT (51.5049183188751 35.7338119170646)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "امام خمینی",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3797367423934 35.6877854686697)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "جامی",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4032833948717 35.690897748336)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "جامی",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4033755501436 35.6914403654996)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "آذربایجان",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3785864223929 35.6939302715983)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "آذربایجان",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3789486140524 35.6942470328166)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "جمهوری اسلامی",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4040245785979 35.6951688978944)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "جمهوری اسلامی",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4041414814171 35.6957765090547)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان جمهوری اسلامی",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3783577534971 35.6974249127716)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "ارومیه",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.378350554722 35.698133720341)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "آزادی",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.3781047063553 35.7002292061652)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید نواب صفوی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.3774855320407 35.7006369547743)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید نواب صفوی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.3784696313845 35.7006646868768)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "انقلاب اسلامی",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4050073120916 35.7006989264204)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "دکترقریب",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.3847532340795 35.7007973463062)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دکتر قریب",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.3847532340795 35.7007973463062)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان انقلاب اسلامی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.3925600244922 35.7009740561035)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان انقلاب اسلامی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.3925600244922 35.7009740561035)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "آزادی",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3779745075399 35.7011155940371)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "دانشگاه تهران",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.3999472342031 35.7011072191656)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "دانشگاه تهران",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.3999472342031 35.7011072191656)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "چهارراه ولیعصر",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4044343928929 35.7012337327039)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "چهارراه ولیعصر",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4055869189659 35.7012473914612)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "چهارراه ولیعصر",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4051753061796 35.7016225303478)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان توحید ",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3776296461646 35.705027164172)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "آیت الله طالقانی",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4059743863475 35.706196961087)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میدان توحید ",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3774826610311 35.7065764790697)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "آیت الله طالقانی",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4061195274321 35.7070006931624)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "دمشق",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4066104920352 35.7097898151147)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "باقرخان",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3779764375933 35.7101015754396)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "باقرخان",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3774903659513 35.7104406871975)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان ولیعصر",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4067801332808 35.7107589005976)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید محلاتی غربی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4636125105127 35.6715110603286)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "قصر فیروزه",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4924715947824 35.6743215959897)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "قصر فیروزه",
+"lineStation": "103-903",
+"wkT_Geometry": "POINT (51.4923636909498 35.6743250848008)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پاسدار گمنام غربی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4596024726679 35.6755050879679)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پاسدار گمنام شرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4596154431902 35.6755491923672)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "ائمه اطهار",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4925447125014 35.6796714049706)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "ائمه اطهار",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.492700120226 35.6796919349049)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید نیکنام",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4584765863017 35.6862561995005)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید نیکنام",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4585518942954 35.686274706304)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پیروزی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4571478475178 35.6908115943922)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پیروزی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4570698860374 35.6908219003386)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پیروزی",
+"lineStation": "103-903",
+"wkT_Geometry": "POINT (51.4921624214519 35.6958919367545)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پیروزی",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4922957115483 35.6959322481475)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "صفا",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4568015893399 35.6963034329884)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "صفا",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4567387521553 35.6963170822867)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "نیروی هوایی",
+"lineStation": "103-903",
+"wkT_Geometry": "POINT (51.4894529938299 35.7016462686725)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "نیروی هوایی",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4896753327571 35.701712111929)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید منتظری",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4524850390719 35.7032016502428)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید منتظری",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4525753318966 35.7032283344269)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دماوند",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4577282792174 35.704094748755)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "دماوند",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.457671975471 35.7041073891186)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "بوعلی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4561030923216 35.7042690883543)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "بوعلی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4561030923216 35.7042690883543)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید فتحنایی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4599024443185 35.7053424471102)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید فتحنایی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4599024443185 35.7053424471102)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "فرودگاه",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4661603955239 35.7071273957674)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "فرودگاه",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4661603955239 35.7071273957674)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "امامت",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4873603906188 35.7074178753446)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "امامت",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4872520424844 35.7074441844339)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "سبلان",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4727536193974 35.7091429821055)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "سبلان",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4727536193974 35.7091429821055)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان رازی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3967456920214 35.6670444299271)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "ولیعصر",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3989130098873 35.6671199830736)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "ولیعصر",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3997720722057 35.6671468592941)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "وحدت اسلامی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4059786386095 35.6673326554423)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "وحدت اسلامی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4070308545043 35.6673556772692)",
+"direction": "شرق به غرب ",
+"error": null
+},
+{
+"name": "میدان رازی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.393685844359 35.6674002704566)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "امامزاده معصوم",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3732915582762 35.6678567558183)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "عباسی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3873277917498 35.6678966702814)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "امامزاده معصوم",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3739774521482 35.6680348749492)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "عباسی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3853942333308 35.6680207408551)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "مولوی",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.3994443167842 35.6680635975372)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید کشاورز",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3775961127158 35.668300280221)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید کشاورز",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3779917804635 35.6683789852679)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "هلال احمر",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.3818463840635 35.6685515340336)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "هلال احمر",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3813865852538 35.6691871319957)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "قزوین",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.3817700326705 35.6709291907376)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید مدرس",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4000802116993 35.6719724836115)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "بریانک",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.3811408166563 35.6722633090754)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید مدرس ",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4001644787761 35.6725041809052)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پل امیربهادر",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4005241334056 35.6750665590569)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پل امیر بهادر",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4006597481246 35.6759678575595)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید صفدری",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3809599799756 35.6761407391067)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید صفدری",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.380580547197 35.6762136056379)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "فرهنگ ",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4011643908766 35.678827262359)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "کمیل",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3805117840269 35.6800289504352)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میدان منیریه",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.4014467809869 35.6804679630416)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "کمیل",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3799062889164 35.6809465244689)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان منیریه",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4017404910547 35.6820790169143)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "امام خمینی",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.402547207178 35.6867449669423)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "امام خمینی",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3793457944475 35.6874840556863)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "امام خمینی",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.4026825898842 35.6874741734517)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پایانه آزادی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.3327732272256 35.7016754762258)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پایانه آزادی تخلیه ",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3341684664799 35.701649741675)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه آزادی پایانه خاوران",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.336154563542 35.7029540406791)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه آزادی تهرانپارس",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.3364768232646 35.7031587020001)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه آزادی دانشگاه علوم و تحقیقات",
+"lineStation": "171",
+"wkT_Geometry": "POINT (51.3368196860441 35.7033257679678)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "جناح",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3376362474733 35.7022587224986)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "جناح",
+"lineStation": "910-110-171",
+"wkT_Geometry": "POINT (51.3378586735 35.7025003584507)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میدان آزادی",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3380726639244 35.697941778186)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان آزادی",
+"lineStation": "110-102-902-910",
+"wkT_Geometry": "POINT (51.338140144673 35.6982887441748)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میدان آزادی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3381848543042 35.697274293839)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "هاشمی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3404975486257 35.6892844832993)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "هاشمی",
+"lineStation": "102",
+"wkT_Geometry": "POINT (51.3405758304816 35.6886359557833)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میدان آزادی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.3413663175122 35.6993065071639)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید بختیاری",
+"lineStation": "374-902-102",
+"wkT_Geometry": "POINT (51.3437235407344 35.6778479361236)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید بختیاری",
+"lineStation": "102",
+"wkT_Geometry": "POINT (51.3441042071745 35.677435191698)",
+"direction": "جنوب به شمال ",
+"error": null
+},
+{
+"name": "بوتان",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3464839453485 35.6688317395211)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "بوتان",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3468682642421 35.6689716845356)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شمشیری",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3471961046829 35.6733653483625)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "استاد معین",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.3476803193466 35.6999596912722)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "استاد معین",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.3476803193466 35.6999596912722)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شمشیری",
+"lineStation": "102",
+"wkT_Geometry": "POINT (51.3487668961954 35.6720985152025)",
+"direction": "شرق به غرب ",
+"error": null
+},
+{
+"name": "سه‌ راه آذری",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.351730436388 35.6710347940458)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دانشگاه شریف",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.3530245251888 35.7000884906169)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "دانشگاه شریف",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.3530245251888 35.7000884906169)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "آذری",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3548063547383 35.6699775763502)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "فرهنگسرای قرآن",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3590451142328 35.6686774099549)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "فرهنگسرای قرآن",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3598348171002 35.6684977147983)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "بهبودی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.3678908799986 35.7004291319243)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "بهبودی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.3678908799986 35.7004291319243)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دوراهی قپان",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3679212436746 35.6671008596416)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "دوراهی قپان",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.3691186885955 35.6670320633438)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید رضایی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4630613287056 35.6457106526203)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید رضایی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4629915215009 35.6457235862902)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پمپ بنزین",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4720662018259 35.6471595725843)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "ولیعصر",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4853553652922 35.6472111101391)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "ولیعصر",
+"lineStation": "103-903",
+"wkT_Geometry": "POINT (51.4852792611151 35.6472259277417)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پمپ بنزین",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.471281587044 35.648038845781)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید ابراهیمی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4618182242142 35.6503598287093)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید ابراهیمی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4617442556371 35.6503669593516)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "فرهنگسرای خاوران",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4691158974544 35.650366227988)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید آشوری",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4864688260526 35.6505084503536)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید آشوری",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4863872440532 35.6505223305423)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "فرهنگسرای خاوران",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4685613851932 35.6509827296843)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "باسکول",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4659649842728 35.6537579821751)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "بیست متری افسریه",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4875988289046 35.6537753999568)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "بیست متری افسریه",
+"lineStation": "103-903",
+"wkT_Geometry": "POINT (51.487518614107 35.6537902662789)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "باسکول",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4652659878836 35.654501078985)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "اتابک",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4631022721308 35.6568562399556)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "اتابک",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4623239404899 35.6577208017846)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "نفیس",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4596449072735 35.6595116632634)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "خاوران",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4611122474996 35.6595414709122)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "خاوران",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4610422488089 35.6595541814968)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "امیر سلیمانی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4571188387174 35.6602055661715)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "امیر سلیمانی ",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4562730300264 35.6606928604762)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید رحیمی",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4902158331545 35.6613468855236)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید رحیمی",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4901301529349 35.6613620237921)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید مخبر",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4519297632417 35.6636676507043)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دولاب",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4638119316322 35.6651924899071)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "دولاب",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4637396367587 35.6652026845266)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید محلاتی",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4917940219903 35.6659640564299)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید محلاتی",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4916925381511 35.6659932068325)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید محلاتی شرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4637468462747 35.671389381404)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید رجایی",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.4121303281778 35.6480202769361)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "خیام",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4134433130524 35.6675457084474)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "خیام",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4173702292729 35.6678026506115)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "میدان فردوسی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4179848944872 35.7014696493888)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه جنوب مقصد ",
+"lineStation": "108-904-104",
+"wkT_Geometry": "POINT (51.4180761752577 35.6517880419815)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پایانه جنوب پایانه خاوران",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.41813415911 35.651650833033)",
+"direction": "غرب به شرق ",
+"error": null
+},
+{
+"name": "پایانه جنوب پایانه شهید افشار",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.4193273519225 35.6512556067982)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان فردوسی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.420130662487 35.7015456799221)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "روغن نباتی",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.4210330578608 35.646996037392)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "سعادت",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4218296268675 35.6683571763379)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "سعادت",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4234870360073 35.6685648941862)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "دروازه دولت",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4252168442268 35.7016424882023)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دروازه دولت",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4252168442268 35.7016424882023)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "چهارراه مولوی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4282291000369 35.6691589582698)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پارک بعثت",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.4287318493666 35.6462581165476)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پارک بعثت",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.4287642774777 35.6460668643717)",
+"direction": "غرب به شرق ",
+"error": null
+},
+{
+"name": "چهارراه مولوی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4296026860862 35.6692985292117)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دکتر شریعتی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4300727426152 35.7018074980139)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دکتر شریعتی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4300754723964 35.7016834932472)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان قیام",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4346724246353 35.6696222658133)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "میدان قیام",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4355647834359 35.6696738110612)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پل چوبی",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.437590197122 35.7018560960882)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پل چوبی",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.437590197122 35.7018560960882)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "زیبا",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4405664417127 35.666644035172)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید مشهدی رحیم",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4414038608327 35.6690079956837)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان امام حسین",
+"lineStation": "901-101",
+"wkT_Geometry": "POINT (51.4454939909151 35.7019123309711)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "میدان امام حسین",
+"lineStation": "101-901",
+"wkT_Geometry": "POINT (51.4454939909151 35.7019123309711)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان خراسان",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.445696356943 35.6669179903261)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "میدان خراسان",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.44624661044 35.6653894631985)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "هفده شهریور",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.4464739316428 35.6452883129175)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید مخبر",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4512566956684 35.6641940207611)",
+"direction": "غرب به شرق ",
+"error": null
+},
+{
+"name": "پایانه آزادگان دانشگاه علوم و تحقیقات",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3307666892873 35.6254052734744)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پایانه آزادگان",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3311303644984 35.6257659606519)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "مترو آزادگان",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3355075980112 35.6278510189424)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "مترو آزادگان",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.335759250478 35.6279018558883)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "مترو نعمت آباد",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3462121768618 35.633578523157)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "مترو نعمت آباد",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3477547744597 35.6338082314223)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید سروری غربی",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3538735985049 35.6376226445164)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید سروری شرقی",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.354474179617 35.6387910429552)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید پژاوند",
+"lineStation": "",
+"wkT_Geometry": "POINT (51.3512208577362 35.6451719411201)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید رجایی",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.4121169432038 35.6479757465666)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهید امامی",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.4021944868999 35.6490639377324)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید امامی",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.4022155796429 35.6491261724208)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "شهرداری منطقه هجده",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3496462821155 35.6496112483887)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهرداری منطقه هجده",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.349650158371 35.649823677432)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "میدان بهمن",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.3981955845947 35.6498654153476)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "قالیشویی",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3970113821975 35.6511436097437)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "قالیشویی",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.3970623225831 35.6511759919143)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پل جوادیه",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3952190068391 35.6538163774475)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پل جوادیه",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.3952627462603 35.6538740416202)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "آموزش و پرورش",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.346999213151 35.6560821091575)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "آموزش و پرورش",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3469162887184 35.6564383636142)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شوش",
+"lineStation": "107-907",
+"wkT_Geometry": "POINT (51.3969414055977 35.6593501307748)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "میدان راه آهن تخلیه ",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.3981249673403 35.6600559368555)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پایانه معین",
+"lineStation": "107",
+"wkT_Geometry": "POINT (51.3945075814231 35.6601435683394)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "بلوار معلم",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3450588468611 35.6608209307432)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "بلوار معلم",
+"lineStation": "910-110",
+"wkT_Geometry": "POINT (51.3451072456824 35.6611960609748)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "رباط کریم",
+"lineStation": "904-104",
+"wkT_Geometry": "POINT (51.3877602577481 35.6621058078035)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "رباط کریم",
+"lineStation": "104-904",
+"wkT_Geometry": "POINT (51.3879451221805 35.6621818670045)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "مختاری",
+"lineStation": "",
+"wkT_Geometry": "POINT (51.3985367696665 35.6625850180898)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "دلبخواه",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.3986495315589 35.6632481684048)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "مولوی",
+"lineStation": "907-107",
+"wkT_Geometry": "POINT (51.3992274993191 35.6667738832807)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید تراب جنوبی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4498433621728 35.600091735812)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید تراب شمالی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4496488284851 35.6006119232037)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "میدان نماز",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4265062004576 35.6034415387674)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید غیوری جنوبی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4440233610848 35.604980139556)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید غیوری شمالی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4435886991707 35.605367876162)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "دیلمان",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4354619429097 35.6075964121503)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "گذرنامه",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4290480680741 35.6076883985041)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "دیلمان",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4354548639756 35.6076657724237)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "گذرنامه",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4290345120022 35.6077469031316)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "معدن غربی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4551414094661 35.6078959690272)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "معدن شرقی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4560088208092 35.6081806070566)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "پایانه مترو جوانمرد قصاب",
+"lineStation": "909-109",
+"wkT_Geometry": "POINT (51.4197954683393 35.6111020106398)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پایانه جوانمرد مقصد",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4207511655017 35.6122224595051)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "توسکا",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4648330023042 35.6251798636451)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "توسکا",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4647515556683 35.6253190756833)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شهید بروجردی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.464163384761 35.6369365401326)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید بروجردی",
+"lineStation": "109-909",
+"wkT_Geometry": "POINT (51.4640831544531 35.6369421905716)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "بسیج ",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4844315307587 35.6409135662951)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "بسیج",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.48434801705 35.6409275619554)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "پایانه خاوران پایانه علم و صنعت",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4779436707081 35.6412130756352)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه خاوران",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.4779910438606 35.6412706339718)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید بروجردی",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.4671519185707 35.6413454219172)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شهید بروجردی",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.4670068057521 35.6415880700871)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "پایانه خاوران تخلیه ",
+"lineStation": "108-103-903",
+"wkT_Geometry": "POINT (51.4782347542987 35.642230935442)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه خاوران تخلیه ",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4769466384211 35.6425141351139)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "پایانه خاوران پایانه آزادی",
+"lineStation": "902-102",
+"wkT_Geometry": "POINT (51.4775461238292 35.6428228447746)",
+"direction": "جنوب به شمال ",
+"error": null
+},
+{
+"name": "شهید رحمانی",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4847472222398 35.6431867442571)",
+"direction": "جنوب به شمال",
+"error": null
+},
+{
+"name": "شهید رحمانی",
+"lineStation": "903-103",
+"wkT_Geometry": "POINT (51.4846613051476 35.6431920030242)",
+"direction": "شمال به جنوب",
+"error": null
+},
+{
+"name": "شاهد",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.4574668604134 35.644799874848)",
+"direction": "غرب به شرق",
+"error": null
+},
+{
+"name": "شاهد",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.4575530127449 35.6449567158162)",
+"direction": "شرق به غرب",
+"error": null
+},
+{
+"name": "هفده شهریور",
+"lineStation": "108",
+"wkT_Geometry": "POINT (51.4465091440322 35.6450399359514)",
+"direction": "غرب به شرق",
+"error": null
+}
+]
+}

@@ -46,8 +46,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import ir.metroyab.engine.CellKnowledge
+import ir.metroyab.engine.EngineConfig
+import ir.metroyab.engine.GpsPositioning
+import ir.metroyab.model.GpsFix
+import ir.metroyab.model.MetroNetwork
+import ir.metroyab.model.RadioSnapshot
+import ir.metroyab.model.ServingKey
+import ir.metroyab.model.TransitMode
+import ir.metroyab.sensors.GpsTracker
 import kotlinx.coroutines.withContext
 import ir.metroyab.schedule.ScheduleInfo
+import ir.metroyab.schedule.BrtRide
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -68,9 +78,25 @@ class TrackingService : LifecycleService() {
     private lateinit var warnings: WarningAlerts
     private lateinit var walk: WalkSensor
     private lateinit var pressure: PressureSensor
+    private lateinit var gpsTracker: GpsTracker
 
     private var loopJob: Job? = null
+    /** Metro (cells); always present while tracking. */
     private var engine: TrackingEngine? = null
+    /** BRT (GPS first, cells as fallback); null when the data has no BRT line. */
+    private var brtEngine: TrackingEngine? = null
+    private var brtGps: GpsPositioning? = null
+    private var brtBase: CellKnowledge = CellKnowledge.Empty
+    private val arbiter = ModeArbiter()
+    private val learner = StationLearner()
+    /** Cells learned at BRT stations (cell -> station -> samples), mirrored from the journal. */
+    private val learned = HashMap<ServingKey, MutableMap<Int, Int>>()
+    private var knowledgeRebuiltAt = 0L
+    /** When a known metro cell was last heard (the receiver sleeps meanwhile). */
+    private var metroHeardAt = 0L
+    /** BRT hop durations measured on this ride (s), and the last BRT arrival (station, time). */
+    private val brtHopsS = ArrayDeque<Int>()
+    private var lastBrtArrival: Pair<Int, Long>? = null
     private var matcher: TrainMatcher? = null
     private var advisor: ScheduleAdvisor? = null
     private var reference: ReferenceData? = null
@@ -99,6 +125,7 @@ class TrackingService : LifecycleService() {
         warnings = WarningAlerts(this)
         walk = WalkSensor(this)
         pressure = PressureSensor(this)
+        gpsTracker = GpsTracker(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -158,10 +185,13 @@ class TrackingService : LifecycleService() {
             settings = container.settings.current()
             val ref = container.reference.get()
             reference = ref
-            val eng = TrackingEngine(ref.network, ref.knowledge)
-            if (!ref.timetable.isEmpty) {
-                matcher = TrainMatcher(ref.network, ref.timetable)
-                advisor = ScheduleAdvisor(ref.network, ref.timetable)
+            // The metro alone, exactly as before BRT existed; the BRT in an engine of its own.
+            val eng = TrackingEngine(ref.metro, ref.knowledge)
+            ref.brt?.let { brt -> startBrt(ref, brt) }
+            if (!ref.timetable.isEmpty) matcher = TrainMatcher(ref.network, ref.timetable)
+            // ETAs: the metro's timetable, the BRT's average hop times and headways.
+            if (!ref.timetable.isEmpty || ref.lineTimes.isNotEmpty()) {
+                advisor = ScheduleAdvisor(ref.network, ref.timetable, lineTimes = ref.lineTimes)
             }
             engine = eng
             walk.start()
@@ -178,17 +208,23 @@ class TrackingService : LifecycleService() {
             launch {
                 controller.trip.collect { trip ->
                     if (trip == null) {
-                        if (eng.currentEstimate().trip != null) log(EventType.TRIP_CLEARED)
+                        if (active().currentEstimate().trip != null) log(EventType.TRIP_CLEARED)
                         eng.clearTrip()
+                        brtEngine?.clearTrip()
                     } else {
                         log(EventType.TRIP_SET, trip.destinationId, detail = "origin=${trip.originId} alarm=${trip.alarmStopsBefore}")
                         if (trip.originId?.let(eng::keepsPositionAgainst) == true) {
                             val here = eng.currentEstimate()
                             log(EventType.ORIGIN_IGNORED, trip.originId, detail = "at=${here.stationId} p=${here.probability}")
                         }
-                        handleEvents(eng.startTrip(trip))
+                        // The trip runs in the engine of its destination (metro + BRT trips: later).
+                        val brt = brtEngine
+                        val (target, other) = if (brt != null && ref.brt?.stationById?.containsKey(trip.destinationId) == true)
+                            brt to eng else eng to brt
+                        other?.clearTrip()
+                        handleEvents(target.startTrip(trip))
                     }
-                    controller.publish { it.copy(estimate = eng.currentEstimate()) }
+                    controller.publish { it.copy(estimate = active().currentEstimate()) }
                     refreshNotification()
                 }
             }
@@ -226,7 +262,22 @@ class TrackingService : LifecycleService() {
             log(if (hasCells) EventType.CELLS_BACK else EventType.NO_CELLS)
             hadCells = hasCells
         }
-        val update = eng.onScan(snapshot)
+        val fix = gpsTracker.latest?.takeIf { gpsTracker.isOn }
+        val metroUpdate = eng.onScan(snapshot)
+        val brtUpdate = brtEngine?.onScan(snapshot, fix)
+        val now = snapshot.timeMillis
+        if (metroUpdate.estimate.knownServing > 0) metroHeardAt = now
+        val nearBrt = ModeArbiter.nearBrt(brtGps, fix, now)
+        val transit = if (brtEngine == null) TransitMode.METRO
+            else arbiter.onScan(metroUpdate.estimate.knownServing, nearBrt)
+        if (transit != controller.state.value.transit) {
+            log(EventType.TRANSIT_MODE, detail = "${transit.name} gps_acc=${fix?.accuracyM}")
+        }
+        // The other engine keeps following in the background; only the active one speaks.
+        val update = if (transit == TransitMode.BRT && brtUpdate != null) brtUpdate else metroUpdate
+        // The receiver: on the BRT, or once the metro's cells have been silent a while.
+        gpsTracker.setWanted(brtEngine != null && (transit == TransitMode.BRT || now - metroHeardAt >= GPS_AFTER_METRO_SILENT_MS))
+        learnAtBrtStation(fix, snapshot, now)
         // Walking matters at a station (getting on, changing lines, getting off): the
         // accelerometer listens only there, never on a running train or in the street.
         walk.setArmed(update.estimate.stationId != null && update.estimate.motion != MotionState.MOVING)
@@ -236,7 +287,7 @@ class TrackingService : LifecycleService() {
         val reading = MotionReading(update.estimate.motion, steps.cadence.toFloat().takeIf { steps.source != StepSource.NONE }, 0L)
         expireFeedback()
         val recorded = sessionId?.let { sid ->
-            runCatching { container.journal.record(sid, snapshot, reading, pressure.latestHpa, update.estimate) }
+            runCatching { container.journal.record(sid, snapshot, reading, pressure.latestHpa, update.estimate, fix) }
                 .onFailure { Log.e(TAG, "journal write failed", it) }
                 .isSuccess
         } ?: false
@@ -248,17 +299,87 @@ class TrackingService : LifecycleService() {
         }
         handleEvents(update.events)
         checkWalking(update.estimate, steps)
-        if (checkLeftMetro(update.estimate)) return
+        // In transit: a known metro cell, or a precise fix by a BRT station.
+        if (checkLeftMetro(metroUpdate.estimate.knownServing + if (nearBrt) 1 else 0)) return
         // One state update per scan (every update compares and re-emits the whole state).
-        val schedule = scheduleNow(eng.currentEstimate())
+        val estimate = active().currentEstimate()
+        val schedule = scheduleNow(estimate)
         controller.publish {
             it.copy(
-                estimate = eng.currentEstimate(), snapshot = snapshot, motion = reading, walk = steps,
-                pressureHpa = pressure.latestHpa, problem = problem, schedule = schedule ?: it.schedule,
+                estimate = estimate, snapshot = snapshot, motion = reading, walk = steps,
+                pressureHpa = pressure.latestHpa, problem = problem,
+                schedule = schedule ?: it.schedule.takeIf { transit == TransitMode.METRO },
                 recordedScans = it.recordedScans + if (recorded) 1 else 0,
+                transit = transit, gpsOn = gpsTracker.isOn, gps = fix,
             )
         }
         refreshNotification()
+    }
+
+    /** Times one BRT hop (previous station -> [stationId]) for this ride's ETA. */
+    private fun measureBrtHop(stationId: Int) {
+        val now = System.currentTimeMillis()
+        val last = lastBrtArrival
+        lastBrtArrival = stationId to now
+        if (last == null || last.first == stationId) return
+        val s = ((now - last.second) / 1000).toInt()
+        // A plausible hop only: not a wait at the first stop, nor a stop the GPS missed.
+        if (s !in BRT_HOP_MIN_S..BRT_HOP_MAX_S) return
+        brtHopsS.addLast(s)
+        while (brtHopsS.size > BRT_HOPS_KEPT) brtHopsS.removeFirst()
+    }
+
+    /** The engine whose mode is active (BRT only while the arbiter says so). */
+    private fun activeOrNull(): TrackingEngine? =
+        if (controller.state.value.transit == TransitMode.BRT) brtEngine ?: engine else engine
+
+    private fun active(): TrackingEngine = checkNotNull(activeOrNull()) { "not tracking" }
+
+    /** The engine whose network has [stationId] (metro or BRT). */
+    private fun engineOf(stationId: Int): TrackingEngine? =
+        if (reference?.brt?.stationById?.containsKey(stationId) == true) brtEngine else engine
+
+    /** Builds the BRT engine: station positions from the data plus those learned here, cells likewise. */
+    private suspend fun startBrt(ref: ReferenceData, brt: MetroNetwork) {
+        val learnedPositions = runCatching { container.journal.learnedStations() }.getOrDefault(emptyMap())
+        val positions = brt.stations.mapNotNull { s ->
+            // The data's position wins; a learned one fills stations the data does not place.
+            (if (s.lat != null && s.lon != null) s.lat to s.lon else learnedPositions[s.id])?.let { s.id to it }
+        }.toMap()
+        runCatching { container.journal.learnedCells() }.getOrDefault(emptyMap())
+            .forEach { (key, byStation) -> learned[key] = byStation.toMutableMap() }
+        brtBase = ref.brtKnowledge
+        val gps = GpsPositioning(positions)
+        brtGps = gps
+        brtEngine = TrackingEngine(brt, brtBase.plusLearned(learned, StationLearner.MIN_SAMPLES), BRT_CONFIG, gps)
+        log(EventType.BRT_READY, detail = "stations=${brt.stations.size} located=${positions.size} learned_cells=${learned.size}")
+    }
+
+    /** Standing at a BRT station with a precise fix: the cells heard are that station's (see [StationLearner]). */
+    private fun learnAtBrtStation(fix: GpsFix?, snapshot: RadioSnapshot, now: Long) {
+        val gps = brtGps ?: return
+        val (station, cells) = learner.observe(gps, fix, snapshot, now) ?: return
+        cells.forEach { key -> learned.getOrPut(key) { HashMap() }.merge(station, 1, Int::plus) }
+        container.appScope.launch {
+            runCatching { container.journal.learnCells(station, cells, now) }.onFailure { Log.e(TAG, "learning failed", it) }
+        }
+        if (now - knowledgeRebuiltAt >= KNOWLEDGE_REBUILD_MS) {
+            knowledgeRebuiltAt = now
+            brtEngine?.updateKnowledge(brtBase.plusLearned(learned, StationLearner.MIN_SAMPLES))
+        }
+    }
+
+    /** The user marked a BRT station: its position from a precise fix (stations the data lacks get placed). */
+    private fun learnStationPosition(stationId: Int) {
+        val brt = reference?.brt ?: return
+        if (!brt.stationById.containsKey(stationId)) return
+        val fix = gpsTracker.latest?.takeIf { it.accuracyM <= MARK_FIX_ACCURACY_M && System.currentTimeMillis() - it.timeMillis <= 10_000 } ?: return
+        container.appScope.launch { runCatching { container.journal.learnStation(stationId, fix) } }
+        val station = brt.stationById[stationId] ?: return
+        if (station.lat == null || station.lon == null) {
+            brtGps?.let { gps -> gps.updateStations(gps.positions() + (stationId to (fix.lat to fix.lon))) }
+        }
+        log(EventType.BRT_STATION_FIX, stationId, value = fix.accuracyM.toDouble(), detail = "lat=${fix.lat} lon=${fix.lon}")
     }
 
     /** The wait between two scans: the user's interval, longer while the metro is silent (see [ScanPacer]). */
@@ -274,7 +395,7 @@ class TrackingService : LifecycleService() {
 
     /** Recomputes the timetable view (train, ETAs, departures) for this moment and publishes it. */
     private suspend fun updateSchedule() {
-        val estimate = engine?.currentEstimate() ?: return
+        val estimate = activeOrNull()?.currentEstimate() ?: return
         val info = scheduleNow(estimate) ?: return
         controller.publish { it.copy(schedule = info) }
     }
@@ -286,12 +407,19 @@ class TrackingService : LifecycleService() {
         val nowS = TehranClock.secondOfDay(now)
         // The matched train only while we can still be on it: not once the platform tells another
         // line (walking to a transfer, Mahdiyeh Nov 2026) or at a station it does not serve.
+        val onBrt = controller.state.value.transit == TransitMode.BRT
         val match = matcher?.currentMatch(nowS)?.takeIf { m ->
-            (estimate.lineId == null || estimate.lineId == m.train.lineId) &&
+            !onBrt && (estimate.lineId == null || estimate.lineId == m.train.lineId) &&
                 (estimate.stationId == null || m.train.pattern.serves(estimate.stationId))
         }
+        // On the BRT: on board once the bus left a station on this ride, else waiting at the stop.
+        val ride = if (!onBrt) null else BrtRide(
+            onBoard = estimate.previousStationId != null,
+            measuredHopsS = brtHopsS.toList(),
+            sinceDepartS = estimate.departedAtMillis.takeIf { it > 0 }?.let { ((now - it) / 1000).toInt() } ?: 0,
+        )
         return withContext(Dispatchers.Default) {
-            runCatching { adv.info(estimate.trip?.plan, estimate.stationId, match, nowS, TehranClock.dayType(now)) }
+            runCatching { adv.info(estimate.trip?.plan, estimate.stationId, match, nowS, TehranClock.dayType(now), ride) }
                 .onFailure { Log.e(TAG, "schedule failed", it) }.getOrNull()
         }
     }
@@ -335,9 +463,9 @@ class TrackingService : LifecycleService() {
      * [LeftMetroWatchdog]), so the battery is not drained. Trip mode only: a survey may be on
      * unmapped lines on purpose. True when stopped.
      */
-    private fun checkLeftMetro(estimate: Estimate): Boolean {
+    private fun checkLeftMetro(heard: Int): Boolean {
         if (mode != TrackingMode.TRIP || reference?.knowledge?.isEmpty != false) return false
-        if (!leftMetro.onScan(estimate.knownServing, System.currentTimeMillis())) return false
+        if (!leftMetro.onScan(heard, System.currentTimeMillis())) return false
         log(EventType.AUTO_STOP, detail = "no_metro_cells_${leftMetro.limitMs / 60_000}min")
         warnings.autoStopped()
         shutdown()
@@ -368,7 +496,14 @@ class TrackingService : LifecycleService() {
         if (stall.firstInSession) warnings.scanStalled(stall.gapMs / 1000)
     }
 
-    private suspend fun handle(command: TrackingCommand, eng: TrackingEngine) {
+    private suspend fun handle(command: TrackingCommand, metro: TrackingEngine) {
+        // A command about a station goes to the engine (metro / BRT) that knows it.
+        val station = when (command) {
+            is TrackingCommand.Feedback -> command.stationId
+            is TrackingCommand.Mark -> command.stationId
+            else -> null
+        }
+        val eng = station?.let(::engineOf) ?: activeOrNull() ?: metro
         when (command) {
             is TrackingCommand.Feedback -> {
                 val sid = sessionId
@@ -385,9 +520,9 @@ class TrackingService : LifecycleService() {
                 command.correctedStationId?.let { real ->
                     log(EventType.FEEDBACK_CORRECTION, real, detail = "instead_of=${command.stationId}")
                     sid?.let { container.journal.mark(it, real, MarkKind.CONFIRM_YES, null) }
-                    handleEvents(eng.confirmStation(real))
+                    handleEvents((engineOf(real) ?: eng).confirmStation(real))
                 }
-                controller.publish { it.copy(pendingFeedback = null, estimate = eng.currentEstimate()) }
+                controller.publish { it.copy(pendingFeedback = null, estimate = active().currentEstimate()) }
                 updateSchedule()
                 refreshNotification()
             }
@@ -402,11 +537,12 @@ class TrackingService : LifecycleService() {
             }
             is TrackingCommand.Mark -> {
                 sessionId?.let { container.journal.mark(it, command.stationId, command.kind, command.lineId) }
+                if (command.kind != MarkKind.CONFIRM_NO) learnStationPosition(command.stationId)
                 if (command.kind == MarkKind.CONFIRM_NO) eng.rejectStation(command.stationId)
                 else handleEvents(eng.confirmStation(command.stationId))
                 controller.publish {
                     it.copy(
-                        estimate = eng.currentEstimate(),
+                        estimate = active().currentEstimate(),
                         marks = it.marks + 1,
                         lastMarkStationId = command.stationId,
                     )
@@ -422,12 +558,13 @@ class TrackingService : LifecycleService() {
             when (event) {
                 // Stations under construction are only shown in the live notification.
                 is EngineEvent.Arrived -> {
-                    val estimate = engine?.currentEstimate()
+                    val estimate = activeOrNull()?.currentEstimate()
                     val line = estimate?.lineId
                     log(EventType.ARRIVED, event.stationId, line, estimate?.probability,
                         "stops=${event.stops} next=${event.nextStationId} route=${estimate?.routeId} travel=${estimate?.travelRouteId}")
                     detectPassed(event.stationId, event.previousStopped, estimate)
-                    matchTrain(event.stationId, estimate)
+                    if (controller.state.value.transit == TransitMode.BRT) measureBrtHop(event.stationId)
+                    if (controller.state.value.transit == TransitMode.METRO) matchTrain(event.stationId, estimate)
                     if (event.stops) {
                         val ask = settings.askFeedback
                         if (ask) {
@@ -575,6 +712,14 @@ class TrackingService : LifecycleService() {
         loopJob?.cancel()
         loopJob = null
         engine = null
+        brtEngine = null
+        brtGps = null
+        gpsTracker.stop()
+        arbiter.reset()
+        learned.clear()
+        metroHeardAt = 0L
+        brtHopsS.clear()
+        lastBrtArrival = null
         matcher = null
         advisor = null
         walk.stop()
@@ -593,7 +738,8 @@ class TrackingService : LifecycleService() {
         controller.clearTrip()
         controller.publish {
             it.copy(running = false, sessionId = null, alarmRinging = false, estimate = Estimate.Empty, snapshot = null,
-                pendingFeedback = null, schedule = null, passedStationIds = emptyList(), notes = 0)
+                pendingFeedback = null, schedule = null, passedStationIds = emptyList(), notes = 0,
+                transit = TransitMode.METRO, gpsOn = false, gps = null)
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -602,11 +748,14 @@ class TrackingService : LifecycleService() {
     override fun onDestroy() {
         if (loopJob != null || sessionId != null) shutdown()
         walk.release()
+        gpsTracker.release()
         super.onDestroy()
     }
 
     companion object {
         private const val TAG = "TrackingService"
+        /** Buses: shorter hops than trains (BRT stations are about 500 m apart). */
+        private val BRT_CONFIG = EngineConfig(meanHopSeconds = 90.0)
         const val ACTION_START = "ir.metroyab.action.START"
         const val ACTION_STOP = "ir.metroyab.action.STOP"
         const val ACTION_STOP_ALARM = "ir.metroyab.action.STOP_ALARM"
@@ -616,6 +765,16 @@ class TrackingService : LifecycleService() {
         const val EXTRA_CORRECT = "correct"
 
         private const val MIN_GAP_MS = 500L
+        /** The GPS stays off while metro cells are heard; on after this long without them. */
+        private const val GPS_AFTER_METRO_SILENT_MS = 20_000L
+        /** A measured BRT hop counts within these bounds (s); the last few are kept. */
+        private const val BRT_HOP_MIN_S = 30
+        private const val BRT_HOP_MAX_S = 600
+        private const val BRT_HOPS_KEPT = 8
+        /** Learned cells reach the BRT engine at most this often. */
+        private const val KNOWLEDGE_REBUILD_MS = 60_000L
+        /** A marked BRT station's position is learned only from a fix this precise. */
+        private const val MARK_FIX_ACCURACY_M = 20f
         private const val FEEDBACK_TIMEOUT_MS = 3 * 60_000L
         private const val NOTE_MAX_CHARS = 1000
         private const val MAX_TRACKING_MS = 4 * 60 * 60 * 1000L

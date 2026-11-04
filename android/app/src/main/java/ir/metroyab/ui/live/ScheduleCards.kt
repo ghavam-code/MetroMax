@@ -1,5 +1,6 @@
 package ir.metroyab.ui.live
 
+import ir.metroyab.model.TransitMode
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,9 @@ private fun MetroNetwork.routeName(routeId: String?) = routes.firstOrNull { it.i
 fun ScheduleCard(info: ScheduleInfo, network: MetroNetwork, destinationId: Int?) {
     val train = info.train
     if (train == null && info.journey == null) return
-    SectionCard(stringResource(R.string.sched_title)) {
+    // A BRT journey has no timetable behind it: say it is an estimate.
+    val brt = info.journey?.legs?.any { network.lineById[it.lineId]?.mode == TransitMode.BRT } == true
+    SectionCard(stringResource(if (brt && train == null) R.string.sched_title_brt else R.string.sched_title)) {
         if (train != null) {
             val line = network.lineById[train.train.lineId]
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -77,7 +80,8 @@ fun ScheduleCard(info: ScheduleInfo, network: MetroNetwork, destinationId: Int?)
 @Composable
 fun JourneyLines(journey: JourneyEta, network: MetroNetwork, destinationId: Int?, onBoardKnown: Boolean) {
     if (journey.missedLastTrain) {
-        Text(stringResource(R.string.sched_no_more), color = MaterialTheme.colorScheme.error,
+        val busLeg = journey.legs.firstOrNull { it.arriveS == null }?.let { network.lineById[it.lineId]?.mode == TransitMode.BRT } == true
+        Text(stringResource(if (busLeg) R.string.sched_no_more_brt else R.string.sched_no_more), color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium)
         return
     }

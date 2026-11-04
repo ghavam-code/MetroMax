@@ -11,6 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from . import paths
+from .db import METRO_STATION
 
 TIMETABLE_CSV = paths.DATA / "official" / "timetable.csv"
 SOURCE_LINE = {"line1": "tehran-1", "line2": "tehran-2", "line3": "tehran-3", "line4": "tehran-4",
@@ -86,8 +87,8 @@ def match_station(official: str, ours: dict[str, int]) -> int | None:
 
 
 def compare(conn: sqlite3.Connection, rows: list[dict]) -> list[str]:
-    ours = {norm(n): sid for sid, n in conn.execute("SELECT id, name_fa FROM station")}
-    name = dict(conn.execute("SELECT id, name_fa FROM station"))
+    ours = {norm(n): sid for sid, n in conn.execute(f"SELECT id, name_fa FROM station WHERE {METRO_STATION}")}
+    name = dict(conn.execute(f"SELECT id, name_fa FROM station WHERE {METRO_STATION}"))
     line_stops: dict[str, list[tuple[int, int]]] = defaultdict(list)
     for route_id, line_id, sid, service in conn.execute(
             "SELECT s.route_id, r.line_id, s.station_id, s.service FROM route_stop s JOIN route r ON r.id = s.route_id"):

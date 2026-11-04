@@ -18,6 +18,8 @@ data class LineEntity(
     @ColumnInfo(name = "name_fa") val nameFa: String,
     @ColumnInfo(name = "name_en") val nameEn: String,
     val color: String,
+    /** "متروی تهران", "تندروی تهران" (BRT), ...: decides how the line's stations are detected. */
+    @ColumnInfo(defaultValue = "") val network: String = "",
 )
 
 @Entity(tableName = "station")
@@ -118,4 +120,16 @@ data class TtTripEntity(
     @ColumnInfo(name = "trip_no") val tripNo: Int,
     /** Seconds after midnight at the first station. */
     @ColumnInfo(name = "start_s") val startS: Int,
+)
+
+/** BRT has no timetable: average time per station and the buses' headway (tools: line_times.csv). */
+@Entity(tableName = "line_time")
+data class LineTimeEntity(
+    @PrimaryKey @ColumnInfo(name = "line_id") val lineId: String,
+    @ColumnInfo(name = "hop_s") val hopS: Int,
+    @ColumnInfo(name = "headway_day_s") val headwayDayS: Int,
+    @ColumnInfo(name = "headway_night_s") val headwayNightS: Int,
+    /** First / last bus, seconds after midnight; null = all day. */
+    @ColumnInfo(name = "first_s") val firstS: Int?,
+    @ColumnInfo(name = "last_s") val lastS: Int?,
 )

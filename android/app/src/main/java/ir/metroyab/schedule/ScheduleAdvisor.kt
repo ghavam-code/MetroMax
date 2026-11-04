@@ -170,6 +170,8 @@ class ScheduleAdvisor(
     private val network: MetroNetwork,
     private val timetable: Timetable,
     private val config: ScheduleConfig = ScheduleConfig(),
+    /** BRT lines: no timetable, an average hop time and headway instead. */
+    private val lineTimes: Map<String, LineTiming> = emptyMap(),
 ) {
     /** Splits a planned path into per-line legs. */
     fun legs(plan: List<PlannedStop>): List<Triple<String, Int, Int>> {
@@ -192,7 +194,7 @@ class ScheduleAdvisor(
         .firstOrNull { r -> val i = r.stationIds.indexOf(a); val j = r.stationIds.indexOf(b); i >= 0 && j > i }
         ?.id
 
-    fun journey(plan: List<PlannedStop>, match: TrainMatch?, nowS: Int, day: DayType): JourneyEta? {
+    fun journey(plan: List<PlannedStop>, match: TrainMatch?, nowS: Int, day: DayType, brt: BrtRide? = null): JourneyEta? {
         val legs = legs(plan)
         if (legs.isEmpty()) return null
         val out = mutableListOf<LegEta>()
@@ -204,6 +206,11 @@ class ScheduleAdvisor(
             if (ready == null || route == null) {
                 out += LegEta(line, route, from, to, null, null, null, null, false)
                 readyAt = null
+                continue
+            }
+            lineTimes[line]?.let { timing ->
+                out += brtLeg(timing, route, from, to, ready, ride = brt?.takeIf { index == 0 })
+                readyAt = out.last().arriveS?.plus(config.transferWalkS)
                 continue
             }
             val riding = index == 0 && match != null && match.train.routeId == route && match.train.timeAt(to) != null
@@ -219,6 +226,25 @@ class ScheduleAdvisor(
             readyAt = arrive?.plus(config.transferWalkS)
         }
         return JourneyEta(out)
+    }
+
+    /**
+     * A BRT leg: wait for a bus (half a headway; none when already on board), then one
+     * average hop per station - this ride's measured hops pull the average. Null times when
+     * no bus runs then (a daytime-only line at night).
+     */
+    private fun brtLeg(t: LineTiming, route: String, from: Int, to: Int, readyS: Int, ride: BrtRide?): LegEta {
+        val ids = network.routes.firstOrNull { it.id == route }?.stationIds.orEmpty()
+        val hops = (ids.indexOf(to) - ids.indexOf(from)).coerceAtLeast(1)
+        val onBoard = ride?.onBoard == true
+        val wait = if (onBoard) 0 else t.waitAt(readyS)
+        val depart = readyS + wait
+        if (!onBoard && !t.runsAt(depart)) return LegEta(t.lineId, route, from, to, null, null, null, null, false)
+        val hop = LineTiming.blendedHop(t.hopS, ride?.measuredHopsS.orEmpty())
+        // On board between stations: part of the first hop is already behind.
+        val behind = if (onBoard) (ride?.sinceDepartS ?: 0).coerceIn(0, hop) else 0
+        return LegEta(t.lineId, route, from, to, if (onBoard) null else depart, depart + hops * hop - behind,
+            if (onBoard) null else wait, null, onBoard)
     }
 
     /** Next [perRoute] trains in every direction calling at [stationId]. */
@@ -237,13 +263,13 @@ class ScheduleAdvisor(
     }
 
     fun info(
-        plan: List<PlannedStop>?, currentStation: Int?, match: TrainMatch?, nowS: Int, day: DayType,
+        plan: List<PlannedStop>?, currentStation: Int?, match: TrainMatch?, nowS: Int, day: DayType, brt: BrtRide? = null,
     ): ScheduleInfo = ScheduleInfo(
         dayType = day,
         nowS = nowS,
         train = match,
         nextStops = nextStops(match, currentStation),
-        journey = plan?.takeIf { it.size > 1 }?.let { journey(it, match, nowS, day) },
+        journey = plan?.takeIf { it.size > 1 }?.let { journey(it, match, nowS, day, brt) },
         departuresHere = currentStation?.let { departuresAt(it, nowS, day) }.orEmpty(),
     )
 }
