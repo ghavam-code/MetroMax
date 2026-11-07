@@ -414,7 +414,7 @@ def write_seed(lines: list[BrtLine], seed_dir: Path = SEED_DIR) -> dict[str, int
         fa = str(line.number).translate(_TO_PERSIAN)
         line_rows.append(manual.get(line_id) or {
             "id": line_id, "ref": f"BRT{line.number}", "network": NETWORK,
-            "name_fa": f"تندرو {fa}", "name_en": f"BRT {line.number}",
+            "name_fa": f"BRT {fa}", "name_en": f"BRT {line.number}",
             "color": COLORS.get(line.number, "#607D8B"),
         })
         ids = [station_id(s, line_id) for s in line.stops]

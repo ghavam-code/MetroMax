@@ -22,9 +22,14 @@ import ir.metroyab.util.Permissions
  * Pre-alarm ("get ready, N stops left") and the real alarm at the destination.
  * The alarm sound uses the alarm stream so it plays even when the ringer is silent.
  */
-class DestinationAlarm(private val context: Context, private val onStopped: () -> Unit = {}) {
+class DestinationAlarm(
+    private val context: Context,
+    private val speaker: Speaker? = null,
+    private val onStopped: () -> Unit = {},
+) {
     private val handler = Handler(Looper.getMainLooper())
     private var ringtone: Ringtone? = null
+    private val volume = AppVolume(context)
     private val autoStop = Runnable { stop() }
 
     var isRinging: Boolean = false
@@ -37,18 +42,25 @@ class DestinationAlarm(private val context: Context, private val onStopped: () -
         val text = if (stopsLeft == 1) context.getString(R.string.prealarm_text_one, dest)
         else context.getString(R.string.prealarm_text, persianDigits(stopsLeft), dest)
         notify(context.getString(R.string.prealarm_title), text, fullScreen = false)
-        if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.PRE_ALARM, alarm = true)
+        if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.PRE_ALARM, alarm = true)
     }
 
-    fun ring(network: MetroNetwork, destinationId: Int, settings: AppSettings) {
+    /**
+     * The alarm at the destination, or - with [transfer], the instruction for the line change -
+     * at a station. Sound and vibration use the alarm stream, so they come through a silent ringer.
+     */
+    fun ring(network: MetroNetwork, destinationId: Int, settings: AppSettings, transfer: String? = null) {
         val dest = network.stationById[destinationId]?.nameFa ?: return
-        val title = context.getString(R.string.alarm_title, dest)
-        notify(title, context.getString(R.string.alarm_text), fullScreen = true)
+        val title = context.getString(if (transfer != null) R.string.alarm_transfer_title else R.string.alarm_title, dest)
+        if (settings.alarmNotify) notify(title, transfer ?: context.getString(R.string.alarm_text), fullScreen = true)
         isRinging = true
+        // At the app's own loudness, whatever the phone's volume is set to.
+        if (settings.alarmSound || settings.alarmSpeak) volume.apply(settings.alarmVolume, holdMs = MAX_RING_MS + 5_000L)
         if (settings.alarmSound) startSound(settings)
         if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.ALARM, repeatFrom = 0, alarm = true)
+        if (settings.alarmSpeak) speaker?.say(destinationId, if (transfer != null) Speaker.Phrase.TRANSFER else Speaker.Phrase.DESTINATION, volumePercent = settings.alarmVolume)
         handler.removeCallbacks(autoStop)
-        handler.postDelayed(autoStop, MAX_RING_MS)
+        handler.postDelayed(autoStop, if (transfer != null) TRANSFER_RING_MS else MAX_RING_MS)
     }
 
     fun stop() {
@@ -56,6 +68,7 @@ class DestinationAlarm(private val context: Context, private val onStopped: () -
         handler.removeCallbacks(autoStop)
         ringtone?.stop()
         ringtone = null
+        volume.restore()
         Haptics.cancel(context)
         NotificationManagerCompat.from(context).cancel(Notifications.ID_ALARM)
         isRinging = false
@@ -65,6 +78,7 @@ class DestinationAlarm(private val context: Context, private val onStopped: () -
     /** Plays the alarm as configured for a few seconds (settings screen "test"). */
     fun preview(settings: AppSettings) {
         if (isRinging) return
+        volume.apply(settings.alarmVolume, holdMs = PREVIEW_MS + 1_000L)
         startSound(settings)
         if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.ALARM, alarm = true)
         handler.removeCallbacks(endPreview)
@@ -81,7 +95,7 @@ class DestinationAlarm(private val context: Context, private val onStopped: () -
             ?.apply {
                 audioAttributes = Notifications.alarmAudio
                 isLooping = true
-                volume = settings.alarmVolume.coerceIn(10, 100) / 100f
+                volume = AppVolume.gain(settings.alarmVolume)
                 play()
             }
     }
@@ -116,6 +130,7 @@ class DestinationAlarm(private val context: Context, private val onStopped: () -
 
     private companion object {
         const val MAX_RING_MS = 60_000L
+        const val TRANSFER_RING_MS = 25_000L
         const val PREVIEW_MS = 5_000L
     }
 }

@@ -1,5 +1,7 @@
 package ir.metroyab.ui.guide
 
+import ir.metroyab.ui.components.PermissionNeed
+import ir.metroyab.ui.components.rememberPermissionGate
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.metroyab.ui.shops.CommerceViewModel
 import androidx.activity.compose.BackHandler
@@ -77,6 +79,7 @@ import ir.metroyab.ui.theme.lineColor
  */
 @Composable
 fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Unit) {
+    val gate = rememberPermissionGate()
     val reference by vm.reference.collectAsStateWithLifecycle()
     val guide by vm.guide.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
@@ -88,7 +91,7 @@ fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Un
     if (open != null) {
         BackHandler { stationId = null }
         StationPage(vm, network, data, open, onBack = { stationId = null }, onOpenShops = onOpenShops,
-            onRoute = { vm.startTrip(open, null); onRoute() })
+            onRoute = { gate(PermissionNeed.TRIP) { vm.startTrip(open, null); onRoute() } })
     } else {
         GuideHome(network, data, state.estimate.stationId, onStation = { stationId = it })
     }

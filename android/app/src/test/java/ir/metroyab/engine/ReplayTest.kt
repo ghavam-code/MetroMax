@@ -48,6 +48,7 @@ class ReplayTest {
     /** Engine variants compared side by side; the first is the shipped default. */
     private val variants = linkedMapOf(
         "shipped" to EngineConfig(),
+        "without the first-station rule" to EngineConfig(firstMinProbability = 0.6, firstConfirmScans = 2, firstMinWitnesses = 1, firstLonelyScore = 0),
         "without base-station fallback" to EngineConfig(baseStationFactor = 0.0),
         "before (v0.1)" to EngineConfig(signalWeighting = false, directionBias = 1.0, meanHopSeconds = 100.0),
         "signal only" to EngineConfig(directionBias = 1.0, meanHopSeconds = 100.0),
@@ -73,6 +74,10 @@ class ReplayTest {
             val wrong = results.sumOf { it.wrongArrivals.size }
             val nextChecked = results.flatMap { r -> r.stops.mapNotNull { it.nextCorrect } }
             if (wrongInDefault < 0) wrongInDefault = wrong
+            val firsts = results.mapNotNull { it.first }
+            report.appendLine("--- $name: FIRST station of a tracking: ${firsts.count { it.onRide }} on the ride, " +
+                "${firsts.count { !it.onRide }} wrong, ${results.size - firsts.size} none, of ${results.size} rides" +
+                (firsts.mapNotNull { it.afterSeconds }.sorted().let { d -> if (d.isEmpty()) "" else "; time to first station median ${d.pct(0.5)}s max ${d.last()}s" }))
             report.appendLine("=== $name: stations ${delays.size + missed}, missed $missed, wrong arrivals $wrong, " +
                 "delay median ${delays.pct(0.5)}s p90 ${delays.pct(0.9)}s max ${delays.lastOrNull()}s, " +
                 "next station right ${nextChecked.count { it }}/${nextChecked.size}")
@@ -105,7 +110,8 @@ class ReplayTest {
 
     /** [vsMarkSeconds]: announcement minus the user's survey tap (doors open); negative = earlier. */
     private class Stop(val stationId: Int, val delaySeconds: Long?, val nextCorrect: Boolean?, val vsMarkSeconds: Long? = null)
-    private class RideResult(val sessionId: String, val mode: String, val stops: List<Stop>, val wrongArrivals: List<Int>)
+    private class First(val stationId: Int, val onRide: Boolean, val afterSeconds: Long?)
+    private class RideResult(val sessionId: String, val mode: String, val stops: List<Stop>, val wrongArrivals: List<Int>, val first: First? = null)
     private class Arrival(val t: Long, val stationId: Int, val next: Int?, val travelRoute: String?)
 
     /** Stations the user confirmed, in order (repeated marks of one station collapse). */
@@ -156,7 +162,9 @@ class ReplayTest {
         }
         val onRide = truth.map { it.second }.toSet()
         lastArrivals = arrivals.filter { it.stationId in onRide }
-        return RideResult(session.id, session.mode, stops, arrivals.map { it.stationId }.filter { it !in onRide })
+        val firstArrival = arrivals.firstOrNull()
+        val first = firstArrival?.let { First(it.stationId, it.stationId in onRide, session.scans.firstOrNull()?.let { s -> (it.t - s.t) / 1000 }) }
+        return RideResult(session.id, session.mode, stops, arrivals.map { it.stationId }.filter { it !in onRide }, first)
     }
 
     private var lastArrivals: List<Arrival> = emptyList()

@@ -1,5 +1,12 @@
 package ir.metroyab.ui.map
 
+import androidx.compose.ui.graphics.FilterQuality
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.FlowPreview
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -23,6 +30,9 @@ import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.DirectionsSubway
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Text
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.material3.Icon
@@ -32,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -55,6 +66,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -113,7 +125,26 @@ fun MetroMap(
     /** BRT layer shown (null: the data has no BRT, no button). */
     brtShown: Boolean? = null,
     onToggleBrt: () -> Unit = {},
+    /** Metro layer shown (null: no button). The layers are M, B and the city map; each is its own switch. */
+    metroShown: Boolean? = null,
+    onToggleMetro: () -> Unit = {},
+    /** Where the GPS says the user is (the world), pulsing apart from "you are here": the position itself on
+     *  the city map, the BRT stop it is at on the schematic one. */
+    gpsPoint: Offset? = null,
+    /** The roads under the metro (geographic map only). */
+    baseMap: BaseMap? = null,
+    /** True = the city map, false = the schematic one; null: no choice offered. */
+    geographicStyle: Boolean? = null,
+    onToggleStyle: () -> Unit = {},
+    /** A tap on empty map (not on a station): the world point, for choosing a place on the map. */
+    onWorldTap: ((Offset) -> Unit)? = null,
+    /** Draw no lines, stations or names: the city map alone (no metro, no BRT switched on). */
+    hideNetwork: Boolean = false,
+    /** Live trains on/off: kept by the caller, so it can tie them to the metro switch. */
+    trainsOn: Boolean = false,
+    onTrainsToggle: () -> Unit = {},
 ) {
+    val geographic = !geometry.isSchematic
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
     var size by remember { mutableStateOf(Size.Zero) }
@@ -121,8 +152,8 @@ fun MetroMap(
     var offset by remember { mutableStateOf(Offset.Zero) }   // screen position of world origin
     var follow by remember { mutableStateOf(true) }
     var showNames by rememberSaveable { mutableStateOf(true) }
-    var showTrainsWanted by rememberSaveable { mutableStateOf(false) }
-    val showTrains = showTrainsWanted && liveTrainsAllowed
+    val borders by rememberBorders()
+    val showTrains = trainsOn && liveTrainsAllowed
     // Scheduled positions of all trains, refreshed every few seconds while shown and visible,
     // computed off the main thread (a few thousand trips).
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -154,14 +185,18 @@ fun MetroMap(
     val markerPoint = geometry.markerPosition(estimate, now, riding, runMillis)
     val markerTarget = markerPoint?.position
     val hasMarker = markerTarget != null
-    // Glide between positions, but jump straight to the first fix (no sweep across the city).
+    // What the view follows: the metro marker, else (outside the metro) the GPS position.
+    val followTarget = markerTarget ?: gpsPoint
+    val hasFollow = followTarget != null
+    // Glide between positions, but jump straight to the first fix and across long gaps (the GPS
+    // to the metro marker when entering a station): no sweep across the city.
     val markerAnim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     var markerShown by remember { mutableStateOf(false) }
-    LaunchedEffect(markerTarget) {
+    LaunchedEffect(followTarget) {
         when {
-            markerTarget == null -> markerShown = false
-            !markerShown -> { markerAnim.snapTo(markerTarget); markerShown = true }
-            else -> markerAnim.animateTo(markerTarget, tween(900, easing = LinearEasing))
+            followTarget == null -> markerShown = false
+            !markerShown || (markerAnim.value - followTarget).getDistance() > 3_000f -> { markerAnim.snapTo(followTarget); markerShown = true }
+            else -> markerAnim.animateTo(followTarget, tween(900, easing = LinearEasing))
         }
     }
     // markerAnim.value is read only while drawing: a gliding marker redraws, it never recomposes.
@@ -169,28 +204,38 @@ fun MetroMap(
     val fitScale = remember(size, geometry) { fitScale(geometry.bounds, size) }
     val coreScale = remember(size, geometry) { fitScale(geometry.coreBounds, size) }
     if (scale == 0f && coreScale > 0f) {
-        // Start where the names can be read (they are on by default), centred on the core.
+        // Start where the names can be read (they are on by default), centred on the core; the city
+        // map opens nearer: the centre of Tehran, not Karaj to Parand.
         val readable = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
-        scale = if (showNames) maxOf(coreScale, readable) else coreScale
+        scale = if (geographic) maxOf(coreScale * 1.5f, GEO_START_SCALE)
+        else if (showNames) maxOf(coreScale, readable) else coreScale
         offset = Offset(size.width / 2, size.height / 2) - geometry.coreBounds.center * scale
     }
     // In follow mode the marker is kept in the centre; otherwise the user's pan applies.
     // A function, called while drawing and in gestures, so it reads the latest values.
-    val markerVisible by rememberUpdatedState(hasMarker)
+    val markerVisible by rememberUpdatedState(hasFollow)
     val offsetNow: () -> Offset = {
         if (follow && markerVisible && scale > 0f) Offset(size.width / 2, size.height / 2) - markerAnim.value * scale else offset
     }
 
     val minScale = fitScale * 0.5f
-    val maxScale = fitScale * 40f
+    // The city map zooms down to the streets (a few metres a pixel).
+    val maxScale = if (geographic) GEO_MAX_SCALE else fitScale * 90f
+    val followScale = if (geographic) GEO_FOLLOW_SCALE else fitScale * FOLLOW_ZOOM
     // Gesture handlers are installed once; read the latest values through these.
     val currentScale by rememberUpdatedState(scale)
     val currentMin by rememberUpdatedState(minScale)
     val currentMax by rememberUpdatedState(maxScale)
 
+    // Switching between the maps: refit the new one and keep the user's position on screen.
+    var shownStyle by remember { mutableStateOf(geographic) }
+    LaunchedEffect(geographic) {
+        if (shownStyle != geographic) { shownStyle = geographic; scale = 0f; follow = true }
+    }
+
     // First fix of the position: zoom in on it.
-    LaunchedEffect(hasMarker, fitScale) {
-        if (hasMarker && follow && fitScale > 0f) scale = scale.coerceAtLeast(fitScale * FOLLOW_ZOOM)
+    LaunchedEffect(hasFollow, fitScale) {
+        if (hasFollow && follow && fitScale > 0f) scale = scale.coerceAtLeast(followScale)
     }
 
     val textMeasurer = rememberTextMeasurer(cacheSize = 256)
@@ -204,14 +249,17 @@ fun MetroMap(
         }
     }
     val worldPerTextPx = remember(labelStyle) { WORLD_NAME_HEIGHT / textMeasurer.measure("ا", labelStyle).size.height }
-    val placements: Map<Int, LabelPlacement> = remember(geometry, names) {
+    // Placing ~400 names without overlap takes a moment: off the main thread (the names appear a beat later).
+    val placements: Map<Int, LabelPlacement> by produceState(emptyMap(), geometry, names) {
         val sizes = names.mapValues { (_, l) -> Size(l.size.width * worldPerTextPx, l.size.height * worldPerTextPx) }
-        val order = geometry.points.keys.sortedWith(compareBy({ it !in geometry.interchanges }, { it }))
-        LabelPlacer(
-            points = geometry.points,
-            segments = geometry.segments.flatMap { geometry.polyline(it).zipWithNext() },
-            gap = NAME_GAP, dotRadius = DOT_OBSTACLE,
-        ).place(sizes, order)
+        value = withContext(Dispatchers.Default) {
+            val order = geometry.points.keys.sortedWith(compareBy({ it !in geometry.interchanges }, { it }))
+            LabelPlacer(
+                points = geometry.points,
+                segments = geometry.segments.flatMap { geometry.polyline(it).zipWithNext() },
+                gap = NAME_GAP, dotRadius = DOT_OBSTACLE,
+            ).place(sizes, order)
+        }
     }
     val boldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle) {
         val bold = labelStyle.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -224,6 +272,33 @@ fun MetroMap(
         network.stations.associate { it.id to textMeasurer.measure(it.nameFa, bold, constraints = Constraints(maxWidth = wrapAt)) }
     }
 
+    // Metro and BRT names together: the metro's get bigger and take their line's colour, to stand apart from the bus stops'.
+    val emphasiseMetro = brtShown == true && showNames
+    val metroNames: Map<Int, TextLayoutResult> = remember(network, labelStyle, emphasiseMetro) {
+        if (!emphasiseMetro) emptyMap() else {
+            val wrapAt = with(density) { (12.sp.toPx() * 7).toInt() }
+            network.stations.filter { !network.isBrtStation(it.id) }.associate { st ->
+                val color = network.linesOf(st.id).firstOrNull()?.let { Color(it.color.toInt()) } ?: colors.onSurface
+                st.id to textMeasurer.measure(st.nameFa, labelStyle.copy(color = color, fontWeight = FontWeight.Bold),
+                    constraints = Constraints(maxWidth = wrapAt))
+            }
+        }
+    }
+    val placeStyle = remember(colors.onSurface) { TextStyle(fontSize = 11.sp, color = colors.onSurface.copy(alpha = 0.5f), fontFamily = Vazirmatn) }
+    // The roads under the metro, drawn into a picture whenever the view has settled (80 ms without
+    // pan or zoom); in between, the last picture is moved and scaled: smooth at any zoom.
+    var baseImage by remember { mutableStateOf<BaseMap.RenderedBase?>(null) }
+    val roadInk = colors.onSurface
+    LaunchedEffect(baseMap, geographic, size, roadInk) {
+        val base = baseMap
+        if (!geographic || base == null || size.width <= 0f) { baseImage = null; return@LaunchedEffect }
+        val widths = with(density) { listOf(1.8.dp.toPx(), 1.3.dp.toPx(), 0.9.dp.toPx(), 0.7.dp.toPx()) }
+        val inks = listOf(0.20f, 0.15f, 0.11f, 0.08f).map { roadInk.copy(alpha = it).toArgb() }
+        @OptIn(FlowPreview::class)
+        snapshotFlow { scale to offsetNow() }
+            .debounce(80)
+            .collectLatest { (sc, o) -> if (sc > 0f) baseImage = base.render(sc, o, size, widths, inks) }
+    }
     // Pulse only while the map is on screen (the live screen scrolls it out of view).
     var onScreen by remember { mutableStateOf(true) }
     Box(modifier.onGloballyPositioned { c -> onScreen = c.boundsInWindow().let { it.width > 0f && it.height > 0f } }) {
@@ -245,11 +320,21 @@ fun MetroMap(
                     }
                 }
                 .pointerInput(geometry) {
-                    detectTapGestures { tap ->
+                    detectTapGestures(onDoubleTap = { tap ->
+                        // Double tap: zoom in twice as far around the finger.
+                        val old = currentScale
+                        if (old > 0f) {
+                            val newScale = (old * 2f).coerceIn(currentMin, currentMax)
+                            offset = tap - (tap - offsetNow()) * (newScale / old)
+                            scale = newScale
+                            follow = false
+                        }
+                    }) { tap ->
                         val radius = with(density) { 28.dp.toPx() }
                         val hit = geometry.points.minByOrNull { (_, p) ->
                             (p * currentScale + offsetNow() - tap).getDistance()
                         }?.takeIf { (_, p) -> (p * currentScale + offsetNow() - tap).getDistance() <= radius }
+                        if (hit == null) onWorldTap?.invoke((tap - offsetNow()) / currentScale)
                         onStationTap(hit?.key)
                     }
                 },
@@ -263,6 +348,51 @@ fun MetroMap(
             val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
             val brtDash = PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
 
+            // Borders of the provinces and their cities: always drawn on the real map, under everything.
+            if (geographic) borders?.items?.let { all ->
+                val dash = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx() / scale, 6.dp.toPx() / scale))
+                withTransform({
+                    translate(o0.x, o0.y)
+                    scale(scale, scale, pivot = Offset.Zero)
+                }) {
+                    for (b in all) {
+                        if (b.province) drawPath(b.path, colors.tertiary.copy(alpha = 0.85f),
+                            style = Stroke(width = 2.2.dp.toPx() / scale, pathEffect = dash))
+                    }
+                    // The cities' borders too, fainter and thinner.
+                    for (b in all) {
+                        if (!b.province) drawPath(b.path, colors.onSurface.copy(alpha = 0.35f), style = Stroke(width = 1.dp.toPx() / scale))
+                    }
+                }
+            }
+
+            // 0) the city under the metro: roads (fainter the smaller), then the districts' names
+            if (geographic && baseMap != null) {
+                // The roads: a picture drawn off the main thread, moved and scaled to the view (see BaseMap.render).
+                baseImage?.let { b ->
+                    val k = scale / b.scale
+                    withTransform({
+                        translate((-b.margin - b.origin.x) * k + o0.x, (-b.margin - b.origin.y) * k + o0.y)
+                        scale(k / b.quality, k / b.quality, pivot = Offset.Zero)
+                    }) { drawImage(b.image, filterQuality = FilterQuality.Low) }
+                }
+                val taken = mutableListOf<Rect>()
+                var drawn = 0
+                for (place in baseMap.places) {
+                    if (scale < PLACE_MIN_SCALE[place.kind.coerceIn(0, 4)] || drawn >= 40) continue
+                    val c = toScreen(Offset(place.x, place.y))
+                    if (c.x < 0 || c.y < 0 || c.x > size.width || c.y > size.height) continue
+                    val layout = textMeasurer.measure(place.name, placeStyle)
+                    val box = Rect(c.x - layout.size.width / 2f, c.y - layout.size.height / 2f,
+                        c.x + layout.size.width / 2f, c.y + layout.size.height / 2f).inflate(4f)
+                    if (taken.any { it.overlaps(box) }) continue
+                    taken += box
+                    drawn++
+                    drawText(layout, topLeft = Offset(box.left + 4f, box.top + 4f))
+                }
+            }
+
+            if (!hideNetwork) {
             // 1) tracks
             for (s in geometry.segments) {
                 val onPath = s.from in pathStations && s.to in pathStations
@@ -276,19 +406,32 @@ fun MetroMap(
 
             // 2) station names (world-scaled), then dots
             val important = setOfNotNull(estimate.stationId, estimate.nextStationId, destinationId, selectedStationId)
-            val namesReadable = WORLD_NAME_HEIGHT * scale >= MIN_NAME_HEIGHT.toPx()
+            // City map: names smaller and only when zoomed in further (metro and BRT together crowd it);
+            // the BRT's later than the metro's.
+            val minNamePx = MIN_NAME_HEIGHT.toPx() * (if (geographic) GEO_NAME_ZOOM else 1f)
+            val namesReadable = WORLD_NAME_HEIGHT * scale >= minNamePx
+            val brtNamesReadable = WORLD_NAME_HEIGHT * scale >= minNamePx * BRT_NAME_ZOOM
             val placedNames = showNames && namesReadable
             if (placedNames) {
                 val textScale = scale * worldPerTextPx
                 for ((id, placement) in placements) {
+                    val isBrt = id in geometry.brtStations
+                    if (isBrt && !brtNamesReadable && id !in important) continue
                     val emphasised = id in important
-                    val layout = (if (emphasised) boldWorldLabels[id] else names[id]) ?: continue
+                    val big = metroNames[id]
+                    val layout = (if (emphasised) boldWorldLabels[id] else big ?: names[id]) ?: continue
                     val o = toScreen(placement.origin)
                     if (o.x < -size.width || o.y < -size.height || o.x > 2 * size.width || o.y > 2 * size.height) continue
+                    val k = when {
+                        emphasised -> 1f
+                        big != null -> METRO_NAME_BOOST
+                        isBrt -> BRT_NAME_SIZE
+                        else -> 1f
+                    } * (if (geographic) GEO_NAME_SIZE else 1f)
                     withTransform({
                         translate(o.x, o.y)
                         rotate(placement.rotationDeg, pivot = Offset.Zero)
-                        scale(textScale, textScale, pivot = Offset.Zero)
+                        scale(textScale * k, textScale * k, pivot = Offset.Zero)
                     }) {
                         // Important names keep their own overlap-free spot; a pill makes them stand out.
                         if (emphasised) {
@@ -338,6 +481,7 @@ fun MetroMap(
                 }
             }
 
+            }
             // 2b) scheduled trains: arrows pointing where they are heading
             fun lineColor(lineId: String) = network.lineById[lineId]?.color?.let { Color(it.toInt()) } ?: Color.Gray
             for (pos in trains) {
@@ -352,18 +496,35 @@ fun MetroMap(
         }
 
         // Layer 2: our train and "you are here". Only this small layer animates every frame.
-        if (scale > 0f && (hasMarker || ownPosition != null)) {
+        if (scale > 0f && (hasMarker || ownPosition != null || gpsPoint != null)) {
             // Pulsing while it means something - on the move or just arrived; still otherwise.
             val pulsing = riding || (estimate.arrivedAtMillis > 0 && System.currentTimeMillis() - estimate.arrivedAtMillis < PULSE_AFTER_ARRIVAL_MS)
             MarkerLayer(
                 scale = scale, offsetNow = offsetNow, marker = { markerAnim.value }, hasMarker = hasMarker, pulsing = pulsing && onScreen,
                 heading = markerPoint?.direction ?: Offset.Zero, ownPosition = ownPosition,
                 ownColor = ownTrain?.let { network.lineById[it.train.lineId]?.color?.let { c -> Color(c.toInt()) } },
-                dot = colors.primary,
+                dot = colors.primary, gpsPoint = gpsPoint,
             )
         }
 
-        Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
+        // The buttons fold into one after 30 s without a touch on them; the one button opens them again.
+        var buttonsOpen by rememberSaveable { mutableStateOf(true) }
+        var buttonsTouched by remember { mutableIntStateOf(0) }
+        LaunchedEffect(buttonsOpen, buttonsTouched) {
+            if (buttonsOpen) { delay(BUTTONS_FOLD_MS); buttonsOpen = false }
+        }
+        if (!buttonsOpen) {
+            SmallFloatingActionButton(
+                onClick = { buttonsOpen = true },
+                modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+            ) { Icon(Icons.Default.Tune, null) }
+        } else Column(
+            Modifier.align(Alignment.BottomStart).padding(10.dp).pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) { awaitPointerEvent(PointerEventPass.Initial); buttonsTouched++ }
+                }
+            },
+        ) {
             SmallFloatingActionButton(onClick = { zoomBy(1.6f, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = o } }) {
                 Icon(Icons.Default.Add, null)
             }
@@ -386,27 +547,41 @@ fun MetroMap(
                 },
                 containerColor = if (showNames) colors.primaryContainer else colors.surfaceVariant,
             ) { Icon(Icons.Default.TextFields, stringResource(R.string.map_toggle_names)) }
-            if (timetable != null && !timetable.isEmpty) {
+            if (metroShown != null) {
                 SmallFloatingActionButton(
-                    onClick = { if (liveTrainsAllowed) showTrainsWanted = !showTrainsWanted else onTrainsLocked() },
-                    containerColor = if (showTrains) colors.primaryContainer else colors.surfaceVariant,
-                ) { Icon(Icons.Default.DirectionsSubway, stringResource(R.string.map_toggle_trains)) }
+                    onClick = onToggleMetro,
+                    containerColor = if (metroShown) colors.primaryContainer else colors.surfaceVariant,
+                ) { Text("M", fontWeight = androidx.compose.ui.text.font.FontWeight.Black) }
             }
             if (brtShown != null) {
                 SmallFloatingActionButton(
                     onClick = onToggleBrt,
                     containerColor = if (brtShown) colors.primaryContainer else colors.surfaceVariant,
-                ) { Icon(Icons.Default.DirectionsBus, stringResource(R.string.map_toggle_brt)) }
+                ) { Text("B", fontWeight = androidx.compose.ui.text.font.FontWeight.Black) }
             }
-            if (hasMarker) {
+            if (timetable != null && !timetable.isEmpty) {
+                SmallFloatingActionButton(
+                    onClick = { if (liveTrainsAllowed) onTrainsToggle() else onTrainsLocked() },
+                    containerColor = if (showTrains) colors.primaryContainer else colors.surfaceVariant,
+                ) { Icon(Icons.Default.DirectionsSubway, stringResource(R.string.map_toggle_trains)) }
+            }
+            if (geographicStyle != null) {
+                SmallFloatingActionButton(
+                    onClick = onToggleStyle,
+                    containerColor = if (geographicStyle) colors.primaryContainer else colors.surfaceVariant,
+                ) { Icon(Icons.Default.Map, stringResource(R.string.map_toggle_style)) }
+            }
+            if (hasFollow) {
                 SmallFloatingActionButton(
                     onClick = {
                         follow = true
-                        scale = scale.coerceAtLeast(fitScale * FOLLOW_ZOOM)
+                        scale = scale.coerceAtLeast(followScale)
                     },
                     containerColor = if (follow) colors.primaryContainer else colors.surfaceVariant,
                 ) { Icon(Icons.Default.MyLocation, null) }
             }
+            // Under all of them: fold the column away by hand.
+            SmallFloatingActionButton(onClick = { buttonsOpen = false }) { Icon(Icons.Default.ExpandMore, null) }
         }
     }
 }
@@ -421,8 +596,28 @@ fun MetroMap(
 @Composable
 private fun BoxScope.MarkerLayer(
     scale: Float, offsetNow: () -> Offset, marker: () -> Offset, hasMarker: Boolean, pulsing: Boolean, heading: Offset,
-    ownPosition: TrackPoint?, ownColor: Color?, dot: Color,
+    ownPosition: TrackPoint?, ownColor: Color?, dot: Color, gpsPoint: Offset? = null,
 ) {
+    // The GPS dot (a BRT stop): its own colour, and it pulses for as long as it is shown.
+    val gpsPulse = rememberPulse(gpsPoint != null, periodMs = 1_200)
+    if (gpsPoint != null) {
+        val density = LocalDensity.current
+        val (base, grow) = with(density) { MARKER_DOT.toPx() to HALO_GROW.toPx() }
+        Box(
+            Modifier.align(AbsoluteAlignment.TopLeft).size(with(density) { ((base + grow) * 2).toDp() })
+                .graphicsLayer {
+                    val c = gpsPoint * scale + offsetNow()
+                    translationX = c.x - size.width / 2
+                    translationY = c.y - size.height / 2
+                    val p = gpsPulse.value
+                    val s = (base + grow * p) / (base + grow)
+                    scaleX = s
+                    scaleY = s
+                    alpha = 1 - p
+                }
+                .drawBehind { drawCircle(GPS_COLOR.copy(alpha = 0.5f)) },
+        )
+    }
     // Not pulsing: a still halo of the same size and look.
     val pulse = rememberPulse(hasMarker && pulsing, rest = HALO_REST)
     if (hasMarker) {
@@ -452,6 +647,11 @@ private fun BoxScope.MarkerLayer(
         if (ownPosition != null && ownColor != null && !together) {
             drawTrain(toScreen(ownPosition.position), ownPosition.direction, 10.dp.toPx(), ownColor, own = true)
         }
+        gpsPoint?.let { g ->
+            val gc = toScreen(g)
+            drawCircle(Color.White, 8.dp.toPx(), gc)
+            drawCircle(GPS_COLOR, 6.dp.toPx(), gc)
+        }
         if (!hasMarker) return@Canvas
         val c = toScreen(m)
         val base = MARKER_DOT.toPx()
@@ -466,6 +666,7 @@ private fun BoxScope.MarkerLayer(
     }
 }
 
+private val GPS_COLOR = Color(0xFFFF6D00)   // orange: the GPS, apart from "you are here"
 private val MARKER_DOT = 9.dp
 private val HALO_GROW = 22.dp
 private const val HALO_REST = 0.35f
@@ -477,6 +678,19 @@ private const val DOT_OBSTACLE = 130f         // station dot size the names keep
 private val MIN_NAME_HEIGHT = 7.dp            // below this the names are unreadable: hide them
 private val COMFORT_NAME_HEIGHT = 12.dp       // zoom target when the user switches names on
 private const val FOLLOW_ZOOM = 5f
+/** City map scales, pixels per metre: the opening view, the zoom that follows the user, the deepest zoom. */
+private const val BUTTONS_FOLD_MS = 30_000L
+private const val GEO_START_SCALE = 0.045f
+private const val GEO_FOLLOW_SCALE = 0.12f
+private const val GEO_MAX_SCALE = 8f
+private const val METRO_NAME_BOOST = 1.15f
+/** City map: name size and the extra zoom they ask for; BRT names smaller still and later. */
+private const val GEO_NAME_SIZE = 0.8f
+private const val GEO_NAME_ZOOM = 1.6f
+private const val BRT_NAME_SIZE = 0.85f
+private const val BRT_NAME_ZOOM = 1.8f
+/** Pixels per metre from which a place name shows: city, town, district, neighbourhood, quarter. */
+private val PLACE_MIN_SCALE = floatArrayOf(0.002f, 0.006f, 0.02f, 0.05f, 0.05f)
 private const val PULSE_AFTER_ARRIVAL_MS = 15_000L
 private const val BRT_WIDTH = 0.55f           // BRT corridors: thinner than metro tracks
 private const val OWN_TRAIN_SNAP = 600f       // world units (0.6 hop): train and user "agree"

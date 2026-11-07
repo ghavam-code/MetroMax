@@ -21,15 +21,18 @@ object Permissions {
         add(Manifest.permission.ACCESS_COARSE_LOCATION)
         add(Manifest.permission.READ_PHONE_STATE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
-        add(Manifest.permission.ACTIVITY_RECOGNITION)
     }.toTypedArray()
 
-    /** The phone has a step-detector chip (newer phones); others count steps from the accelerometer. */
-    fun hasStepDetector(context: Context): Boolean =
-        context.getSystemService(android.hardware.SensorManager::class.java)
-            ?.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_DETECTOR) != null
+    /** Just the position (for "use my location" as a trip's origin). */
+    fun locationRuntime(): Array<String> = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
-    fun hasActivityRecognition(context: Context) = granted(context, Manifest.permission.ACTIVITY_RECOGNITION)
+    /** What station tracking needs (asked when the user starts it): the rest is asked where it matters. */
+    fun trackingRuntime(): Array<String> = buildList {
+        add(Manifest.permission.ACCESS_FINE_LOCATION)
+        add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        add(Manifest.permission.READ_PHONE_STATE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+    }.toTypedArray()
 
     fun granted(context: Context, permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

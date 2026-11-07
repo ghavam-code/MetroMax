@@ -1,5 +1,6 @@
 package ir.metroyab.profile
 
+import ir.metroyab.BuildExpiry
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.datastore.core.DataStore
@@ -39,7 +40,11 @@ data class Profile(
     val referredBy: String = "",
 ) {
     val displayName: String get() = "$firstName $lastName".trim()
-    fun isPro(now: Long = System.currentTimeMillis()) = proUntil > now
+    /** Pro by subscription, or for everybody while the trial build runs ([BuildExpiry]). */
+    fun isPro(now: Long = System.currentTimeMillis()) = proUntil > now || BuildExpiry.trialPro()
+
+    /** When Pro ends: the later of the subscription and the trial. */
+    fun proEnd(): Long = maxOf(proUntil, if (BuildExpiry.trialPro()) BuildExpiry.EXPIRES_AT_MS else 0L)
 
     /** Mobile confirmed by SMS and national code matched to it: needed for invites, Pro and the wallet. */
     val verified: Boolean get() = mobileVerified && identityVerified

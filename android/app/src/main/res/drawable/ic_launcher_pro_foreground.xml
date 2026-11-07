@@ -29,7 +29,7 @@
         <path
             android:fillColor="#FF000000"
             android:pathData="M27,39.5 H49 V42.5 H27 Z" />
-        <path android:fillColor="#FFFFD000" android:pathData="M38,33 m-1.6,0 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0" />
+        <path android:fillColor="#FFF5B800" android:pathData="M38,33 m-1.6,0 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0" />
         <path android:fillColor="#FF000000" android:pathData="M25.5,27 m-1.5,0 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" />
         <path android:fillColor="#FF000000" android:pathData="M38,24 m-1.5,0 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" />
         <path android:fillColor="#FF000000" android:pathData="M50.5,27 m-1.5,0 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" />

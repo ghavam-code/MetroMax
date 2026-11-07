@@ -1,0 +1,273 @@
+"""The map under the metro: Tehran's roads and place names from OpenStreetMap, packed into one
+small file the app draws itself (no internet, no tile server), and the metro tracks' real course.
+
+  fetch-basemap   OSM -> data/osm/raw/basemap/*.json (tile by tile, resumable)  ->  assets/map/tehran.bin
+  fetch-tracks    OSM route relations -> data/seed/geo_tracks.csv (the course of each hop between stations)
+
+Coordinates are metres on the same plane the app uses (origin LAT0/LON0, x east, y south).
+"""
+
+import csv
+import heapq
+import json
+import math
+import struct
+import time
+import zlib
+from pathlib import Path
+
+from . import osm, paths
+from .brt import _query as overpass
+
+BBOX = (35.55, 51.10, 35.85, 51.65)      # south, west, north, east: Tehran
+LAT0, LON0 = 35.7, 51.4                   # the plane's origin (the app uses the same)
+RAW_DIR = paths.OSM_RAW / "basemap"
+ASSET = paths.ANDROID_APP / "src" / "main" / "assets" / "map" / "tehran.bin"
+GEO_TRACKS_CSV = paths.SEED / "geo_tracks.csv"
+
+# Layers drawn from the zoomed-out view inward; each lists the OSM highway values it holds.
+LAYERS = [
+    ("major", ("motorway", "trunk", "primary", "motorway_link", "trunk_link", "primary_link"), 2.5),
+    ("secondary", ("secondary", "secondary_link"), 2.5),
+    ("tertiary", ("tertiary", "tertiary_link"), 2.5),
+    ("minor", ("residential", "unclassified", "living_street"), 3.0),
+]
+PLACES = ("city", "town", "suburb", "neighbourhood", "quarter")
+
+KX = 110_540.0 * math.cos(math.radians(LAT0))
+
+
+def xy(lat: float, lon: float) -> tuple[float, float]:
+    return (lon - LON0) * KX, -(lat - LAT0) * 110_540.0
+
+
+# --------------------------------------------------------------------------- fetch
+
+def tiles(rows: int, cols: int):
+    s, w, n, e = BBOX
+    for r in range(rows):
+        for c in range(cols):
+            yield (s + (n - s) * r / rows, w + (e - w) * c / cols, s + (n - s) * (r + 1) / rows, w + (e - w) * (c + 1) / cols)
+
+
+def fetch(layer: str, values: tuple[str, ...], rows: int, cols: int, pause: float = 4.0) -> None:
+    """Roads of one layer, tile by tile. A tile already on disk is not asked again."""
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    pattern = "|".join(values)
+    for i, (s, w, n, e) in enumerate(tiles(rows, cols)):
+        out = RAW_DIR / f"{layer}_{i:02d}.json"
+        if out.exists():
+            continue
+        q = f'[out:json][timeout:180];way["highway"~"^({pattern})$"]({s:.5f},{w:.5f},{n:.5f},{e:.5f});out geom qt;'
+        elements = overpass(q, attempts=4, timeout=240)
+        out.write_text(json.dumps({"elements": elements}, ensure_ascii=False), encoding="utf-8")
+        print(f"basemap {layer} tile {i + 1}/{rows * cols}: {len(elements)} ways")
+        time.sleep(pause)
+
+
+def fetch_places() -> None:
+    out = RAW_DIR / "places.json"
+    if out.exists():
+        return
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    s, w, n, e = BBOX
+    q = f'[out:json][timeout:120];node["place"~"^({"|".join(PLACES)})$"]["name"]({s},{w},{n},{e});out;'
+    out.write_text(json.dumps({"elements": overpass(q, attempts=4, timeout=180)}, ensure_ascii=False), encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- simplify and pack
+
+def simplify(points: list[tuple[float, float]], tolerance: float) -> list[tuple[float, float]]:
+    """Douglas-Peucker on a plane in metres (iterative: some ways have thousands of points)."""
+    if len(points) < 3:
+        return points
+    keep = [False] * len(points)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(points) - 1)]
+    while stack:
+        a, b = stack.pop()
+        (ax, ay), (bx, by) = points[a], points[b]
+        dx, dy = bx - ax, by - ay
+        norm = math.hypot(dx, dy) or 1e-9
+        far, far_d = -1, 0.0
+        for i in range(a + 1, b):
+            px, py = points[i]
+            d = abs(dy * (px - ax) - dx * (py - ay)) / norm if norm > 1e-6 else math.hypot(px - ax, py - ay)
+            if d > far_d:
+                far, far_d = i, d
+        if far_d > tolerance:
+            keep[far] = True
+            stack += [(a, far), (far, b)]
+    return [p for p, k in zip(points, keep) if k]
+
+
+def _varint(out: bytearray, value: int) -> None:
+    value = (value << 1) ^ (value >> 63)          # zigzag
+    while value > 0x7F:
+        out.append((value & 0x7F) | 0x80)
+        value >>= 7
+    out.append(value)
+
+
+def _polylines(layer: str, tolerance: float) -> list[list[tuple[float, float]]]:
+    out = []
+    for f in sorted(RAW_DIR.glob(f"{layer}_*.json")):
+        for el in json.loads(f.read_text(encoding="utf-8"))["elements"]:
+            geom = el.get("geometry")
+            if el.get("type") != "way" or not geom or len(geom) < 2:
+                continue
+            pts = simplify([xy(g["lat"], g["lon"]) for g in geom], tolerance)
+            if len(pts) >= 2:
+                out.append(pts)
+    return out
+
+
+def build() -> dict:
+    """Packs the fetched tiles into assets/map/tehran.bin: zlib( magic, layers, places ).
+
+    Points are decimetres on the plane, each polyline a first point then zigzag-varint deltas.
+    """
+    body = bytearray()
+    counts = {}
+    seen: set[tuple] = set()
+    layers = []
+    for name, _values, tol in LAYERS:
+        polys = _polylines(name, tol)
+        # The tiles overlap along their edges: one way is asked twice. Drop exact repeats.
+        unique = []
+        for p in polys:
+            key = (round(p[0][0]), round(p[0][1]), round(p[-1][0]), round(p[-1][1]), len(p))
+            if key not in seen:
+                seen.add(key)
+                unique.append(p)
+        layers.append((name, unique))
+        counts[name] = len(unique)
+    body += struct.pack("<4sB", b"MBM1", len(layers))
+    for _, polys in layers:
+        body += struct.pack("<I", len(polys))
+        for p in polys:
+            _varint(body, len(p))
+            px = py = 0
+            for x, y in p:
+                ix, iy = round(x * 10), round(y * 10)
+                _varint(body, ix - px)
+                _varint(body, iy - py)
+                px, py = ix, iy
+    places = []
+    pf = RAW_DIR / "places.json"
+    if pf.exists():
+        for el in json.loads(pf.read_text(encoding="utf-8"))["elements"]:
+            name = (el.get("tags") or {}).get("name", "").strip()
+            kind = (el.get("tags") or {}).get("place", "")
+            if name and kind in PLACES:
+                x, y = xy(el["lat"], el["lon"])
+                places.append((PLACES.index(kind), round(x), round(y), osm.clean_name_fa(name)))
+    body += struct.pack("<I", len(places))
+    for kind, x, y, name in places:
+        raw = name.encode("utf-8")
+        body += struct.pack("<Bii", kind, x, y) + struct.pack("<B", len(raw)) + raw
+    ASSET.parent.mkdir(parents=True, exist_ok=True)
+    ASSET.write_bytes(zlib.compress(bytes(body), 9))
+    counts["places"] = len(places)
+    counts["bytes"] = ASSET.stat().st_size
+    return counts
+
+
+# --------------------------------------------------------------------------- metro tracks
+
+def _key(lat: float, lon: float) -> tuple[int, int]:
+    return round(lat * 1e6), round(lon * 1e6)
+
+
+def fetch_tracks() -> dict:
+    """The real course of every hop between two neighbouring stations, from the OSM route
+    relations: the rails of a line form a graph, and each hop follows the shortest rail path
+    between its two stations. Hops that find no path are left out (the app draws a straight line)."""
+    routes = list(csv.DictReader(open(paths.SEED / "routes.csv", encoding="utf-8")))
+    stops = list(csv.DictReader(open(paths.SEED / "route_stops.csv", encoding="utf-8")))
+    stations = {int(r["id"]): (float(r["lat"]), float(r["lon"]))
+                for r in csv.DictReader(open(paths.SEED / "stations.csv", encoding="utf-8")) if r["lat"]}
+    ids = ",".join(r["osm_id"] for r in routes if r["osm_id"])
+    cache = RAW_DIR / "metro_relations.json"
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    if cache.exists():
+        elements = json.loads(cache.read_text(encoding="utf-8"))["elements"]
+    else:
+        elements = overpass(f"[out:json][timeout:180];rel(id:{ids});out geom;", attempts=4, timeout=240)
+        cache.write_text(json.dumps({"elements": elements}, ensure_ascii=False), encoding="utf-8")
+
+    # One graph per line (all its directions together).
+    line_of = {r["osm_id"]: r["line_id"] for r in routes}
+    graphs: dict[str, dict] = {}
+    for rel in elements:
+        line = line_of.get(str(rel["id"]))
+        if not line:
+            continue
+        g = graphs.setdefault(line, {})
+        for m in rel.get("members", []):
+            geom = m.get("geometry")
+            if m.get("type") != "way" or not geom or len(geom) < 2:
+                continue
+            for a, b in zip(geom, geom[1:]):
+                ka, kb = _key(a["lat"], a["lon"]), _key(b["lat"], b["lon"])
+                if ka == kb:
+                    continue
+                d = osm.distance_m(a["lat"], a["lon"], b["lat"], b["lon"])
+                g.setdefault(ka, {})[kb] = d
+                g.setdefault(kb, {})[ka] = d
+
+    def nearest(graph, lat, lon):
+        best = min(graph, key=lambda k: (k[0] / 1e6 - lat) ** 2 + ((k[1] / 1e6 - lon) * 0.82) ** 2)
+        return best if osm.distance_m(lat, lon, best[0] / 1e6, best[1] / 1e6) <= 450 else None
+
+    def shortest(graph, src, dst):
+        dist, prev, heap = {src: 0.0}, {}, [(0.0, src)]
+        while heap:
+            d, u = heapq.heappop(heap)
+            if u == dst:
+                break
+            if d > dist.get(u, 1e18):
+                continue
+            for v, w in graph.get(u, {}).items():
+                nd = d + w
+                if nd < dist.get(v, 1e18):
+                    dist[v], prev[v] = nd, u
+                    heapq.heappush(heap, (nd, v))
+        if dst not in dist:
+            return None
+        path, u = [dst], dst
+        while u != src:
+            u = prev[u]
+            path.append(u)
+        return path[::-1]
+
+    route_line = {r["id"]: r["line_id"] for r in routes}
+    seqs: dict[str, list[int]] = {}
+    for r in sorted(stops, key=lambda r: (r["route_id"], int(r["seq"]))):
+        seqs.setdefault(r["route_id"], []).append(int(r["station_id"]))
+    pairs = {}
+    for route_id, ids_ in seqs.items():
+        line = route_line.get(route_id)
+        if line in graphs:
+            for a, b in zip(ids_, ids_[1:]):
+                if a != b and a in stations and b in stations:
+                    pairs[(line, min(a, b), max(a, b))] = None
+    rows, missing = [], []
+    for (line, a, b) in sorted(pairs):
+        graph = graphs[line]
+        sa, sb = nearest(graph, *stations[a]), nearest(graph, *stations[b])
+        path = shortest(graph, sa, sb) if sa and sb and sa != sb else None
+        if not path:
+            missing.append((line, a, b))
+            continue
+        pts = simplify([xy(k[0] / 1e6, k[1] / 1e6) for k in path], 2.0)
+        keep = {xy(k[0] / 1e6, k[1] / 1e6): k for k in path}
+        for seq, p in enumerate(pts):
+            k = keep[p]
+            rows.append({"line_id": line, "station_a": a, "station_b": b, "seq": seq,
+                         "lat": f"{k[0] / 1e6:.6f}", "lon": f"{k[1] / 1e6:.6f}"})
+    with GEO_TRACKS_CSV.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["line_id", "station_a", "station_b", "seq", "lat", "lon"], lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    return {"hops": len(pairs), "with_course": len(pairs) - len(missing), "missing": len(missing), "points": len(rows)}

@@ -1,5 +1,14 @@
 package ir.metroyab.ui.trip
 
+import ir.metroyab.sensors.currentFix
+import ir.metroyab.planner.TripPlanner
+import ir.metroyab.planner.LinkResult
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import android.content.ClipboardManager
+import ir.metroyab.ui.components.PermissionNeed
+import ir.metroyab.ui.components.rememberPermissionGate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -52,15 +62,26 @@ import ir.metroyab.ui.theme.lineColor
 
 @Composable
 fun TripScreen(vm: MainViewModel) {
+    val gate = rememberPermissionGate()
     val reference by vm.reference.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val advisor by vm.advisor.collectAsStateWithLifecycle()
     val network = reference?.network ?: return
-
-    var destination by rememberSaveable { mutableStateOf<Int?>(null) }
-    var origin by rememberSaveable { mutableStateOf<Int?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val places by vm.tripPlaces.collectAsStateWithLifecycle()
+    val origin = places.origin
+    val destination = places.destination
+    var originMessage by remember { mutableStateOf<String?>(null) }
+    var destinationMessage by remember { mutableStateOf<String?>(null) }
+    val here = stringResource(R.string.place_here)
+    val point = stringResource(R.string.place_point)
+    val near = stringResource(R.string.place_near)
+    val noLocation = stringResource(R.string.place_no_location)
+    val noLink = stringResource(R.string.place_no_link)
+    val clipboard = remember { { context.getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty() } }
     /** Short route (icons) instead of the detailed one. */
     var summary by rememberSaveable { mutableStateOf(false) }
     // Times are recomputed every 15 s and at every new station.
@@ -73,6 +94,17 @@ fun TripScreen(vm: MainViewModel) {
     ) {
         val active = trip
         if (active != null) {
+            // Cancel at the top too, opposite the destination, in red.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.trip_to, network.stationById[active.destinationId]?.nameFa.orEmpty()),
+                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = vm::cancelTrip,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                ) { Text(stringResource(R.string.trip_cancel)) }
+            }
             val progress = state.estimate.trip
             val plan = progress?.plan.orEmpty()
             if (plan.size < 2) {
@@ -92,11 +124,63 @@ fun TripScreen(vm: MainViewModel) {
             return@Column
         }
 
-        StationPickerField(stringResource(R.string.trip_destination), network, destination, { destination = it })
-        StationPickerField(
-            stringResource(R.string.trip_origin), network, origin, { origin = it },
-            emptyText = stringResource(R.string.trip_origin_auto), allowClear = true,
+        // Each end: a station, the user's position, or a place from a copied link. The rest of the
+        // screen follows: metro station to metro station keeps the tracked trip; anything else is
+        // planned over metro, BRT and walking together.
+        PlaceField(
+            stringResource(R.string.trip_destination), destination, network, stringResource(R.string.trip_choose),
+            onPick = { vm.setDestination(it); destinationMessage = null },
+            pins = settings.pinnedDestinations,
+            onPinsChange = { list -> vm.updateSettings { it.copy(pinnedDestinations = list) } },
+            message = destinationMessage,
         )
+        PlaceField(
+            stringResource(R.string.trip_origin), origin, network, stringResource(R.string.trip_origin_auto),
+            onPick = { vm.setOrigin(it); originMessage = null },
+            onMyLocation = {
+                gate(PermissionNeed.LOCATION) {
+                    scope.launch {
+                        val last = state.gps?.takeIf { System.currentTimeMillis() - it.timeMillis <= 120_000 && it.accuracyM <= 150f }
+                        val fix = last ?: currentFix(context)
+                        if (fix == null) originMessage = noLocation
+                        else { vm.setOrigin(pointPlace(network, LinkResult.Found(fix.lat, fix.lon, here), here, near)); originMessage = null }
+                    }
+                }
+            },
+            pins = settings.pinnedOrigins,
+            onPinsChange = { list -> vm.updateSettings { it.copy(pinnedOrigins = list) } },
+            message = originMessage,
+        )
+
+        val destId = destination?.stationId
+        val originId = origin?.stationId
+        val metroOnly = destination == null ||
+            (destId != null && !network.isBrtStation(destId) && (origin == null || (originId != null && !network.isBrtStation(originId))))
+        if (!metroOnly) {
+            // BRT, a free place, or both: plan over metro, BRT and walking, from the nearest stops.
+            val from = origin ?: state.estimate.stationId?.let { id -> network.stationById[id]?.let(::placeOfStation) }
+            if (from == null) {
+                Banner(stringResource(R.string.trip_need_origin))
+            } else {
+                val planner = remember(network, reference?.lineTimes) { TripPlanner(network, reference?.lineTimes.orEmpty()) }
+                val way = remember(from, destination, nowS / 60) { destination?.let { planner.plan(from, it, nowS) } }
+                if (way == null) Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
+                else {
+                    RoutePlanView(way, network, nowS)
+                    // Searching and alerts are for the metro only: start them for the first metro ride of the way.
+                    val metroRide = way.rides.firstOrNull { network.lineById[it.lineId]?.mode == ir.metroyab.model.TransitMode.METRO }
+                    if (metroRide != null && metroRide.stops > 0) {
+                        val endName = network.stationById[metroRide.stations.last()]?.nameFa.orEmpty()
+                        Button(
+                            onClick = { gate(PermissionNeed.TRIP) { vm.startTrip(metroRide.stations.last(), metroRide.stations.first()) } },
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                        ) { Text(stringResource(R.string.trip_start_metro_part, endName)) }
+                        Banner(stringResource(R.string.trip_metro_part_hint))
+                    }
+                }
+            }
+            return@Column
+        }
 
         SectionCard(stringResource(R.string.trip_alarm_before)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -114,21 +198,24 @@ fun TripScreen(vm: MainViewModel) {
             }
         }
 
-        val start = origin ?: state.estimate.stationId
-        val dest = destination
+        val start = originId ?: state.estimate.stationId
+        val dest = destId
+        val brtDest = dest?.let(network::isBrtStation) == true
         val plan = remember(start, dest, network) {
             if (start != null && dest != null) network.plan(start, dest) else null
         }
         Button(
             onClick = {
-                dest?.let { vm.startTrip(it, origin) }
+                dest?.let { d -> gate(PermissionNeed.TRIP) { vm.startTrip(d, originId) } }
                 // The origin is for this start only; left in the form it pulled a later trip
                 // (restarted mid-ride) back to the old origin (Ahang -> Azadegan, Nov 2026).
-                origin = null
+                vm.setOrigin(null)
             },
-            enabled = dest != null,
+            // Tracking is for the metro: a BRT trip shows its estimate only.
+            enabled = dest != null && !brtDest,
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) { Text(stringResource(R.string.trip_start)) }
+        if (brtDest) Banner(stringResource(R.string.trip_brt_no_tracking))
         if (dest != null && start != null) {
             if (plan == null) Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
             else {

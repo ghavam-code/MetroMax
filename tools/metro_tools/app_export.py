@@ -27,6 +27,7 @@ PROVIDERS: dict[str, str] = {
     "tt_pattern_stop": "SELECT pattern_id, seq, station_id, offset_s FROM tt_pattern_stop ORDER BY pattern_id, seq",
     "tt_trip": "SELECT pattern_id, trip_no, start_s FROM tt_trip ORDER BY pattern_id, start_s",
     "line_time": "SELECT line_id, hop_s, headway_day_s, headway_night_s, first_s, last_s FROM line_time ORDER BY line_id",
+    "geo_track": "SELECT line_id, station_a, station_b, seq, lat, lon FROM geo_track ORDER BY line_id, station_a, station_b, seq",
     "track_bend": "SELECT line_id, station_a, station_b, seq, x, y FROM track_bend ORDER BY line_id, station_a, station_b, seq",
     # p = probability of the station given this cell, among verified stations only.
     "cell_station": """

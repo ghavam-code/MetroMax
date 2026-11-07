@@ -39,6 +39,9 @@ class TrackingEngineTest {
         neighbor = emptyMap(),
     )
 
+    /** These fixtures have one cell per station: the first-station rule is tested on its own below. */
+    private val relaxed = EngineConfig(firstMinProbability = 0.6, firstConfirmScans = 2, firstMinWitnesses = 1, firstLonelyScore = 0)
+
     private var clock = 1_000_000L
 
     private fun cell(cid: Long, mnc: String = "11", slot: Int = 0) = CellObservation(
@@ -62,7 +65,7 @@ class TrackingEngineTest {
 
     @Test
     fun arrivesAtKnownStationsAndGuessesDirection() {
-        val engine = TrackingEngine(network, knowledge)
+        val engine = TrackingEngine(network, knowledge, relaxed)
         val first = visit(engine, 1)
         assertEquals(listOf(1), first.filterIsInstance<EngineEvent.Arrived>().map { it.stationId })
 
@@ -76,7 +79,7 @@ class TrackingEngineTest {
 
     @Test
     fun unknownCellsNeverAnnounceAStation() {
-        val engine = TrackingEngine(network, knowledge)
+        val engine = TrackingEngine(network, knowledge, relaxed)
         val events = (1..20).flatMap { scan(engine, MotionState.STILL, cell(999)).events }
         assertTrue(events.isEmpty())
         assertNull(engine.currentEstimate().stationId)
@@ -84,7 +87,7 @@ class TrackingEngineTest {
 
     @Test
     fun tripRaisesPreAlarmThenDestinationAlarm() {
-        val engine = TrackingEngine(network, knowledge)
+        val engine = TrackingEngine(network, knowledge, relaxed)
         visit(engine, 1)
         engine.startTrip(Trip(destinationId = 5, alarmStopsBefore = 1))
         assertEquals(4, engine.currentEstimate().trip?.stopsLeft)
@@ -99,7 +102,7 @@ class TrackingEngineTest {
 
     @Test
     fun confirmationPinsTheStationImmediately() {
-        val engine = TrackingEngine(network, knowledge)
+        val engine = TrackingEngine(network, knowledge, relaxed)
         val events = engine.confirmStation(4)
         assertEquals(4, (events.single() as EngineEvent.Arrived).stationId)
         assertEquals(4, engine.currentEstimate().stationId)
@@ -107,8 +110,8 @@ class TrackingEngineTest {
 
     @Test
     fun twoSimsAgreeingArriveFaster() {
-        val single = TrackingEngine(network, knowledge)
-        val dual = TrackingEngine(network, knowledge.withOperator("35"))
+        val single = TrackingEngine(network, knowledge, relaxed)
+        val dual = TrackingEngine(network, knowledge.withOperator("35"), relaxed)
         val oneSim = scan(single, MotionState.MOVING, cell(103))
         clock -= 3_000
         val twoSims = scan(dual, MotionState.MOVING, cell(103), cell(103, mnc = "35", slot = 1))
@@ -117,7 +120,7 @@ class TrackingEngineTest {
 
     @Test
     fun originPinsTheStartWithoutWaitingForCells() {
-        val engine = TrackingEngine(network, knowledge)
+        val engine = TrackingEngine(network, knowledge, relaxed)
         val events = engine.startTrip(Trip(destinationId = 5, alarmStopsBefore = 1, originId = 2))
         assertEquals(2, (events.single() as EngineEvent.Arrived).stationId)
         assertEquals(3, engine.currentEstimate().trip?.stopsLeft)
@@ -125,7 +128,7 @@ class TrackingEngineTest {
 
     @Test
     fun anUnsureScanBreaksTheArrivalStreak() {
-        val engine = TrackingEngine(network, knowledge)
+        val engine = TrackingEngine(network, knowledge, relaxed)
         // One confident MOVING scan (score 1 of 2) ...
         assertTrue(scan(engine, MotionState.MOVING, cell(103)).events.isEmpty())
         // ... then a long gap without evidence: the next single scan must not "arrive" yet.
@@ -140,7 +143,7 @@ class TrackingEngineTest {
                 listOf(StationLikelihood(2, 0.5), StationLikelihood(3, 0.5))),
             neighbor = emptyMap(),
         )
-        val engine = TrackingEngine(network, weak)
+        val engine = TrackingEngine(network, weak, relaxed)
         var asked: Int? = null
         repeat(8) { asked = scan(engine, MotionState.STILL, cell(500)).estimate.confirmStationId ?: asked }
         val question = asked ?: error("engine never asked")
@@ -151,7 +154,7 @@ class TrackingEngineTest {
 
     @Test
     fun boardingTheWrongWayRaisesOffRoute() {
-        val engine = TrackingEngine(network, knowledge)
+        val engine = TrackingEngine(network, knowledge, relaxed)
         engine.startTrip(Trip(destinationId = 5, originId = 3))      // plan 3 -> 4 -> 5
         val events = visit(engine, 2)                                  // ...but the train went to 2
         val off = events.filterIsInstance<EngineEvent.OffRoute>().single()
@@ -166,7 +169,7 @@ class TrackingEngineTest {
         val withWorks = MetroNetwork(network.lines, network.stations, network.routes.map {
             if (it.lineId == "l1") it.copy(passStationIds = setOf(4)) else it
         })
-        val engine = TrackingEngine(withWorks, knowledge)
+        val engine = TrackingEngine(withWorks, knowledge, relaxed)
         engine.startTrip(Trip(destinationId = 5, alarmStopsBefore = 1, originId = 3))
         // 3 -> (4, no stop) -> 5: one stop left, and that stop is the next one.
         val trip = engine.currentEstimate().trip!!
@@ -184,7 +187,7 @@ class TrackingEngineTest {
                 },
             neighbor = emptyMap(),
         )
-        val engine = TrackingEngine(network, withPlatform)
+        val engine = TrackingEngine(network, withPlatform, relaxed)
         visit(engine, 10)                                    // on line 2 from X(10) ...
         repeat(4) { scan(engine, MotionState.STILL, cell(300)) }   // ... at C's line-2 platform
         assertEquals("l2", engine.currentEstimate().lineId)
@@ -198,7 +201,7 @@ class TrackingEngineTest {
             serving = listOf("11", "35").associate { ServingKey("432", it, Rat.LTE, 203L) to listOf(StationLikelihood(3, 1.0, "l1", "l1b")) },
             neighbor = emptyMap(),
         )
-        val engine = TrackingEngine(network, sided)
+        val engine = TrackingEngine(network, sided, relaxed)
         engine.startTrip(Trip(destinationId = 5, originId = 3))     // wants 3 -> 4 -> 5
         val events = (1..3).flatMap { scan(engine, MotionState.STILL, cell(203), cell(203, "35", 1)).events }
         val warning = events.filterIsInstance<EngineEvent.OffRoute>().single()   // once, not every scan
@@ -210,7 +213,7 @@ class TrackingEngineTest {
     fun aStaleOriginDoesNotThrowAConfidentPositionBack() {
         // Ahang, Nov 2026: the cells said Ahang for minutes; restarting the trip with the
         // origin still set to the first station must not move the user back there.
-        val engine = TrackingEngine(network, knowledge)
+        val engine = TrackingEngine(network, knowledge, relaxed)
         visit(engine, 3)
         repeat(4) { scan(engine, MotionState.STILL, cell(103)) }
         val events = engine.startTrip(Trip(destinationId = 5, originId = 1))
@@ -228,7 +231,7 @@ class TrackingEngineTest {
                 listOf(1, 2, 4, 5).associate { ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(StationLikelihood(it, 1.0)) },
             neighbor = emptyMap(),
         )
-        val engine = TrackingEngine(network, sided)
+        val engine = TrackingEngine(network, sided, relaxed)
         engine.startTrip(Trip(destinationId = 5, originId = 1))
         visit(engine, 2)
         val events = (1..4).flatMap { scan(engine, MotionState.STILL, cell(203)).events }
@@ -251,7 +254,7 @@ class TrackingEngineTest {
 
     @Test
     fun arrivalTimeIsKeptForTheMap() {
-        val engine = TrackingEngine(network, knowledge)
+        val engine = TrackingEngine(network, knowledge, relaxed)
         visit(engine, 1)
         val at = engine.currentEstimate().arrivedAtMillis
         assertTrue(at > 0)
@@ -269,7 +272,7 @@ class TrackingEngineTest {
         )
         assertEquals(3, k.forBaseStation(ServingKey("432", "11", Rat.LTE, 3 * 256L + 13)))
         assertNull(k.forBaseStation(ServingKey("432", "11", Rat.LTE, 9 * 256L + 13)))
-        val engine = TrackingEngine(network, k)
+        val engine = TrackingEngine(network, k, relaxed)
         repeat(4) { scan(engine, MotionState.STILL, cell(3 * 256L + 11)) }
         repeat(20) { scan(engine, MotionState.STILL, cell(3 * 256L + 13)) }
         assertEquals(3, engine.currentEstimate().stationId)
@@ -297,5 +300,43 @@ class TrackingEngineTest {
             listOf("11", mnc).map { ServingKey("432", it, Rat.LTE, 100L + st) to listOf(StationLikelihood(st, 1.0)) }
         }.toMap()
         return CellKnowledge(serving, emptyMap())
+    }
+
+    // ---- the first station of a tracking must be right: two different cells, or a long steady lead
+
+    private fun firstStation(engine: TrackingEngine, scans: Int, vararg cells: CellObservation): Int? {
+        repeat(scans) { scan(engine, MotionState.STILL, *cells) }
+        return engine.currentEstimate().stationId
+    }
+
+    @Test
+    fun theFirstStationNeedsTwoDifferentCellsNamingIt() {
+        val dual = TrackingEngine(network, knowledge.withOperator("35"))
+        // Two cells (the two SIMs) both say station 2: announced after a few scans.
+        assertEquals(2, firstStation(dual, 4, cell(102), cell(102, mnc = "35", slot = 1)))
+    }
+
+    @Test
+    fun aSingleCellDoesNotPlaceTheFirstStationQuickly() {
+        val engine = TrackingEngine(network, knowledge)
+        assertNull(firstStation(engine, 6, cell(102)))          // ~18 s on one cell: still waiting
+        // A long steady lead (about 12 steady scans) is enough when only one SIM hears the metro.
+        assertEquals(2, firstStation(engine, 10, cell(102)))
+    }
+
+    @Test
+    fun twoCellsThatDisagreeNeverPlaceTheFirstStation() {
+        val dual = TrackingEngine(network, knowledge.withOperator("35"))
+        // One SIM hears station 2's cell, the other station 3's: no witness is stronger than the other.
+        assertNull(firstStation(dual, 8, cell(102), cell(103, mnc = "35", slot = 1)))
+    }
+
+    @Test
+    fun laterStationsStillNeedOnlyOneCell() {
+        val engine = TrackingEngine(network, knowledge.withOperator("35"))
+        firstStation(engine, 4, cell(101), cell(101, mnc = "35", slot = 1))
+        repeat(10) { scan(engine, MotionState.MOVING) }
+        val events = (1..4).flatMap { scan(engine, MotionState.STILL, cell(102)).events }
+        assertEquals(listOf(2), events.filterIsInstance<EngineEvent.Arrived>().map { it.stationId })
     }
 }

@@ -128,7 +128,8 @@ class BrtTest {
         // Cell 777 learned at station B (heard there 4 times with a precise fix).
         val knowledge = CellKnowledge.Empty.plusLearned(mapOf(ServingKey("432", "11", Rat.LTE, 777) to mapOf(5002 to 4)),
             StationLearner.MIN_SAMPLES)
-        val eng = TrackingEngine(brt, knowledge, EngineConfig(meanHopSeconds = 90.0), gps)
+        // One learned cell: the first-station rule is relaxed for this fallback check.
+        val eng = TrackingEngine(brt, knowledge, EngineConfig(meanHopSeconds = 90.0, firstMinWitnesses = 1, firstLonelyScore = 0), gps)
         var t = 1_000L
         repeat(4) { eng.onScan(snap(t, cid = 777), fix = null); t += 3_000 }
         assertEquals(5002, eng.currentEstimate().stationId)

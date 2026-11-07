@@ -23,7 +23,7 @@ data class MapSegment(
  * reference DB (1 hop = [UNIT] world units) and falls back to geographic positions
  * (metres) when the DB has none. Pure geometry; no Compose state.
  */
-class MapGeometry(network: MetroNetwork) {
+class MapGeometry(network: MetroNetwork, geographic: Boolean = false) {
     val points: Map<Int, Offset>
     val isSchematic: Boolean
     /** All stations. */
@@ -40,21 +40,16 @@ class MapGeometry(network: MetroNetwork) {
 
     init {
         val located = network.stations.filter { it.lat != null && it.lon != null }
-        val lat0 = located.map { it.lat!! }.average().takeIf { !it.isNaN() } ?: 35.7
-        val lon0 = located.map { it.lon!! }.average().takeIf { !it.isNaN() } ?: 51.4
-        val kx = METERS_PER_DEGREE_LAT * cos(Math.toRadians(lat0))
         val laidOut = network.stations.filter { it.mapX != null && it.mapY != null }
         // Judged on the metro: BRT stops the data cannot place yet (no position) are simply not drawn.
         val metroIds = network.lines.filter { it.mode != TransitMode.BRT }
             .flatMapTo(HashSet()) { line -> network.routesOfLine(line.id).flatMap { r -> r.stationIds } }
         val metroStations = network.stations.filter { it.id in metroIds || metroIds.isEmpty() }
-        isSchematic = laidOut.isNotEmpty() && metroStations.count { it.mapX != null && it.mapY != null } >= metroStations.size * 0.8
+        isSchematic = !geographic && laidOut.isNotEmpty() && metroStations.count { it.mapX != null && it.mapY != null } >= metroStations.size * 0.8
         points = if (isSchematic) {
             laidOut.associate { it.id to Offset((it.mapX!! * UNIT).toFloat(), (it.mapY!! * UNIT).toFloat()) }
         } else {
-            located.associate {
-                it.id to Offset(((it.lon!! - lon0) * kx).toFloat(), (-(it.lat!! - lat0) * METERS_PER_DEGREE_LAT).toFloat())
-            }
+            located.associate { it.id to project(it.lat!!, it.lon!!) }
         }
         bounds = if (points.isEmpty()) Rect(-1f, -1f, 1f, 1f) else Rect(
             points.values.minOf { it.x }, points.values.minOf { it.y },
@@ -75,7 +70,9 @@ class MapGeometry(network: MetroNetwork) {
                 val key = Triple(route.lineId, minOf(a, b), maxOf(a, b))
                 if (a in points && b in points && seen.add(key)) {
                     val bends = if (isSchematic) network.trackBends[TrackKey(route.lineId, minOf(a, b), maxOf(a, b))] else null
-                    val via = bends.orEmpty().map { (x, y) -> Offset((x * UNIT).toFloat(), (y * UNIT).toFloat()) }
+                    val via = if (isSchematic) bends.orEmpty().map { (x, y) -> Offset((x * UNIT).toFloat(), (y * UNIT).toFloat()) }
+                    // The real course of the rails (where OSM has it); else the hop is drawn straight.
+                    else network.geoBends[TrackKey(route.lineId, minOf(a, b), maxOf(a, b))].orEmpty().map { (la, lo) -> project(la, lo) }
                     MapSegment(route.lineId, color, minOf(a, b), maxOf(a, b), via,
                         brt = network.lineById[route.lineId]?.mode == TransitMode.BRT)
                 } else null
@@ -170,6 +167,19 @@ class MapGeometry(network: MetroNetwork) {
     }?.key
 
     companion object {
+        /** The plane's origin: the city's middle. The city map (tools/metro_tools/basemap.py) uses the same. */
+        private const val LAT0 = 35.7
+        private const val LON0 = 51.4
+        private val KX = METERS_PER_DEGREE_LAT * cos(Math.toRadians(LAT0))
+
+        /** Latitude / longitude -> metres east and south of the origin: the world of the geographic map. */
+        fun project(lat: Double, lon: Double): Offset =
+            Offset(((lon - LON0) * KX).toFloat(), (-(lat - LAT0) * METERS_PER_DEGREE_LAT).toFloat())
+
+        /** The other way: a point of the geographic map's world -> latitude / longitude. */
+        fun unproject(p: Offset): Pair<Double, Double> =
+            (LAT0 - p.y / METERS_PER_DEGREE_LAT) to (LON0 + p.x / KX)
+
         /**
          * Only what the map shows of [estimate] (see [markerPosition]): two scans that look
          * the same on the map give equal values, so the map - and its full redraw - is

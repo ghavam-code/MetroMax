@@ -9,6 +9,7 @@ class MetroApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        BuildExpiry.now(this)   // loads the latest time ever seen
         container = AppContainer(this)
         Notifications.createChannels(this)
     }

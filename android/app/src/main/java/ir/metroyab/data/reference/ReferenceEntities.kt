@@ -133,3 +133,14 @@ data class LineTimeEntity(
     @ColumnInfo(name = "first_s") val firstS: Int?,
     @ColumnInfo(name = "last_s") val lastS: Int?,
 )
+
+/** The real course of a hop between two stations (a < b, ordered a -> b): geographic, for the city map. */
+@Entity(tableName = "geo_track", primaryKeys = ["line_id", "station_a", "station_b", "seq"])
+data class GeoTrackEntity(
+    @ColumnInfo(name = "line_id") val lineId: String,
+    @ColumnInfo(name = "station_a") val stationA: Int,
+    @ColumnInfo(name = "station_b") val stationB: Int,
+    val seq: Int,
+    val lat: Double,
+    val lon: Double,
+)

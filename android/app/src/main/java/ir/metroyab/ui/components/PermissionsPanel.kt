@@ -86,16 +86,11 @@ fun PermissionsPanel(
                     context.open(Permissions.notificationSettingsIntent(context))
                 } else request()
             },
-            PermissionRow(R.string.perm_steps, Permissions.hasActivityRecognition(context), false, fix = request)
-                .takeIf { Permissions.hasStepDetector(context) },
             PermissionRow(R.string.perm_full_screen, Permissions.canUseFullScreenIntent(context), false) {
                 context.open(Permissions.fullScreenIntentSettings(context))
             },
             PermissionRow(R.string.perm_battery, Permissions.isIgnoringBatteryOptimizations(context), false) {
                 context.open(Permissions.batteryOptimizationIntent(context))
-            },
-            PermissionRow(R.string.perm_overlay, Permissions.canDrawOverlays(context), false) {
-                context.open(Permissions.overlayIntent(context))
             },
         ) + listOfNotNull(Permissions.oemBackgroundIntent(context)?.let { intent ->
             PermissionRow(

@@ -53,7 +53,7 @@ def build(conn: sqlite3.Connection, rows: list[dict] | None = None) -> dict[str,
         if any(s is None for _, s, _ in stops):
             problems.append(f"{source}/{sheet}: unmatched station")
             continue
-        line = official.SOURCE_LINE.get(source) or ("tehran-1" if source == "parand" else None)
+        line = official.SOURCE_LINE.get(source) or ("tehran-1p" if source == "parand" else None)
         if line is None:
             continue
         day = day_type if day_type in DAY_TYPES - {"any"} else "any"

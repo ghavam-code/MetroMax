@@ -1,5 +1,9 @@
 package ir.metroyab.ui
 
+import kotlinx.coroutines.flow.update
+import ir.metroyab.planner.LinkResult
+import ir.metroyab.planner.Place
+import ir.metroyab.session.TripPlaces
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metroyab.BuildConfig
@@ -47,6 +51,30 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     val guide: StateFlow<GuideData?> = session.guide
 
+    // --- The trip's two places, and a place shared in from another app ---
+    val tripPlaces: StateFlow<TripPlaces> = session.tripPlaces
+    val sharedPlace: StateFlow<LinkResult.Found?> = session.sharedPlace
+    val linkFailed: StateFlow<Boolean> = session.linkFailed
+
+    fun setOrigin(place: Place?) = session.tripPlaces.update { it.copy(origin = place) }
+    fun setDestination(place: Place?) = session.tripPlaces.update { it.copy(destination = place) }
+
+    /** A link or text another app shared: its place goes to the dialog "origin or destination?". */
+    fun offerLink(text: String) {
+        viewModelScope.launch {
+            val found = session.placeFrom(text)
+            if (found != null) session.sharedPlace.value = found else session.linkFailed.value = true
+        }
+    }
+
+    /** The place in [text], for a field that already knows which end it is (no question). */
+    fun placeFromText(text: String, onResult: (LinkResult.Found?) -> Unit) {
+        viewModelScope.launch { onResult(session.placeFrom(text)) }
+    }
+
+    fun clearSharedPlace() { session.sharedPlace.value = null }
+    fun clearLinkFailed() { session.linkFailed.value = false }
+
     /** Invite code from a link the app was opened with (the profile section fills it in). */
     val pendingInvite = session.pendingInvite
 
@@ -55,22 +83,19 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     val appVersion: String = BuildConfig.VERSION_NAME
 
-    fun startTracking(mode: TrackingMode = TrackingMode.TRIP) = container.tracking.start(mode)
+    /** Station tracking and data collection are two independent switches. */
+    fun startTracking() = container.tracking.start(TrackingMode.TRIP)
 
-    /** Was a ride being tracked when the survey started (stopping the survey resumes it). */
-    private var rideBeforeSurvey = false
+    fun startSurvey() = container.tracking.start(TrackingMode.SURVEY)
 
-    fun startSurvey() {
-        rideBeforeSurvey = tracking.value.running && tracking.value.mode == TrackingMode.TRIP
-        container.tracking.start(TrackingMode.SURVEY)
-    }
+    /** Ends data collection only; a tracking that is on goes on. */
+    fun stopSurvey() = container.tracking.stop(TrackingMode.SURVEY)
 
-    /** Ends data collection only: a ride that was being tracked goes on (separate switches). */
-    fun stopSurvey() {
-        if (rideBeforeSurvey) container.tracking.start(TrackingMode.TRIP) else container.tracking.stop()
-        rideBeforeSurvey = false
-    }
-    fun stopTracking() = container.tracking.stop()
+    /** Ends station tracking only; a data collection that is on goes on. */
+    fun stopTracking() = container.tracking.stop(TrackingMode.TRIP)
+
+    /** The line data is collected on (a bus line makes the satellite receiver follow it). */
+    fun surveyLine(lineId: String?) = container.tracking.surveyLine(lineId)
     fun stopAlarm() = container.tracking.stopAlarm()
 
     fun startTrip(destinationId: Int, originId: Int?) {
@@ -79,7 +104,12 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
         container.tracking.setTrip(Trip(destinationId, settings.value.alarmStopsBefore, originId))
     }
 
-    fun cancelTrip() = container.tracking.setTrip(null)
+    /** One cancel for the trip and the live search: the trip, its alarm, the tracking and the chosen places all end. */
+    fun cancelTrip() {
+        container.tracking.setTrip(null)
+        stopTracking()
+        session.tripPlaces.value = ir.metroyab.session.TripPlaces()
+    }
 
     fun mark(stationId: Int, kind: String = MarkKind.ARRIVED, lineId: String? = null) =
         container.tracking.mark(stationId, kind, lineId)
@@ -111,6 +141,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                 appVersion = appVersion,
                 referenceDataVersion = reference.value?.dataVersion,
                 activeSessionId = tracking.value.sessionId,
+                stationName = { id -> reference.value?.network?.stationById?.get(id)?.nameFa },
+                lineName = { id -> reference.value?.network?.lineById?.get(id)?.nameFa },
             )
             _events.send(if (file != null) UiEvent.Exported(file) else UiEvent.NothingToExport)
         }

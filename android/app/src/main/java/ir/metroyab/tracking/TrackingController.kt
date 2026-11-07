@@ -1,5 +1,6 @@
 package ir.metroyab.tracking
 
+import ir.metroyab.BuildExpiry
 import ir.metroyab.model.GpsFix
 import ir.metroyab.model.TransitMode
 import android.content.Context
@@ -26,7 +27,13 @@ enum class TrackingMode { TRIP, SURVEY }
 
 /** Live state published by [TrackingService] and observed by the UI. */
 data class TrackingState(
+    /** The service is alive: station tracking, data collection, or both. */
     val running: Boolean = false,
+    /** Station tracking (announcements, alarm, trip) is on - independent of [surveyOn]. */
+    val trackingOn: Boolean = false,
+    /** Data collection (marks, recording) is on - independent of [trackingOn]. */
+    val surveyOn: Boolean = false,
+    /** What the live notification shows: the tracking, else the data collection. */
     val mode: TrackingMode = TrackingMode.TRIP,
     /** Journal session receiving the scans (null = not recording). */
     val sessionId: String? = null,
@@ -58,6 +65,9 @@ data class TrackingState(
     val gpsOn: Boolean = false,
     /** The latest GPS fix while the receiver is on. */
     val gps: GpsFix? = null,
+    /** The BRT stop the GPS fix is within [BRT_SNAP_M] m of (the pulsing dot of the map), and how far. */
+    val brtStopId: Int? = null,
+    val brtStopDistanceM: Int? = null,
 )
 
 enum class TrackingProblem { NO_LOCATION_PERMISSION, LOCATION_OFF, NO_CELLS }
@@ -68,6 +78,9 @@ data class FeedbackRequest(val stationId: Int, val lineId: String?, val askedAt:
 sealed interface TrackingCommand {
     /** Answer to a [FeedbackRequest]; [correctedStationId] = where the user really is (optional). */
     data class Feedback(val stationId: Int, val correct: Boolean, val correctedStationId: Int? = null) : TrackingCommand
+
+    /** The line the user is collecting data on (a bus line wants the satellite receiver on). */
+    data class SurveyLine(val lineId: String?) : TrackingCommand
 
     /** The user states where they are; [kind] is one of [MarkKind]. */
     data class Mark(val stationId: Int, val kind: String, val lineId: String? = null) : TrackingCommand
@@ -96,6 +109,7 @@ class TrackingController(private val context: Context) {
     val commands: Flow<TrackingCommand> = _commands.receiveAsFlow()
 
     fun start(mode: TrackingMode) {
+        if (BuildExpiry.expired(context)) return   // trial over: only the update screen is left
         // Without location the service cannot become a foreground service, and Android
         // kills an app whose startForegroundService() is not followed by startForeground().
         if (!Permissions.hasLocation(context)) {
@@ -108,8 +122,20 @@ class TrackingController(private val context: Context) {
         ContextCompat.startForegroundService(context, intent)
     }
 
-    fun stop() {
-        context.startService(Intent(context, TrackingService::class.java).setAction(TrackingService.ACTION_STOP))
+    /**
+     * Stops [feature] only (tracking or data collection - each has its own switch); the service
+     * ends when neither is left. Without [feature]: everything.
+     */
+    fun stop(feature: TrackingMode? = null) {
+        val intent = Intent(context, TrackingService::class.java).setAction(TrackingService.ACTION_STOP)
+        feature?.let { intent.putExtra(TrackingService.EXTRA_MODE, it.name) }
+        context.startService(intent)
+    }
+
+    /** Tells the service which line data is collected on. */
+    fun surveyLine(lineId: String?) {
+        if (!_state.value.surveyOn) return
+        _commands.trySend(TrackingCommand.SurveyLine(lineId))
     }
 
     fun stopAlarm() {
@@ -118,7 +144,7 @@ class TrackingController(private val context: Context) {
 
     fun setTrip(trip: Trip?) {
         _trip.value = trip
-        if (trip != null && !_state.value.running) start(TrackingMode.TRIP)
+        if (trip != null && !_state.value.trackingOn) start(TrackingMode.TRIP)
     }
 
     /** Ignored while not tracking, so nothing stale is replayed into the next session. */
@@ -161,3 +187,6 @@ class TrackingController(private val context: Context) {
 
     internal fun publish(transform: (TrackingState) -> TrackingState) = _state.update(transform)
 }
+
+/** A GPS fix within this many metres of a BRT stop shows as a pulsing dot on that stop. */
+const val BRT_SNAP_M = 200.0

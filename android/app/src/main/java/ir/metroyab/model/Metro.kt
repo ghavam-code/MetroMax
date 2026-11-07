@@ -61,6 +61,8 @@ class MetroNetwork(
     val routes: List<Route>,
     /** Map-only bend points (schematic hops) between two stations, ordered from stationA to stationB. */
     val trackBends: Map<TrackKey, List<Pair<Double, Double>>> = emptyMap(),
+    /** The real course of a hop (latitude, longitude), ordered from stationA to stationB; for the city map. */
+    val geoBends: Map<TrackKey, List<Pair<Double, Double>>> = emptyMap(),
 ) {
     val stationById: Map<Int, Station> = stations.associateBy { it.id }
     val lineById: Map<String, Line> = lines.associateBy { it.id }
@@ -98,6 +100,9 @@ class MetroNetwork(
 
     fun linesOf(stationId: Int): List<Line> = linesAtStation[stationId].orEmpty()
 
+    /** A bus-rapid-transit stop (its lines are BRT lines). */
+    fun isBrtStation(stationId: Int): Boolean = linesOf(stationId).any { it.mode == TransitMode.BRT }
+
     /** The part of the network ridden in [mode]: its lines, their routes and stations. */
     fun subnetwork(mode: TransitMode): MetroNetwork {
         // All of one mode (no BRT in the data): this very network, unchanged.
@@ -106,7 +111,7 @@ class MetroNetwork(
         val keep = routes.filter { it.lineId in ids }
         val onRoutes = keep.flatMapTo(HashSet()) { it.stationIds }
         return MetroNetwork(lines.filter { it.id in ids }, stations.filter { it.id in onRoutes }, keep,
-            trackBends.filterKeys { it.lineId in ids })
+            trackBends.filterKeys { it.lineId in ids }, geoBends.filterKeys { it.lineId in ids })
     }
 
     /** Do trains of [lineId] stop at [stationId]? (null line = any line) */

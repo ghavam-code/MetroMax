@@ -37,7 +37,7 @@ import ir.metroyab.ui.theme.lineColor
  */
 @Composable
 fun RideAlertStrip(state: TrackingState, network: MetroNetwork) {
-    if (!state.running) return
+    if (!state.trackingOn) return
     val trip = state.estimate.trip ?: return
     val here = state.estimate.stationId ?: return
     val next = trip.nextStationId

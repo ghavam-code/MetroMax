@@ -1,5 +1,6 @@
 package ir.metroyab.ui.live
 
+import ir.metroyab.ui.format.persianDigits
 import ir.metroyab.ui.theme.BoardAccent
 import androidx.compose.material.icons.filled.DirectionsSubway
 import androidx.compose.material.icons.filled.DirectionsBus
@@ -61,7 +62,11 @@ import ir.metroyab.ui.theme.lineColor
  * It also holds the start / stop button, so the main action is always in the same place.
  */
 @Composable
-fun StationBoard(state: TrackingState, network: MetroNetwork, onStart: () -> Unit, onStop: () -> Unit) {
+fun StationBoard(
+    state: TrackingState, network: MetroNetwork, onStart: () -> Unit, onStop: () -> Unit,
+    /** Over the full-screen map: smaller type, no status pills, a little see-through. */
+    compact: Boolean = false,
+) {
     val estimate = state.estimate
     val station = estimate.stationId?.let { network.stationById[it] }
     val lines = station?.let { network.linesOf(it.id) }.orEmpty()
@@ -70,15 +75,15 @@ fun StationBoard(state: TrackingState, network: MetroNetwork, onStart: () -> Uni
     val stripe = line?.let { lineColor(it.color) } ?: MetroYellow
 
     Column(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(BoardBg),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(if (compact) BoardBg.copy(alpha = 0.94f) else BoardBg),
     ) {
-        Box(Modifier.fillMaxWidth().height(8.dp).background(stripe))
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Box(Modifier.fillMaxWidth().height(if (compact) 5.dp else 8.dp).background(stripe))
+        Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 8.dp else 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.current_station), style = MaterialTheme.typography.labelLarge,
                     color = OnBoardMuted, modifier = Modifier.weight(1f))
                 if (lines.isNotEmpty()) LineBadges(lines, 26)
-                if (state.running) {
+                if (state.trackingOn) {
                     // Red in every theme: stopping must never be mistaken for anything else.
                     Button(
                         onClick = onStop,
@@ -92,16 +97,15 @@ fun StationBoard(state: TrackingState, network: MetroNetwork, onStart: () -> Uni
                     }
                 }
             }
-            // Metro or BRT, and what placed us - only once the data has a BRT at all.
-            if (state.running && network.lines.any { it.mode == TransitMode.BRT }) TransitLine(state)
+            if (state.trackingOn) BrtStopLine(state, network)
             Spacer(Modifier.height(4.dp))
             Text(
                 text = when {
-                    !state.running -> stringResource(R.string.tracking_off)
+                    !state.trackingOn -> stringResource(R.string.tracking_off)
                     station != null -> station.nameFa
                     else -> stringResource(R.string.live_searching)
                 },
-                style = MaterialTheme.typography.headlineLarge,
+                style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
                 color = if (station != null) OnBoard else OnBoardMuted,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
@@ -111,11 +115,11 @@ fun StationBoard(state: TrackingState, network: MetroNetwork, onStart: () -> Uni
                 Text(it, style = MaterialTheme.typography.bodySmall, color = OnBoardMuted, maxLines = 1)
             }
 
-            if (!state.running) {
-                Spacer(Modifier.height(14.dp))
+            if (!state.trackingOn) {
+                Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
                 Button(
                     onClick = onStart,
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    modifier = Modifier.fillMaxWidth().height(if (compact) 48.dp else 54.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MetroYellow, contentColor = BoardInk),
                 ) {
                     Icon(Icons.Default.PlayArrow, null)
@@ -137,6 +141,7 @@ fun StationBoard(state: TrackingState, network: MetroNetwork, onStart: () -> Uni
                 }
             }
 
+            if (compact) return@Column
             Spacer(Modifier.height(12.dp))
             Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(BoardInkSoft)) {
                 Box(Modifier.fillMaxWidth(estimate.probability.toFloat().coerceIn(0f, 1f)).height(4.dp).background(MetroYellow))
@@ -153,7 +158,6 @@ fun StationBoard(state: TrackingState, network: MetroNetwork, onStart: () -> Uni
                     StatusPill(stringResource(trainText), dot = trainColor)
                     StatusPill(stringResource(R.string.confidence, percent(estimate.probability)))
                 }
-                if (state.walk.walking) StatusPill(stringResource(R.string.walk_walking), icon = Icons.AutoMirrored.Filled.DirectionsWalk)
             }
 
             if (station == null && estimate.candidates.isNotEmpty() && estimate.candidates[0].probability > 0.05) {
@@ -196,22 +200,15 @@ private fun StatusPill(text: String, dot: Color? = null, icon: ImageVector? = nu
     }
 }
 
-/** "Metro" or "BRT · position from GPS / the cells", with the matching icon. */
+/** The GPS is near a BRT stop: its name and how far (the pulsing dot of the map). */
 @Composable
-private fun TransitLine(state: TrackingState) {
-    val brt = state.transit == TransitMode.BRT
-    val source = when {
-        !brt -> null
-        state.estimate.source == PositionSource.GPS -> stringResource(R.string.source_gps)
-        state.gpsOn && state.gps == null -> stringResource(R.string.gps_searching)
-        else -> stringResource(R.string.source_cells)
-    }
+private fun BrtStopLine(state: TrackingState, network: MetroNetwork) {
+    val name = state.brtStopId?.let { network.stationById[it]?.nameFa } ?: return
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-        Icon(if (brt) Icons.Default.DirectionsBus else Icons.Default.DirectionsSubway, null,
-            tint = BoardAccent, modifier = Modifier.size(16.dp))
+        Icon(Icons.Default.DirectionsBus, null, tint = BoardAccent, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(
-            listOfNotNull(stringResource(if (brt) R.string.transit_brt else R.string.transit_metro), source).joinToString(" · "),
+            stringResource(R.string.brt_near, name, persianDigits(state.brtStopDistanceM ?: 0)),
             style = MaterialTheme.typography.labelMedium, color = OnBoardMuted,
         )
     }

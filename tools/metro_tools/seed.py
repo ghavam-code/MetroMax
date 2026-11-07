@@ -202,6 +202,10 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
         conn.execute("UPDATE station SET map_x = NULL, map_y = NULL")
         conn.executemany("UPDATE station SET map_x = ?, map_y = ? WHERE id = ?",
                          [(x, y, sid) for sid, (x, y) in schematic.items()])
+        conn.execute("DELETE FROM geo_track")
+        conn.executemany("INSERT OR IGNORE INTO geo_track (line_id, station_a, station_b, seq, lat, lon) VALUES (?, ?, ?, ?, ?, ?)",
+                         [(r["line_id"], int(r["station_a"]), int(r["station_b"]), int(r["seq"]), float(r["lat"]), float(r["lon"]))
+                          for r in read_csv(seed_dir / "geo_tracks.csv")])
         conn.execute("DELETE FROM track_bend")
         conn.executemany("INSERT INTO track_bend (line_id, station_a, station_b, seq, x, y) VALUES (?, ?, ?, ?, ?, ?)",
                          [(r["line_id"], int(r["station_a"]), int(r["station_b"]), int(r["seq"]),

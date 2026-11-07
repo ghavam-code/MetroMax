@@ -233,8 +233,8 @@ private fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
             }
             if (pro) {
                 // Solar Hijri date and the days left, as people read it.
-                val until = Instant.ofEpochMilli(profile.proUntil).atZone(ZoneId.of("Asia/Tehran")).toLocalDate()
-                val days = ((profile.proUntil - System.currentTimeMillis()) / (24 * 3600 * 1000L)).toInt().coerceAtLeast(0)
+                val until = Instant.ofEpochMilli(profile.proEnd()).atZone(ZoneId.of("Asia/Tehran")).toLocalDate()
+                val days = ((profile.proEnd() - System.currentTimeMillis()) / (24 * 3600 * 1000L)).toInt().coerceAtLeast(0)
                 Text(stringResource(R.string.pro_active_until, persianDigits(JalaliDate.of(until).label()), persianDigits(days)),
                     color = BoardAccent, style = MaterialTheme.typography.titleSmall)
             }

@@ -54,6 +54,7 @@ class ReferenceRows(
     val ttPatternStops: List<TtPatternStopEntity> = emptyList(),
     val ttTrips: List<TtTripEntity> = emptyList(),
     val lineTimes: List<LineTimeEntity> = emptyList(),
+    val geoTracks: List<GeoTrackEntity> = emptyList(),
 )
 
 /** Turns [ReferenceRows] into the in-memory model. Pure - shared by the app and the tests. */
@@ -78,7 +79,10 @@ object ReferenceBuilder {
         val bends = rows.trackBends.sortedBy { it.seq }.groupBy(
             { TrackKey(it.lineId, it.stationA, it.stationB) }, { it.x to it.y },
         )
-        val network = MetroNetwork(lines, stations, routes, bends)
+        val geoBends = rows.geoTracks.sortedBy { it.seq }.groupBy(
+            { TrackKey(it.lineId, it.stationA, it.stationB) }, { it.lat to it.lon },
+        )
+        val network = MetroNetwork(lines, stations, routes, bends, geoBends)
         val metro = network.subnetwork(TransitMode.METRO)
         val brt = network.subnetwork(TransitMode.BRT).takeIf { it.lines.isNotEmpty() }
         val brtIds = brt?.stations?.mapTo(HashSet()) { it.id }.orEmpty()
@@ -131,7 +135,7 @@ class ReferenceRepository(private val dbProvider: () -> ReferenceDatabase) {
         ReferenceRows(
             dao.lines(), dao.stations(), dao.routes(), dao.routeStops(), dao.cellStations(),
             dao.neighborStations(), dao.meta(), dao.trackBends(),
-            dao.ttPatterns(), dao.ttPatternStops(), dao.ttTrips(), dao.lineTimes(),
+            dao.ttPatterns(), dao.ttPatternStops(), dao.ttTrips(), dao.lineTimes(), dao.geoTracks(),
         ),
     )
 }

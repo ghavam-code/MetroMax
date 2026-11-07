@@ -30,6 +30,9 @@ data class ChatMessage(
     val sender: String,
     /** Still only on this phone (no server to deliver it). */
     val pending: Boolean,
+    /** The sender's avatar number and rank title, shown beside the message. */
+    val avatar: Int = 1,
+    val rankTitle: String = "",
 )
 
 /**
@@ -41,7 +44,7 @@ interface ChatTransport {
     /** False while messages cannot reach anybody else. */
     val connected: StateFlow<Boolean>
     val messages: StateFlow<List<ChatMessage>>
-    fun send(room: ChatRoom, text: String, sender: String)
+    fun send(room: ChatRoom, text: String, sender: String, avatar: Int = 1, rankTitle: String = "")
 }
 
 /** No server: messages stay on this phone, marked pending (and are logged with the ride). */
@@ -50,8 +53,8 @@ class LocalChatTransport : ChatTransport {
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     override val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
 
-    override fun send(room: ChatRoom, text: String, sender: String) {
-        val message = ChatMessage(room.id, text, System.currentTimeMillis(), mine = true, sender = sender, pending = true)
+    override fun send(room: ChatRoom, text: String, sender: String, avatar: Int, rankTitle: String) {
+        val message = ChatMessage(room.id, text, System.currentTimeMillis(), mine = true, sender = sender, pending = true, avatar = avatar, rankTitle = rankTitle)
         _messages.update { (it + message).takeLast(MAX_KEPT) }
     }
 

@@ -67,8 +67,26 @@ fun ProvideReducedMotion(lowPower: Boolean, content: @Composable () -> Unit) {
     val animationsOff by produceState(animationsOff(context), lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { value = animationsOff(context) }
     }
-    CompositionLocalProvider(LocalReducedMotion provides (lowPower || saver || animationsOff), content = content)
+    // Battery under 20 % (and not charging): no motion either. Only the motion - never the scans.
+    var lowBattery by remember { mutableStateOf(false) }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
+                val charging = intent.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+                lowBattery = level >= 0 && !charging && level * 100 / scale < LOW_BATTERY_PERCENT
+            }
+        }
+        // The sticky answer gives the current level at once.
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+            ?.let { receiver.onReceive(context, it) }
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    CompositionLocalProvider(LocalReducedMotion provides (lowPower || saver || animationsOff || lowBattery), content = content)
 }
+
+private const val LOW_BATTERY_PERCENT = 20
 
 private fun animationsOff(context: Context): Boolean =
     runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }

@@ -1,5 +1,10 @@
 package ir.metroyab.ui.survey
 
+import ir.metroyab.ui.components.PermissionNeed
+import ir.metroyab.ui.components.rememberPermissionGate
+import ir.metroyab.ui.theme.StopRed
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,7 +51,6 @@ import ir.metroyab.data.reference.ReferenceData
 import ir.metroyab.model.CellObservation
 import ir.metroyab.model.MotionState
 import ir.metroyab.model.Rat
-import ir.metroyab.tracking.TrackingMode
 import ir.metroyab.tracking.TrackingState
 import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.Banner
@@ -66,32 +70,19 @@ fun SurveyScreen(vm: MainViewModel) {
     val ref = reference ?: return
     val network = ref.network
 
-    var lineId by rememberSaveable { mutableStateOf(network.lines.firstOrNull()?.id) }
+    // Everything starts empty: the user chooses the line, then the direction (which shows its
+    // first station), then moves along the stations by hand. Nothing moves on by itself.
+    var lineId by rememberSaveable { mutableStateOf<String?>(null) }
     var routeId by rememberSaveable { mutableStateOf<String?>(null) }
     var stationId by rememberSaveable { mutableStateOf<Int?>(null) }
-    var lastMarked by rememberSaveable { mutableStateOf<Int?>(null) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
 
     val routes = lineId?.let(network::routesOfLine).orEmpty()
-    val route = routes.firstOrNull { it.id == routeId } ?: routes.firstOrNull()
-    LaunchedEffect(route?.id) {
-        if (route == null || stationId in route.stopIds) return@LaunchedEffect
-        // After changing line at an interchange, continue from the station just marked.
-        val ids = route.stopIds
-        val lastMark = state.lastMarkStationId
-        stationId = when (lastMark) {
-            in ids -> ids.getOrNull(ids.indexOf(lastMark) + 1) ?: lastMark
-            else -> ids.firstOrNull()
-        }
-    }
-    LaunchedEffect(stationId, route?.id) {
-        // A terminus can only be left one way: pick the direction that starts there.
-        val id = stationId ?: return@LaunchedEffect
-        if (route != null && route.stopIds.lastOrNull() == id) {
-            routes.firstOrNull { it.stopIds.firstOrNull() == id }?.let { routeId = it.id }
-        }
-    }
-    val surveying = state.running && state.mode == TrackingMode.SURVEY
+    val route = routes.firstOrNull { it.id == routeId }
+    val surveying = state.surveyOn
+    val gate = rememberPermissionGate()
+    // A bus line: the satellite receiver follows the line, so the marks get positions.
+    LaunchedEffect(lineId, surveying) { if (surveying) vm.surveyLine(lineId) }
 
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -100,14 +91,20 @@ fun SurveyScreen(vm: MainViewModel) {
         SectionCard(stringResource(R.string.survey_title)) {
             Text(stringResource(R.string.survey_explain), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
-            when {
-                surveying -> OutlinedButton(onClick = vm::stopSurvey, modifier = Modifier.fillMaxWidth()) {
+            if (surveying) {
+                // Red like every stop button; it ends the data collection only, never the tracking.
+                Button(
+                    onClick = vm::stopSurvey,
+                    colors = ButtonDefaults.buttonColors(containerColor = StopRed, contentColor = Color.White),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Icon(Icons.Default.Stop, null); Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.survey_stop))
                 }
-                else -> Button(onClick = vm::startSurvey, modifier = Modifier.fillMaxWidth()) {
+            } else {
+                Button(onClick = { gate(PermissionNeed.TRACKING) { vm.startSurvey() } }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.FiberManualRecord, null); Spacer(Modifier.width(6.dp))
-                    Text(stringResource(if (state.running) R.string.survey_switch else R.string.survey_start))
+                    Text(stringResource(R.string.survey_start))
                 }
             }
             if (surveying) {
@@ -134,17 +131,23 @@ fun SurveyScreen(vm: MainViewModel) {
                         resources.getString(R.string.line_with_termini, line.nameFa, a.nameFa, b.nameFa)
                     } ?: line.nameFa
                 },
-                onSelect = { lineId = it.id; routeId = null },
+                onSelect = { lineId = it.id; routeId = null; stationId = null },
                 leading = { LineBadge(it, 22) },
             )
             Spacer(Modifier.height(8.dp))
-            Dropdown(
-                label = stringResource(R.string.survey_direction),
-                options = routes,
-                selected = route,
-                optionText = { it.nameFa },
-                onSelect = { routeId = it.id },
-            )
+            if (lineId == null) {
+                Text(stringResource(R.string.survey_pick_line), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Dropdown(
+                    label = stringResource(R.string.survey_direction),
+                    options = routes,
+                    selected = route,
+                    optionText = { it.nameFa },
+                    // The direction's first station is shown at once.
+                    onSelect = { routeId = it.id; stationId = it.stopIds.firstOrNull() },
+                )
+            }
         }
 
         val station = stationId?.let { network.stationById[it] }
@@ -152,45 +155,39 @@ fun SurveyScreen(vm: MainViewModel) {
         val stationIds = route?.stopIds.orEmpty()
         val index = stationIds.indexOf(stationId)
         val color = lineId?.let { network.lineById[it] }?.let { lineColor(it.color) }
+        val previousName = stationIds.getOrNull(index - 1)?.let { network.stationById[it]?.nameFa }
+        val nextName = stationIds.getOrNull(index + 1)?.let { network.stationById[it]?.nameFa }
         Card(
             Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = (color ?: MaterialTheme.colorScheme.primary).copy(alpha = 0.12f)),
         ) {
-            Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Auto-mirrored icons: "Left" means "back" and points right in RTL.
-                IconButton(onClick = { stationIds.getOrNull(index - 1)?.let { stationId = it } }, enabled = index > 0) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null)
+            Row(Modifier.padding(8.dp), verticalAlignment = Alignment.Top) {
+                // Auto-mirrored icons: "Left" means "back" and points right in RTL. Under each arrow
+                // the station it goes to, so the user always knows which way is which.
+                Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconButton(onClick = { stationIds.getOrNull(index - 1)?.let { stationId = it } }, enabled = index > 0) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null)
+                    }
+                    previousName?.let { Neighbour(stringResource(R.string.survey_previous), it) }
                 }
                 Text(
                     station?.nameFa ?: stringResource(R.string.survey_select_station),
-                    modifier = Modifier.weight(1f).clickable { pickerOpen = true },
+                    modifier = Modifier.weight(1f).padding(top = 10.dp).clickable(enabled = lineId != null) { pickerOpen = true },
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
-                IconButton(onClick = { stationIds.getOrNull(index + 1)?.let { stationId = it } },
-                    enabled = index in 0 until stationIds.lastIndex) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconButton(onClick = { stationIds.getOrNull(index + 1)?.let { stationId = it } },
+                        enabled = index in 0 until stationIds.lastIndex) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                    }
+                    nextName?.let { Neighbour(stringResource(R.string.survey_next), it) }
                 }
             }
         }
         Button(
-            onClick = {
-                val id = stationId ?: return@Button
-                // Two marks in a row reveal the direction of travel: if the previous mark is the
-                // previous stop of the other direction, switch to it (so "next" moves the right way).
-                val prev = lastMarked
-                val direction = routes.firstOrNull { r ->
-                    val s = r.stopIds
-                    val i = s.indexOf(id)
-                    prev != null && i > 0 && s[i - 1] == prev
-                } ?: route
-                if (direction != null && direction.id != route?.id) routeId = direction.id
-                vm.mark(id, lineId = lineId)
-                lastMarked = id
-                // The next stop in this direction is the most likely next mark.
-                val stops = direction?.stopIds.orEmpty()
-                stops.getOrNull(stops.indexOf(id) + 1)?.let { stationId = it }
-            },
+            // The station stays: the user moves to the next one with the arrow, when the train gets there.
+            onClick = { stationId?.let { vm.mark(it, lineId = lineId) } },
             enabled = surveying && station != null,
             modifier = Modifier.fillMaxWidth().height(64.dp),
         ) {
@@ -199,6 +196,7 @@ fun SurveyScreen(vm: MainViewModel) {
         }
 
         CellsCard(state, ref)
+        DataCard(vm, ref)
     }
 
     if (pickerOpen) {
@@ -207,6 +205,13 @@ fun SurveyScreen(vm: MainViewModel) {
             pickerOpen = false
         })
     }
+}
+
+/** "Previous / next: name", small, under an arrow. */
+@Composable
+private fun Neighbour(caption: String, name: String) {
+    Text(caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
 }
 
 @Composable
@@ -273,3 +278,33 @@ private fun describe(c: CellObservation): String = buildList {
     c.arfcn?.let { add("ARFCN $it") }
     c.rsrp?.let { add("$it dBm") }
 }.joinToString("  ")
+
+/** The reference data in the app, the recordings on the phone, and sending them (moved here from the settings). */
+@Composable
+private fun DataCard(vm: MainViewModel, ref: ReferenceData) {
+    val stats by vm.journalStats.collectAsStateWithLifecycle()
+    SectionCard(stringResource(R.string.settings_data)) {
+        Text(
+            stringResource(
+                R.string.settings_reference,
+                persianDigits(ref.network.stations.size),
+                persianDigits(ref.knowledge.servingCellCount),
+                ref.dataVersion ?: "—",
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        stats?.let {
+            Text(
+                stringResource(R.string.settings_journal, persianDigits(it.sessions),
+                    persianDigits(it.unexportedSessions), persianDigits(it.scans)),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Button(onClick = vm::export, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text(stringResource(R.string.settings_export))
+        }
+        OutlinedButton(onClick = vm::deleteExported, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_delete_exported))
+        }
+    }
+}

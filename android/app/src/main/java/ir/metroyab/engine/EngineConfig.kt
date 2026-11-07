@@ -41,6 +41,19 @@ data class EngineConfig(
     val arrivalMinProbability: Double = 0.6,
     /** Consecutive scans the same station must win (STILL counts double). */
     val arrivalConfirmScans: Int = 2,
+    /**
+     * The first station of a tracking (the one the user is waiting for, so it must be right):
+     * more belief, more scans, and at least [firstMinWitnesses] different known cells naming it
+     * (the two SIMs usually give two) and more than any other station has.
+     */
+    val firstMinProbability: Double = 0.85,
+    val firstConfirmScans: Int = 3,
+    val firstMinWitnesses: Int = 2,
+    /**
+     * With a single witness (one SIM, or only one known cell) the first station waits until it
+     * has led this long (STILL scans count double): ~12 steady scans.
+     */
+    val firstLonelyScore: Int = 24,
     /** Belief given to a station the user explicitly confirmed. */
     val pinStrength: Double = 0.9,
     /** Above this belief in the current station a trip's origin does not override it. */

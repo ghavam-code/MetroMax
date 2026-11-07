@@ -30,8 +30,10 @@ import ir.metroyab.data.settings.ThemeMode
  * render Persian in a thin fallback font.
  */
 
-/** Signal yellow of the icon, buttons and badges. */
-val MetroYellow = Color(0xFFFFD000)
+/** Golden yellow of the icon, buttons and badges (every yellow of the app is this one). */
+val MetroYellow = Color(0xFFF5B800)
+/** The same gold, deeper: text and icons on the light theme's grey. */
+private val DeepGold = Color(0xFFB07F00)
 /** Ink on yellow (buttons, the logo): black in both themes. */
 val BoardInk = Color(0xFF141414)
 
@@ -43,7 +45,7 @@ val BoardInk = Color(0xFF141414)
 data class BoardColors(val bg: Color, val soft: Color, val on: Color, val muted: Color, val accent: Color, val track: Color, val dark: Boolean)
 
 private val DarkBoard = BoardColors(BoardInk, Color(0xFF242424), Color(0xFFF5F5F0), Color(0xFFB5B2A8), MetroYellow, Color(0xFF2B2B2B), dark = true)
-private val LightBoard = BoardColors(Color.White, Color(0xFFEDEBE4), Color(0xFF111111), Color(0xFF5A574F), Color(0xFF8A6500), Color(0xFFE2DFD6), dark = false)
+private val LightBoard = BoardColors(Color(0xFFF3F3F1), Color(0xFFE3E3E0), Color.Black, Color(0xFF45453F), DeepGold, Color(0xFFD3D3CE), dark = false)
 
 val LocalBoard = staticCompositionLocalOf { DarkBoard }
 
@@ -58,12 +60,12 @@ val BoardTrack: Color @Composable @ReadOnlyComposable get() = LocalBoard.current
 val StopRed = Color(0xFFD32F2F)
 
 private val LightColors = lightColorScheme(
-    // Dark amber, not yellow: text buttons, switches and links must read on white.
-    // The yellow stays where it is drawn explicitly (main buttons, badges, the logo).
-    primary = Color(0xFF7A5900),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFE680),
-    onPrimaryContainer = Color(0xFF231B00),
+    // Gold on a light grey, with black text: buttons are the golden yellow itself with black on it;
+    // text links and switches take the deeper gold so they still read.
+    primary = Color(0xFFC98F00),
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFFFFE08A),
+    onPrimaryContainer = Color.Black,
     secondary = Color(0xFF2A2A2A),
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFE9E5D9),
@@ -72,19 +74,19 @@ private val LightColors = lightColorScheme(
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFD3EFEA),
     onTertiaryContainer = Color(0xFF00201C),
-    background = Color(0xFFF6F5F1),
-    onBackground = Color(0xFF1B1B19),
-    surface = Color(0xFFF6F5F1),
-    onSurface = Color(0xFF1B1B19),
-    surfaceVariant = Color(0xFFE9E7E0),
-    onSurfaceVariant = Color(0xFF55534C),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFCFBF8),
-    surfaceContainer = Color(0xFFFFFFFF),
-    surfaceContainerHigh = Color(0xFFF0EEE8),
-    surfaceContainerHighest = Color(0xFFE8E6DF),
-    outline = Color(0xFF8C897F),
-    outlineVariant = Color(0xFFD6D3CA),
+    background = Color(0xFFE9E9E7),
+    onBackground = Color.Black,
+    surface = Color(0xFFE9E9E7),
+    onSurface = Color.Black,
+    surfaceVariant = Color(0xFFDADAD6),
+    onSurfaceVariant = Color(0xFF30302C),
+    surfaceContainerLowest = Color(0xFFF7F7F5),
+    surfaceContainerLow = Color(0xFFEFEFED),
+    surfaceContainer = Color(0xFFF3F3F1),
+    surfaceContainerHigh = Color(0xFFE5E5E2),
+    surfaceContainerHighest = Color(0xFFDCDCD8),
+    outline = Color(0xFF74746E),
+    outlineVariant = Color(0xFFC9C9C4),
     error = Color(0xFFC62828),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
@@ -93,8 +95,8 @@ private val LightColors = lightColorScheme(
 private val DarkColors = darkColorScheme(
     primary = MetroYellow,
     onPrimary = Color(0xFF1A1400),
-    primaryContainer = Color(0xFF4A3D00),
-    onPrimaryContainer = Color(0xFFFFE680),
+    primaryContainer = Color(0xFF4D3A00),
+    onPrimaryContainer = Color(0xFFFFE08A),
     secondary = Color(0xFFE6E2D7),
     onSecondary = Color(0xFF1B1B19),
     secondaryContainer = Color(0xFF34332F),

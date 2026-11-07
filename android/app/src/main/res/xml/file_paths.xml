@@ -2,4 +2,6 @@
 <paths>
     <!-- Exported journal files: Android/data/ir.metroyab/files/exports -->
     <external-files-path name="exports" path="exports/" />
+    <!-- Photos attached to a suggestion, until it is sent -->
+    <external-files-path name="feedback" path="feedback/" />
 </paths>

@@ -4,8 +4,6 @@ import ir.metroyab.model.CellObservation
 import ir.metroyab.model.MotionState
 import ir.metroyab.model.RadioSnapshot
 import ir.metroyab.model.Rat
-import ir.metroyab.sensors.StepFinder
-import ir.metroyab.sensors.StepWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,30 +38,5 @@ class SignalMotionTest {
         val fade = SignalMotion()
         listOf(-80, -82, -85, -88, -93).forEach { fade.update(snap(100L to it)) }   // leaving the platform
         assertEquals(MotionState.MOVING, fade.state)
-    }
-
-    @Test
-    fun walkingRhythmIsFoundInTheAccelerometer() {
-        val finder = StepFinder()
-        val window = StepWindow()
-        var walking = false
-        // 1.8 steps/s, 50 Hz samples, bumps of 3 m/s^2 on top of gravity.
-        for (i in 0 until 50 * 8) {
-            val time = i * 20L
-            val g = 9.81f + 3f * sin(2 * PI * 1.8 * time / 1000.0).toFloat().coerceAtLeast(0f)
-            if (finder.add(time, g)) window.add(time)
-            walking = window.isWalking(time)
-        }
-        assertTrue(walking)
-        assertTrue(window.cadence(8_000) in 95..120)
-    }
-
-    @Test
-    fun aTrainsRattleIsNotWalking() {
-        val window = StepWindow()
-        // Irregular bumps: 0.3, 0.9, 0.35, 0.8 ... seconds apart.
-        var time = 0L
-        listOf(300, 900, 350, 800, 320, 950, 330, 870).forEach { time += it; window.add(time) }
-        assertFalse(window.isWalking(time))
     }
 }

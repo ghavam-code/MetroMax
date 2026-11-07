@@ -73,8 +73,11 @@ fun ChatScreen(vm: ChatViewModel) {
     val network = reference?.network
     val messages = room?.let { r -> all.filter { it.roomId == r.id } }.orEmpty()
     var text by rememberSaveable { mutableStateOf("") }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        vm.screenShown(true)
+        onPauseOrDispose { vm.screenShown(false) }
+    }
     val list = rememberLazyListState()
-    val answers by vm.quizAnswers.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     var wait by remember { mutableStateOf(0) }
     LaunchedEffect(wait > 0) { while (wait > 0) { delay(1_000); wait = vm.chatWaitSeconds() } }
@@ -121,9 +124,8 @@ fun ChatScreen(vm: ChatViewModel) {
             }
         }
 
-        // The quiz runs while riding (a room exists only while tracking).
-        // Quiz points are for riders: the challenge runs while tracking is on.
-        room?.takeIf { tracking.running }?.let { QuizCard(vm, it, answers, profile.quizPoints) }
+        // The games are on all the time for now (to test them anywhere): no room, no tracking needed.
+        GameCard(vm, profile.quizPoints)
 
         LazyColumn(
             state = list,
@@ -148,7 +150,16 @@ fun ChatScreen(vm: ChatViewModel) {
                             .background(if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
-                        if (!m.mine) Text(m.sender, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ir.metroyab.ui.profile.AvatarView(ir.metroyab.profile.Avatars.get(m.avatar), 28.dp)
+                            Spacer(Modifier.size(8.dp))
+                            Column {
+                                Text(m.sender, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                if (m.rankTitle.isNotBlank()) Text(m.rankTitle, style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
                         Text(m.text, style = MaterialTheme.typography.bodyLarge)
                         Spacer(Modifier.height(2.dp))
                         Text(
@@ -169,7 +180,8 @@ fun ChatScreen(vm: ChatViewModel) {
                 }
             }
             OutlinedTextField(
-                value = text, onValueChange = { text = it },
+                value = text, onValueChange = { text = it.take(CHAT_MAX_CHARS) },
+                supportingText = { Text(persianDigits(text.length) + "/" + persianDigits(CHAT_MAX_CHARS)) },
                 modifier = Modifier.weight(1f),
                 enabled = room != null,
                 placeholder = {

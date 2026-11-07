@@ -50,6 +50,18 @@ CREATE TABLE IF NOT EXISTS track_bend (
     PRIMARY KEY (line_id, station_a, station_b, seq)
 );
 
+-- The real course of a hop between two neighbouring stations (OSM rails), a < b, ordered a -> b.
+-- From basemap.py (data/seed/geo_tracks.csv); a hop without a course is drawn straight.
+CREATE TABLE IF NOT EXISTS geo_track (
+    line_id   TEXT NOT NULL,
+    station_a INTEGER NOT NULL,
+    station_b INTEGER NOT NULL,
+    seq       INTEGER NOT NULL,
+    lat       REAL NOT NULL,
+    lon       REAL NOT NULL,
+    PRIMARY KEY (line_id, station_a, station_b, seq)
+);
+
 CREATE TABLE IF NOT EXISTS route_stop (
     route_id   TEXT NOT NULL REFERENCES route(id) ON DELETE CASCADE,
     seq        INTEGER NOT NULL,

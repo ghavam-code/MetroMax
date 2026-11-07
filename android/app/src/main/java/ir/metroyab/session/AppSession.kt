@@ -1,5 +1,10 @@
 package ir.metroyab.session
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import ir.metroyab.planner.LinkResult
+import ir.metroyab.planner.PlaceLinks
+import ir.metroyab.planner.Place
 import ir.metroyab.AppContainer
 import ir.metroyab.data.guide.GuideData
 import ir.metroyab.data.reference.ReferenceData
@@ -13,6 +18,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** The two ends of the trip being planned; either may be a station or any point. */
+data class TripPlaces(val origin: Place? = null, val destination: Place? = null)
 
 /**
  * What every section shares: who this phone is, the metro data and the profile. Loaded once
@@ -42,6 +50,22 @@ class AppSession(private val container: AppContainer) {
 
     /** Invite code from a link the app was opened with, to fill the profile's field. */
     val pendingInvite = MutableStateFlow<String?>(null)
+
+    /** The trip's origin and destination: set in the trip section, or from a place shared by another app. */
+    val tripPlaces = MutableStateFlow(TripPlaces())
+
+    /** A place that came in from another app and waits for "origin or destination?". */
+    val sharedPlace = MutableStateFlow<LinkResult.Found?>(null)
+
+    /** The last shared text held no place we could read (shown once). */
+    val linkFailed = MutableStateFlow(false)
+
+    /** The place in [text] (a link, shared text or coordinates); short links are followed first. */
+    suspend fun placeFrom(text: String): LinkResult.Found? = when (val r = PlaceLinks.parse(text)) {
+        is LinkResult.Found -> r
+        is LinkResult.Short -> withContext(Dispatchers.IO) { PlaceLinks.resolve(r.url) }
+        LinkResult.None -> null
+    }
 
     init {
         scope.launch { container.settings.migrate() }

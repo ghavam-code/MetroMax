@@ -1,5 +1,23 @@
 package ir.metroyab.ui.feedback
 
+import androidx.compose.ui.Alignment
+import java.io.File
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.core.content.FileProvider
+import android.provider.OpenableColumns
+import android.net.Uri
+import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +63,32 @@ fun FeedbackScreen(vm: FeedbackViewModel) {
     var text by rememberSaveable { mutableStateOf("") }
     var contact by rememberSaveable { mutableStateOf("") }
     var done by remember { mutableStateOf(false) }
+    // Photos waiting to be sent with this message: up to three a day, each at most 5 MB.
+    val photos = remember { mutableStateListOf<File>() }
+    var photoMessage by remember { mutableStateOf<String?>(null) }
+    var photosLeft by remember { mutableIntStateOf(vm.photosLeftToday()) }
+    val scope = rememberCoroutineScope()
+    val tooBig = stringResource(R.string.fb_photo_too_big)
+    val limit = stringResource(R.string.fb_photo_limit)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(FeedbackViewModel.MAX_PHOTOS_PER_DAY)) { uris ->
+        scope.launch {
+            val added = withContext(Dispatchers.IO) { uris.map { copyPhoto(context, it) } }
+            var message: String? = null
+            for (result in added) {
+                when {
+                    result.tooBig -> message = tooBig
+                    result.file == null -> Unit
+                    photos.size >= photosLeft -> { result.file.delete(); message = limit }
+                    else -> photos += result.file
+                }
+            }
+            photoMessage = message
+        }
+    }
+    LaunchedEffect(Unit) {
+        // Photos left over from a message never sent are not kept.
+        withContext(Dispatchers.IO) { photoDir(context).listFiles()?.forEach { it.delete() } }
+    }
     val kindLabels = KINDS.associate { (k, r) -> k to stringResource(r) }
     val subject = stringResource(R.string.fb_subject, vm.appVersion)
 
@@ -54,20 +98,41 @@ fun FeedbackScreen(vm: FeedbackViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 8.dp)) {
                 KINDS.forEach { (k, r) -> FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(stringResource(r)) }) }
             }
-            OutlinedTextField(text, { text = it.take(2000) }, label = { Text(stringResource(R.string.fb_text)) },
+            OutlinedTextField(text, { text = it.take(800) }, label = { Text(stringResource(R.string.fb_text)) },
+                supportingText = { Text(persianDigits(text.length) + " / " + persianDigits(800)) },
                 minLines = 4, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(contact, { contact = it.take(100) }, label = { Text(stringResource(R.string.fb_contact)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            // Photos: three a day, 5 MB each.
+            OutlinedButton(
+                onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                enabled = photos.size < photosLeft,
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text(stringResource(R.string.fb_add_photo)) }
+            Text(stringResource(R.string.fb_photos_left, persianDigits(photosLeft - photos.size), persianDigits(FeedbackViewModel.MAX_PHOTOS_PER_DAY)),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            photos.toList().forEach { f ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("🖼 " + persianDigits(String.format(java.util.Locale.US, "%.1f", f.length() / 1_048_576.0)) + " MB",
+                        Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { f.delete(); photos.remove(f) }) { Text("✕") }
+                }
+            }
+            photoMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             Button(
                 onClick = {
                     val body = "[${kindLabels[kind]}]\n${text.trim()}" + if (contact.isNotBlank()) "\n\n${contact.trim()}" else ""
+                    val attached = photos.toList()
                     vm.saveFeedback(kind, text, contact) { id ->
-                        context.startActivity(Intent.createChooser(
-                            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body),
-                            null,
-                        ))
+                        context.startActivity(Intent.createChooser(shareIntent(context, subject, body, attached), null))
                         vm.feedbackSent(id)
+                        if (attached.isNotEmpty()) {
+                            vm.photosSent(attached.size)
+                            photosLeft = vm.photosLeftToday()
+                        }
                     }
+                    photos.clear()
+                    photoMessage = null
                     text = ""
                     done = true
                 },
@@ -92,4 +157,36 @@ fun FeedbackScreen(vm: FeedbackViewModel) {
             }
         }
     }
+}
+
+private fun photoDir(context: Context): File = File(context.getExternalFilesDir(null), "feedback").apply { mkdirs() }
+
+private class PhotoResult(val file: File?, val tooBig: Boolean)
+
+/** Copies a picked photo into the app's own folder (so it can be shared), unless it is over 5 MB. */
+private fun copyPhoto(context: Context, uri: Uri): PhotoResult {
+    val size = context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+        if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+    }
+    if (size != null && size > FeedbackViewModel.MAX_PHOTO_BYTES) return PhotoResult(null, tooBig = true)
+    val file = File(photoDir(context), "photo-${System.currentTimeMillis()}-${(0..9999).random()}.jpg")
+    return try {
+        context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
+        if (file.length() > FeedbackViewModel.MAX_PHOTO_BYTES) { file.delete(); PhotoResult(null, tooBig = true) } else PhotoResult(file, false)
+    } catch (e: java.io.IOException) {
+        file.delete()
+        PhotoResult(null, false)
+    }
+}
+
+/** The message as text, or as text with the photos when there are any. */
+private fun shareIntent(context: Context, subject: String, body: String, photos: List<File>): Intent {
+    if (photos.isEmpty()) {
+        return Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body)
+    }
+    val uris = ArrayList(photos.map { FileProvider.getUriForFile(context, "${context.packageName}.files", it) })
+    return Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/*")
+        .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body)
+        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }

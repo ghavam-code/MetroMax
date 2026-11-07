@@ -60,8 +60,10 @@ class GpsPositioning(
             val z = d / sigma
             scores[id] = config.weight * exp(-0.5 * z * z)
         }
-        // "Known" in the cell sense: the position itself is the known signal.
-        return Evidence(scores, knownServing = if (scores.isEmpty()) 0 else 1, unknownServing = 0)
+        // A precise fix is a witness of its own (as good as two cells) for the station it is nearest to.
+        val best = scores.maxByOrNull { it.value }?.key
+        return Evidence(scores, knownServing = if (scores.isEmpty()) 0 else 1, unknownServing = 0,
+            support = best?.let { mapOf(it to 2) }.orEmpty())
     }
 
     /** Standing or driving, from the receiver's speed; null when it does not tell. */

@@ -95,9 +95,9 @@ fun ShopsScreen(vm: CommerceViewModel, initialStationId: Int?, initialShopId: Lo
     var stationId by rememberSaveable(initialStationId) { mutableStateOf(initialStationId ?: state.estimate.stationId) }
     // While tracking, the list follows the station we are at, until the user picks another one.
     var picked by rememberSaveable(initialStationId) { mutableStateOf(initialStationId != null) }
-    LaunchedEffect(state.running, state.estimate.stationId) {
+    LaunchedEffect(state.trackingOn, state.estimate.stationId) {
         val here = state.estimate.stationId
-        if (state.running && !picked && here != null) stationId = here
+        if (state.trackingOn && !picked && here != null) stationId = here
     }
     var openShop by rememberSaveable(initialShopId) { mutableStateOf(initialShopId) }
     var query by rememberSaveable { mutableStateOf("") }

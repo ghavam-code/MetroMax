@@ -1,16 +1,16 @@
 id,line_id,osm_id,name_fa,name_en
-tehran-1:6151834,tehran-1,6151834,به سمت شهر پرند,towards Shahr-e Parand
+tehran-1:6151834,tehran-1p,6151834,به سمت شهر پرند,towards Shahr-e Parand
 tehran-1:7735255,tehran-1,7735255,به سمت تجریش,towards Tajrish
-tehran-1:7832313,tehran-1,7832313,به سمت شاهد باقرشهر,towards Shahed- Bagher Shahr
+tehran-1:7832313,tehran-1p,7832313,به سمت شاهد باقرشهر,towards Shahed- Bagher Shahr
 tehran-1:19967673,tehran-1,19967673,به سمت کهریزک,towards Kahrizak
 tehran-2:2431321,tehran-2,2431321,به سمت فرهنگسرا,towards Farhangsara
 tehran-2:7832324,tehran-2,7832324,به سمت صادقیه,towards Sadeghiyeh
 tehran-3:5366249,tehran-3,5366249,به سمت آزادگان,towards Azadegan
 tehran-3:7770933,tehran-3,7770933,به سمت قائم,towards Ghaem
 tehran-4:443307,tehran-4,443307,به سمت شهید کلاهدوز,towards Shahid Kolahdooz
-tehran-4:7683584,tehran-4,7683584,به سمت فرودگاه مهرآباد ترمینال‌های ۴ و ۶,towards Mehrabad Airport Terminals 4 & 6
+tehran-4:7683584,tehran-4m,7683584,به سمت فرودگاه مهرآباد ترمینال‌های ۴ و ۶,towards Mehrabad Airport Terminals 4 & 6
 tehran-4:7705668,tehran-4,7705668,به سمت علامه جعفری,towards Allameh Ja'fari
-tehran-4:7726963,tehran-4,7726963,به سمت بیمه,towards Bimeh
+tehran-4:7726963,tehran-4m,7726963,به سمت بیمه,towards Bimeh
 tehran-5:443301,tehran-5,443301,به سمت صادقیه,towards Sadeghiyeh
 tehran-5:7735261,tehran-5,7735261,به سمت شهید قاسم سلیمانی,towards Shahid Qasem Soleimani
 tehran-6:5697303,tehran-6,5697303,به سمت شهدای دولت آباد,towards Shohadaye Dowlat Abad

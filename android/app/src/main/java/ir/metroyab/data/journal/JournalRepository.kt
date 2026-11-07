@@ -86,6 +86,7 @@ class JournalRepository(private val dao: JournalDao) {
      */
     suspend fun export(
         dir: File, deviceId: String, appVersion: String, referenceDataVersion: String?, activeSessionId: String?,
+        stationName: (Int) -> String? = { null }, lineName: (String) -> String? = { null },
     ): File? =
         withContext(Dispatchers.IO) {
             // A survey cut short by a killed process has no end time yet; close it so it is exported.
@@ -98,7 +99,7 @@ class JournalRepository(private val dao: JournalDao) {
                 appVersion = appVersion,
                 referenceDataVersion = referenceDataVersion,
                 device = ExportDevice(deviceId, "${Build.MANUFACTURER} ${Build.MODEL}", Build.VERSION.SDK_INT),
-                sessions = sessions.map { exportSession(it) },
+                sessions = sessions.map { exportSession(it, stationName, lineName) },
             )
             dir.mkdirs()
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(now))
@@ -110,7 +111,7 @@ class JournalRepository(private val dao: JournalDao) {
 
     suspend fun deleteExported(): Int = dao.deleteExported()
 
-    private suspend fun exportSession(session: SessionEntity): ExportSession {
+    private suspend fun exportSession(session: SessionEntity, stationName: (Int) -> String?, lineName: (String) -> String?): ExportSession {
         val cellsByScan = dao.cellsOf(session.id).groupBy { it.scanId }
         return ExportSession(
             id = session.id,
@@ -125,13 +126,14 @@ class JournalRepository(private val dao: JournalDao) {
                             it.pci, it.arfcn, it.rsrp, it.rsrq)
                     },
                     estStationId = scan.estStationId, estProbability = scan.estProbability, estLineId = scan.estLineId,
+                    estStationName = scan.estStationId?.let(stationName), estLineName = scan.estLineId?.let(lineName),
                     gps = if (scan.gpsLat != null && scan.gpsLon != null && scan.gpsAccuracy != null)
                         ExportGps(scan.gpsLat, scan.gpsLon, scan.gpsAccuracy, scan.gpsSpeed, scan.gpsAgeMs) else null,
                 )
             },
-            marks = dao.marksOf(session.id).map { ExportMark(it.t, it.stationId, it.kind, it.lineId) },
+            marks = dao.marksOf(session.id).map { ExportMark(it.t, it.stationId, it.kind, it.lineId, stationName(it.stationId), it.lineId?.let(lineName)) },
             events = dao.eventsOf(session.id).map {
-                ExportEvent(it.t, it.type, it.stationId, it.lineId, it.value, it.detail)
+                ExportEvent(it.t, it.type, it.stationId, it.lineId, it.value, it.detail, it.stationId?.let(stationName), it.lineId?.let(lineName))
             },
         )
     }

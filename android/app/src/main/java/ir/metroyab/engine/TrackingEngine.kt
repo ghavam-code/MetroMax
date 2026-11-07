@@ -126,14 +126,17 @@ class TrackingEngine(
         val (topId, topP) = top.firstOrNull() ?: (null to 0.0)
         val events = mutableListOf<EngineEvent>()
 
-        if (topId != null && topP >= config.arrivalMinProbability && !evidence.isEmpty) {
+        // The first station of a tracking is held to a higher bar (see EngineConfig.first*).
+        val first = current == null
+        val minP = if (first) config.firstMinProbability else config.arrivalMinProbability
+        if (topId != null && topP >= minP && !evidence.isEmpty) {
             if (topId == candidate) {
                 candidateScore += if (motion == MotionState.STILL) 2 else 1
             } else {
                 candidate = topId
                 candidateScore = if (motion == MotionState.STILL) 2 else 1
             }
-            if (candidateScore >= config.arrivalConfirmScans && topId != current) {
+            if (candidateScore >= scansNeeded(first, topId, evidence) && topId != current) {
                 events += arrive(topId)
             }
         } else {
@@ -182,6 +185,23 @@ class TrackingEngine(
             source = if (located != null) PositionSource.GPS else PositionSource.CELLS,
         )
         return EngineUpdate(last, events)
+    }
+
+    /**
+     * Score the leading station must reach before it is announced. Later stations: a couple of
+     * scans. The first one: three scans if two different known cells name it and no other
+     * station has as many; with a single witness, a long steady lead; with none, never
+     * (the base-station fallback and neighbours alone do not place a first fix).
+     */
+    private fun scansNeeded(first: Boolean, topId: Int, evidence: Evidence): Int {
+        if (!first) return config.arrivalConfirmScans
+        val witnesses = evidence.support[topId] ?: 0
+        val rival = evidence.support.filterKeys { it != topId }.values.maxOrNull() ?: 0
+        return when {
+            witnesses > rival && witnesses >= config.firstMinWitnesses -> config.firstConfirmScans
+            witnesses > rival && witnesses >= 1 -> config.firstLonelyScore
+            else -> Int.MAX_VALUE
+        }
     }
 
     /** The user said "I am at [stationId]" (survey mark or confirm-yes). */

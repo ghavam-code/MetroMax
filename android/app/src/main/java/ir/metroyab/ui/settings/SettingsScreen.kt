@@ -1,5 +1,26 @@
 package ir.metroyab.ui.settings
 
+import ir.metroyab.ui.components.PermissionNeed
+import ir.metroyab.ui.components.rememberPermissionGate
+import ir.metroyab.ui.theme.MetroYellow
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.DirectionsSubway
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import ir.metroyab.ui.profile.ProBadge
+import ir.metroyab.schedule.JalaliDate
+import java.time.ZoneId
+import java.time.Instant
+import ir.metroyab.BuildExpiry
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -52,10 +73,10 @@ import java.io.File
 
 @Composable
 fun SettingsScreen(vm: MainViewModel) {
+    val gate = rememberPermissionGate()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val deviceId by vm.deviceId.collectAsStateWithLifecycle()
     val reference by vm.reference.collectAsStateWithLifecycle()
-    val stats by vm.journalStats.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     Column(
@@ -83,17 +104,22 @@ fun SettingsScreen(vm: MainViewModel) {
             onOemConfirmed = { v -> vm.updateSettings { it.copy(oemBackgroundConfirmed = v) } },
         )
 
-        SectionCard(stringResource(R.string.settings_tracking)) {
-            Text(stringResource(R.string.settings_scan_interval, persianDigits(settings.scanIntervalSeconds)))
-            Slider(
-                value = settings.scanIntervalSeconds.toFloat(),
-                onValueChange = { v -> vm.updateSettings { it.copy(scanIntervalSeconds = v.toInt()) } },
-                valueRange = 2f..10f, steps = 7,
-            )
+        SectionCard(stringResource(R.string.settings_group_stations)) {
+            Text(stringResource(R.string.settings_group_stations_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Toggle(R.string.settings_heads_up, settings.arrivalHeadsUp) { v -> vm.updateSettings { it.copy(arrivalHeadsUp = v) } }
             Toggle(R.string.settings_vibrate, settings.arrivalVibrate) { v -> vm.updateSettings { it.copy(arrivalVibrate = v) } }
-            Toggle(R.string.settings_overlay, settings.arrivalOverlay) { v -> vm.updateSettings { it.copy(arrivalOverlay = v) } }
-            Toggle(R.string.settings_record_trips, settings.recordTrips) { v -> vm.updateSettings { it.copy(recordTrips = v) } }
+            Toggle(R.string.settings_sound, settings.arrivalSound) { v -> vm.updateSettings { it.copy(arrivalSound = v) } }
+            if (settings.arrivalSound) StationSoundPicker(settings, vm)
+            if (settings.arrivalSound || settings.arrivalSpeak) {
+                Text(stringResource(R.string.settings_station_volume, persianDigits(settings.arrivalVolume)))
+                Slider(
+                    value = settings.arrivalVolume.toFloat(),
+                    onValueChange = { v -> vm.updateSettings { it.copy(arrivalVolume = v.toInt()) } },
+                    valueRange = 10f..100f, steps = 8,
+                )
+            }
+            Toggle(R.string.settings_speak, settings.arrivalSpeak) { v -> vm.updateSettings { it.copy(arrivalSpeak = v) } }
         }
 
         AlarmSettings(settings, vm)
@@ -119,41 +145,10 @@ fun SettingsScreen(vm: MainViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        SectionCard(stringResource(R.string.settings_data)) {
-            reference?.let { ref ->
-                Text(
-                    stringResource(
-                        R.string.settings_reference,
-                        persianDigits(ref.network.stations.size),
-                        persianDigits(ref.knowledge.servingCellCount),
-                        ref.dataVersion ?: "—",
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            stats?.let {
-                Text(
-                    stringResource(R.string.settings_journal, persianDigits(it.sessions),
-                        persianDigits(it.unexportedSessions), persianDigits(it.scans)),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Button(onClick = vm::export, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(stringResource(R.string.settings_export))
-            }
-            OutlinedButton(onClick = vm::deleteExported, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.settings_delete_exported))
-            }
-        }
-
         // Required by the MIT licence of the 3D icons and avatars.
         Text(stringResource(R.string.guide_icons_credit), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            stringResource(R.string.settings_version, vm.appVersion),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        VersionCard(vm.appVersion)
     }
 }
 
@@ -162,7 +157,8 @@ fun SettingsScreen(vm: MainViewModel) {
 private fun AlarmSettings(settings: AppSettings, vm: MainViewModel) {
     val context = LocalContext.current
     val alarm = remember { DestinationAlarm(context.applicationContext) }
-    DisposableEffect(Unit) { onDispose { alarm.stop() } }
+    val speaker = remember { ir.metroyab.notify.Speaker(context.applicationContext) }
+    DisposableEffect(Unit) { onDispose { alarm.stop(); speaker.release() } }
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
         val uri = result.data?.let { IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java) }
@@ -180,7 +176,13 @@ private fun AlarmSettings(settings: AppSettings, vm: MainViewModel) {
     }
 
     SectionCard(stringResource(R.string.settings_alarm)) {
+        Text(stringResource(R.string.settings_alarm_hint), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Toggle(R.string.settings_heads_up, settings.alarmNotify) { v -> vm.updateSettings { it.copy(alarmNotify = v) } }
+        Toggle(R.string.settings_alarm_vibrate, settings.alarmVibrate) { v -> vm.updateSettings { it.copy(alarmVibrate = v) } }
+        Toggle(R.string.settings_speak, settings.alarmSpeak) { v -> vm.updateSettings { it.copy(alarmSpeak = v) } }
         Toggle(R.string.settings_alarm_sound, settings.alarmSound) { v -> vm.updateSettings { it.copy(alarmSound = v) } }
+        if (settings.alarmSound) {
         Text(
             stringResource(R.string.settings_alarm_current, soundName ?: stringResource(R.string.settings_alarm_default)),
             style = MaterialTheme.typography.bodySmall,
@@ -199,14 +201,19 @@ private fun AlarmSettings(settings: AppSettings, vm: MainViewModel) {
                 Text(stringResource(R.string.settings_alarm_pick_music))
             }
         }
+        }
+        if (settings.alarmSound || settings.alarmSpeak) {
         Text(stringResource(R.string.settings_alarm_volume, persianDigits(settings.alarmVolume)))
         Slider(
             value = settings.alarmVolume.toFloat(),
             onValueChange = { v -> vm.updateSettings { it.copy(alarmVolume = v.toInt()) } },
-            valueRange = 10f..100f,
+            valueRange = 10f..100f, steps = 8,
         )
-        Toggle(R.string.settings_alarm_vibrate, settings.alarmVibrate) { v -> vm.updateSettings { it.copy(alarmVibrate = v) } }
+        }
         Button(onClick = { alarm.preview(settings) }) { Text(stringResource(R.string.settings_alarm_test)) }
+        OutlinedButton(onClick = { speaker.say(60, ir.metroyab.notify.Speaker.Phrase.DESTINATION, volumePercent = settings.alarmVolume) }) {
+            Text(stringResource(R.string.settings_voice_test))
+        }
     }
 }
 
@@ -231,4 +238,63 @@ fun shareExport(context: Context, file: File) {
         .putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(Intent.createChooser(send, context.getString(R.string.share_export)))
+}
+
+/** Version number, and for the trial build when it ends - at the foot of the settings. */
+@Composable
+private fun VersionCard(version: String) {
+    val end = Instant.ofEpochMilli(BuildExpiry.EXPIRES_AT_MS).atZone(ZoneId.of("Asia/Tehran")).toLocalDate()
+    SectionCard(stringResource(R.string.settings_version_card_title)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MetroYellow),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Default.DirectionsSubway, null, tint = Color.Black, modifier = Modifier.size(30.dp)) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.settings_version, persianDigits(version)), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            ProBadge(fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.settings_trial_until, persianDigits(JalaliDate.of(end).label())),
+            style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.settings_trial_pro), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The station chime's sound: a ringtone or a music file; shown only while the chime is on. */
+@Composable
+private fun StationSoundPicker(settings: AppSettings, vm: MainViewModel) {
+    val context = LocalContext.current
+    val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        val uri = result.data?.let { IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java) }
+        vm.updateSettings { it.copy(arrivalSoundUri = uri?.toString()) }
+    }
+    val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        vm.updateSettings { it.copy(arrivalSoundUri = uri.toString()) }
+    }
+    val name = remember(settings.arrivalSoundUri) {
+        val uri = settings.arrivalSoundUri?.let(Uri::parse) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        runCatching { RingtoneManager.getRingtone(context, uri)?.getTitle(context) }.getOrNull()
+    }
+    Text(stringResource(R.string.settings_alarm_current, name ?: stringResource(R.string.settings_alarm_default)),
+        style = MaterialTheme.typography.bodySmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = {
+            ringtonePicker.launch(
+                Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION or RingtoneManager.TYPE_RINGTONE)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, settings.arrivalSoundUri?.let(Uri::parse)),
+            )
+        }) { Text(stringResource(R.string.settings_alarm_pick_ringtone)) }
+        OutlinedButton(onClick = { musicPicker.launch(arrayOf("audio/*")) }) { Text(stringResource(R.string.settings_alarm_pick_music)) }
+    }
 }

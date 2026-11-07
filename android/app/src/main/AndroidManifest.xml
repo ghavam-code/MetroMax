@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Cell info (CI/PCI/TAC...) is only readable with FINE location. GPS is never used. -->
+    <!-- Only to follow the redirect of a short map link (maps.app.goo.gl, nshn.ir ...) the user opened
+         with the app, to read the place behind it; nothing else is ever sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Lists the active SIMs so both operators are scanned separately. -->
@@ -18,8 +21,6 @@
     <!-- Destination alarm opens over the lock screen. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Hardware step detector (walking at stations); optional, the accelerometer is the fallback. -->
-    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <!-- Optional arrival banner over other apps. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -50,6 +51,36 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="metroyab" android:host="invite" />
+            </intent-filter>
+            <!-- Places from map apps: geo: links, the links of Google Maps, Neshan, Balad and Waze, and
+                 "share" of a place or a link as text. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="geo" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="maps.google.com" />
+                <data android:host="www.google.com" android:pathPrefix="/maps" />
+                <data android:host="google.com" android:pathPrefix="/maps" />
+                <data android:host="maps.app.goo.gl" />
+                <data android:host="goo.gl" android:pathPrefix="/maps" />
+                <data android:host="neshan.org" />
+                <data android:host="www.neshan.org" />
+                <data android:host="nshn.ir" />
+                <data android:host="balad.ir" />
+                <data android:host="waze.com" android:pathPrefix="/ul" />
+                <data android:host="www.waze.com" android:pathPrefix="/ul" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

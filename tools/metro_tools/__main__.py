@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import app_export, brt, db, diagram, intake, labeling, osm, paths, promote, review, schematic, seed, timetable
+from . import app_export, basemap, boundaries, brt, db, diagram, intake, labeling, osm, paths, promote, review, schematic, seed, timetable
 
 PHONE_EXPORT_DIR = "/sdcard/Android/data/ir.metroyab/files/exports"
 
@@ -27,6 +27,11 @@ def cmd_fetch_osm(args) -> None:
         osm.fetch()
     counts = seed.write_seed_from_osm(osm.parse())
     print(f"seed written to {paths.SEED}: {counts}")
+
+
+def cmd_fetch_boundaries(args) -> None:
+    boundaries.fetch()
+    print(boundaries.build())
 
 
 def cmd_fetch_brt(args) -> None:
@@ -40,6 +45,21 @@ def cmd_fetch_brt(args) -> None:
     stops = [s for l in lines for s in l.stops]
     print(f"BRT: {len(lines)} lines, {len(stops)} stops, {sum(s.located for s in stops)} with a position")
     print(f"BRT seed written: {brt.write_seed(lines)}")
+
+
+def cmd_fetch_basemap(args) -> None:
+    for layer, values, _ in basemap.LAYERS:
+        if args.layers and layer not in args.layers:
+            continue
+        # Tiles small enough for the public servers; the minor streets are many, so more tiles.
+        rows, cols = (6, 8) if layer == "minor" else (3, 5)
+        basemap.fetch(layer, values, rows, cols)
+    basemap.fetch_places()
+    print(f"basemap packed: {basemap.build()}")
+
+
+def cmd_fetch_tracks(args) -> None:
+    print(f"metro tracks: {basemap.fetch_tracks()}")
 
 
 def cmd_layout(args) -> None:
@@ -212,6 +232,12 @@ def main(argv=None) -> int:
     p = sub.add_parser("fetch-brt", help="download Tehran BRT from OSM and (re)write data/seed/brt/*.csv")
     p.add_argument("--offline", action="store_true", help="reuse the last download (data/osm/raw/brt.json)")
     p.set_defaults(func=cmd_fetch_brt)
+    p = sub.add_parser("fetch-boundaries", help="province and city borders from OSM -> the app's boundaries.bin")
+    p.set_defaults(func=cmd_fetch_boundaries)
+    p = sub.add_parser("fetch-basemap", help="Tehran's roads and place names from OSM -> the app's map file")
+    p.add_argument("layers", nargs="*", help="only these layers (major secondary tertiary minor)")
+    p.set_defaults(func=cmd_fetch_basemap)
+    sub.add_parser("fetch-tracks", help="the real course of the metro tracks from OSM -> data/seed/geo_tracks.csv").set_defaults(func=cmd_fetch_tracks)
     p = sub.add_parser("layout", help=f"map layout from data/seed/{diagram.LAYOUT_JSON} (or --auto)")
     p.add_argument("--preview", metavar="PNG", help="also render a preview image (needs Pillow)")
     p.add_argument("--auto", action="store_true", help="ignore the traced layout; compute one (~20 s)")

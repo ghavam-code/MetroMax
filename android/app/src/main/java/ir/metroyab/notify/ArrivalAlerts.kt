@@ -12,7 +12,7 @@ import ir.metroyab.model.MetroNetwork
 import ir.metroyab.tracking.TrackingService
 
 /** The "pop-up" shown each time a station is reached: heads-up, vibration, optional overlay. */
-class ArrivalAlerts(private val context: Context, private val overlay: OverlayBanner) {
+class ArrivalAlerts(private val context: Context, private val overlay: OverlayBanner, private val speaker: Speaker) {
 
     /** @param ask also ask "is this right?" with Yes/No buttons on the notification. */
     fun onArrived(
@@ -50,16 +50,32 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
                     }
                 }
                 .apply { lines.firstOrNull()?.let { setColor(it.color.toInt()) } }
-                .apply { if (!settings.arrivalVibrate) setSilent(true) }
+                .setSilent(true)
                 .build()
             @Suppress("MissingPermission")
             NotificationManagerCompat.from(context).notify(Notifications.ID_ARRIVAL, notification)
-        } else if (settings.arrivalVibrate) {
-            Haptics.vibrate(context, Haptics.SHORT)
         }
+        // Vibration, sound and speech follow the user's "stations" switches, whatever the notification does.
+        if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
+        if (settings.arrivalSound) chime(settings.arrivalSoundUri, settings.arrivalVolume)
+        if (settings.arrivalSpeak) speaker.say(stationId, volumePercent = settings.arrivalVolume)
 
-        if (settings.arrivalOverlay) {
-            overlay.show(station.nameFa, text, lines.firstOrNull()?.color?.toInt())
+        // Always on (no switch, no question): it shows whenever the phone allows apps to draw over others.
+        overlay.show(station.nameFa, text, lines.firstOrNull()?.color?.toInt())
+    }
+
+    private val volume = AppVolume(context)
+
+    private fun chime(uri: String?, percent: Int) {
+        runCatching {
+            volume.apply(percent, holdMs = 6_000L)
+            val chosen = uri?.let(android.net.Uri::parse)
+                ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+            android.media.RingtoneManager.getRingtone(context, chosen)?.apply {
+                audioAttributes = Notifications.alarmAudio
+                volume = AppVolume.gain(percent)
+                play()
+            }
         }
     }
 

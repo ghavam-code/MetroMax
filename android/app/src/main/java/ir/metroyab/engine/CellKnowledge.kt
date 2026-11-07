@@ -90,6 +90,8 @@ data class Evidence(
     val scores: Map<Int, Double>,
     val knownServing: Int,
     val unknownServing: Int,
+    /** Station -> how many different known cells name it (p >= 0.5): independent witnesses. */
+    val support: Map<Int, Int> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = scores.isEmpty()
 }
@@ -106,12 +108,14 @@ object EvidenceBuilder {
         var known = 0
         var unknown = 0
         val seenNeighbors = HashSet<Any>()
+        val support = HashMap<Int, Int>()
         for (cell in snapshot.cells) {
             val serving = cell.servingKey?.let(knowledge::forServing).orEmpty()
             if (cell.registered) {
                 if (serving.isNotEmpty()) known++ else unknown++
             }
             if (serving.isNotEmpty()) {
+                serving.filter { it.p >= WITNESS_MIN_P }.forEach { support.merge(it.stationId, 1, Int::plus) }
                 val signal = signalFactor(cell.rsrp, config)
                 serving.forEach { scores.merge(it.stationId, config.servingWeight * it.p * signal, Double::plus) }
                 continue
@@ -133,8 +137,10 @@ object EvidenceBuilder {
         if (expectedNext != null && config.directionBias > 1.0) {
             scores.computeIfPresent(expectedNext) { _, s -> s + ln(config.directionBias) }
         }
-        return Evidence(scores, known, unknown)
+        return Evidence(scores, known, unknown, support)
     }
+
+    private const val WITNESS_MIN_P = 0.5
 
     fun signalFactor(rsrp: Int?, config: EngineConfig): Double {
         if (!config.signalWeighting || rsrp == null) return 1.0

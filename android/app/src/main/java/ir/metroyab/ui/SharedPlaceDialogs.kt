@@ -1,0 +1,77 @@
+package ir.metroyab.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.metroyab.R
+import ir.metroyab.planner.Place
+import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.ui.trip.pointPlace
+import java.util.Locale
+
+/**
+ * A place another app shared (a Google Maps, Neshan, Balad or Waze link, a `geo:` point): asks
+ * "origin or destination?" - destination first; once a destination is set, the next place is
+ * offered as the origin - and then opens the trip section, which routes between the two.
+ */
+@Composable
+fun SharedPlaceDialogs(vm: MainViewModel, onTrip: () -> Unit) {
+    val shared by vm.sharedPlace.collectAsStateWithLifecycle()
+    val places by vm.tripPlaces.collectAsStateWithLifecycle()
+    val failed by vm.linkFailed.collectAsStateWithLifecycle()
+    val reference by vm.reference.collectAsStateWithLifecycle()
+    val point = stringResource(R.string.place_point)
+    val near = stringResource(R.string.place_near)
+
+    shared?.let { found ->
+        val network = reference?.network
+        val place = network?.let { pointPlace(it, found, point, near) } ?: Place(point, found.lat, found.lon)
+        // Destination by default; with a destination already chosen, this one is the origin.
+        val originFirst = places.destination != null && places.origin == null
+        fun choose(asOrigin: Boolean) {
+            if (asOrigin) vm.setOrigin(place) else vm.setDestination(place)
+            vm.clearSharedPlace()
+            onTrip()
+        }
+        val inTehran = found.lat in 35.0..36.4 && found.lon in 50.2..52.0
+        AlertDialog(
+            onDismissRequest = vm::clearSharedPlace,
+            title = { Text(stringResource(R.string.shared_title)) },
+            text = {
+                Column {
+                    Text(place.name)
+                    Text(persianDigits(String.format(Locale.US, "%.5f ، %.5f", found.lat, found.lon)))
+                    if (!inTehran) Text(stringResource(R.string.place_outside))
+                }
+            },
+            confirmButton = {
+                Button(onClick = { choose(originFirst) }) {
+                    Text(stringResource(if (originFirst) R.string.shared_as_origin else R.string.shared_as_destination))
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { choose(!originFirst) }) {
+                        Text(stringResource(if (originFirst) R.string.shared_as_destination else R.string.shared_as_origin))
+                    }
+                    TextButton(onClick = vm::clearSharedPlace) { Text(stringResource(R.string.shared_cancel)) }
+                }
+            },
+        )
+    }
+    if (failed) {
+        AlertDialog(
+            onDismissRequest = vm::clearLinkFailed,
+            title = { Text(stringResource(R.string.link_failed_title)) },
+            text = { Text(stringResource(R.string.link_failed_text)) },
+            confirmButton = { TextButton(onClick = vm::clearLinkFailed) { Text(stringResource(android.R.string.ok)) } },
+        )
+    }
+}

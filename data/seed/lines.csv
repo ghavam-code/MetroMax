@@ -1,8 +1,10 @@
 id,ref,network,name_fa,name_en,color
 tehran-1,1,متروی تهران,خط ۱,Line 1,#FF0F04
+tehran-1p,1P,متروی تهران,خط ۱ فرعی پرند,Line 1 Parand branch,#FF0F04
 tehran-2,2,متروی تهران,خط ۲,Line 2,#003380
 tehran-3,3,متروی تهران,خط ۳,Line 3,#00AAD4
 tehran-4,4,متروی تهران,خط ۴,Line 4,#F8C300
+tehran-4m,4M,متروی تهران,خط ۴ فرعی فرودگاه مهرآباد,Line 4 Mehrabad Airport branch,#F8C300
 tehran-5,5,متروی تهران,خط ۵,Line 5,#008033
 tehran-6,6,متروی تهران,خط ۶,Line 6,#FF5599
 tehran-7,7,متروی تهران,خط ۷,Line 7,#6A00FF

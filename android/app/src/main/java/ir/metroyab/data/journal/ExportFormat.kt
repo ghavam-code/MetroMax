@@ -44,6 +44,9 @@ data class ExportScan(
     @SerialName("est_station_id") val estStationId: Int? = null,
     @SerialName("est_p") val estProbability: Float? = null,
     @SerialName("est_line_id") val estLineId: String? = null,
+    /** Readable names next to the ids, so the file can be read without the reference data. */
+    @SerialName("est_station_name") val estStationName: String? = null,
+    @SerialName("est_line_name") val estLineName: String? = null,
     /** The scan's GPS fix (BRT), absent without one. */
     val gps: ExportGps? = null,
 )
@@ -81,6 +84,8 @@ data class ExportMark(
     @SerialName("station_id") val stationId: Int,
     val kind: String,
     @SerialName("line_id") val lineId: String? = null,
+    @SerialName("station_name") val stationName: String? = null,
+    @SerialName("line_name") val lineName: String? = null,
 )
 
 @Serializable
@@ -91,4 +96,6 @@ data class ExportEvent(
     @SerialName("line_id") val lineId: String? = null,
     val value: Double? = null,
     val detail: String? = null,
+    @SerialName("station_name") val stationName: String? = null,
+    @SerialName("line_name") val lineName: String? = null,
 )

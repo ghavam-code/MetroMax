@@ -20,10 +20,20 @@ data class AppSettings(
     val recordTrips: Boolean = true,
     val arrivalHeadsUp: Boolean = true,
     val arrivalVibrate: Boolean = true,
+    /** A short sound at each station (off by default) and the station's name said aloud (off). */
+    val arrivalSound: Boolean = false,
+    val arrivalSpeak: Boolean = false,
+    /** Loudness of the station chime and voice, percent; independent of the phone's volume setting. */
+    val arrivalVolume: Int = 100,
+    /** Sound of the station chime: a ringtone or music file (null = the phone's notification sound). */
+    val arrivalSoundUri: String? = null,
     /** Floating banner over other apps (needs "display over other apps"). */
     val arrivalOverlay: Boolean = false,
     val alarmStopsBefore: Int = 0,
     val alarmSound: Boolean = true,
+    /** Destination and line-change alerts: the notification, and the name said aloud (off). */
+    val alarmNotify: Boolean = true,
+    val alarmSpeak: Boolean = false,
     /**
      * The user says they allowed background running in the phone maker's settings (Android
      * cannot read that setting). Cleared again when the scans are seen frozen anyway.
@@ -40,6 +50,9 @@ data class AppSettings(
     val alarmVibrate: Boolean = true,
     /** No pulses or other motion (also when the phone's battery saver or "remove animations" is on). */
     val lowPower: Boolean = false,
+    /** Up to three stations kept at hand in the trip section. */
+    val pinnedOrigins: List<Int> = emptyList(),
+    val pinnedDestinations: List<Int> = emptyList(),
 )
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -58,6 +71,12 @@ class SettingsRepository(private val context: Context) {
         /** Set once the "alarm only at the destination" default (Nov 2026) was applied. */
         val alarmDefaultV2 = booleanPreferencesKey("alarm_default_v2")
         val alarmSound = booleanPreferencesKey("alarm_sound")
+        val arrivalSound = booleanPreferencesKey("arrival_sound")
+        val arrivalSpeak = booleanPreferencesKey("arrival_speak")
+        val arrivalVolume = intPreferencesKey("arrival_volume")
+        val arrivalSoundUri = stringPreferencesKey("arrival_sound_uri")
+        val alarmNotify = booleanPreferencesKey("alarm_notify")
+        val alarmSpeak = booleanPreferencesKey("alarm_speak")
         val oemBackground = booleanPreferencesKey("oem_background_confirmed")
         val askFeedback = booleanPreferencesKey("ask_feedback")
         val themeMode = stringPreferencesKey("theme_mode")
@@ -65,6 +84,8 @@ class SettingsRepository(private val context: Context) {
         val alarmVolume = intPreferencesKey("alarm_volume")
         val alarmVibrate = booleanPreferencesKey("alarm_vibrate")
         val lowPower = booleanPreferencesKey("low_power")
+        val pinsOrigin = stringPreferencesKey("pinned_origins")
+        val pinsDestination = stringPreferencesKey("pinned_destinations")
         val deviceId = stringPreferencesKey("device_id")
     }
 
@@ -96,6 +117,12 @@ class SettingsRepository(private val context: Context) {
             p[Keys.overlay] = new.arrivalOverlay
             p[Keys.alarmStopsBefore] = new.alarmStopsBefore.coerceIn(0, 3)
             p[Keys.alarmSound] = new.alarmSound
+            p[Keys.arrivalSound] = new.arrivalSound
+            p[Keys.arrivalSpeak] = new.arrivalSpeak
+            p[Keys.arrivalVolume] = new.arrivalVolume.coerceIn(10, 100)
+            if (new.arrivalSoundUri != null) p[Keys.arrivalSoundUri] = new.arrivalSoundUri else p.remove(Keys.arrivalSoundUri)
+            p[Keys.alarmNotify] = new.alarmNotify
+            p[Keys.alarmSpeak] = new.alarmSpeak
             p[Keys.oemBackground] = new.oemBackgroundConfirmed
             p[Keys.askFeedback] = new.askFeedback
             p[Keys.themeMode] = new.themeMode
@@ -103,19 +130,28 @@ class SettingsRepository(private val context: Context) {
             p[Keys.alarmVolume] = new.alarmVolume.coerceIn(10, 100)
             p[Keys.alarmVibrate] = new.alarmVibrate
             p[Keys.lowPower] = new.lowPower
+            p[Keys.pinsOrigin] = new.pinnedOrigins.take(3).joinToString(",")
+            p[Keys.pinsDestination] = new.pinnedDestinations.take(3).joinToString(",")
         }
     }
 
     private fun Preferences.toSettings(): AppSettings {
         val d = AppSettings()
         return AppSettings(
-            scanIntervalSeconds = this[Keys.scanInterval] ?: d.scanIntervalSeconds,
-            recordTrips = this[Keys.recordTrips] ?: d.recordTrips,
+            // Fixed: the scan interval is not the user's to change, and rides are always recorded for the data check.
+            scanIntervalSeconds = d.scanIntervalSeconds,
+            recordTrips = true,
             arrivalHeadsUp = this[Keys.headsUp] ?: d.arrivalHeadsUp,
             arrivalVibrate = this[Keys.vibrate] ?: d.arrivalVibrate,
             arrivalOverlay = this[Keys.overlay] ?: d.arrivalOverlay,
             alarmStopsBefore = this[Keys.alarmStopsBefore] ?: d.alarmStopsBefore,
             alarmSound = this[Keys.alarmSound] ?: d.alarmSound,
+            arrivalSound = this[Keys.arrivalSound] ?: d.arrivalSound,
+            arrivalSpeak = this[Keys.arrivalSpeak] ?: d.arrivalSpeak,
+            arrivalVolume = this[Keys.arrivalVolume] ?: d.arrivalVolume,
+            arrivalSoundUri = this[Keys.arrivalSoundUri],
+            alarmNotify = this[Keys.alarmNotify] ?: d.alarmNotify,
+            alarmSpeak = this[Keys.alarmSpeak] ?: d.alarmSpeak,
             oemBackgroundConfirmed = this[Keys.oemBackground] ?: d.oemBackgroundConfirmed,
             askFeedback = this[Keys.askFeedback] ?: d.askFeedback,
             themeMode = this[Keys.themeMode] ?: d.themeMode,
@@ -123,6 +159,8 @@ class SettingsRepository(private val context: Context) {
             alarmVolume = this[Keys.alarmVolume] ?: d.alarmVolume,
             alarmVibrate = this[Keys.alarmVibrate] ?: d.alarmVibrate,
             lowPower = this[Keys.lowPower] ?: d.lowPower,
+            pinnedOrigins = this[Keys.pinsOrigin].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.take(3),
+            pinnedDestinations = this[Keys.pinsDestination].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.take(3),
         )
     }
 
