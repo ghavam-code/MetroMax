@@ -1,5 +1,7 @@
 package ir.metroyab.ui
 
+import ir.metroyab.profile.AccessLevel
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -52,7 +54,7 @@ import ir.metroyab.ui.theme.OnBoard
 import ir.metroyab.ui.theme.OnBoardMuted
 
 @Composable
-internal fun MenuSheet(current: Section, running: Boolean, profile: Profile, admin: Boolean, unread: Int, onSelect: (Section) -> Unit) {
+internal fun MenuSheet(current: Section, running: Boolean, profile: Profile, admin: Boolean, unread: Int, inboxUnread: Int, level: AccessLevel, onSelect: (Section) -> Unit) {
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             // Brand header, as a station sign.
@@ -84,11 +86,13 @@ internal fun MenuSheet(current: Section, running: Boolean, profile: Profile, adm
                         selected = t.key == current.key,
                         onClick = { onSelect(t) },
                         // Unread chat messages: a red circle with the count, on the far side of the row.
-                        badge = if (t.key == SectionKeys.CHAT && unread > 0) ({
+                        badge = if (!(level atLeast t.minLevel)) ({
+                            Icon(Icons.Default.Lock, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }) else if ((if (t.key == SectionKeys.CHAT) unread else if (t.key == SectionKeys.INBOX) inboxUnread else 0) > 0) ({
                             Box(
                                 Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp).background(Color(0xFFE53935), CircleShape).padding(horizontal = 6.dp),
                                 contentAlignment = Alignment.Center,
-                            ) { Text(persianDigits(unread), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) }
+                            ) { Text(persianDigits(if (t.key == SectionKeys.INBOX) inboxUnread else unread), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) }
                         }) else null,
                         colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = MaterialTheme.colorScheme.primaryContainer),
                         modifier = Modifier.padding(horizontal = 12.dp),

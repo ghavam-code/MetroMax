@@ -28,7 +28,12 @@ class ProfileRepository(private val context: Context) {
         val proUntil = longPreferencesKey("pro_until")
         val quizPoints = intPreferencesKey("quiz_points")
         val quizCorrect = intPreferencesKey("quiz_correct")
+        val missionPoints = intPreferencesKey("mission_points")
+        val inviteCredit = intPreferencesKey("invite_credit_days")
+        val devLevel = stringPreferencesKey("dev_level")
         val referredBy = stringPreferencesKey("referred_by")
+        val idCard = booleanPreferencesKey("id_card_submitted")
+        val license = booleanPreferencesKey("license_submitted")
     }
 
     private fun read(p: Preferences) = Profile(
@@ -42,7 +47,12 @@ class ProfileRepository(private val context: Context) {
         proUntil = p[Keys.proUntil] ?: 0,
         quizPoints = p[Keys.quizPoints] ?: 0,
         quizCorrect = p[Keys.quizCorrect] ?: 0,
+        missionPoints = p[Keys.missionPoints] ?: 0,
+        inviteCreditDays = p[Keys.inviteCredit] ?: 0,
+        devLevel = p[Keys.devLevel].orEmpty(),
         referredBy = p[Keys.referredBy].orEmpty(),
+        idCardSubmitted = p[Keys.idCard] ?: false,
+        licenseSubmitted = p[Keys.license] ?: false,
     )
 
     val profile: Flow<Profile> = context.profileStore.data.map(::read)
@@ -55,7 +65,8 @@ class ProfileRepository(private val context: Context) {
             if (new.mobile != old.mobile) new = new.copy(mobileVerified = false, identityVerified = false)
             if (new.nationalId != old.nationalId) new = new.copy(identityVerified = false)
             // Pro avatars only while Pro.
-            if (!Avatars.allowed(new.avatar, new.isPro())) new = new.copy(avatar = 1)
+            // (the development "as a plain user" switch must not strip a Pro avatar for good)
+            if (!Avatars.allowed(new.avatar, new.copy(devLevel = "").isPro())) new = new.copy(avatar = 1)
             p[Keys.first] = new.firstName
             p[Keys.last] = new.lastName
             p[Keys.nationalId] = new.nationalId
@@ -66,7 +77,12 @@ class ProfileRepository(private val context: Context) {
             p[Keys.proUntil] = new.proUntil
             p[Keys.quizPoints] = new.quizPoints
             p[Keys.quizCorrect] = new.quizCorrect
+            p[Keys.missionPoints] = new.missionPoints
+            p[Keys.inviteCredit] = new.inviteCreditDays.coerceAtLeast(0)
+            p[Keys.devLevel] = new.devLevel
             p[Keys.referredBy] = new.referredBy
+            p[Keys.idCard] = new.idCardSubmitted
+            p[Keys.license] = new.licenseSubmitted
         }
     }
 }

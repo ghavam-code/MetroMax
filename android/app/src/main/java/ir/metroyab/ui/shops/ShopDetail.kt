@@ -94,6 +94,7 @@ internal fun ShopDetail(
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OpenBadge(s.isOpenAt(TehranClock.at(System.currentTimeMillis()).toLocalTime()))
+                        DiscountBadge(s.walletDiscount)
                         Text(stringResource(R.string.shops_hours, hm(s.opensMin), hm(s.closesMin)), color = OnBoard,
                             style = MaterialTheme.typography.bodyMedium)
                     }

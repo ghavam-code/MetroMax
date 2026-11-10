@@ -13,6 +13,10 @@ import kotlinx.coroutines.launch
 class WalletViewModel(application: Application) : MetroViewModel(application) {
     private val cards = container.transitCards
 
+    /** The wallet discount (percent) of the shop or vendor whose code this is, 0 when none or not found. */
+    suspend fun sellerDiscount(code: String): Int =
+        maxOf(container.shops.discountOfCode(code) ?: 0, container.vendors.discountOfCode(code) ?: 0)
+
     /** This person's numeric code (user id): customers pay them by it, at a stall or a shop. */
     val userCode: StateFlow<String?> = session.userCode
     val walletOnline: Boolean get() = container.wallet.online
@@ -22,10 +26,18 @@ class WalletViewModel(application: Application) : MetroViewModel(application) {
     private val _balanceVersion = kotlinx.coroutines.flow.MutableStateFlow(0)
     val balanceVersion: kotlinx.coroutines.flow.StateFlow<Int> = _balanceVersion
 
-    fun <T> wallet(step: suspend WalletService.() -> WalletResult<T>, onResult: (WalletResult<T>) -> Unit) {
+    fun <T> wallet(
+        step: suspend WalletService.() -> WalletResult<T>,
+        /** What a success counts for in the missions (a payment to a seller), if anything. */
+        mission: ir.metroyab.missions.MissionKind? = null,
+        onResult: (WalletResult<T>) -> Unit,
+    ) {
         viewModelScope.launch {
             val r = container.wallet.step()
-            if (r is WalletResult.Ok) _balanceVersion.value++
+            if (r is WalletResult.Ok) {
+                _balanceVersion.value++
+                mission?.let { container.missions.record(it, "wallet:${System.nanoTime()}") }
+            }
             onResult(r)
         }
     }

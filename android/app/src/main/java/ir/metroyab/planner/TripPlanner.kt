@@ -25,7 +25,28 @@ sealed interface Leg {
 data class PlannedWay(val legs: List<Leg>) {
     val seconds: Int get() = legs.sumOf { it.seconds }
     val rides: List<Leg.Ride> get() = legs.filterIsInstance<Leg.Ride>()
+
+    /**
+     * The first stretch of the way that is the metro alone: its first ride and every metro ride that follows with no
+     * walk or bus between (a change of line is part of it). The tracking follows this stretch; the rest of the way
+     * (a walk, the BRT, a second metro stretch) is shown in the plan. Null when the way has no metro ride.
+     */
+    fun metroPart(isMetro: (String) -> Boolean): MetroPart? {
+        val start = legs.indexOfFirst { it is Leg.Ride && isMetro(it.lineId) && it.stops > 0 }
+        if (start < 0) return null
+        var end = start
+        while (end + 1 < legs.size) {
+            val next = legs[end + 1]
+            if (next is Leg.Ride && isMetro(next.lineId) && next.stops > 0) end++ else break
+        }
+        val first = legs[start] as Leg.Ride
+        val last = legs[end] as Leg.Ride
+        return MetroPart(first.stations.first(), last.stations.last(), legs.subList(start, end + 1).filterIsInstance<Leg.Ride>())
+    }
 }
+
+/** A metro-only stretch of a way: where it starts and ends, and its rides (more than one when the line changes). */
+data class MetroPart(val from: Int, val to: Int, val rides: List<Leg.Ride>)
 
 /** Everything that tunes the estimate in one place. */
 data class PlannerConfig(

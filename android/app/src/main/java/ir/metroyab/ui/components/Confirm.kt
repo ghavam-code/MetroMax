@@ -35,3 +35,22 @@ fun rememberConfirm(title: Int, text: Int, confirm: Int): (() -> Unit) -> Unit {
     }
     return remember { { action -> pending = action } }
 }
+
+/**
+ * Like [rememberConfirm], but the title and text are given when asked (they carry station names). Returns
+ * `ask(title, text, action)`; [confirm] is the label of the button that goes on.
+ */
+@Composable
+fun rememberConfirmMessage(confirm: Int): (String, String, () -> Unit) -> Unit {
+    var pending by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
+    pending?.let { (title, text, action) ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(title) },
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = { pending = null; action() }) { Text(stringResource(confirm), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+    return remember { { title, text, action -> pending = Triple(title, text, action) } }
+}

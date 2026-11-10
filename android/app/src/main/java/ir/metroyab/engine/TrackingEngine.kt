@@ -243,10 +243,14 @@ class TrackingEngine(
      * over in the form) must not throw a confident position back (Ahang, Nov 2026).
      */
     fun startTrip(trip: Trip): List<EngineEvent> {
-        val events = trip.originId?.takeIf { it != current && !keepsPositionAgainst(it) }?.let(::confirmStation).orEmpty()
-        trips.start(trip, current)
+        // The origin says where the plan starts, not where the user is (they may still be walking to it): it is never
+        // announced as an arrival and never becomes the position. Only the cells place the user, a moment later, with
+        // the usual confidence (a pinned origin used to announce "Mahdiyeh" the second the trip started).
+        val origin = trip.originId?.takeIf { it != current && !keepsPositionAgainst(it) }
+        origin?.let(belief::hint)
+        trips.start(trip, origin ?: current)
         last = last.copy(trip = trips.progress(), nextStationId = nextStation())
-        return events
+        return emptyList()
     }
 
     /** True when the cells place the user at another station too firmly for [originId] to override. */

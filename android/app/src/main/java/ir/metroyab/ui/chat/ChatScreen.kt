@@ -1,5 +1,6 @@
 package ir.metroyab.ui.chat
 
+import ir.metroyab.profile.can
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,6 +80,8 @@ fun ChatScreen(vm: ChatViewModel) {
     }
     val list = rememberLazyListState()
     val profile by vm.profile.collectAsStateWithLifecycle()
+    // Everyone may read the room; writing and playing need Pro and the first verification step.
+    val canSend = profile.can(ir.metroyab.profile.Feature.CHAT_SEND)
     var wait by remember { mutableStateOf(0) }
     LaunchedEffect(wait > 0) { while (wait > 0) { delay(1_000); wait = vm.chatWaitSeconds() } }
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.animateScrollToItem(messages.lastIndex) }
@@ -137,7 +140,8 @@ fun ChatScreen(vm: ChatViewModel) {
         }
 
         // Chat and games belong to a room (a train, or a station): without one they are off.
-        if (room != null) GameCard(vm, profile.quizPoints)
+        if (room != null) GameCard(vm, profile.quizPoints, canPlay = profile.can(ir.metroyab.profile.Feature.GAMES_PLAY))
+        if (!canSend) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Banner(stringResource(R.string.chat_view_only)) }
 
         LazyColumn(
             state = list,
@@ -195,7 +199,7 @@ fun ChatScreen(vm: ChatViewModel) {
                 value = text, onValueChange = { text = it.take(CHAT_MAX_CHARS) },
                 supportingText = { Text(persianDigits(text.length) + "/" + persianDigits(CHAT_MAX_CHARS)) },
                 modifier = Modifier.weight(1f),
-                enabled = room != null,
+                enabled = room != null && canSend,
                 placeholder = {
                     Text(if (wait > 0) stringResource(R.string.chat_wait, persianDigits(wait)) else stringResource(R.string.chat_placeholder))
                 },
@@ -206,7 +210,7 @@ fun ChatScreen(vm: ChatViewModel) {
                 leadingIcon = if (!connected) ({ Icon(Icons.Default.CloudOff, null) }) else null,
             )
             Spacer(Modifier.size(8.dp))
-            FilledIconButton(onClick = send, enabled = room != null && text.isNotBlank() && wait == 0) {
+            FilledIconButton(onClick = send, enabled = canSend && room != null && text.isNotBlank() && wait == 0) {
                 Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.chat_send))
             }
         }

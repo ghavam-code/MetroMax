@@ -41,7 +41,7 @@ fun lineName(line: Line): String =
  * walk to the first stop, each ride with its wait, the walks between modes, the last walk.
  */
 @Composable
-fun RoutePlanView(way: PlannedWay, network: MetroNetwork, nowS: Int) {
+fun RoutePlanView(way: PlannedWay, network: MetroNetwork, nowS: Int, tracked: List<Leg.Ride> = emptyList()) {
     SectionCard(stringResource(R.string.route_title)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(persianDigits((way.seconds + 59) / 60), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary)
@@ -80,6 +80,9 @@ fun RoutePlanView(way: PlannedWay, network: MetroNetwork, nowS: Int) {
                                     stringResource(R.string.route_ride_times, persianDigits((leg.waitSeconds + 59) / 60), persianDigits((leg.rideSeconds + 59) / 60)),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                // The part the app follows (the metro): the rest is only shown.
+                                if (leg in tracked) Text(stringResource(R.string.route_tracked), style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

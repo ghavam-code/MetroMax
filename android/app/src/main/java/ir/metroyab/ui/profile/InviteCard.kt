@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Intent
 import ir.metroyab.R
 import ir.metroyab.profile.AccountResult
+import ir.metroyab.profile.InviteRewards
 import ir.metroyab.profile.Invites
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
@@ -45,7 +46,7 @@ import ir.metroyab.ui.theme.BoardAccent
 import ir.metroyab.ui.theme.BoardBg
 import ir.metroyab.ui.theme.OnBoardMuted
 
-/** Invite friends: a personal code and link; on sign-up both get 30 days of Pro. */
+/** Invite friends: a personal code and link; when one signs up and buys Pro the inviter gets a discount, points and a notification. */
 @Composable
 internal fun InviteCard(vm: ProfileViewModel) {
     val code by vm.inviteCode.collectAsStateWithLifecycle()
@@ -58,7 +59,7 @@ internal fun InviteCard(vm: ProfileViewModel) {
     val invalid = stringResource(R.string.invite_invalid)
     val shareText = code?.let { stringResource(R.string.invite_share_text, it, Invites.link(it)) }
     SectionCard(stringResource(R.string.invite_title)) {
-        Text(stringResource(R.string.invite_desc, persianDigits(Invites.REWARD_DAYS)), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.invite_desc, persianDigits(InviteRewards.DISCOUNT_DAYS), persianDigits(InviteRewards.POINTS)), style = MaterialTheme.typography.bodyMedium)
         // Codes only for verified people: one real person, one code (no invite farms).
         if (!profile.verified) {
             Spacer(Modifier.height(8.dp))

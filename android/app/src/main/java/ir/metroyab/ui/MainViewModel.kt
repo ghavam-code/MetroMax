@@ -99,6 +99,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     fun stopAlarm() = container.tracking.stopAlarm()
     /** Unread chat messages of the room the user was put in by the ride (red badge in the menu). */
     val chatUnread: StateFlow<Int> = container.chatHub.unread
+    /** Unread messages of the notification section (badge in the menu). */
+    val inboxUnread: StateFlow<Int> = container.inbox.unread
     fun answerMissed(reroute: Boolean) = container.tracking.answerMissed(reroute)
 
     fun startTrip(destinationId: Int, originId: Int?) {
@@ -109,9 +111,27 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     /** One cancel for the trip and the live search: the trip, its alarm, the tracking and the chosen places all end. */
     fun cancelTrip() {
+        // The places go first: the trip watcher below must see a cancel, not an arrival.
+        session.tripPlaces.value = ir.metroyab.session.TripPlaces()
         container.tracking.setTrip(null)
         stopTracking()
-        session.tripPlaces.value = ir.metroyab.session.TripPlaces()
+    }
+
+    init {
+        // The metro part of a mixed way ended by arriving (not cancelled): the way goes on from that station, so the
+        // plan on the trip screen shows what is left (where to go and which stations) instead of the whole way again.
+        viewModelScope.launch {
+            var previous: Trip? = null
+            trip.collect { now ->
+                val ended = previous
+                previous = now
+                if (ended == null || now != null) return@collect
+                val destination = session.tripPlaces.value.destination ?: return@collect
+                if (destination.stationId == ended.destinationId) return@collect
+                val station = reference.value?.network?.stationById?.get(ended.destinationId) ?: return@collect
+                session.tripPlaces.update { it.copy(origin = ir.metroyab.planner.Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)) }
+            }
+        }
     }
 
     fun mark(stationId: Int, kind: String = MarkKind.ARRIVED, lineId: String? = null) =

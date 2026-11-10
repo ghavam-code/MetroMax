@@ -8,6 +8,8 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.EditLocationAlt
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Route
@@ -24,11 +26,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.metroyab.R
+import ir.metroyab.profile.AccessLevel
 import ir.metroyab.ui.admin.AdminScreen
 import ir.metroyab.ui.chat.ChatScreen
 import ir.metroyab.ui.feedback.FeedbackScreen
 import ir.metroyab.ui.guide.GuideScreen
+import ir.metroyab.ui.inbox.InboxScreen
 import ir.metroyab.ui.live.LiveScreen
+import ir.metroyab.ui.missions.MissionsScreen
 import ir.metroyab.ui.profile.CompetitionScreen
 import ir.metroyab.ui.profile.ProfileScreen
 import ir.metroyab.ui.settings.SettingsScreen
@@ -56,6 +61,8 @@ class Section(
     val group: MenuGroup,
     /** Shown only on admin phones. */
     val adminOnly: Boolean = false,
+    /** The lowest role that may open it (the menu shows it locked below that). */
+    val minLevel: AccessLevel = AccessLevel.NORMAL,
     val content: @Composable (AppNav) -> Unit,
 )
 
@@ -94,6 +101,8 @@ object SectionKeys {
     const val SHOPS = "shops"
     const val PROFILE = "profile"
     const val COMPETITION = "competition"
+    const val MISSIONS = "missions"
+    const val INBOX = "inbox"
     const val CHAT = "chat"
     const val WALLET = "wallet"
     const val SURVEY = "survey"
@@ -108,9 +117,9 @@ object SectionKeys {
  */
 val AppSections: List<Section> = with(SectionKeys) {
     listOf(
-        Section(LIVE, R.string.tab_live, Icons.Default.Train, MenuGroup.RIDE) { nav -> LiveScreen(viewModel(), onOpenTrip = { nav.go(TRIP) }) },
+        Section(LIVE, R.string.tab_live, Icons.Default.Train, MenuGroup.RIDE, minLevel = AccessLevel.PRO) { nav -> LiveScreen(viewModel(), onOpenTrip = { nav.go(TRIP) }) },
         Section(TRIP, R.string.tab_trip, Icons.Default.Route, MenuGroup.RIDE) { TripScreen(viewModel()) },
-        Section(GUIDE, R.string.tab_guide, Icons.Default.Explore, MenuGroup.CITY) { nav ->
+        Section(GUIDE, R.string.tab_guide, Icons.Default.Explore, MenuGroup.CITY, minLevel = AccessLevel.PRO) { nav ->
             GuideScreen(viewModel(), onOpenShops = { nav.shopsStation = it; nav.go(SHOPS) }, onRoute = { nav.go(LIVE) })
         },
         Section(SHOPS, R.string.tab_shops, Icons.Default.Storefront, MenuGroup.CITY) { nav ->
@@ -119,9 +128,11 @@ val AppSections: List<Section> = with(SectionKeys) {
         Section(PROFILE, R.string.tab_profile, Icons.Default.AccountCircle, MenuGroup.PEOPLE) { nav ->
             ProfileScreen(viewModel(), onCompetition = { nav.go(COMPETITION) }, onOpenShop = { nav.openShopId = it; nav.go(SHOPS) })
         },
+        Section(INBOX, R.string.tab_inbox, Icons.Default.Notifications, MenuGroup.PEOPLE) { InboxScreen(viewModel()) },
         Section(COMPETITION, R.string.tab_competition, Icons.Default.EmojiEvents, MenuGroup.PEOPLE) { CompetitionScreen(viewModel()) },
+        Section(MISSIONS, R.string.tab_missions, Icons.Default.Flag, MenuGroup.PEOPLE) { MissionsScreen(viewModel()) },
         Section(CHAT, R.string.tab_chat, Icons.Default.Forum, MenuGroup.PEOPLE) { ChatScreen(viewModel()) },
-        Section(WALLET, R.string.tab_wallet, Icons.Default.AccountBalanceWallet, MenuGroup.PEOPLE) { nav ->
+        Section(WALLET, R.string.tab_wallet, Icons.Default.AccountBalanceWallet, MenuGroup.PEOPLE, minLevel = AccessLevel.PRO_KYC1) { nav ->
             WalletScreen(viewModel(), nav.payTo, onPayToUsed = { nav.payTo = null }, onVerify = { nav.go(PROFILE) })
         },
         Section(SURVEY, R.string.tab_survey, Icons.Default.EditLocationAlt, MenuGroup.APP) { SurveyScreen(viewModel()) },

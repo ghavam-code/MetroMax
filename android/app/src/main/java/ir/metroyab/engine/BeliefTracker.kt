@@ -36,6 +36,16 @@ class BeliefTracker(private val network: MetroNetwork, private val config: Engin
         belief[i] = config.pinStrength
     }
 
+    /**
+     * A soft nudge towards a station the user is only expected at (the start of a planned trip): the belief moves a
+     * little [weight] of the way to it, far from the confidence an announcement needs. Real evidence still decides.
+     */
+    fun hint(stationId: Int, weight: Double = HINT_WEIGHT) {
+        val i = index[stationId] ?: return
+        for (k in belief.indices) belief[k] *= (1 - weight)
+        belief[i] += weight
+    }
+
     fun predict(nowMillis: Long, motion: MotionState) {
         val last = lastPredictMillis
         lastPredictMillis = nowMillis
@@ -121,5 +131,10 @@ class BeliefTracker(private val network: MetroNetwork, private val config: Engin
             return
         }
         for (i in ids.indices) belief[i] /= sum
+    }
+
+    private companion object {
+        /** How far a planned origin pulls the belief: well under the bar for announcing a station. */
+        const val HINT_WEIGHT = 0.3
     }
 }

@@ -1,12 +1,12 @@
 package ir.metroyab.profile
 
 /**
- * Invites: everyone has a short code from their install id; a friend who signs up with it
- * and the inviter both get [REWARD_DAYS] of Pro (granted by the server, which can check the
- * new account is real). The link opens the app on `metroyab://invite/CODE`.
+ * Invites: everyone has a short code from their install id and a personal link. When someone signs up with it
+ * and buys Pro, the inviter gets a discount of [InviteRewards.DISCOUNT_DAYS] days on their next subscription, points and
+ * a notification (see [InviteRewards]; the server tells who signed up and who bought). The link opens the app on
+ * `metroyab://invite/CODE`.
  */
 object Invites {
-    const val REWARD_DAYS = 30
     private const val ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
     fun codeFor(deviceId: String): String {

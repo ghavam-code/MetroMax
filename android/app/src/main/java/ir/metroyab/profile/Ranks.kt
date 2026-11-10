@@ -20,6 +20,8 @@ data class RideStats(
     val shops: Int = 0,
     /** Points won in the train quizzes. */
     val quizPoints: Int = 0,
+    /** Points claimed from finished missions. */
+    val missionPoints: Int = 0,
 )
 
 /**
@@ -37,7 +39,7 @@ object Points {
     const val SHOP = 100
 
     fun of(s: RideStats): Int = s.stations * STATION + s.distinctStations * NEW_STATION + s.trips * TRIP +
-        s.dataPoints * DATA + s.reviews * REVIEW + s.shops * SHOP + s.quizPoints
+        s.dataPoints * DATA + s.reviews * REVIEW + s.shops * SHOP + s.quizPoints + s.missionPoints
 }
 
 /** Ten tiers of ten ranks; each tier has its own trophy image and colours. */

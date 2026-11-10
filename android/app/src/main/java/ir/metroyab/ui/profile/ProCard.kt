@@ -72,6 +72,10 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
             if (!profile.verified) {
                 Text(stringResource(R.string.pro_needs_verify), color = BoardAccent, style = MaterialTheme.typography.bodySmall)
             }
+            if (profile.inviteCreditDays > 0) Text(
+                stringResource(R.string.pro_invite_credit, persianDigits(profile.inviteCreditDays)), color = BoardAccent,
+                style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp),
+            )
             ProPlans.all.forEach { plan ->
                 OutlinedButton(
                     onClick = {
@@ -87,8 +91,9 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
                     modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, if (profile.verified) MetroYellow else OnBoardMuted),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.pro_plan, persianDigits(plan.months), toman(plan.price(renewal = pro))), color = OnBoard)
-                        if (pro) Text(
+                        val shown = ProPlans.applyCredit(plan.price(renewal = pro), profile.inviteCreditDays).first
+                        Text(stringResource(R.string.pro_plan, persianDigits(plan.months), toman(shown)), color = OnBoard)
+                        if (pro || profile.inviteCreditDays > 0) Text(
                             stringResource(R.string.pro_plan_was, toman(plan.priceToman)), color = OnBoardMuted,
                             style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.LineThrough),
                         )

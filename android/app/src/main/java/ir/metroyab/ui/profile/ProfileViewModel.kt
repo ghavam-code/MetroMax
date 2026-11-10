@@ -1,5 +1,6 @@
 package ir.metroyab.ui.profile
 
+import kotlinx.coroutines.flow.first
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metroyab.profile.AccountResult
@@ -33,11 +34,44 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
                 reviews = container.shops.reviewsBy(me),
                 shops = container.shops.approvedShopsOf(me),
                 quizPoints = profile.value.quizPoints,
+                missionPoints = profile.value.missionPoints,
             )
         }
     }
 
     fun updateProfile(transform: (Profile) -> Profile) = session.updateProfile(transform)
+
+    init {
+        // A flag without its file (cleared data, a failed copy) must not count as a document handed in.
+        viewModelScope.launch {
+            val p = profile.first()
+            val id = container.kyc.exists(ir.metroyab.kyc.KycDoc.ID_CARD)
+            val lic = container.kyc.exists(ir.metroyab.kyc.KycDoc.LICENSE)
+            if (p.idCardSubmitted != id || p.licenseSubmitted != lic) updateProfile { it.copy(idCardSubmitted = id, licenseSubmitted = lic) }
+        }
+    }
+
+    /** Keeps the picked image (shrunk, private) and records that it was handed in; [onDone] says whether it worked. */
+    fun submitDoc(doc: ir.metroyab.kyc.KycDoc, uri: android.net.Uri, onDone: (Boolean) -> Unit) {
+        // Only a person who passed the first step may hand documents in.
+        if (!profile.value.verified || (doc == ir.metroyab.kyc.KycDoc.LICENSE && !profile.value.idCardSubmitted)) return onDone(false)
+        viewModelScope.launch {
+            val ok = container.kyc.save(doc, uri)
+            if (ok) updateProfile { if (doc == ir.metroyab.kyc.KycDoc.ID_CARD) it.copy(idCardSubmitted = true) else it.copy(licenseSubmitted = true) }
+            onDone(ok)
+        }
+    }
+
+    /** Withdraws a document: the file is deleted. Without the card the licence goes too (it counts for nothing alone). */
+    fun removeDoc(doc: ir.metroyab.kyc.KycDoc) {
+        if (doc == ir.metroyab.kyc.KycDoc.ID_CARD) {
+            container.kyc.deleteAll()
+            updateProfile { it.copy(idCardSubmitted = false, licenseSubmitted = false) }
+        } else {
+            container.kyc.delete(doc)
+            updateProfile { it.copy(licenseSubmitted = false) }
+        }
+    }
 
     /** Runs an account step; [onResult] gets what the server (or its absence) said. */
     fun account(step: suspend AccountService.() -> AccountResult, onResult: (AccountResult) -> Unit) {
@@ -71,7 +105,10 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
         val p = profile.value
         if (!p.verified) return onResult(AccountResult.Failed("unverified"))
         account({ buy(plan, renewal = p.isPro()) }) { r ->
-            if (r == AccountResult.Ok) updateProfile { it.copy(proUntil = ProPlans.extend(it.proUntil, plan.months)) }
+            if (r == AccountResult.Ok) updateProfile {
+                val leftover = ProPlans.applyCredit(plan.price(renewal = p.isPro()), it.inviteCreditDays).second
+                it.copy(proUntil = ProPlans.extend(it.proUntil, plan.months), inviteCreditDays = leftover)
+            }
             onResult(r)
         }
     }

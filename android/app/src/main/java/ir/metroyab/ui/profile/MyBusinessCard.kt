@@ -1,5 +1,9 @@
 package ir.metroyab.ui.profile
 
+import androidx.compose.material3.FilterChip
+import ir.metroyab.data.shops.ShopDiscount
+import ir.metroyab.profile.can
+import ir.metroyab.profile.Feature
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,6 +67,7 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
 
     val authorize = rememberDeviceAuth()
     val confirmTitle = stringResource(R.string.mybiz_confirm_toggle)
+    val discountTitle = stringResource(R.string.discount_confirm)
     // Opening or closing for customers is a money matter: confirmed with the phone's lock.
     val toggle = { on: Boolean, apply: (Boolean) -> Unit -> authorize(confirmTitle) { apply(on) } }
 
@@ -72,6 +77,7 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         StatusLine(s.status, s.reviewNote)
         ActiveSwitch(s.active) { on -> toggle(on) { vm.setShopActive(s.id, it) } }
+        DiscountPicker(s.walletDiscount, allowed = profile.can(Feature.SHOP_DISCOUNT)) { pct -> authorize(discountTitle) { vm.setShopDiscount(s.id, pct) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { onOpenShop(s.id) }) { Text(stringResource(R.string.mybiz_products)) }
             OutlinedButton(onClick = { editShop = s }) { Text(stringResource(R.string.mybiz_edit)) }
@@ -83,6 +89,7 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
         Text(v.sells, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         StatusLine(v.status, "")
         ActiveSwitch(v.active) { on -> toggle(on) { vm.setVendorActive(v.id, it) } }
+        DiscountPicker(v.walletDiscount, allowed = profile.can(Feature.VENDOR_DISCOUNT)) { pct -> authorize(discountTitle) { vm.setVendorDiscount(v.id, pct) } }
         OutlinedButton(onClick = { editVendor = v }) { Text(stringResource(R.string.mybiz_edit)) }
         PayCode(v.ownerCode)
     }
@@ -96,12 +103,17 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
         if (!profile.verified) {
             Banner(stringResource(R.string.mybiz_needs_verify))
         } else {
+            // A shop needs access level 3 (national card and licence), a stall level 2 (national card).
+            val canShop = profile.can(Feature.REGISTER_SHOP)
+            val canVendor = profile.can(Feature.REGISTER_VENDOR)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                if (s == null) Button(onClick = { editShop = newShop(0, vm.deviceIdOrEmpty()) }) { Text(stringResource(R.string.shops_register)) }
-                if (v == null) OutlinedButton(onClick = { editVendor = VendorEntity(name = "", sells = "", ownerDevice = vm.deviceIdOrEmpty(), ownerCode = "") }) {
+                if (s == null) Button(onClick = { editShop = newShop(0, vm.deviceIdOrEmpty()) }, enabled = canShop) { Text(stringResource(R.string.shops_register)) }
+                if (v == null) OutlinedButton(onClick = { editVendor = VendorEntity(name = "", sells = "", ownerDevice = vm.deviceIdOrEmpty(), ownerCode = "") }, enabled = canVendor) {
                     Text(stringResource(R.string.vendors_register))
                 }
             }
+            if (s == null && !canShop) Banner(stringResource(R.string.kyc_needs_shop))
+            if (v == null && !canVendor) Banner(stringResource(R.string.kyc_needs_vendor))
             Text(stringResource(R.string.mybiz_one_only), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -142,6 +154,23 @@ private fun ActiveSwitch(active: Boolean, onChange: (Boolean) -> Unit) {
             Text(stringResource(R.string.mybiz_pause_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = active, onCheckedChange = onChange)
+    }
+}
+
+/** The seller's own wallet discount: none, 5 % or 10 %. A money matter, so confirmed with the phone's lock. */
+@Composable
+private fun DiscountPicker(current: Int, allowed: Boolean, onPick: (Int) -> Unit) {
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Text(stringResource(R.string.discount_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.discount_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            ShopDiscount.OPTIONS.forEach { pct ->
+                FilterChip(
+                    selected = current == pct, enabled = allowed, onClick = { if (current != pct) onPick(pct) },
+                    label = { Text(if (pct == 0) stringResource(R.string.discount_none) else stringResource(R.string.discount_option, persianDigits(pct))) },
+                )
+            }
+        }
     }
 }
 

@@ -30,6 +30,10 @@ data class VendorEntity(
     @ColumnInfo(name = "owner_verified", defaultValue = "0") val ownerVerified: Boolean = false,
     @ColumnInfo(defaultValue = "1") val active: Boolean = true,
     @ColumnInfo(defaultValue = "0") val removed: Boolean = false,
+    /** Percent off for customers who pay with the wallet ([ShopDiscount.OPTIONS]); the seller sets it, apart from the admin's review. */
+    @ColumnInfo(name = "wallet_discount", defaultValue = "0") val walletDiscount: Int = 0,
+    /** Invite code of the user who brought this seller in. */
+    @ColumnInfo(name = "invited_by", defaultValue = "") val invitedBy: String = "",
 ) {
     val lineIds: List<String> get() = (lines.split(',') + listOfNotNull(lineId)).filter { it.isNotBlank() }.distinct()
     val stationIds: List<Int> get() = stations.split(',').mapNotNull { it.trim().toIntOrNull() }

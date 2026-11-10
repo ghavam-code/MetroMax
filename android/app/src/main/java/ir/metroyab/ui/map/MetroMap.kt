@@ -1,5 +1,6 @@
 package ir.metroyab.ui.map
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -94,6 +95,9 @@ fun MetroMap(
     /** Live trains on/off: kept by the caller, so it can tie them to the metro switch. */
     trainsOn: Boolean = false,
     onTrainsToggle: () -> Unit = {},
+    /** A planned way drawn over the map, and the part of the world to fit when it opens (a trip's way, not the whole city). */
+    overlay: MapOverlay? = null,
+    fitBounds: Rect? = null,
 ) {
     val geographic = !geometry.isSchematic
     val density = LocalDensity.current
@@ -153,14 +157,15 @@ fun MetroMap(
     // markerAnim.value is read only while drawing: a gliding marker redraws, it never recomposes.
 
     val fitScale = remember(size, geometry) { fitScale(geometry.bounds, size) }
-    val coreScale = remember(size, geometry) { fitScale(geometry.coreBounds, size) }
+    val coreScale = remember(size, geometry, fitBounds) { fitScale(fitBounds ?: geometry.coreBounds, size) }
     if (scale == 0f && coreScale > 0f) {
         // Start where the names can be read (they are on by default), centred on the core; the city
         // map opens nearer: the centre of Tehran, not Karaj to Parand.
         val readable = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
-        scale = if (geographic) maxOf(coreScale * 1.5f, GEO_START_SCALE)
+        scale = if (fitBounds != null) coreScale
+        else if (geographic) maxOf(coreScale * 1.5f, GEO_START_SCALE)
         else if (showNames) maxOf(coreScale, readable) else coreScale
-        offset = Offset(size.width / 2, size.height / 2) - geometry.coreBounds.center * scale
+        offset = Offset(size.width / 2, size.height / 2) - (fitBounds ?: geometry.coreBounds).center * scale
     }
     // In follow mode the marker is kept in the centre; otherwise the user's pan applies.
     // A function, called while drawing and in gestures, so it reads the latest values.
@@ -242,7 +247,7 @@ fun MetroMap(
                 MapFrame(
                     network, geometry, colors, scale, o0, size, geographic, hideNetwork, pathStations, estimate, destinationId,
                     selectedStationId, passedStations, hasMarker, ownTrain, trains, baseMap, baseImage, borders, labels, showNames,
-                    detail, lineWidth, brtDash,
+                    detail, lineWidth, brtDash, overlay,
                 ),
             )
         }

@@ -1,5 +1,6 @@
 package ir.metroyab.ui.wallet
 
+import ir.metroyab.ui.components.Banner
 import ir.metroyab.util.format.toman
 import android.app.Activity
 import android.app.KeyguardManager
@@ -76,11 +77,14 @@ internal fun PayForm(vm: WalletViewModel, prefill: String, needsServer: String) 
     val ok = stringResource(R.string.wallet_paid)
     val valid = UserCode.isValid(code)
     val digits = UserCode.normalize(code)
-    val pay = { amount?.let { a -> vm.wallet({ pay(digits, a, note.trim()) }) { result = it.message(needsServer, ok) } } ?: Unit }
+    val pay = { amount?.let { a -> vm.wallet({ pay(digits, a, note.trim()) }, mission = ir.metroyab.missions.MissionKind.WALLET_PAY) { result = it.message(needsServer, ok) } } ?: Unit }
     val lock = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) pay()
     }
     val title = stringResource(R.string.wallet_confirm_title)
+    // The seller's own discount for paying with the wallet (the real charge is worked out by the server).
+    var discount by remember { mutableStateOf(0) }
+    LaunchedEffect(digits, valid) { discount = if (valid) vm.sellerDiscount(digits) else 0 }
     SheetHeader(R.drawable.wl_money_wings, R.string.wallet_pay)
     Text(stringResource(R.string.wallet_pay_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedTextField(
@@ -96,6 +100,13 @@ internal fun PayForm(vm: WalletViewModel, prefill: String, needsServer: String) 
         },
     )
     AmountField(amount, { amount = it }, listOf(20_000L, 50_000L, 100_000L, 200_000L))
+    if (discount > 0) {
+        val a = amount ?: 0L
+        Banner(
+            if (a > 0) stringResource(R.string.discount_preview, persianDigits(discount), toman(ir.metroyab.data.shops.ShopDiscount.discounted(a, discount)))
+            else stringResource(R.string.discount_seller_gives, persianDigits(discount)),
+        )
+    }
     OutlinedTextField(note, { note = it.take(80) }, label = { Text(stringResource(R.string.wallet_note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     Button(onClick = { confirm = true }, enabled = valid && (amount ?: 0) >= 1_000, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.wallet_pay_now))

@@ -50,6 +50,10 @@ data class ShopEntity(
     @ColumnInfo(defaultValue = "1") val active: Boolean = true,
     /** Closed for good: the information stays, marked with a no-entry sign; never payable. */
     @ColumnInfo(defaultValue = "0") val removed: Boolean = false,
+    /** Percent off for customers who pay with the wallet ([ShopDiscount.OPTIONS]); the seller sets it, apart from the admin's review. */
+    @ColumnInfo(name = "wallet_discount", defaultValue = "0") val walletDiscount: Int = 0,
+    /** Invite code of the user who brought this seller in (they earn a mission once an admin approves). */
+    @ColumnInfo(name = "invited_by", defaultValue = "") val invitedBy: String = "",
 ) {
     val payable: Boolean get() = active && !removed && status == ShopStatus.APPROVED && ownerCode.isNotEmpty()
     fun isOpenAt(time: LocalTime): Boolean {
@@ -109,9 +113,35 @@ data class ShopSummary(
     @ColumnInfo(name = "owner_verified") val ownerVerified: Boolean,
     val active: Boolean,
     val removed: Boolean,
+    @ColumnInfo(name = "wallet_discount") val walletDiscount: Int,
     val rating: Double?,
     val reviews: Int,
     val products: Int,
 )
 
 data class StationCount(val station: Int, val n: Int)
+
+/** The wallet discounts a seller may give (percent). Anything else is refused. */
+object ShopDiscount {
+    val OPTIONS = listOf(0, 5, 10)
+    fun valid(percent: Int) = percent in OPTIONS
+
+    /** [price] after [percent] off, in toman (rounded down: the seller never loses a fraction). */
+    fun discounted(price: Long, percent: Int): Long = if (valid(percent)) price - price * percent / 100 else price
+}
+
+/**
+ * A shop a user saw in a station that is not in the app yet. An admin checks it in person; once approved the
+ * reporter earns the "discover a shop" mission and the shop can be registered by its owner.
+ */
+@Entity(tableName = "shop_report")
+data class ShopReportEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(name = "station_id") val stationId: Int,
+    val note: String = "",
+    @ColumnInfo(name = "reporter_device") val reporterDevice: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "pending") val status: String = ShopStatus.PENDING,
+    @ColumnInfo(name = "review_note", defaultValue = "") val reviewNote: String = "",
+)

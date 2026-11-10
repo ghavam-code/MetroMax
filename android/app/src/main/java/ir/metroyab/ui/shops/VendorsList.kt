@@ -115,6 +115,7 @@ fun VendorsList(vm: CommerceViewModel, network: MetroNetwork, lineId: String?, q
                         Text(stringResource(R.string.vendors_code, persianDigits(UserCode.pretty(v.ownerCode))),
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         NotPayableTag(v.active, v.removed)
+                        DiscountBadge(v.walletDiscount)
                         if (v.ownerDevice == me && v.status != ShopStatus.APPROVED) {
                             Text(stringResource(if (v.status == ShopStatus.REJECTED) R.string.shops_status_rejected else R.string.shops_status_pending),
                                 color = Color(0xFFF9A825), style = MaterialTheme.typography.labelSmall)
@@ -166,6 +167,7 @@ internal fun VendorForm(network: MetroNetwork, initial: VendorEntity, onDismiss:
                     }
                 }
                 OutlinedTextField(v.area, { v = v.copy(area = it.take(80)) }, label = { Text(stringResource(R.string.vendors_area)) }, singleLine = true)
+                if (initial.id == 0L) InviterField(v.invitedBy) { v = v.copy(invitedBy = it) }
                 Text(stringResource(R.string.vendors_code_note), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

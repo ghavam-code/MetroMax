@@ -2,6 +2,7 @@
 
 package ir.metroyab.ui.shops
 
+import ir.metroyab.profile.can
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metroyab.data.shops.ProductEntity
@@ -41,7 +42,8 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
      */
     fun saveShop(shop: ShopEntity, onSaved: (Long) -> Unit) {
         val p = profile.value
-        if (!p.verified) return
+        // A shop is registered by access level 3: Pro, verified, national card and business licence handed in.
+        if (!p.can(ir.metroyab.profile.Feature.REGISTER_SHOP)) return
         viewModelScope.launch {
             val me = deviceIdOrEmpty()
             if (shop.id == 0L && shopRepo.mine(me).first() != null) return@launch
@@ -59,6 +61,16 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
     /** Temporarily closes or reopens the user's shop / stall (no delete for now). */
     fun setShopActive(id: Long, active: Boolean) { viewModelScope.launch { shopRepo.setActive(id, deviceIdOrEmpty(), active) } }
     fun setVendorActive(id: Long, active: Boolean) { viewModelScope.launch { vendorRepo.setActive(id, deviceIdOrEmpty(), active) } }
+
+    /** Only a role that may register a shop (or a stall) sets its wallet discount; it is not a new submission, so nothing goes back to review. */
+    fun setShopDiscount(id: Long, percent: Int) {
+        if (!profile.value.can(ir.metroyab.profile.Feature.SHOP_DISCOUNT)) return
+        viewModelScope.launch { shopRepo.setDiscount(id, deviceIdOrEmpty(), percent) }
+    }
+    fun setVendorDiscount(id: Long, percent: Int) {
+        if (!profile.value.can(ir.metroyab.profile.Feature.VENDOR_DISCOUNT) || !ir.metroyab.data.shops.ShopDiscount.valid(percent)) return
+        viewModelScope.launch { vendorRepo.setDiscount(id, deviceIdOrEmpty(), percent) }
+    }
 
     fun deleteShop(id: Long) { viewModelScope.launch { shopRepo.deleteShop(id) } }
     fun saveProduct(product: ProductEntity) { viewModelScope.launch { shopRepo.saveProduct(product) } }
@@ -80,7 +92,8 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
     fun saveVendor(v: VendorEntity) {
         val code = session.userCode.value ?: return
         val p = profile.value
-        if (!p.verified) return
+        // A stall is registered by access level 2: Pro, verified and the national card handed in.
+        if (!p.can(ir.metroyab.profile.Feature.REGISTER_VENDOR)) return
         viewModelScope.launch {
             val me = deviceIdOrEmpty()
             if (v.id == 0L && vendorRepo.mine(me).first() != null) return@launch
@@ -100,11 +113,80 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
 
     fun reviewShop(id: Long, approve: Boolean, note: String = "") {
         if (!isAdmin.value) return
-        viewModelScope.launch { shopRepo.review(id, approve, note) }
+        viewModelScope.launch {
+            val shop = shopRepo.shop(id).first()
+            shopRepo.review(id, approve, note)
+            if (approve && shop != null) creditInviter(shop.invitedBy, shop.ownerDevice, "shop:$id")
+        }
     }
 
     fun reviewVendor(id: Long, approve: Boolean) {
         if (!isAdmin.value) return
-        viewModelScope.launch { vendorRepo.setStatus(id, if (approve) ShopStatus.APPROVED else ShopStatus.REJECTED) }
+        viewModelScope.launch {
+            val vendor = vendorRepo.byId(id)
+            vendorRepo.setStatus(id, if (approve) ShopStatus.APPROVED else ShopStatus.REJECTED)
+            if (approve && vendor != null) creditInviter(vendor.invitedBy, vendor.ownerDevice, "vendor:$id")
+        }
+    }
+
+    /**
+     * The seller was approved: whoever brought them in earns the "invite a seller" mission. Today that counts only
+     * when the inviter is this phone's user (an admin and an inviter on one phone); with the server it reaches any phone.
+     */
+    private fun creditInviter(invitedBy: String, ownerDevice: String, eventId: String) {
+        val me = deviceIdOrEmpty()
+        if (invitedBy.isBlank() || ownerDevice == me || invitedBy != ir.metroyab.profile.Invites.codeFor(me)) return
+        container.missions.record(ir.metroyab.missions.MissionKind.SELLER_INVITE_APPROVED, eventId)
+    }
+
+    /** The seller's documents are on this phone (an admin who is also the seller, in development); else they come with the server. */
+    fun docsOnThisPhone(ownerDevice: String): Boolean =
+        ownerDevice == deviceIdOrEmpty() && container.kyc.exists(ir.metroyab.kyc.KycDoc.ID_CARD)
+
+    /**
+     * Development only: with no account server configured, an admin phone can mark its own mobile and national code
+     * as verified, to try the screens that need level 1. It disappears the moment a server address is set.
+     */
+    val devToolsAvailable: Boolean get() = ir.metroyab.BuildConfig.ACCOUNT_API_URL.isBlank()
+
+    /** Development only: behave as [level] (null: as the real role), to see what each role sees. */
+    fun devSetLevel(level: ir.metroyab.profile.AccessLevel?) {
+        if (!isAdmin.value || !devToolsAvailable) return
+        session.updateProfile { it.copy(devLevel = level?.name.orEmpty()) }
+    }
+
+    fun devInviteeJoined() {
+        if (!isAdmin.value || !devToolsAvailable) return
+        viewModelScope.launch { container.inviteRewards.onInviteeJoined("دوست آزمایشی", "dev:${System.currentTimeMillis()}") }
+    }
+
+    fun devInviteeBought() {
+        if (!isAdmin.value || !devToolsAvailable) return
+        viewModelScope.launch { container.inviteRewards.onInviteeBoughtPro("دوست آزمایشی", "dev:${System.currentTimeMillis()}") }
+    }
+
+    // --- Shops reported by users
+
+    private val reports = container.shopReports
+    val pendingReports get() = reports.pending()
+
+    /** A shop that stands in a station but is not in the app: waits for an admin to check it. */
+    fun reportShop(name: String, stationId: Int, note: String) {
+        if (!profile.value.can(ir.metroyab.profile.Feature.MISSION_REPORT_SHOP) || name.isBlank()) return
+        viewModelScope.launch {
+            reports.insert(ir.metroyab.data.shops.ShopReportEntity(name = name.trim(), stationId = stationId, note = note.trim(), reporterDevice = deviceIdOrEmpty()))
+        }
+    }
+
+    fun reviewReport(id: Long, approve: Boolean, note: String = "") {
+        if (!isAdmin.value) return
+        viewModelScope.launch {
+            val report = reports.get(id) ?: return@launch
+            reports.setStatus(id, if (approve) ShopStatus.APPROVED else ShopStatus.REJECTED, note)
+            // The reporter earns the mission when an admin confirms the shop is real.
+            if (approve && report.reporterDevice == deviceIdOrEmpty()) {
+                container.missions.record(ir.metroyab.missions.MissionKind.SHOP_REPORT_APPROVED, "report:$id")
+            }
+        }
     }
 }

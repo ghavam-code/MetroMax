@@ -17,6 +17,9 @@ interface ShopRepository {
     fun shop(id: Long): Flow<ShopEntity?>
     fun mine(me: String): Flow<ShopEntity?>
     suspend fun setActive(id: Long, me: String, active: Boolean)
+    /** The seller's own wallet discount (percent from [ShopDiscount.OPTIONS]); false when refused. */
+    suspend fun setDiscount(id: Long, me: String, percent: Int): Boolean
+    suspend fun discountOfCode(code: String): Int?
     fun products(shopId: Long): Flow<List<ProductEntity>>
     fun reviews(shopId: Long): Flow<List<ReviewEntity>>
     suspend fun saveShop(shop: ShopEntity): Long
@@ -38,6 +41,12 @@ class LocalShopRepository(private val dao: () -> ShopDao) : ShopRepository {
     override fun shop(id: Long) = dao().shop(id)
     override fun mine(me: String) = dao().mine(me)
     override suspend fun setActive(id: Long, me: String, active: Boolean) = dao().setActive(id, me, active)
+    override suspend fun setDiscount(id: Long, me: String, percent: Int): Boolean {
+        if (!ShopDiscount.valid(percent)) return false
+        dao().setDiscount(id, me, percent)
+        return true
+    }
+    override suspend fun discountOfCode(code: String) = dao().discountOfCode(code)
     override fun products(shopId: Long) = dao().products(shopId)
     override fun reviews(shopId: Long) = dao().reviews(shopId)
     /** Every save (new or edited) goes back to the admins before it is public again. */

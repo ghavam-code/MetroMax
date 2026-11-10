@@ -95,6 +95,7 @@ fun ProfileScreen(vm: ProfileViewModel, onCompetition: () -> Unit, onOpenShop: (
             }
         })
         IdentityCard(vm, profile)
+        KycCard(vm, profile)
         MyBusinessCard(viewModel(), onOpenShop)
         InviteCard(vm)
         ProCard(vm, profile, admin)

@@ -2,6 +2,7 @@
 
 package ir.metroyab.ui.chat
 
+import ir.metroyab.profile.can
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flow
@@ -55,17 +56,19 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
 
     /** False when ignored (no room, too long, or sooner than 10 s after the last message). */
     fun sendChat(text: String): Boolean {
+        if (!profile.value.can(ir.metroyab.profile.Feature.CHAT_SEND)) return false
         val room = chatRoom.value ?: return false
         if (text.isBlank() || text.trim().length > CHAT_MAX_CHARS || chatWaitSeconds() > 0) return false
         lastChatAt = System.currentTimeMillis()
         val me = profile.value
         val sender = me.displayName.ifBlank { "مسافر " + (deviceId.value?.take(4) ?: "") }
         viewModelScope.launch {
-            val stats = container.journal.rideStats().copy(quizPoints = me.quizPoints)
+            val stats = container.journal.rideStats().copy(quizPoints = me.quizPoints, missionPoints = me.missionPoints)
             val rank = ir.metroyab.profile.Ranks.progress(ir.metroyab.profile.Points.of(stats)).rank.title
             chat.send(room, text.trim(), sender, me.avatar, rank)
         }
         container.tracking.chat(text, room.id)
+        container.missions.record(ir.metroyab.missions.MissionKind.CHAT_MESSAGE, "chat:${lastChatAt}:${room.id}")
         return true
     }
 
@@ -77,7 +80,8 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     private var lastPlayAt = 0L
     private var leftAt = 0L
 
-    fun startGame() { lastPlayAt = System.currentTimeMillis(); gameOn.value = true }
+    fun startGame() {
+        if (!profile.value.can(ir.metroyab.profile.Feature.GAMES_PLAY)) return; lastPlayAt = System.currentTimeMillis(); gameOn.value = true }
 
     /** The chat section is on screen (or not: another section, or the app in the background). */
     fun screenShown(shown: Boolean) {
@@ -109,18 +113,21 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
 
     private var gameEngine: GameEngine? = null
 
-    fun voteGame(game: Game) { lastPlayAt = System.currentTimeMillis(); gameEngine?.vote(game) }
+    fun voteGame(game: Game) {
+        if (!profile.value.can(ir.metroyab.profile.Feature.GAMES_PLAY)) return; lastPlayAt = System.currentTimeMillis(); gameEngine?.vote(game) }
 
     /**
      * Answers the round once. A right answer earns the question's points; with no server this
      * phone is the only player it knows of, so it gets the whole pool.
      */
     fun answerGame(option: Int) {
+        if (!profile.value.can(ir.metroyab.profile.Feature.GAMES_PLAY)) return
         lastPlayAt = System.currentTimeMillis()
         val right = gameEngine?.answer(option, System.currentTimeMillis()) ?: return
         if (right) {
             val share = QuizQuestion.share(rightAnswers = 1)
             session.updateProfile { it.copy(quizPoints = it.quizPoints + share, quizCorrect = it.quizCorrect + 1) }
+            container.missions.record(ir.metroyab.missions.MissionKind.GAME_RIGHT, "game:${System.nanoTime()}")
         }
     }
 }

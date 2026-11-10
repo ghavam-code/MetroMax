@@ -1,5 +1,8 @@
 package ir.metroyab.ui.map
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.foundation.layout.size
@@ -111,6 +114,8 @@ internal class MapFrame(
     val detail: Float,
     val lineWidth: Float,
     val brtDash: PathEffect,
+    /** What a planned way adds on top of the network (walks, its two ends); null on the live map. */
+    val overlay: MapOverlay? = null,
 ) {
     val toScreen = { p: Offset -> p * scale + o0 }
     val dimOthers = pathStations.isNotEmpty()
@@ -133,6 +138,7 @@ internal fun DrawScope.drawMap(f: MapFrame) {
         drawStations(f)
     }
     drawTrains(f)
+    drawOverlay(f)
 }
 
 /** Borders of the provinces and their cities: always drawn on the real map, under everything. */
@@ -198,7 +204,7 @@ private fun DrawScope.drawTracks(f: MapFrame) = with(f) {
 
 /** Station names (world-scaled, or fixed-size when zoomed out) and the dots, destination and selection rings. */
 private fun DrawScope.drawStations(f: MapFrame) = with(f) {
-            val important = setOfNotNull(estimate.stationId, estimate.nextStationId, destinationId, selectedStationId)
+            val important = setOfNotNull(estimate.stationId, estimate.nextStationId, destinationId, selectedStationId) + (overlay?.labelled ?: emptySet())
             // City map: names smaller and only when zoomed in further (metro and BRT together crowd it);
             // the BRT's later than the metro's.
             val minNamePx = MIN_NAME_HEIGHT.toPx() * (if (geographic) GEO_NAME_ZOOM else 1f)
@@ -286,4 +292,35 @@ private fun DrawScope.drawTrains(f: MapFrame) = with(f) {
                 if (c.x < -20 || c.y < -20 || c.x > size.width + 20 || c.y > size.height + 20) continue
                 drawTrain(c, point.direction, 7.dp.toPx(), lineColor(pos.train.lineId), own = false)
             }
+}
+
+/**
+ * A planned way drawn over the map: the walks (dotted), the two ends (A: where it starts, B: where it ends) and the
+ * stations whose names are shown. The metro and BRT rides are the map's own highlighted tracks ([MapFrame.pathStations]).
+ */
+class MapOverlay(
+    /** Each walk as two points of the world. */
+    val walks: List<Pair<Offset, Offset>>,
+    /** The two ends: the point and its letter. */
+    val ends: List<Pair<Offset, String>>,
+    /** Stations whose names are always shown (where the way boards, changes and leaves). */
+    val labelled: Set<Int> = emptySet(),
+)
+
+private val WALK_COLOR = Color(0xFFE65100)
+
+private fun DrawScope.drawOverlay(f: MapFrame) = with(f) {
+    val o = overlay ?: return@with
+    val width = 3.5.dp.toPx()
+    val dots = PathEffect.dashPathEffect(floatArrayOf(width * 0.6f, width * 2.2f))
+    for ((a, b) in o.walks) {
+        drawLine(WALK_COLOR, toScreen(a), toScreen(b), strokeWidth = width, cap = StrokeCap.Round, pathEffect = dots)
+    }
+    for ((p, letter) in o.ends) {
+        val c = toScreen(p)
+        drawCircle(Color.White, 13.dp.toPx(), c)
+        drawCircle(if (letter == "A") Color(0xFF2E7D32) else Color(0xFFC62828), 11.dp.toPx(), c)
+        val layout = textMeasurer.measure(letter, TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+        drawText(layout, topLeft = Offset(c.x - layout.size.width / 2f, c.y - layout.size.height / 2f))
+    }
 }

@@ -60,7 +60,7 @@ import ir.metroyab.ui.theme.OnBoardMuted
 fun CompetitionScreen(vm: ProfileViewModel) {
     val stats by vm.stats.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
-    LaunchedEffect(profile.quizPoints) { vm.refreshStats() }
+    LaunchedEffect(profile.quizPoints, profile.missionPoints) { vm.refreshStats() }
     val points = Points.of(stats)
     val p = Ranks.progress(points)
     val today = JalaliDate.of(TehranClock.at(System.currentTimeMillis()).toLocalDate())
@@ -122,6 +122,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 StatLine(R.string.stat_reviews, stats.reviews, Points.REVIEW)
                 StatLine(R.string.stat_shops, stats.shops, Points.SHOP)
                 StatLine(R.string.stat_quiz, stats.quizPoints, 1)
+                StatLine(R.string.stat_missions, stats.missionPoints, 1)
             }
         }
         item { Banner(stringResource(R.string.rank_leaderboard_offline)) }

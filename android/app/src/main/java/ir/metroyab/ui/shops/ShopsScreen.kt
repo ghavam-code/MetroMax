@@ -116,6 +116,7 @@ fun ShopsScreen(vm: CommerceViewModel, initialStationId: Int?, initialShopId: Lo
                 val shown = if (q.isEmpty()) shops else shops.filter { it.name.contains(q, true) || it.ownerName.contains(q, true) }
                 if (q.isNotEmpty() && shown.isEmpty()) item { Text(stringResource(R.string.shops_no_match), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(shown, key = { it.id }) { s -> ShopRow(s, network, showStation = stationId == null) { openShop = s.id } }
+                item { ReportShopCard(vm, network) }
                 // Registering your own shop lives in the profile.
                 item { Text(stringResource(R.string.shops_register_in_profile), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant) }

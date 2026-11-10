@@ -67,6 +67,7 @@ internal fun ShopRow(s: ShopSummary, network: MetroNetwork, showStation: Boolean
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NotPayableTag(s.active, s.removed)
                     OpenBadge(open)
+                    DiscountBadge(s.walletDiscount)
                     Text("${hm(s.opensMin)} – ${hm(s.closesMin)}", style = MaterialTheme.typography.labelMedium)
                     s.rating?.let {
                         Icon(Icons.Default.Star, null, tint = BoardAccent, modifier = Modifier.size(16.dp))
@@ -87,6 +88,14 @@ internal fun ShopRow(s: ShopSummary, network: MetroNetwork, showStation: Boolean
 private fun StatusTag(text: String, color: Color) {
     Text(text, color = Color.White, style = MaterialTheme.typography.labelSmall,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(color).padding(horizontal = 8.dp, vertical = 2.dp))
+}
+
+/** "پرداخت با کیف پول ۵٪ تخفیف": shown only when the seller gives one. */
+@Composable
+internal fun DiscountBadge(percent: Int) {
+    if (percent <= 0) return
+    Text(stringResource(R.string.discount_badge, persianDigits(percent)), color = Color.Black, style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFF5B800)).padding(horizontal = 8.dp, vertical = 2.dp))
 }
 
 @Composable

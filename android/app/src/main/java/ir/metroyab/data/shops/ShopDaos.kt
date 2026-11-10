@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 interface ShopDao {
     /** Approved shops, plus the viewer's own in any state. */
     @Query("""SELECT s.id, s.station_id, s.name, s.category, s.opens_min, s.closes_min, s.location, s.verified, s.owner_device, s.status, s.owner_code,
-              s.owner_name, s.owner_verified, s.active, s.removed,
+              s.owner_name, s.owner_verified, s.active, s.removed, s.wallet_discount,
               (SELECT AVG(rating) FROM review r WHERE r.shop_id = s.id) AS rating,
               (SELECT COUNT(*) FROM review r WHERE r.shop_id = s.id) AS reviews,
               (SELECT COUNT(*) FROM product p WHERE p.shop_id = s.id) AS products
@@ -24,7 +24,7 @@ interface ShopDao {
     fun summaries(stationId: Int?, me: String): Flow<List<ShopSummary>>
 
     @Query("""SELECT s.id, s.station_id, s.name, s.category, s.opens_min, s.closes_min, s.location, s.verified, s.owner_device, s.status, s.owner_code,
-              s.owner_name, s.owner_verified, s.active, s.removed,
+              s.owner_name, s.owner_verified, s.active, s.removed, s.wallet_discount,
               NULL AS rating, 0 AS reviews, (SELECT COUNT(*) FROM product p WHERE p.shop_id = s.id) AS products
               FROM shop s WHERE s.status = 'pending' ORDER BY s.created_at""")
     fun pending(): Flow<List<ShopSummary>>
@@ -42,6 +42,10 @@ interface ShopDao {
     /** The one shop a person may register. */
     @Query("SELECT * FROM shop WHERE owner_device = :me ORDER BY id LIMIT 1") fun mine(me: String): Flow<ShopEntity?>
     @Query("UPDATE shop SET active = :active WHERE id = :id AND owner_device = :me") suspend fun setActive(id: Long, me: String, active: Boolean)
+    /** Only the owner changes it, and it is not a new submission: an approved shop stays approved. */
+    @Query("UPDATE shop SET wallet_discount = :percent WHERE id = :id AND owner_device = :me") suspend fun setDiscount(id: Long, me: String, percent: Int)
+    /** The wallet discount of the approved, open shop whose owner has this wallet code (null: none). */
+    @Query("SELECT wallet_discount FROM shop WHERE owner_code = :code AND status = 'approved' AND active = 1 AND removed = 0 LIMIT 1") suspend fun discountOfCode(code: String): Int?
     @Query("SELECT * FROM product WHERE shop_id = :shopId ORDER BY available DESC, name") fun products(shopId: Long): Flow<List<ProductEntity>>
     @Query("SELECT * FROM review WHERE shop_id = :shopId ORDER BY created_at DESC") fun reviews(shopId: Long): Flow<List<ReviewEntity>>
 
@@ -60,12 +64,24 @@ interface VendorDao {
     @Query("SELECT * FROM vendor WHERE status = 'approved' OR owner_device = :me ORDER BY name")
     fun list(me: String): Flow<List<VendorEntity>>
     @Query("SELECT * FROM vendor WHERE owner_device = :me ORDER BY id LIMIT 1") fun mine(me: String): Flow<VendorEntity?>
+    @Query("SELECT * FROM vendor WHERE id = :id") suspend fun byId(id: Long): VendorEntity?
     @Query("UPDATE vendor SET active = :active WHERE id = :id AND owner_device = :me") suspend fun setActive(id: Long, me: String, active: Boolean)
+    @Query("UPDATE vendor SET wallet_discount = :percent WHERE id = :id AND owner_device = :me") suspend fun setDiscount(id: Long, me: String, percent: Int)
+    @Query("SELECT wallet_discount FROM vendor WHERE owner_code = :code AND status = 'approved' AND active = 1 AND removed = 0 LIMIT 1") suspend fun discountOfCode(code: String): Int?
     @Query("SELECT * FROM vendor WHERE status = 'pending' ORDER BY created_at") fun pending(): Flow<List<VendorEntity>>
     @Insert suspend fun insert(v: VendorEntity): Long
     @Update suspend fun update(v: VendorEntity)
     @Query("DELETE FROM vendor WHERE id = :id") suspend fun delete(id: Long)
     @Query("UPDATE vendor SET status = :status WHERE id = :id") suspend fun setStatus(id: Long, status: String)
+}
+
+@Dao
+interface ShopReportDao {
+    @Insert suspend fun insert(r: ShopReportEntity): Long
+    @Query("SELECT * FROM shop_report WHERE status = 'pending' ORDER BY created_at") fun pending(): Flow<List<ShopReportEntity>>
+    @Query("SELECT * FROM shop_report WHERE reporter_device = :me ORDER BY created_at DESC") fun mine(me: String): Flow<List<ShopReportEntity>>
+    @Query("SELECT * FROM shop_report WHERE id = :id") suspend fun get(id: Long): ShopReportEntity?
+    @Query("UPDATE shop_report SET status = :status, review_note = :note WHERE id = :id") suspend fun setStatus(id: Long, status: String, note: String)
 }
 
 @Dao
@@ -76,17 +92,18 @@ interface FeedbackDao {
 }
 
 @Database(
-    entities = [ShopEntity::class, ProductEntity::class, ReviewEntity::class, FeedbackEntity::class, VendorEntity::class],
-    version = 5,
+    entities = [ShopEntity::class, ProductEntity::class, ReviewEntity::class, FeedbackEntity::class, VendorEntity::class, ShopReportEntity::class],
+    version = 6,
     exportSchema = true,
     autoMigrations = [
-        AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
     ],
 )
 abstract class ShopDatabase : RoomDatabase() {
     abstract fun dao(): ShopDao
     abstract fun feedback(): FeedbackDao
     abstract fun vendors(): VendorDao
+    abstract fun reports(): ShopReportDao
 
     companion object {
         fun open(context: Context): ShopDatabase =

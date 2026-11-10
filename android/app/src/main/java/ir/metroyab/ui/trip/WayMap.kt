@@ -1,0 +1,118 @@
+package ir.metroyab.ui.trip
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.DirectionsSubway
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import ir.metroyab.R
+import ir.metroyab.engine.Estimate
+import ir.metroyab.model.MetroNetwork
+import ir.metroyab.model.TransitMode
+import ir.metroyab.planner.Leg
+import ir.metroyab.planner.PlannedWay
+import ir.metroyab.planner.Place
+import ir.metroyab.ui.components.SectionCard
+import ir.metroyab.ui.map.MapGeometry
+import ir.metroyab.ui.map.MapOverlay
+import ir.metroyab.ui.map.MetroMap
+import ir.metroyab.ui.map.rememberBaseMap
+import ir.metroyab.util.format.persianDigits
+
+/**
+ * A planned way on the city map: the metro and BRT rides along their real tracks, the walks dotted, the two ends
+ * as A and B, and under it what part of the way is walking, BRT and metro.
+ */
+@Composable
+internal fun WayPanel(way: PlannedWay, network: MetroNetwork, from: Place, to: Place) {
+    val geometry = remember(network) { MapGeometry(network, geographic = true) }
+    val baseMap by rememberBaseMap(enabled = true)
+    val drawn = remember(way, from, to, geometry) { WayOnMap.of(way, geometry, from, to) }
+    SectionCard(stringResource(R.string.way_map_title)) {
+        Box(Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(14.dp))) {
+            MetroMap(
+                network = network, geometry = geometry, estimate = Estimate.Empty, riding = false, destinationId = null,
+                pathStations = drawn.stations, selectedStationId = null, onStationTap = {}, baseMap = baseMap,
+                overlay = drawn.overlay, fitBounds = drawn.bounds,
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            val walk = way.legs.filterIsInstance<Leg.Walk>().sumOf { it.seconds }
+            val brt = way.rides.filter { network.lineById[it.lineId]?.mode == TransitMode.BRT }.sumOf { it.seconds }
+            val metro = way.rides.filter { network.lineById[it.lineId]?.mode == TransitMode.METRO }.sumOf { it.seconds }
+            if (walk > 0) LegendItem(Icons.AutoMirrored.Filled.DirectionsWalk, Color(0xFFE65100), R.string.way_walk, walk)
+            if (brt > 0) LegendItem(Icons.Default.DirectionsBus, Color(0xFF00897B), R.string.way_brt, brt)
+            if (metro > 0) LegendItem(Icons.Default.DirectionsSubway, MaterialTheme.colorScheme.primary, R.string.way_metro, metro)
+        }
+    }
+}
+
+@Composable
+private fun LegendItem(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, label: Int, seconds: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(20.dp), tint = color)
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(label, persianDigits((seconds + 59) / 60)), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** A way turned into what the map draws: its stations, the walks, the ends and the part of the world to fit. */
+internal class WayOnMap(val stations: Set<Int>, val overlay: MapOverlay, val bounds: Rect) {
+    companion object {
+        fun of(way: PlannedWay, geometry: MapGeometry, from: Place, to: Place): WayOnMap {
+            val start = MapGeometry.project(from.lat, from.lon)
+            val end = MapGeometry.project(to.lat, to.lon)
+            val stations = linkedSetOf<Int>()
+            val labelled = linkedSetOf<Int>()
+            val walks = mutableListOf<Pair<Offset, Offset>>()
+            val all = mutableListOf(start, end)
+            // The cursor: where the way is now. A walk goes from it to the next boarding station (or to the end).
+            var cursor = start
+            way.legs.forEachIndexed { i, leg ->
+                when (leg) {
+                    is Leg.Ride -> {
+                        stations += leg.stations
+                        labelled += leg.stations.first()
+                        labelled += leg.stations.last()
+                        leg.stations.forEach { geometry.points[it]?.let(all::add) }
+                        cursor = geometry.points[leg.stations.last()] ?: cursor
+                    }
+                    is Leg.Walk -> {
+                        val next = way.legs.getOrNull(i + 1)
+                        val target = if (next is Leg.Ride) geometry.points[next.stations.first()] ?: end else end
+                        walks += cursor to target
+                        cursor = target
+                    }
+                }
+            }
+            val xs = all.map { it.x }
+            val ys = all.map { it.y }
+            val pad = 500f
+            val bounds = Rect(xs.min() - pad, ys.min() - pad, xs.max() + pad, ys.max() + pad)
+            return WayOnMap(stations, MapOverlay(walks, listOf(start to "A", end to "B"), labelled), bounds)
+        }
+    }
+}

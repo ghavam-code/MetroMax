@@ -119,11 +119,23 @@ class TrackingEngineTest {
     }
 
     @Test
-    fun originPinsTheStartWithoutWaitingForCells() {
+    fun theOriginPlansTheTripButIsNeverAnnouncedAsAnArrival() {
         val engine = TrackingEngine(network, knowledge, relaxed)
         val events = engine.startTrip(Trip(destinationId = 5, alarmStopsBefore = 1, originId = 2))
-        assertEquals(2, (events.single() as EngineEvent.Arrived).stationId)
+        // Nothing is said and no position is claimed: the user may be far from the origin yet.
+        assertTrue(events.isEmpty())
+        assertNull(engine.currentEstimate().stationId)
+        // ... but the plan is there from the first moment.
         assertEquals(3, engine.currentEstimate().trip?.stopsLeft)
+    }
+
+    @Test
+    fun theCellsStillPlaceTheUserAtTheOriginWithTheUsualConfidence() {
+        val engine = TrackingEngine(network, knowledge, relaxed)
+        engine.startTrip(Trip(destinationId = 5, originId = 2))
+        val events = (1..4).flatMap { scan(engine, MotionState.STILL, cell(102)).events }
+        assertEquals(2, events.filterIsInstance<EngineEvent.Arrived>().first().stationId)
+        assertEquals(2, engine.currentEstimate().stationId)
     }
 
     @Test

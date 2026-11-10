@@ -57,7 +57,7 @@ private fun Game.label(): Int = when (this) {
  * then three rounds of 10 s, then the vote again.
  */
 @Composable
-fun GameCard(vm: ChatViewModel, totalPoints: Int) {
+fun GameCard(vm: ChatViewModel, totalPoints: Int, canPlay: Boolean = true) {
     val frame by vm.game.collectAsStateWithLifecycle()
     val (state, now) = frame?.let { it.state to it.now } ?: run {
         // No game running: one button starts it (it stops again after 3 min away or 5 min of not playing).
@@ -71,7 +71,7 @@ fun GameCard(vm: ChatViewModel, totalPoints: Int) {
                     Text(stringResource(R.string.game_title), style = MaterialTheme.typography.titleMedium, color = OnBoard)
                     Text(stringResource(R.string.quiz_total, persianDigits(totalPoints)), style = MaterialTheme.typography.labelSmall, color = OnBoardMuted)
                 }
-                androidx.compose.material3.Button(onClick = vm::startGame) { Text(stringResource(R.string.game_start)) }
+                androidx.compose.material3.Button(onClick = vm::startGame, enabled = canPlay) { Text(stringResource(R.string.game_start)) }
             }
         }
         return

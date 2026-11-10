@@ -63,6 +63,8 @@ internal fun ShopForm(network: MetroNetwork, initial: ShopEntity, onDismiss: () 
                 OutlinedTextField(s.phone, { s = s.copy(phone = it) }, label = { Text(stringResource(R.string.shops_phone)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
                 OutlinedTextField(s.description, { s = s.copy(description = it) }, label = { Text(stringResource(R.string.shops_description)) }, maxLines = 4)
+                // Who brought this shop in (they earn a mission once an admin approves it); new registrations only.
+                if (initial.id == 0L) InviterField(s.invitedBy) { s = s.copy(invitedBy = it) }
                 Text(stringResource(R.string.shops_approval_note), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

@@ -1,5 +1,11 @@
 package ir.metroyab.ui.admin
 
+import androidx.compose.foundation.layout.padding
+import ir.metroyab.profile.realAccessLevel
+import ir.metroyab.profile.AccessLevel
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,19 +42,54 @@ fun AdminScreen(vm: CommerceViewModel) {
     val reference by vm.reference.collectAsStateWithLifecycle()
     val pending by remember { vm.pendingShops }.collectAsStateWithLifecycle(emptyList())
     val pendingVendors by remember { vm.pendingVendors }.collectAsStateWithLifecycle(emptyList())
+    val pendingReports by remember { vm.pendingReports }.collectAsStateWithLifecycle(emptyList())
     var rejecting by remember { mutableStateOf<Long?>(null) }
     if (!admin) return
     val network = reference?.network
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Banner(stringResource(R.string.admin_local)) }
-        if (pending.isEmpty() && pendingVendors.isEmpty()) item { Text(stringResource(R.string.admin_none), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (vm.devToolsAvailable) item {
+            val me by vm.profile.collectAsStateWithLifecycle()
+            SectionCard(stringResource(R.string.admin_roles_title)) {
+                Text(stringResource(R.string.admin_roles_text), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.admin_roles_real, stringResource(me.realAccessLevel().label)),
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                // The five roles, in order, each with what it takes; the chosen one is the role this phone acts as now.
+                AccessLevel.entries.forEach { level ->
+                    val chosen = me.devRole == level
+                    androidx.compose.foundation.layout.Column(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                            .background(if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable { vm.devSetLevel(level) }.padding(12.dp),
+                    ) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            androidx.compose.material3.RadioButton(selected = chosen, onClick = { vm.devSetLevel(level) })
+                            Text(stringResource(level.label), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        }
+                        Text(stringResource(R.string.level_gives_prefix, stringResource(level.gives)), style = MaterialTheme.typography.bodySmall)
+                        if (level != AccessLevel.NORMAL) Text(stringResource(level.unlock), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                OutlinedButton(onClick = { vm.devSetLevel(null) }, enabled = me.devRole != null, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.admin_roles_real_button))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = vm::devInviteeJoined) { Text(stringResource(R.string.admin_dev_joined)) }
+                    OutlinedButton(onClick = vm::devInviteeBought) { Text(stringResource(R.string.admin_dev_bought)) }
+                }
+            }
+        }
+        if (pending.isEmpty() && pendingVendors.isEmpty() && pendingReports.isEmpty()) item { Text(stringResource(R.string.admin_none), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { SectionTitle(stringResource(R.string.admin_pending_vendors, persianDigits(pendingVendors.size))) }
         items(pendingVendors, key = { "v" + it.id }) { v ->
             SectionCard(v.name) {
                 Text(v.sells)
                 if (v.area.isNotBlank()) Text(v.area, style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.vendors_code, persianDigits(v.ownerCode)), style = MaterialTheme.typography.labelSmall)
+                DocsLine(vm.docsOnThisPhone(v.ownerDevice))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(onClick = { vm.reviewVendor(v.id, approve = true) }) { Text(stringResource(R.string.admin_approve)) }
                     OutlinedButton(onClick = { vm.reviewVendor(v.id, approve = false) }) { Text(stringResource(R.string.admin_reject)) }
@@ -62,14 +103,27 @@ fun AdminScreen(vm: CommerceViewModel) {
                 Text(stringResource(R.string.admin_products, persianDigits(s.products)), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.admin_owner, s.ownerDevice.take(8)), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                DocsLine(vm.docsOnThisPhone(s.ownerDevice))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(onClick = { vm.reviewShop(s.id, approve = true) }) { Text(stringResource(R.string.admin_approve)) }
                     OutlinedButton(onClick = { rejecting = s.id }) { Text(stringResource(R.string.admin_reject)) }
                 }
             }
         }
+        item { SectionTitle(stringResource(R.string.admin_reports, persianDigits(pendingReports.size))) }
+        items(pendingReports, key = { "r" + it.id }) { r ->
+            SectionCard(r.name) {
+                Text(stringResource(R.string.admin_report_station, network?.stationById?.get(r.stationId)?.nameFa.orEmpty()))
+                if (r.note.isNotBlank()) Text(r.note, style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { vm.reviewReport(r.id, approve = true) }) { Text(stringResource(R.string.admin_approve)) }
+                    OutlinedButton(onClick = { vm.reviewReport(r.id, approve = false) }) { Text(stringResource(R.string.admin_reject)) }
+                }
+            }
+        }
     }
 
+    // (the shops reported by users sit after the lists above)
     rejecting?.let { id ->
         var note by remember { mutableStateOf("") }
         AlertDialog(
@@ -80,4 +134,13 @@ fun AdminScreen(vm: CommerceViewModel) {
             dismissButton = { TextButton(onClick = { rejecting = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
+}
+
+/** Where the seller's documents are, for the admin who visits (the originals are checked in person). */
+@Composable
+private fun DocsLine(onThisPhone: Boolean) {
+    Text(
+        stringResource(if (onThisPhone) R.string.admin_docs_here else R.string.admin_docs_elsewhere),
+        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

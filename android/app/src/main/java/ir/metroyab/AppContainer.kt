@@ -1,5 +1,7 @@
 package ir.metroyab
 
+import ir.metroyab.profile.accessLevel
+import kotlinx.coroutines.launch
 import ir.metroyab.chat.ChatRoomStore
 import ir.metroyab.chat.ChatTransport
 import ir.metroyab.chat.LocalChatTransport
@@ -57,6 +59,8 @@ class AppContainer(context: Context) {
     val guide = GuideRepository(app)
     val feedback by lazy { shopDb.feedback() }
     val vendors by lazy { shopDb.vendors() }
+    /** Shops users saw in a station that are not in the app yet (an admin checks them in person). */
+    val shopReports by lazy { shopDb.reports() }
     /** Money moves only on the server (licensed payment provider): local stand-in until then. */
     val wallet: WalletService = LocalWalletService()
     val transitCards = TransitCardStore(app)
@@ -64,6 +68,18 @@ class AppContainer(context: Context) {
     /** Joins the ride's chat room by itself, counts unread messages and clears them when the ride ends. */
     val chatHub = ir.metroyab.chat.ChatHub(appScope, tracking.state, chatRooms, chat).also { it.start() }
     val profile = ProfileRepository(app)
+    /** The app's own notification section (invited friends, rewards...). */
+    val inbox = ir.metroyab.inbox.InboxCenter(appScope, app)
+    /** The rewards of inviting: what the server will tell, fed in by hand on an admin phone until then. */
+    val inviteRewards = ir.metroyab.profile.InviteRewards(app, inbox, profile)
+    /** Identity documents of sellers: private to this phone until a server exists. */
+    val kyc = ir.metroyab.kyc.KycStore(app)
+    /** The role of the person now, kept up to date for the missions (they count only what their role may do). */
+    @Volatile private var accessLevel = ir.metroyab.profile.AccessLevel.NORMAL
+    /** Where the app reports chat messages, right answers and payments; the missions decide what they are worth. */
+    val missions = ir.metroyab.missions.MissionTracker(appScope, ir.metroyab.missions.MissionStore(app)) { accessLevel }.also {
+        appScope.launch { profile.profile.collect { p -> accessLevel = p.accessLevel() } }
+    }
     /** Identity checks, SMS codes and payments: local stand-in until the server exists. */
     val account: AccountService = BuildConfig.ACCOUNT_API_URL.takeIf { it.isNotBlank() }
         ?.let { url -> runCatching { ir.metroyab.profile.HttpAccountService(app, url) }.getOrNull() } ?: LocalAccountService()
