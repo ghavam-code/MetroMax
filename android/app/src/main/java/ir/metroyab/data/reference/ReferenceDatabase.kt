@@ -74,6 +74,10 @@ abstract class ReferenceDatabase : RoomDatabase() {
             }
         } catch (_: java.io.IOException) {
             null
+        } catch (e: IllegalArgumentException) {
+            // A damaged meta file must not stop the app: it is read as "no data version".
+            Log.e(TAG, "unreadable $ASSET_META", e)
+            null
         }
     }
 }

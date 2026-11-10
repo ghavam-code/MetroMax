@@ -1,5 +1,6 @@
 package ir.metroyab.ui.trip
 
+import ir.metroyab.tracking.contract.TrackingState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import ir.metroyab.R
 import ir.metroyab.engine.TransferGuide
 import ir.metroyab.model.MetroNetwork
-import ir.metroyab.tracking.TrackingState
 import ir.metroyab.ui.theme.lineColor
 
 /**

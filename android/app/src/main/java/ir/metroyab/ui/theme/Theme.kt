@@ -33,7 +33,7 @@ import ir.metroyab.data.settings.ThemeMode
 /** Golden yellow of the icon, buttons and badges (every yellow of the app is this one). */
 val MetroYellow = Color(0xFFF5B800)
 /** The same gold, deeper: text and icons on the light theme's grey. */
-private val DeepGold = Color(0xFFB07F00)
+private val DeepGold = Color(0xFF9A6B00)
 /** Ink on yellow (buttons, the logo): black in both themes. */
 val BoardInk = Color(0xFF141414)
 
@@ -45,7 +45,7 @@ val BoardInk = Color(0xFF141414)
 data class BoardColors(val bg: Color, val soft: Color, val on: Color, val muted: Color, val accent: Color, val track: Color, val dark: Boolean)
 
 private val DarkBoard = BoardColors(BoardInk, Color(0xFF242424), Color(0xFFF5F5F0), Color(0xFFB5B2A8), MetroYellow, Color(0xFF2B2B2B), dark = true)
-private val LightBoard = BoardColors(Color(0xFFF3F3F1), Color(0xFFE3E3E0), Color.Black, Color(0xFF45453F), DeepGold, Color(0xFFD3D3CE), dark = false)
+private val LightBoard = BoardColors(Color.White, Color(0xFFF1F0EB), Color(0xFF111111), Color(0xFF55544D), DeepGold, Color(0xFFE2E1DB), dark = false)
 
 val LocalBoard = staticCompositionLocalOf { DarkBoard }
 
@@ -60,33 +60,33 @@ val BoardTrack: Color @Composable @ReadOnlyComposable get() = LocalBoard.current
 val StopRed = Color(0xFFD32F2F)
 
 private val LightColors = lightColorScheme(
-    // Gold on a light grey, with black text: buttons are the golden yellow itself with black on it;
-    // text links and switches take the deeper gold so they still read.
-    primary = Color(0xFFC98F00),
+    // White cards on a soft warm off-white, ink text. Buttons are a rich gold with black text; links,
+    // switches and icons take a deeper gold that still reads on white (yellow itself does not).
+    primary = Color(0xFFB98500),
     onPrimary = Color.Black,
-    primaryContainer = Color(0xFFFFE08A),
-    onPrimaryContainer = Color.Black,
+    primaryContainer = Color(0xFFFFE9A8),
+    onPrimaryContainer = Color(0xFF231A00),
     secondary = Color(0xFF2A2A2A),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE9E5D9),
+    secondaryContainer = Color(0xFFEFEBE0),
     onSecondaryContainer = Color(0xFF1E1C17),
     tertiary = Color(0xFF00796B),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFD3EFEA),
+    tertiaryContainer = Color(0xFFD7F1EC),
     onTertiaryContainer = Color(0xFF00201C),
-    background = Color(0xFFE9E9E7),
-    onBackground = Color.Black,
-    surface = Color(0xFFE9E9E7),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFDADAD6),
-    onSurfaceVariant = Color(0xFF30302C),
-    surfaceContainerLowest = Color(0xFFF7F7F5),
-    surfaceContainerLow = Color(0xFFEFEFED),
-    surfaceContainer = Color(0xFFF3F3F1),
-    surfaceContainerHigh = Color(0xFFE5E5E2),
-    surfaceContainerHighest = Color(0xFFDCDCD8),
-    outline = Color(0xFF74746E),
-    outlineVariant = Color(0xFFC9C9C4),
+    background = Color(0xFFF5F4F0),
+    onBackground = Color(0xFF111111),
+    surface = Color(0xFFF5F4F0),
+    onSurface = Color(0xFF111111),
+    surfaceVariant = Color(0xFFEAE9E4),
+    onSurfaceVariant = Color(0xFF4A4943),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFBFAF7),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFF0EFEA),
+    surfaceContainerHighest = Color(0xFFE7E6E0),
+    outline = Color(0xFF8A8982),
+    outlineVariant = Color(0xFFE0DFD9),
     error = Color(0xFFC62828),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),

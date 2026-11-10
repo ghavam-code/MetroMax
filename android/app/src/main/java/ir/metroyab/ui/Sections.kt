@@ -108,7 +108,7 @@ object SectionKeys {
  */
 val AppSections: List<Section> = with(SectionKeys) {
     listOf(
-        Section(LIVE, R.string.tab_live, Icons.Default.Train, MenuGroup.RIDE) { LiveScreen(viewModel()) },
+        Section(LIVE, R.string.tab_live, Icons.Default.Train, MenuGroup.RIDE) { nav -> LiveScreen(viewModel(), onOpenTrip = { nav.go(TRIP) }) },
         Section(TRIP, R.string.tab_trip, Icons.Default.Route, MenuGroup.RIDE) { TripScreen(viewModel()) },
         Section(GUIDE, R.string.tab_guide, Icons.Default.Explore, MenuGroup.CITY) { nav ->
             GuideScreen(viewModel(), onOpenShops = { nav.shopsStation = it; nav.go(SHOPS) }, onRoute = { nav.go(LIVE) })

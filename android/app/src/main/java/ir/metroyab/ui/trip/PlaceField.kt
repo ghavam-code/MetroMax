@@ -32,9 +32,9 @@ fun placeOfStation(station: Station): Place = Place(station.nameFa, station.lat 
 
 /** The station nearest to a point, with its distance in metres. */
 fun nearestStation(network: MetroNetwork, lat: Double, lon: Double): Pair<Station, Int>? =
-    network.stations.filter { it.lat != null && it.lon != null }
-        .minByOrNull { distanceM(lat, lon, it.lat!!, it.lon!!) }
-        ?.let { it to distanceM(lat, lon, it.lat!!, it.lon!!).toInt() }
+    network.stations.mapNotNull { s -> if (s.lat != null && s.lon != null) s to distanceM(lat, lon, s.lat, s.lon) else null }
+        .minByOrNull { it.second }
+        ?.let { (s, d) -> s to d.toInt() }
 
 /** A point from a link or the GPS as a place, named after what it is and the station it is near. */
 fun pointPlace(network: MetroNetwork, found: LinkResult.Found, base: String, near: String): Place {

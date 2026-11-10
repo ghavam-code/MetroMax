@@ -10,7 +10,9 @@ import ir.metroyab.model.RadioSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToStream
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -84,6 +86,7 @@ class JournalRepository(private val dao: JournalDao) {
      * The session still being recorded ([activeSessionId]) is left for a later export.
      * Returns null when there is nothing to export.
      */
+    @OptIn(ExperimentalSerializationApi::class)
     suspend fun export(
         dir: File, deviceId: String, appVersion: String, referenceDataVersion: String?, activeSessionId: String?,
         stationName: (Int) -> String? = { null }, lineName: (String) -> String? = { null },
@@ -103,8 +106,14 @@ class JournalRepository(private val dao: JournalDao) {
             )
             dir.mkdirs()
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(now))
+            // Old exports are removed first (they hold the user's movements and are never needed twice).
+            dir.listFiles { f -> f.extension == "json" && now - f.lastModified() > EXPORT_KEEP_MS }?.forEach { it.delete() }
             val file = File(dir, "metroyab-${deviceId.take(8)}-$stamp.json")
-            file.writeText(json.encodeToString(ExportDoc.serializer(), doc))
+            // Written beside the final name and renamed: a kill or a full disk never leaves a half file that looks done,
+            // and the sessions are flagged exported only after the whole file is on disk.
+            val partial = File(dir, file.name + ".part")
+            partial.outputStream().buffered().use { json.encodeToStream(ExportDoc.serializer(), doc, it) }
+            check(partial.renameTo(file)) { "export file could not be completed" }
             dao.markExported(sessions.map { it.id }, now)
             file
         }
@@ -140,6 +149,8 @@ class JournalRepository(private val dao: JournalDao) {
 
     private companion object {
         val json = Json { explicitNulls = false; encodeDefaults = true }
+        /** A shared export file is kept this long (three days), then removed with the next export. */
+        const val EXPORT_KEEP_MS = 3 * 24 * 3600 * 1000L
     }
 
     /** Rides, stations and contributions recorded on this phone. */

@@ -1,16 +1,17 @@
 package ir.metroyab.notify
 
+import ir.metroyab.tracking.contract.TrackingActions
+
+import ir.metroyab.tracking.contract.TrackingProblem
+import ir.metroyab.tracking.contract.TrackingState
+import ir.metroyab.tracking.contract.TrackingMode
 import android.app.Notification
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import ir.metroyab.R
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.schedule.TehranClock
-import ir.metroyab.tracking.TrackingMode
-import ir.metroyab.tracking.TrackingProblem
-import ir.metroyab.tracking.TrackingService
-import ir.metroyab.tracking.TrackingState
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 
 /**
  * The ongoing notification of the tracking service ("live" station display).
@@ -80,7 +81,7 @@ class LiveNotification(private val context: Context) {
             .setContentIntent(Notifications.openAppIntent(context))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(0, context.getString(R.string.action_stop_tracking),
-                Notifications.serviceIntent(context, TrackingService.ACTION_STOP, 1))
+                Notifications.serviceIntent(context, TrackingActions.ACTION_STOP, 1))
             .setRequestPromotedOngoing(true)
         station?.let { builder.setShortCriticalText(it.nameFa.take(14)) }
         lineColor?.let { builder.setColor(it) }
@@ -92,7 +93,7 @@ class LiveNotification(private val context: Context) {
         }
         if (state.alarmRinging) {
             builder.addAction(0, context.getString(R.string.action_stop_alarm),
-                Notifications.serviceIntent(context, TrackingService.ACTION_STOP_ALARM, 2))
+                Notifications.serviceIntent(context, TrackingActions.ACTION_STOP_ALARM, 2))
         }
         return builder.build()
     }

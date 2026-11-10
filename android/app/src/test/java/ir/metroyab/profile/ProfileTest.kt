@@ -60,4 +60,12 @@ class ProfileTest {
         assertFalse(Avatars.allowed(101, pro = true))
         assertEquals(100, Avatars.all.map { it.title }.toSet().size)
     }
+
+    @Test
+    fun nationalIdAcceptsPastedFormsAndPutsTheLeadingZeroBack() {
+        // 0013542419 typed without its leading zeros, with spaces, dashes and Persian digits
+        listOf("13542419", "013542419", "001-354-2419", "۰۰۱ ۳۵۴ ۲۴۱۹", "0013542419‌").forEach { assertTrue(it, Validators.nationalId(it)) }
+        assertEquals("0013542419", Validators.normalizeNationalId("13542419"))
+        listOf("1234567", "00135424190", "0013542418").forEach { assertFalse(it, Validators.nationalId(it)) }
+    }
 }

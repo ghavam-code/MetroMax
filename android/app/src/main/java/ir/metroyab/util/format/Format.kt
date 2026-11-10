@@ -1,4 +1,4 @@
-package ir.metroyab.ui.format
+package ir.metroyab.util.format
 
 private const val PERSIAN = "۰۱۲۳۴۵۶۷۸۹"
 
@@ -10,3 +10,6 @@ fun persianDigits(text: String): String = buildString(text.length) {
 
 /** "۸۵٪" */
 fun percent(p: Double): String = persianDigits((p * 100).toInt().coerceIn(0, 100)) + "٪"
+
+/** "۱۲۵٬۰۰۰" (a price in toman, with the Persian thousands separator) */
+fun toman(price: Long): String = persianDigits("%,d".format(price)).replace(',', '٬')

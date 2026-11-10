@@ -28,7 +28,7 @@ import ir.metroyab.planner.PlannedWay
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.components.LineBadge
 import ir.metroyab.ui.components.SectionCard
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 
 /** "مترو خط ۳" or "BRT خط ۲". */
 @Composable

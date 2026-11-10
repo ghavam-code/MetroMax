@@ -8,8 +8,6 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import ir.metroyab.R
-import ir.metroyab.tracking.TrackingService
-import ir.metroyab.ui.MainActivity
 
 object Notifications {
     const val CHANNEL_LIVE = "live"
@@ -63,13 +61,13 @@ object Notifications {
 
     fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
         context, 0,
-        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        Intent(context, AppTargets.main).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
     fun serviceIntent(context: Context, action: String, requestCode: Int): PendingIntent = PendingIntent.getService(
         context, requestCode,
-        Intent(context, TrackingService::class.java).setAction(action),
+        Intent(context, AppTargets.service).setAction(action),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

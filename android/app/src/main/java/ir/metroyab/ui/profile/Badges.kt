@@ -1,7 +1,5 @@
 package ir.metroyab.ui.profile
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,7 +37,7 @@ import ir.metroyab.profile.Avatar
 import ir.metroyab.ui.components.rememberPulse
 import ir.metroyab.profile.Rank
 import ir.metroyab.profile.Rarity
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import kotlin.math.cos
 import kotlin.math.sin
 

@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -14,8 +14,11 @@ android {
         applicationId = "ir.metroyab"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 6
-        versionName = "1.1.5"
+        versionCode = 8
+        versionName = "1.1.7"
+        // MetroYab's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
+        // the profile says so instead of pretending. Set to the https address once the server is up.
+        buildConfigField("String", "ACCOUNT_API_URL", "\"\"")
     }
 
     buildTypes {

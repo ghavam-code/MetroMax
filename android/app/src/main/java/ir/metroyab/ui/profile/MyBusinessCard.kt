@@ -36,7 +36,7 @@ import ir.metroyab.ui.shops.CommerceViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.rememberDeviceAuth
 import ir.metroyab.ui.components.SectionCard
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.ui.shops.SellerTitle
 import ir.metroyab.ui.shops.ShopForm
 import ir.metroyab.ui.shops.VendorForm
@@ -118,7 +118,7 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
             onDismissRequest = { submitted = false },
             title = { Text(stringResource(R.string.shops_submitted_title)) },
             text = { Text(stringResource(R.string.mybiz_submitted)) },
-            confirmButton = { TextButton(onClick = { submitted = false }) { Text(stringResource(android.R.string.ok)) } },
+            confirmButton = { TextButton(onClick = { submitted = false }) { Text(stringResource(R.string.common_ok)) } },
         )
     }
 }

@@ -29,19 +29,20 @@ class Speaker(private val context: Context) {
 
     private fun play(clips: List<String>, index: Int, attrs: AudioAttributes, gain: Float) {
         if (index >= clips.size) { stop(); return }
+        var mp: MediaPlayer? = null
         runCatching {
             val fd = context.assets.openFd("voice/${clips[index]}.mp3")
-            val mp = MediaPlayer()
-            mp.setAudioAttributes(attrs)
-            mp.setVolume(gain, gain)
-            mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
-            fd.close()
+            val made = MediaPlayer().also { mp = it }
+            made.setAudioAttributes(attrs)
+            made.setVolume(gain, gain)
+            try { made.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) } finally { fd.close() }
+            val mp = made
             mp.setOnCompletionListener { done -> done.release(); if (player === done) { player = null; play(clips, index + 1, attrs, gain) } }
             mp.setOnErrorListener { bad, _, _ -> bad.release(); if (player === bad) player = null; true }
             mp.setOnPreparedListener { it.start() }
             player = mp
             mp.prepareAsync()
-        }.onFailure { stop() }
+        }.onFailure { mp?.runCatching { release() }; stop() }
     }
 
     fun stop() {

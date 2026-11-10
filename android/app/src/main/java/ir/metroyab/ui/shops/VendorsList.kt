@@ -57,7 +57,7 @@ import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.LineBadge
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.StationSearchDialog
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.ui.theme.BoardInk
 import ir.metroyab.ui.theme.MetroYellow
 import ir.metroyab.ui.theme.lineColor
@@ -176,7 +176,7 @@ internal fun VendorForm(network: MetroNetwork, initial: VendorEntity, onDismiss:
                     lines = lines.joinToString(","), stations = stations.joinToString(",")))
             }, enabled = v.name.isNotBlank() && v.sells.isNotBlank()) { Text(stringResource(R.string.shops_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
     if (picking) {
         StationSearchDialog(network, onDismiss = { picking = false }, onSelect = { st ->

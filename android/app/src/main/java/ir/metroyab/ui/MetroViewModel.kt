@@ -1,5 +1,6 @@
 package ir.metroyab.ui
 
+import ir.metroyab.tracking.contract.TrackingState
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import ir.metroyab.AppContainer
@@ -7,7 +8,6 @@ import ir.metroyab.MetroApp
 import ir.metroyab.data.reference.ReferenceData
 import ir.metroyab.profile.Profile
 import ir.metroyab.session.AppSession
-import ir.metroyab.tracking.TrackingState
 import kotlinx.coroutines.flow.StateFlow
 
 /**

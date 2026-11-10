@@ -33,7 +33,7 @@ import ir.metroyab.quiz.Game
 import ir.metroyab.quiz.GameRounds
 import ir.metroyab.quiz.GameState
 import ir.metroyab.quiz.QuizQuestion
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.ui.theme.BoardAccent
 import ir.metroyab.ui.theme.BoardBg
 import ir.metroyab.ui.theme.BoardInkSoft

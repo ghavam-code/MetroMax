@@ -1,0 +1,103 @@
+package ir.metroyab.ui.profile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.content.Intent
+import ir.metroyab.R
+import ir.metroyab.profile.AccountResult
+import ir.metroyab.profile.Invites
+import ir.metroyab.ui.components.Banner
+import ir.metroyab.ui.components.SectionCard
+import ir.metroyab.util.format.persianDigits
+import ir.metroyab.ui.theme.BoardInk
+import ir.metroyab.ui.theme.MetroYellow
+import ir.metroyab.ui.theme.BoardAccent
+import ir.metroyab.ui.theme.BoardBg
+import ir.metroyab.ui.theme.OnBoardMuted
+
+/** Invite friends: a personal code and link; on sign-up both get 30 days of Pro. */
+@Composable
+internal fun InviteCard(vm: ProfileViewModel) {
+    val code by vm.inviteCode.collectAsStateWithLifecycle()
+    val pending by vm.pendingInvite.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var friend by rememberSaveable(pending) { mutableStateOf(pending ?: profile.referredBy) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val needsServer = stringResource(R.string.invite_pending_server)
+    val invalid = stringResource(R.string.invite_invalid)
+    val shareText = code?.let { stringResource(R.string.invite_share_text, it, Invites.link(it)) }
+    SectionCard(stringResource(R.string.invite_title)) {
+        Text(stringResource(R.string.invite_desc, persianDigits(Invites.REWARD_DAYS)), style = MaterialTheme.typography.bodyMedium)
+        // Codes only for verified people: one real person, one code (no invite farms).
+        if (!profile.verified) {
+            Spacer(Modifier.height(8.dp))
+            Banner(stringResource(R.string.invite_needs_verify))
+            return@SectionCard
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(BoardBg).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.invite_your_code), color = OnBoardMuted, style = MaterialTheme.typography.labelMedium)
+                Text(code ?: "…", color = BoardAccent, style = MaterialTheme.typography.headlineSmall)
+            }
+            Button(
+                onClick = {
+                    shareText?.let {
+                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, it), null))
+                    }
+                },
+                enabled = shareText != null,
+                colors = ButtonDefaults.buttonColors(containerColor = MetroYellow, contentColor = BoardInk),
+            ) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.invite_share)) }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(friend, { friend = it.uppercase().take(6) }, label = { Text(stringResource(R.string.invite_friend_code)) },
+                singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = {
+                vm.redeemInvite(friend) { r ->
+                    message = when (r) {
+                        AccountResult.Ok -> null
+                        AccountResult.NeedsServer -> needsServer
+                        is AccountResult.Failed -> invalid
+                    }
+                }
+            }, enabled = Invites.isCode(friend)) { Text(stringResource(R.string.invite_redeem)) }
+        }
+        message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}

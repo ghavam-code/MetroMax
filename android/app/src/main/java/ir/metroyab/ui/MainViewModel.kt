@@ -1,5 +1,6 @@
 package ir.metroyab.ui
 
+import ir.metroyab.tracking.contract.TrackingMode
 import kotlinx.coroutines.flow.update
 import ir.metroyab.planner.LinkResult
 import ir.metroyab.planner.Place
@@ -14,7 +15,6 @@ import ir.metroyab.data.settings.AppSettings
 import ir.metroyab.engine.Trip
 import ir.metroyab.profile.ProIcon
 import ir.metroyab.schedule.ScheduleAdvisor
-import ir.metroyab.tracking.TrackingMode
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -97,6 +97,9 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     /** The line data is collected on (a bus line makes the satellite receiver follow it). */
     fun surveyLine(lineId: String?) = container.tracking.surveyLine(lineId)
     fun stopAlarm() = container.tracking.stopAlarm()
+    /** Unread chat messages of the room the user was put in by the ride (red badge in the menu). */
+    val chatUnread: StateFlow<Int> = container.chatHub.unread
+    fun answerMissed(reroute: Boolean) = container.tracking.answerMissed(reroute)
 
     fun startTrip(destinationId: Int, originId: Int?) {
         // setTrip also starts the tracking service when it is not running yet. The origin

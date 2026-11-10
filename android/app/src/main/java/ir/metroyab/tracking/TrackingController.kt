@@ -1,18 +1,18 @@
 package ir.metroyab.tracking
 
+import ir.metroyab.tracking.contract.TrackingActions
+
+import ir.metroyab.tracking.contract.FeedbackRequest
+import ir.metroyab.tracking.contract.MissedStops
+import ir.metroyab.tracking.contract.TrackingProblem
+import ir.metroyab.tracking.contract.TrackingState
+import ir.metroyab.tracking.contract.TrackingMode
 import ir.metroyab.BuildExpiry
-import ir.metroyab.model.GpsFix
-import ir.metroyab.model.TransitMode
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
 import ir.metroyab.data.journal.MarkKind
-import ir.metroyab.engine.Estimate
 import ir.metroyab.engine.Trip
-import ir.metroyab.model.MotionReading
-import ir.metroyab.model.RadioSnapshot
-import ir.metroyab.schedule.ScheduleInfo
-import ir.metroyab.sensors.WalkReading
 import ir.metroyab.util.Permissions
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -22,58 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-
-enum class TrackingMode { TRIP, SURVEY }
-
-/** Live state published by [TrackingService] and observed by the UI. */
-data class TrackingState(
-    /** The service is alive: station tracking, data collection, or both. */
-    val running: Boolean = false,
-    /** Station tracking (announcements, alarm, trip) is on - independent of [surveyOn]. */
-    val trackingOn: Boolean = false,
-    /** Data collection (marks, recording) is on - independent of [trackingOn]. */
-    val surveyOn: Boolean = false,
-    /** What the live notification shows: the tracking, else the data collection. */
-    val mode: TrackingMode = TrackingMode.TRIP,
-    /** Journal session receiving the scans (null = not recording). */
-    val sessionId: String? = null,
-    val estimate: Estimate = Estimate.Empty,
-    val snapshot: RadioSnapshot? = null,
-    /** Train standing/moving, from the radio (never the accelerometer); level = walking cadence. */
-    val motion: MotionReading = MotionReading.Unknown,
-    /** The user walking (getting on, changing lines, getting off). */
-    val walk: WalkReading = WalkReading.None,
-    val pressureHpa: Float? = null,
-    val recordedScans: Int = 0,
-    val marks: Int = 0,
-    val lastMarkStationId: Int? = null,
-    val alarmRinging: Boolean = false,
-    /** How often Android froze the scans this session (screen off / battery manager). */
-    val stalls: Int = 0,
-    val pendingFeedback: FeedbackRequest? = null,
-    /** Timetable view of the moment (train, ETAs, departures); null without a timetable. */
-    val schedule: ScheduleInfo? = null,
-    val hasCellData: Boolean = true,
-    val problem: TrackingProblem? = null,
-    /** Stations the train seems to have passed without stopping this session (newest last). */
-    val passedStationIds: List<Int> = emptyList(),
-    /** Notes the user wrote during this session. */
-    val notes: Int = 0,
-    /** Metro or BRT, chosen by [ModeArbiter]. */
-    val transit: TransitMode = TransitMode.METRO,
-    /** The receiver is on (BRT, or out of reach of the metro's cells). */
-    val gpsOn: Boolean = false,
-    /** The latest GPS fix while the receiver is on. */
-    val gps: GpsFix? = null,
-    /** The BRT stop the GPS fix is within [BRT_SNAP_M] m of (the pulsing dot of the map), and how far. */
-    val brtStopId: Int? = null,
-    val brtStopDistanceM: Int? = null,
-)
-
-enum class TrackingProblem { NO_LOCATION_PERMISSION, LOCATION_OFF, NO_CELLS }
-
-/** A detected station the user is asked to confirm. */
-data class FeedbackRequest(val stationId: Int, val lineId: String?, val askedAt: Long)
 
 sealed interface TrackingCommand {
     /** Answer to a [FeedbackRequest]; [correctedStationId] = where the user really is (optional). */
@@ -117,8 +65,8 @@ class TrackingController(private val context: Context) {
             return
         }
         val intent = Intent(context, TrackingService::class.java)
-            .setAction(TrackingService.ACTION_START)
-            .putExtra(TrackingService.EXTRA_MODE, mode.name)
+            .setAction(TrackingActions.ACTION_START)
+            .putExtra(TrackingActions.EXTRA_MODE, mode.name)
         ContextCompat.startForegroundService(context, intent)
     }
 
@@ -127,8 +75,8 @@ class TrackingController(private val context: Context) {
      * ends when neither is left. Without [feature]: everything.
      */
     fun stop(feature: TrackingMode? = null) {
-        val intent = Intent(context, TrackingService::class.java).setAction(TrackingService.ACTION_STOP)
-        feature?.let { intent.putExtra(TrackingService.EXTRA_MODE, it.name) }
+        val intent = Intent(context, TrackingService::class.java).setAction(TrackingActions.ACTION_STOP)
+        feature?.let { intent.putExtra(TrackingActions.EXTRA_MODE, it.name) }
         context.startService(intent)
     }
 
@@ -139,7 +87,15 @@ class TrackingController(private val context: Context) {
     }
 
     fun stopAlarm() {
-        context.startService(Intent(context, TrackingService::class.java).setAction(TrackingService.ACTION_STOP_ALARM))
+        context.startService(Intent(context, TrackingService::class.java).setAction(TrackingActions.ACTION_STOP_ALARM))
+    }
+
+    /** Answer to [MissedStops]: plan the way again from here, or not. */
+    fun answerMissed(reroute: Boolean) {
+        context.startService(
+            Intent(context, TrackingService::class.java).setAction(TrackingActions.ACTION_MISSED_ANSWER)
+                .putExtra(TrackingActions.EXTRA_REROUTE, reroute),
+        )
     }
 
     fun setTrip(trip: Trip?) {

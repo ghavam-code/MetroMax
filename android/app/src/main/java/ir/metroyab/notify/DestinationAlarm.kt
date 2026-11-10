@@ -1,5 +1,7 @@
 package ir.metroyab.notify
 
+import ir.metroyab.tracking.contract.TrackingActions
+
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -13,9 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import ir.metroyab.R
 import ir.metroyab.data.settings.AppSettings
 import ir.metroyab.model.MetroNetwork
-import ir.metroyab.tracking.TrackingService
-import ir.metroyab.ui.AlarmActivity
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.util.Permissions
 
 /**
@@ -30,7 +30,6 @@ class DestinationAlarm(
     private val handler = Handler(Looper.getMainLooper())
     private var ringtone: Ringtone? = null
     private val volume = AppVolume(context)
-    private val autoStop = Runnable { stop() }
 
     var isRinging: Boolean = false
         private set
@@ -50,24 +49,59 @@ class DestinationAlarm(
      * at a station. Sound and vibration use the alarm stream, so they come through a silent ringer.
      */
     fun ring(network: MetroNetwork, destinationId: Int, settings: AppSettings, transfer: String? = null) {
-        val dest = network.stationById[destinationId]?.nameFa ?: return
+        // A station the data does not know still rings: the alarm must never be silent about its own state.
+        val dest = network.stationById[destinationId]?.nameFa.orEmpty()
         val title = context.getString(if (transfer != null) R.string.alarm_transfer_title else R.string.alarm_title, dest)
-        if (settings.alarmNotify) notify(title, transfer ?: context.getString(R.string.alarm_text), fullScreen = true)
+        val text = transfer ?: context.getString(R.string.alarm_text)
         isRinging = true
-        // At the app's own loudness, whatever the phone's volume is set to.
-        if (settings.alarmSound || settings.alarmSpeak) volume.apply(settings.alarmVolume, holdMs = MAX_RING_MS + 5_000L)
+        quiz = settings.alarmQuiz
+        // The notification is the way in when the phone is locked or the app may not open itself, and it
+        // carries the stop button: it is posted whatever the "notification" switch says.
+        notify(title, text, fullScreen = true)
+        // Full screen in every state: with the screen on and unlocked a full-screen notification is only a
+        // banner, so the screen is opened directly (needs "display over other apps", or the app on screen).
+        openScreen(title, text)
+        // At the app's own loudness, whatever the phone's volume is set to. It rings until the user answers
+        // (they may be asleep), so the volume is held until [stop].
+        if (settings.alarmSound || settings.alarmSpeak) volume.apply(settings.alarmVolume, holdMs = 0L)
         if (settings.alarmSound) startSound(settings)
         if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.ALARM, repeatFrom = 0, alarm = true)
-        if (settings.alarmSpeak) speaker?.say(destinationId, if (transfer != null) Speaker.Phrase.TRANSFER else Speaker.Phrase.DESTINATION, volumePercent = settings.alarmVolume)
-        handler.removeCallbacks(autoStop)
-        handler.postDelayed(autoStop, if (transfer != null) TRANSFER_RING_MS else MAX_RING_MS)
+        sayAgain?.let(handler::removeCallbacks)
+        sayAgain = if (settings.alarmSpeak && speaker != null) Runnable {
+            speaker.say(destinationId, if (transfer != null) Speaker.Phrase.TRANSFER else Speaker.Phrase.DESTINATION, volumePercent = settings.alarmVolume)
+            handler.postDelayed(sayAgain!!, SAY_EVERY_MS)
+        } else null
+        sayAgain?.let { handler.post(it) }
+        // A hard ceiling: nobody can be asleep forever, and an unanswered alarm must not run the battery down.
+        handler.removeCallbacks(giveUp)
+        handler.postDelayed(giveUp, MAX_RING_MS)
+    }
+
+    private val giveUp = Runnable { stop() }
+
+    private var quiz = false
+    private var sayAgain: Runnable? = null
+
+    private fun openScreen(title: String, text: String) {
+        runCatching {
+            context.startActivity(
+                Intent(context, AppTargets.alarm)
+                    .putExtra(AlarmScreenArgs.TITLE, title)
+                    .putExtra(AlarmScreenArgs.TEXT, text)
+                    .putExtra(AlarmScreenArgs.QUIZ, quiz)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+            )
+        }
     }
 
     fun stop() {
         val wasRinging = isRinging
-        handler.removeCallbacks(autoStop)
-        ringtone?.stop()
+        sayAgain?.let(handler::removeCallbacks)
+        sayAgain = null
+        runCatching { ringtone?.stop() }
         ringtone = null
+        handler.removeCallbacks(giveUp)
+        speaker?.stop()
         volume.restore()
         Haptics.cancel(context)
         NotificationManagerCompat.from(context).cancel(Notifications.ID_ALARM)
@@ -85,19 +119,22 @@ class DestinationAlarm(
         handler.postDelayed(endPreview, PREVIEW_MS)
     }
 
-    private val endPreview = Runnable { if (!isRinging) { ringtone?.stop(); ringtone = null } }
+    private val endPreview = Runnable { if (!isRinging) { runCatching { ringtone?.stop() }; ringtone = null } }
 
     private fun startSound(settings: AppSettings) {
-        ringtone?.stop()
+        runCatching { ringtone?.stop() }
         val chosen = settings.alarmSoundUri?.let(Uri::parse)
         // A music file whose access was lost (deleted, permission revoked) falls back to the alarm sound.
-        ringtone = (chosen?.let { RingtoneManager.getRingtone(context, it) } ?: RingtoneManager.getRingtone(context, Notifications.defaultAlarmUri()))
-            ?.apply {
-                audioAttributes = Notifications.alarmAudio
-                isLooping = true
-                volume = AppVolume.gain(settings.alarmVolume)
-                play()
-            }
+        // Whatever goes wrong with the sound (a revoked file, no audio service), the screen and vibration still run.
+        ringtone = runCatching {
+            (chosen?.let { RingtoneManager.getRingtone(context, it) } ?: RingtoneManager.getRingtone(context, Notifications.defaultAlarmUri()))
+                ?.apply {
+                    audioAttributes = Notifications.alarmAudio
+                    isLooping = true
+                    volume = AppVolume.gain(settings.alarmVolume)
+                    play()
+                }
+        }.getOrNull()
     }
 
     private fun notify(title: String, text: String, fullScreen: Boolean) {
@@ -110,27 +147,32 @@ class DestinationAlarm(
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(Notifications.openAppIntent(context))
-            .setAutoCancel(true)
+            .setAutoCancel(!fullScreen)
         if (fullScreen) {
             val activity = PendingIntent.getActivity(
                 context, 10,
-                Intent(context, AlarmActivity::class.java)
-                    .putExtra(AlarmActivity.EXTRA_TITLE, title)
+                Intent(context, AppTargets.alarm)
+                    .putExtra(AlarmScreenArgs.TITLE, title)
+                    .putExtra(AlarmScreenArgs.TEXT, text)
+                    .putExtra(AlarmScreenArgs.QUIZ, quiz)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             builder.setFullScreenIntent(activity, true)
                 .setOngoing(true)
                 .addAction(0, context.getString(R.string.action_stop_alarm),
-                    Notifications.serviceIntent(context, TrackingService.ACTION_STOP_ALARM, 3))
+                    // With the sum on, even this button must go through it: it opens the alarm screen.
+                    if (quiz) activity else Notifications.serviceIntent(context, TrackingActions.ACTION_STOP_ALARM, 3))
         }
         @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(Notifications.ID_ALARM, builder.build())
     }
 
     private companion object {
-        const val MAX_RING_MS = 60_000L
-        const val TRANSFER_RING_MS = 25_000L
+        const val SAY_EVERY_MS = 20_000L
+
+        /** The longest an alarm rings without an answer. */
+        const val MAX_RING_MS = 30 * 60_000L
         const val PREVIEW_MS = 5_000L
     }
 }

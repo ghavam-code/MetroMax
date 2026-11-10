@@ -6,11 +6,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.walletStore: DataStore<Preferences> by preferencesDataStore(name = "wallet")
+private val Context.walletStore: DataStore<Preferences> by preferencesDataStore(name = "wallet", corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
 
 /** The user's saved metro / BRT cards (number and nickname), on this phone only. */
 class TransitCardStore(private val context: Context) {
@@ -27,7 +29,8 @@ class TransitCardStore(private val context: Context) {
             .sortedBy { it.nickname }
     }
 
-    suspend fun save(card: TransitCard) = context.walletStore.edit { p ->
+    /** Card numbers are digits only (the saved entries are `number|nickname`). */
+    suspend fun save(card: TransitCard) = if (card.number.isEmpty() || card.number.any { !it.isDigit() }) Unit else context.walletStore.edit { p ->
         p[key] = p[key].orEmpty().filterNot { it.startsWith(card.number + "|") }.toSet() + "${card.number}|${card.nickname.replace('|', ' ')}"
     }
 

@@ -1,5 +1,7 @@
 package ir.metroyab.notify
 
+import ir.metroyab.tracking.contract.TrackingActions
+
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -9,7 +11,6 @@ import ir.metroyab.R
 import ir.metroyab.util.Permissions
 import ir.metroyab.data.settings.AppSettings
 import ir.metroyab.model.MetroNetwork
-import ir.metroyab.tracking.TrackingService
 
 /** The "pop-up" shown each time a station is reached: heads-up, vibration, optional overlay. */
 class ArrivalAlerts(private val context: Context, private val overlay: OverlayBanner, private val speaker: Speaker) {
@@ -85,10 +86,10 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
 
     private fun feedbackIntent(stationId: Int, correct: Boolean): PendingIntent = PendingIntent.getService(
         context, if (correct) 20 else 21,
-        Intent(context, TrackingService::class.java)
-            .setAction(TrackingService.ACTION_FEEDBACK)
-            .putExtra(TrackingService.EXTRA_STATION, stationId)
-            .putExtra(TrackingService.EXTRA_CORRECT, correct),
+        Intent(context, AppTargets.service)
+            .setAction(TrackingActions.ACTION_FEEDBACK)
+            .putExtra(TrackingActions.EXTRA_STATION, stationId)
+            .putExtra(TrackingActions.EXTRA_CORRECT, correct),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

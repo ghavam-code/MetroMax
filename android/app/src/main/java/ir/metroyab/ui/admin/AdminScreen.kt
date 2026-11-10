@@ -27,7 +27,7 @@ import ir.metroyab.ui.shops.CommerceViewModel
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.SectionTitle
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 
 /** Admins: shops waiting for approval (nothing is public before this). */
 @Composable
@@ -77,7 +77,7 @@ fun AdminScreen(vm: CommerceViewModel) {
             title = { Text(stringResource(R.string.admin_reject)) },
             text = { OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.admin_reject_reason)) }) },
             confirmButton = { TextButton(onClick = { vm.reviewShop(id, approve = false, note = note.trim()); rejecting = null }) { Text(stringResource(R.string.admin_reject)) } },
-            dismissButton = { TextButton(onClick = { rejecting = null }) { Text(stringResource(android.R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { rejecting = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }

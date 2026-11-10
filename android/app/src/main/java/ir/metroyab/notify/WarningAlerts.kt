@@ -5,7 +5,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import ir.metroyab.R
 import ir.metroyab.model.MetroNetwork
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.util.Permissions
 
 /**

@@ -36,15 +36,12 @@
     <string name="sched_minutes">%1$s دقیقه</string>
     <string name="sched_now">الان</string>
     <string name="sched_note">زمان‌ها از برنامه رسمی مترو است و ممکن است کمی جابه‌جا شود.</string>
-    <string name="sched_journey">برنامه این سفر</string>
     <string name="sched_leg">%1$s: حرکت %2$s ← رسیدن %3$s</string>
     <string name="map_toggle_trains">نمایش قطارها طبق برنامه</string>
     <string name="map_toggle_style">نقشه‌ی جغرافیایی تهران / نقشه‌ی شماتیک</string>
     <string name="live_sheet_empty">با شروع جستجو یا انتخاب مقصد، اطلاعات سفر این‌جا نشان داده می‌شود.</string>
-    <string name="map_toggle_brt">نمایش خطوط BRT</string>
     <string name="brt_near">نزدیک ایستگاه BRT «%1$s» • %2$s متر</string>
     <string name="place_my_location">موقعیت من</string>
-    <string name="place_from_link">از لینک کپی‌شده</string>
     <string name="place_here">موقعیت من</string>
     <string name="place_point">مکان انتخابی</string>
     <string name="place_near">نزدیک %1$s</string>
@@ -71,11 +68,6 @@
     <string name="mode_metro_line">مترو خط %1$s</string>
     <string name="mode_brt_line">BRT خط %1$s</string>
     <string name="trip_brt_no_tracking">جستجو فقط برای مترو است؛ برای مقصد BRT فقط زمان تقریبی رسیدن نشان داده می‌شود.</string>
-    <string name="transit_metro">مترو</string>
-    <string name="transit_brt">BRT</string>
-    <string name="source_gps">موقعیت از GPS</string>
-    <string name="source_cells">موقعیت از آنتن‌ها</string>
-    <string name="gps_searching">GPS در حال جستجو…</string>
     <string name="channel_alarm_desc">هشدار نزدیک شدن و رسیدن به ایستگاه مقصد</string>
 
     <!-- live notification -->
@@ -105,8 +97,7 @@
     <string name="tab_settings">تنظیمات</string>
 
     <!-- live screen -->
-    <string name="start_tracking">شروع جستجو</string>
-    <string name="stop_tracking">توقف جستجو</string>
+    <string name="start_tracking">شروع سفر</string>
     <string name="tracking_off">جستجو خاموش است</string>
     <string name="current_station">ایستگاه فعلی</string>
     <string name="next_station">ایستگاه بعدی</string>
@@ -124,8 +115,6 @@
     <string name="sim_summary">%1$s: %2$s آنتن، %3$s شناخته‌شده</string>
     <string name="alarm_ringing">آلارم مقصد در حال پخش است</string>
     <string name="trip_to">سفر به %1$s</string>
-    <string name="stops_left">%1$s ایستگاه مانده</string>
-    <string name="transfer_at">تعویض خط در %1$s</string>
     <string name="map_set_destination">مقصد سفر شود</string>
     <string name="map_close">بستن</string>
     <string name="map_toggle_names">نمایش یا پنهان کردن نام ایستگاه‌ها</string>
@@ -153,7 +142,6 @@
     <string name="perm_phone">وضعیت تلفن (برای تشخیص ایستگاه)</string>
     <string name="perm_notifications">اعلان‌ها</string>
     <string name="perm_full_screen">آلارم تمام‌صفحه</string>
-    <string name="perm_overlay">نمایش روی برنامه‌های دیگر</string>
     <string name="perm_battery">اجرا بدون محدودیت باتری</string>
     <string name="perm_fix">اصلاح</string>
     <string name="perm_setup">تنظیم</string>
@@ -166,10 +154,6 @@
     <string name="feedback_question_line">آیا الان در ایستگاه %1$s (%2$s) هستید؟</string>
     <string name="feedback_yes">بله، درسته</string>
     <string name="feedback_no">نه</string>
-    <string name="feedback_toggle">بعد از هر تشخیص از من بپرس</string>
-    <string name="feedback_toggle_desc">برای سنجش دقت: هر ایستگاهی که تشخیص داده شود، روی صفحه و روی اعلان (حتی با گوشی قفل) با «بله / نه» پرسیده می‌شود و جواب‌ها ثبت می‌شوند.</string>
-    <string name="feedback_pick">ایستگاه درست را انتخاب کنید (اختیاری)</string>
-    <string name="feedback_skip">نمی‌دانم</string>
     <string name="perm_oem_background">اجرای پس‌زمینه در تنظیمات سازنده گوشی (برای ادامه اسکن با صفحه خاموش)</string>
     <string name="line_with_termini">%1$s: %2$s ↔ %3$s</string>
     <string name="survey_stalls">سیستم گوشی %1$s بار اسکن را متوقف کرد. در تب تنظیمات، «اجرای پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</string>
@@ -185,16 +169,13 @@
     <string name="trip_alarm_n_before">%1$s ایستگاه قبل</string>
     <string name="trip_start">شروع سفر</string>
     <string name="trip_cancel">لغو سفر</string>
-    <string name="trip_route">مسیر پیشنهادی</string>
     <string name="trip_no_route">مسیری بین این دو ایستگاه پیدا نشد.</string>
-    <string name="trip_stops">%1$s ایستگاه</string>
     <string name="trip_choose">انتخاب</string>
 
     <!-- survey screen -->
     <string name="survey_title">ثبت داده آنتن‌ها</string>
     <string name="survey_explain">در هر ایستگاه وقتی قطار ایستاد، ایستگاه را انتخاب و دکمه «الان اینجا هستم» را بزنید. اپ آنتن‌های هر دو سیم‌کارت را ثبت می‌کند تا بعداً روی کامپیوتر پردازش شود.</string>
     <string name="survey_start">شروع ثبت داده</string>
-    <string name="survey_switch">تغییر به حالت ثبت داده</string>
     <string name="survey_line">خط</string>
     <string name="survey_direction">جهت</string>
     <string name="survey_mark">الان در %1$s هستم</string>
@@ -218,12 +199,8 @@
     <string name="settings_device_hint">برای معتبر کردن داده‌های این گوشی روی کامپیوتر: python -m metro_tools devices --set-role %1$s admin</string>
     <string name="settings_copy">کپی</string>
     <string name="settings_copied">کپی شد</string>
-    <string name="settings_tracking">جستجو و هشدارها</string>
-    <string name="settings_scan_interval">فاصله اسکن: %1$s ثانیه</string>
-    <string name="settings_record_trips">ثبت داده در سفرهای عادی (کمک به بهبود)</string>
     <string name="settings_heads_up">اعلان</string>
     <string name="settings_vibrate">لرزش</string>
-    <string name="settings_overlay">نمایش شناور روی برنامه‌های دیگر</string>
     <string name="settings_alarm_sound">صدا</string>
     <string name="settings_data">داده‌ها</string>
     <string name="settings_reference">داده مرجع: %1$s ایستگاه، %2$s آنتن تأییدشده (نسخه %3$s)</string>
@@ -293,7 +270,6 @@
     <string name="warn_got_off_title">اینجا مقصد شما نیست!</string>
     <string name="warn_got_off_text">انگار در %1$s پیاده شدید. مقصد شما %2$s است، %3$s ایستگاه دیگر.</string>
     <string name="warn_got_off_text_short">انگار در %1$s پیاده شدید. مقصد شما %2$s است.</string>
-    <string name="walk_walking">در حال پیاده‌روی</string>
     <string name="walk_transfer">در حال رفتن به سکوی %1$s</string>
     <string name="motion_train_still">قطار ایستاده</string>
     <string name="motion_train_moving">قطار در حرکت</string>
@@ -309,7 +285,7 @@
     <string name="chat_room_station">ایستگاه %1$s</string>
     <string name="chat_room_none">هنوز اتاقی مشخص نیست</string>
     <string name="chat_offline">سرور گفتگو هنوز راه‌اندازی نشده؛ پیام‌ها فعلاً فقط روی گوشی شما می‌مانند و همراه سفر ثبت می‌شوند. با راه‌اندازی سرور، مسافران همین قطار آن‌ها را می‌بینند.</string>
-    <string name="chat_start_tracking">برای پیوستن به گفتگوی قطار، جستجو را شروع کنید. اتاق گفتگو از روی قطاری که سوار شده‌اید (یا ایستگاهی که در آن هستید) خودکار انتخاب می‌شود.</string>
+    <string name="chat_start_tracking">گفتگو و بازی فقط وقتی فعال است که اتاقی مشخص باشد: با شروع سفر، اتاق از روی قطاری که سوار شده‌اید (یا ایستگاهی که در آن هستید) خودکار انتخاب می‌شود.</string>
     <string name="chat_empty">هنوز پیامی نیست. اولین نفر باشید!</string>
     <string name="chat_placeholder">پیام به مسافران این قطار…</string>
     <string name="chat_send">ارسال</string>
@@ -337,7 +313,6 @@
     <string name="guide_shops">فروشگاه‌ها (%1$s)</string>
     <string name="guide_places">جاهای دیدنی نزدیک • %1$s</string>
     <string name="guide_no_places">هنوز جای دیدنی برای این ایستگاه ثبت نشده.</string>
-    <string name="guide_sources">منابع (ساعت‌های بازدید ممکن است تغییر کرده باشد):</string>
     <string name="guide_icons_credit">آیکون‌ها و آواتارهای سه‌بعدی: Microsoft Fluent Emoji، © Microsoft Corporation، مجوز MIT</string>
     <string name="cat_museum">موزه</string>
     <string name="cat_palace">کاخ و عمارت</string>
@@ -375,8 +350,6 @@
     <string name="shops_open">باز</string>
     <string name="shops_closed">بسته</string>
     <string name="shops_hours">ساعت کاری %1$s تا %2$s</string>
-    <string name="shops_unverified">تأییدنشده</string>
-    <string name="shops_unverified_long">هویت فروشنده هنوز تأیید نشده است.</string>
     <string name="shops_products">محصولات و قیمت‌ها • %1$s</string>
     <string name="shops_add_product">افزودن محصول</string>
     <string name="shops_edit_product">ویرایش محصول</string>
@@ -394,10 +367,8 @@
     <string name="shops_closes">بسته می‌شود (۲۲:۰۰)</string>
     <string name="shops_phone">تلفن (اختیاری)</string>
     <string name="shops_description">توضیحات</string>
-    <string name="shops_verify_note">روش تأیید هویت فروشنده بعداً اضافه می‌شود؛ تا آن زمان فروشگاه با برچسب «تأییدنشده» نمایش داده می‌شود.</string>
     <string name="shops_save">ذخیره</string>
     <string name="shops_delete">حذف</string>
-    <string name="shops_delete_q">این فروشگاه و همه محصولاتش حذف شود؟</string>
     <string name="shops_product_name">نام محصول</string>
     <string name="shops_product_price">قیمت (تومان)</string>
     <string name="shops_available">موجود است</string>
@@ -437,7 +408,6 @@
     <string name="account_needs_server">این مرحله بعد از راه‌اندازی سرور برنامه انجام می‌شود.</string>
     <string name="profile_avatars">آواتار (%1$s شکل)</string>
     <string name="profile_avatars_hint">دو آواتار رایگان است؛ ۹۸ قهرمان ایرانی و جهانی، ورزشکاران و موجودات افسانه‌ای برای اشتراک Pro.</string>
-    <string name="profile_free">رایگان</string>
     <string name="profile_avatar_pro_only">این آواتار ویژه اشتراک Pro است.</string>
     <string name="pro_title">اشتراک مترویاب</string>
     <string name="pro_active_until">Pro شما تا %1$s فعال است (%2$s روز مانده)</string>
@@ -523,9 +493,7 @@
     <string name="game_round">مرحله %1$s از %2$s</string>
     <string name="game_score">امتیاز این بازی: %1$s از %2$s</string>
     <string name="game_no_answer">پاسخی داده نشد</string>
-    <string name="quiz_title">چالش این دقیقه</string>
     <string name="quiz_seconds_left">%1$s ثانیه</string>
-    <string name="quiz_next_in">سؤال بعد: %1$s ثانیه</string>
     <string name="quiz_rules">%1$s امتیاز بین همه کسانی که درست جواب بدهند تقسیم می‌شود (حداقل ۱)</string>
     <string name="quiz_answered">جواب ثبت شد؛ منتظر اعلام نتیجه…</string>
     <string name="quiz_won">درست بود! +%1$s امتیاز</string>
@@ -622,7 +590,6 @@
     <string name="vendors_sells">چه می‌فروشید؟</string>
     <string name="vendors_area">کجا پیدایتان کنیم؟ (مثلاً واگن‌های خط ۴، صبح‌ها)</string>
     <string name="vendors_code_note">کد پرداخت، همان کد شخصی کیف پول شماست. پس از تأیید ادمین نمایش داده می‌شوید.</string>
-    <string name="vendors_submitted">ثبت‌نام شما برای بررسی به ادمین‌ها رفت و بعد از تأیید به مسافران نمایش داده می‌شود.</string>
     <string name="admin_pending_vendors">دست‌فروش‌های در انتظار تأیید • %1$s</string>
 
     <!-- Journey view -->
@@ -703,10 +670,6 @@
     <string name="settings_speak">گفتن نام ایستگاه</string>
     <string name="settings_alarm_hint">هنگام رسیدن به مقصد و هنگام تعویض خط. صدا و لرزش حتی با حالت سایلنت گوشی پخش می‌شود.</string>
     <string name="pins_title">ایستگاه‌های پین‌شده</string>
-    <string name="pins_empty">تا ۳ ایستگاه پرکاربرد را پین کنید تا با یک لمس مقصد شوند.</string>
-    <string name="pins_add">پین کردن ایستگاه</string>
-    <string name="pins_hint">لمس نام = مقصد. برای برداشتن پین، دکمهٔ زیر را بزنید.</string>
-    <string name="pins_unpin">برداشتن «%1$s»</string>
     <string name="live_toggle_info">باز و بسته کردن اطلاعات</string>
     <string name="game_title">بازی گروهی</string>
     <string name="game_start">شروع بازی</string>
@@ -714,12 +677,44 @@
     <string name="place_on_map">انتخاب از روی نقشه تهران</string>
     <string name="map_pick_hint">روی نقشه بزنید تا مکان انتخاب شود</string>
     <string name="map_pick_confirm">تأیید مکان</string>
-    <string name="pins_pin_this">پین این ایستگاه</string>
-    <string name="pins_unpin_this">برداشتن پین</string>
     <string name="gate_reason_oem">برای اینکه با خاموش شدن صفحه جستجو قطع نشود: در صفحهٔ بعد «مترویاب» را پیدا کنید و اجرای خودکار و پس‌زمینه را روشن کنید.</string>
-    <string name="settings_volume">بلندی صدا (مستقل از بلندی صدای گوشی)</string>
     <string name="settings_station_volume">بلندی صدای ایستگاه‌ها: %1$s٪</string>
-    <string name="settings_voice_volume_hint">بلندی صدا برای زنگ و گفتن نام ایستگاه است و از بلندی صدای تنظیم‌شدهٔ گوشی مستقل است.</string>
     <string name="trip_start_metro_part">شروع جستجو برای بخش مترو (تا «%1$s»)</string>
     <string name="trip_metro_part_hint">جستجو و هشدار فقط برای خطوط مترو است؛ بخش BRT و پیاده‌روی را خودتان طبق مسیر بالا بروید.</string>
+    <string name="settings_alarm_quiz">آلارم با چک کردن هوشیاری باشد</string>
+    <string name="settings_alarm_quiz_hint">برای قطع آلارم باید جواب یک عملیات ریاضی ساده (دو عدد تک‌رقمی) را درست بزنید.</string>
+    <string name="alarm_quiz_title">برای قطع آلارم جواب درست را بزنید</string>
+    <string name="alarm_quiz_wrong">نادرست بود؛ سؤال بعدی</string>
+    <string name="alarm_passed_now">هنوز در حرکت هستید: %1$s ایستگاه رد شده‌اید (آخرین: %2$s)</string>
+    <string name="missed_title">چند ایستگاه رد شدید</string>
+    <string name="missed_text_destination">آلارم مقصد (%1$s) پخش شد و تا قطع شدنش %2$s ایستگاه رد شدید: %3$s.</string>
+    <string name="missed_text_transfer">آلارم تعویض خط (%1$s) پخش شد و تا قطع شدنش %2$s ایستگاه رد شدید: %3$s.</string>
+    <string name="missed_advice">در سفرهای بعدی هشدار را %1$s ایستگاه قبل از مقصد بزنید تا زودتر بیدار شوید.</string>
+    <string name="missed_advice_apply">هشدار را روی %1$s ایستگاه قبل بگذار</string>
+    <string name="missed_advice_done">تنظیم شد</string>
+    <string name="missed_reroute_question">می‌خواهید از %1$s تا %2$s دوباره مسیریابی کنم؟</string>
+    <string name="missed_yes">بله، مسیریابی کن</string>
+    <string name="missed_no">نه</string>
+    <string name="settings_alarm_screen_test">تست صفحهٔ آلارم</string>
+    <string name="chat_closing">سفر تمام شد؛ این گفتگو تا %1$s دیگر بسته می‌شود و پیام‌ها پاک می‌شوند. تا آن موقع همه‌چیز مثل قبل کار می‌کند.</string>
+    <string name="chat_close_now">خروج و پاک کردن</string>
+    <string name="confirm_keep">ادامه</string>
+    <string name="confirm_stop_title">جستجو متوقف شود؟</string>
+    <string name="confirm_stop_text">تشخیص ایستگاه، اعلان‌ها و هشدار مقصد خاموش می‌شوند.</string>
+    <string name="confirm_stop_yes">توقف</string>
+    <string name="confirm_cancel_title">سفر لغو شود؟</string>
+    <string name="confirm_cancel_text">سفر، هشدار مقصد و تعویض خط و جستجو متوقف می‌شوند.</string>
+    <string name="confirm_cancel_yes">لغو سفر</string>
+    <string name="account_err_wrong_code">کد وارد شده درست نیست.</string>
+    <string name="account_err_expired">کد منقضی شده؛ دوباره درخواست کنید.</string>
+    <string name="account_err_mismatch">این شمارهٔ موبایل به نام صاحب این کد ملی ثبت نشده است (شاهکار).</string>
+    <string name="account_err_rate_limited">درخواست‌ها زیاد بود؛ کمی بعد دوباره امتحان کنید.</string>
+    <string name="account_err_provider_down">سامانهٔ استعلام فعلاً پاسخ نمی‌دهد؛ کمی بعد دوباره امتحان کنید.</string>
+    <string name="account_err_session">تأیید موبایل منقضی شده؛ دوباره کد پیامکی بگیرید.</string>
+    <string name="account_err_network">اتصال به اینترنت برقرار نشد.</string>
+    <string name="account_err_server">خطای سرور؛ کمی بعد دوباره امتحان کنید.</string>
+    <string name="profile_resend_wait">ارسال دوباره تا %1$s ثانیه</string>
+    <string name="profile_need_national_id">برای استعلام، کد ملی درست را در مشخصات بالا وارد و ذخیره کنید.</string>
+    <string name="common_cancel">انصراف</string>
+    <string name="common_ok">باشه</string>
 </resources>

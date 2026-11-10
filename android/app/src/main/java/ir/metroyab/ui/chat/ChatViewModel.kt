@@ -30,36 +30,19 @@ import kotlinx.coroutines.launch
 
 /** "گفتگو و بازی": the ride's chat room and the train quiz. */
 class ChatViewModel(application: Application) : MetroViewModel(application) {
-    private val rooms = container.chatRooms
+    private val hub = container.chatHub
     private val chat = container.chat
 
     /** The room of the train we are on (matched from the timetable), else of our station. */
-    val detectedRoom: StateFlow<ChatRoom?> = tracking
-        .map { s ->
-            val day = TehranClock.at(System.currentTimeMillis()).toLocalDate().toString()
-            val train = s.schedule?.train?.train
-            when {
-                !s.trackingOn -> null
-                train != null -> ChatRoom.train(day, train.lineId, train.tripNo)
-                s.estimate.stationId != null -> ChatRoom.station(day, s.estimate.stationId)
-                else -> null
-            }
-        }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    /** The room the user is in: joined on detection, left only when the user asks. */
-    val chatRoom: StateFlow<ChatRoom?> = rooms.joined.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    init {
-        // Entering needs a detected station or train; nobody is moved out automatically.
-        viewModelScope.launch {
-            detectedRoom.collect { room -> if (room != null && chatRoom.value == null) rooms.join(room) }
-        }
-    }
+    val detectedRoom: StateFlow<ChatRoom?> = hub.detected
+    /** The room the user is in: joined by itself on detection (even with this screen closed), left when the ride ends. */
+    val chatRoom: StateFlow<ChatRoom?> = hub.joined
 
     /** Moves to the room detected now (another train or station). */
-    fun joinDetectedRoom() { detectedRoom.value?.let { r -> viewModelScope.launch { rooms.join(r) } } }
-    fun leaveRoom() { viewModelScope.launch { rooms.leave() } }
+    fun joinDetectedRoom() = hub.joinDetected()
+    fun leaveRoom() = hub.leave()
+    /** When the room closes (the ride has ended), or null. */
+    val closingAt: StateFlow<Long?> = hub.closingAt
 
     val chatConnected: StateFlow<Boolean> = chat.connected
     val chatMessages = chat.messages
@@ -99,6 +82,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     /** The chat section is on screen (or not: another section, or the app in the background). */
     fun screenShown(shown: Boolean) {
         val now = System.currentTimeMillis()
+        hub.screenShown(shown)
         if (!shown) { leftAt = now; return }
         if (gameOn.value && leftAt > 0 && now - leftAt > AWAY_STOPS_GAME_MS) gameOn.value = false
     }

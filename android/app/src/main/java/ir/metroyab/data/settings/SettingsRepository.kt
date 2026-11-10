@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -34,6 +36,8 @@ data class AppSettings(
     /** Destination and line-change alerts: the notification, and the name said aloud (off). */
     val alarmNotify: Boolean = true,
     val alarmSpeak: Boolean = false,
+    /** The alarm is turned off by answering a one-digit sum (so a half-asleep tap does not end it). */
+    val alarmQuiz: Boolean = false,
     /**
      * The user says they allowed background running in the phone maker's settings (Android
      * cannot read that setting). Cleared again when the scans are seen frozen anyway.
@@ -57,7 +61,7 @@ data class AppSettings(
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings", corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
 
 class SettingsRepository(private val context: Context) {
 
@@ -77,6 +81,7 @@ class SettingsRepository(private val context: Context) {
         val arrivalSoundUri = stringPreferencesKey("arrival_sound_uri")
         val alarmNotify = booleanPreferencesKey("alarm_notify")
         val alarmSpeak = booleanPreferencesKey("alarm_speak")
+        val alarmQuiz = booleanPreferencesKey("alarm_quiz")
         val oemBackground = booleanPreferencesKey("oem_background_confirmed")
         val askFeedback = booleanPreferencesKey("ask_feedback")
         val themeMode = stringPreferencesKey("theme_mode")
@@ -123,6 +128,7 @@ class SettingsRepository(private val context: Context) {
             if (new.arrivalSoundUri != null) p[Keys.arrivalSoundUri] = new.arrivalSoundUri else p.remove(Keys.arrivalSoundUri)
             p[Keys.alarmNotify] = new.alarmNotify
             p[Keys.alarmSpeak] = new.alarmSpeak
+            p[Keys.alarmQuiz] = new.alarmQuiz
             p[Keys.oemBackground] = new.oemBackgroundConfirmed
             p[Keys.askFeedback] = new.askFeedback
             p[Keys.themeMode] = new.themeMode
@@ -152,6 +158,7 @@ class SettingsRepository(private val context: Context) {
             arrivalSoundUri = this[Keys.arrivalSoundUri],
             alarmNotify = this[Keys.alarmNotify] ?: d.alarmNotify,
             alarmSpeak = this[Keys.alarmSpeak] ?: d.alarmSpeak,
+            alarmQuiz = this[Keys.alarmQuiz] ?: d.alarmQuiz,
             oemBackgroundConfirmed = this[Keys.oemBackground] ?: d.oemBackgroundConfirmed,
             askFeedback = this[Keys.askFeedback] ?: d.askFeedback,
             themeMode = this[Keys.themeMode] ?: d.themeMode,
@@ -165,10 +172,31 @@ class SettingsRepository(private val context: Context) {
     }
 
     /** Random per-install id; identifies this phone's exports without any personal data. */
+    /**
+     * The install's id. It is derived from the phone's ANDROID_ID, so removing and installing the app
+     * again gives the same id (it changes only with a factory reset or another signing key). The id
+     * is a hash: the ANDROID_ID itself never leaves the phone.
+     */
     suspend fun deviceId(): String {
+        val stable = stableDeviceId()
+        if (stable != null) {
+            if (context.dataStore.data.first()[Keys.deviceId] != stable) context.dataStore.edit { it[Keys.deviceId] = stable }
+            return stable
+        }
+        // No usable ANDROID_ID (very rare): a random id kept until the app is removed.
         context.dataStore.data.first()[Keys.deviceId]?.let { return it }
         val id = UUID.randomUUID().toString().replace("-", "")
         context.dataStore.edit { p -> if (p[Keys.deviceId] == null) p[Keys.deviceId] = id }
         return context.dataStore.data.first()[Keys.deviceId]!!
+    }
+
+    // The id is a salted hash of ANDROID_ID, made on purpose to survive a reinstall; the raw value never leaves the phone.
+    @android.annotation.SuppressLint("HardwareIds")
+    private fun stableDeviceId(): String? {
+        val raw = android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID)
+        // Blank, or the one value a buggy Android 2.2 build gave every phone.
+        if (raw.isNullOrBlank() || raw == "9774d56d682e549c") return null
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest("metroyab-device:$raw".toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }.take(32)
     }
 }

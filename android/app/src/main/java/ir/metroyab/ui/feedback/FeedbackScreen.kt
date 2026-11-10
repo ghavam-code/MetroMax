@@ -46,7 +46,7 @@ import ir.metroyab.R
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 
 private val KINDS = listOf("suggestion" to R.string.fb_suggestion, "complaint" to R.string.fb_complaint,
     "bug" to R.string.fb_bug, "other" to R.string.fb_other)

@@ -43,7 +43,7 @@ import ir.metroyab.model.MetroNetwork
 import ir.metroyab.schedule.JourneyEta
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.components.SectionCard
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.ui.theme.lineColor
 
 /**

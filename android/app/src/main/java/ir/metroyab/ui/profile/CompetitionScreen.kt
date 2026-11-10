@@ -44,8 +44,7 @@ import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.SectionTitle
-import ir.metroyab.ui.format.persianDigits
-import ir.metroyab.ui.theme.BoardInk
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.ui.theme.MetroYellow
 import ir.metroyab.ui.theme.BoardAccent
 import ir.metroyab.ui.theme.BoardTrack

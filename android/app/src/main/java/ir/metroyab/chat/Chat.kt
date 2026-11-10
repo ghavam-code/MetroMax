@@ -45,6 +45,25 @@ interface ChatTransport {
     val connected: StateFlow<Boolean>
     val messages: StateFlow<List<ChatMessage>>
     fun send(room: ChatRoom, text: String, sender: String, avatar: Int = 1, rankTitle: String = "")
+    /** Deletes every message (the ride is over). */
+    fun clearAll()
+    /** Deletes the messages of one room (left by the user, or replaced by another). */
+    fun clearRoom(roomId: String)
+}
+
+/** A room never keeps more than this many recent messages: a new one pushes the oldest out. */
+const val CHAT_KEEP_PER_ROOM = 99
+
+/** [messages] with at most [CHAT_KEEP_PER_ROOM] of the newest per room, in their order (every transport uses this). */
+fun capPerRoom(messages: List<ChatMessage>): List<ChatMessage> {
+    val seen = HashMap<String, Int>()
+    val keep = BooleanArray(messages.size)
+    for (i in messages.indices.reversed()) {
+        val n = (seen[messages[i].roomId] ?: 0) + 1
+        seen[messages[i].roomId] = n
+        keep[i] = n <= CHAT_KEEP_PER_ROOM
+    }
+    return messages.filterIndexed { i, _ -> keep[i] }
 }
 
 /** No server: messages stay on this phone, marked pending (and are logged with the ride). */
@@ -55,10 +74,10 @@ class LocalChatTransport : ChatTransport {
 
     override fun send(room: ChatRoom, text: String, sender: String, avatar: Int, rankTitle: String) {
         val message = ChatMessage(room.id, text, System.currentTimeMillis(), mine = true, sender = sender, pending = true, avatar = avatar, rankTitle = rankTitle)
-        _messages.update { (it + message).takeLast(MAX_KEPT) }
+        _messages.update { capPerRoom(it + message) }
     }
 
-    private companion object {
-        const val MAX_KEPT = 500
-    }
+    override fun clearAll() { _messages.value = emptyList() }
+
+    override fun clearRoom(roomId: String) { _messages.update { list -> list.filter { it.roomId != roomId } } }
 }

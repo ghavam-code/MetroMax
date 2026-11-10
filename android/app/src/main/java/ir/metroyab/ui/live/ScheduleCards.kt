@@ -26,7 +26,7 @@ import ir.metroyab.schedule.ScheduleInfo
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.components.LineBadge
 import ir.metroyab.ui.components.SectionCard
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import kotlin.math.abs
 
 private fun clock(s: Int) = persianDigits(TehranClock.hhmm(s))

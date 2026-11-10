@@ -1,6 +1,7 @@
 package ir.metroyab.ui.live
 
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.tracking.contract.TrackingState
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.ui.theme.BoardAccent
 import androidx.compose.material.icons.filled.DirectionsSubway
 import androidx.compose.material.icons.filled.DirectionsBus
@@ -44,9 +45,8 @@ import androidx.compose.ui.unit.dp
 import ir.metroyab.R
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.model.MotionState
-import ir.metroyab.tracking.TrackingState
 import ir.metroyab.ui.components.LineBadges
-import ir.metroyab.ui.format.percent
+import ir.metroyab.util.format.percent
 import ir.metroyab.ui.theme.BoardInk
 import ir.metroyab.ui.theme.BoardInkSoft
 import ir.metroyab.ui.theme.MetroYellow

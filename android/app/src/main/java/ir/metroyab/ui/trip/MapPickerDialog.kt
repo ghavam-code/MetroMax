@@ -55,7 +55,7 @@ fun MapPickerDialog(network: MetroNetwork, onDismiss: () -> Unit, onPicked: (lat
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(android.R.string.cancel)) }
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_cancel)) }
                     Button(
                         onClick = { picked?.let { MapGeometry.unproject(it).let { (la, lo) -> onPicked(la, lo) } } },
                         enabled = picked != null, modifier = Modifier.weight(1f),

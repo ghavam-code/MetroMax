@@ -55,7 +55,7 @@ import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.LineBadge
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.StationPickerField
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.live.JourneyLines
 import ir.metroyab.ui.theme.lineColor
@@ -63,6 +63,7 @@ import ir.metroyab.ui.theme.lineColor
 @Composable
 fun TripScreen(vm: MainViewModel) {
     val gate = rememberPermissionGate()
+    val confirmCancel = ir.metroyab.ui.components.rememberConfirm(R.string.confirm_cancel_title, R.string.confirm_cancel_text, R.string.confirm_cancel_yes)
     val reference by vm.reference.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
@@ -101,7 +102,7 @@ fun TripScreen(vm: MainViewModel) {
                     style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
                 )
                 Button(
-                    onClick = vm::cancelTrip,
+                    onClick = { confirmCancel(vm::cancelTrip) },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                 ) { Text(stringResource(R.string.trip_cancel)) }
             }
@@ -120,7 +121,7 @@ fun TripScreen(vm: MainViewModel) {
                 else JourneyTimeline(times, network, state.estimate.stationId, walking = state.walk.walking)
                 RouteModeButton(summary) { summary = !summary }
             }
-            OutlinedButton(onClick = vm::cancelTrip, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.trip_cancel)) }
+            OutlinedButton(onClick = { confirmCancel(vm::cancelTrip) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.trip_cancel)) }
             return@Column
         }
 
@@ -190,6 +191,10 @@ fun TripScreen(vm: MainViewModel) {
                         selected = settings.alarmStopsBefore == n,
                         onClick = { vm.updateSettings { it.copy(alarmStopsBefore = n) } },
                         shape = SegmentedButtonDefaults.itemShape(index, options.count()),
+                        // The chosen warning is yellow, so it reads at a glance.
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = ir.metroyab.ui.theme.MetroYellow, activeContentColor = ir.metroyab.ui.theme.BoardInk,
+                        ),
                     ) {
                         Text(if (n == 0) stringResource(R.string.trip_alarm_at_destination)
                         else stringResource(R.string.trip_alarm_n_before, persianDigits(n)))

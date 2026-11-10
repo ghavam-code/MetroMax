@@ -35,7 +35,11 @@ class AppContainer(context: Context) {
     private val app = context.applicationContext
 
     /** For work that must outlive a screen or the service (e.g. closing a session). */
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val appScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            // One failed background job must not take the whole process down.
+            kotlinx.coroutines.CoroutineExceptionHandler { _, e -> android.util.Log.e("AppContainer", "background job failed", e) },
+    )
 
     private val referenceDb by lazy { ReferenceDatabase.open(app) }
     private val journalDb by lazy { JournalDatabase.open(app) }
@@ -57,9 +61,12 @@ class AppContainer(context: Context) {
     val wallet: WalletService = LocalWalletService()
     val transitCards = TransitCardStore(app)
     val chatRooms = ChatRoomStore(app)
+    /** Joins the ride's chat room by itself, counts unread messages and clears them when the ride ends. */
+    val chatHub = ir.metroyab.chat.ChatHub(appScope, tracking.state, chatRooms, chat).also { it.start() }
     val profile = ProfileRepository(app)
     /** Identity checks, SMS codes and payments: local stand-in until the server exists. */
-    val account: AccountService = LocalAccountService()
+    val account: AccountService = BuildConfig.ACCOUNT_API_URL.takeIf { it.isNotBlank() }
+        ?.let { url -> runCatching { ir.metroyab.profile.HttpAccountService(app, url) }.getOrNull() } ?: LocalAccountService()
     /** State all sections share (device id, metro data, profile); started on first use. */
     val session by lazy { AppSession(this) }
 }

@@ -12,7 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.R
 import ir.metroyab.planner.Place
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.ui.trip.pointPlace
 import java.util.Locale
 
@@ -71,7 +71,7 @@ fun SharedPlaceDialogs(vm: MainViewModel, onTrip: () -> Unit) {
             onDismissRequest = vm::clearLinkFailed,
             title = { Text(stringResource(R.string.link_failed_title)) },
             text = { Text(stringResource(R.string.link_failed_text)) },
-            confirmButton = { TextButton(onClick = vm::clearLinkFailed) { Text(stringResource(android.R.string.ok)) } },
+            confirmButton = { TextButton(onClick = vm::clearLinkFailed) { Text(stringResource(R.string.common_ok)) } },
         )
     }
 }

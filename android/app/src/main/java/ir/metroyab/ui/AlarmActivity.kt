@@ -1,69 +1,90 @@
 package ir.metroyab.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
+import ir.metroyab.notify.AlarmScreenArgs
+
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import ir.metroyab.MetroApp
-import ir.metroyab.R
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metroyab.ui.theme.MetroTheme
+import kotlinx.coroutines.delay
 
-/** Full-screen destination alarm, shown over the lock screen. */
+/**
+ * The full-screen alarm: shown over the lock screen and over anything the phone is doing, it rings
+ * until the user answers (they may be asleep). With "check alertness" on, a one-digit sum with two
+ * answers must be got right first. After a long ring it tells how many stations went by and asks
+ * whether to plan the way again.
+ */
 class AlarmActivity : ComponentActivity() {
+    private val vm: MainViewModel by viewModels()
+    private var title by mutableStateOf("")
+    private var text by mutableStateOf("")
+    private var quiz by mutableStateOf(false)
+    /** Opened from the settings to try the screen: nothing rings and nothing is asked afterwards. */
+    private var test by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        read(intent)
         setContent {
             MetroTheme {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.errorContainer) {
-                    Column(
-                        Modifier.padding(32.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(Icons.Default.Alarm, null, Modifier.size(96.dp))
-                        Spacer(Modifier.height(24.dp))
-                        Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(12.dp))
-                        Text(stringResource(R.string.alarm_text), style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(48.dp))
-                        Button(onClick = ::dismiss, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                            Text(stringResource(R.string.alarm_dismiss), style = MaterialTheme.typography.titleLarge)
-                        }
+                val tracking by vm.tracking.collectAsStateWithLifecycle()
+                val reference by vm.reference.collectAsStateWithLifecycle()
+                val settings by vm.settings.collectAsStateWithLifecycle()
+                val network = reference?.network
+                val latest by rememberUpdatedState(tracking)
+                val missed = tracking.missed
+                // Nothing is left to show once the alarm is off and there is no question; a few seconds of
+                // grace at the start, as the service publishes "ringing" a moment after it opens this screen.
+                LaunchedEffect(tracking.alarmRinging, missed != null) {
+                    if (!test && !tracking.alarmRinging && missed == null) {
+                        delay(3_000)
+                        if (!latest.alarmRinging && latest.missed == null) finish()
+                    }
+                }
+                // Back never ends the alarm.
+                BackHandler(true) {}
+                // A new alarm rings over the old question: the alarm is seen first.
+                if (missed != null && !tracking.alarmRinging) {
+                    MissedScreen(
+                        missed, network, settings.alarmStopsBefore,
+                        onApplyAdvice = { n -> vm.updateSettings { it.copy(alarmStopsBefore = n) } },
+                        onAnswer = { reroute ->
+                            vm.answerMissed(reroute)
+                            if (reroute) packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            finish()
+                        },
+                    )
+                } else {
+                    // A second alarm starts from a clean screen (a solved sum is not kept).
+                    androidx.compose.runtime.key(title, text) {
+                        RingScreen(title, text, quiz, tracking.overshoot, network, onDismiss = if (test) ::finish else vm::stopAlarm)
                     }
                 }
             }
         }
     }
 
-    private fun dismiss() {
-        (application as MetroApp).container.tracking.stopAlarm()
-        finish()
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        read(intent)
     }
 
-    companion object {
-        const val EXTRA_TITLE = "title"
+    private fun read(intent: Intent) {
+        title = intent.getStringExtra(AlarmScreenArgs.TITLE).orEmpty()
+        text = intent.getStringExtra(AlarmScreenArgs.TEXT).orEmpty()
+        quiz = intent.getBooleanExtra(AlarmScreenArgs.QUIZ, false)
+        test = intent.getBooleanExtra(AlarmScreenArgs.TEST, false)
     }
+
 }

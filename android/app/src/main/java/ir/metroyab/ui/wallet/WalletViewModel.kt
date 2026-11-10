@@ -16,13 +16,18 @@ class WalletViewModel(application: Application) : MetroViewModel(application) {
     /** This person's numeric code (user id): customers pay them by it, at a stall or a shop. */
     val userCode: StateFlow<String?> = session.userCode
     val walletOnline: Boolean get() = container.wallet.online
-    /** The balance is shown only after the phone's lock (see the wallet screen). */
-    val balanceHidden = cards.balanceHidden
-    fun setBalanceHidden(hidden: Boolean) { viewModelScope.launch { cards.setBalanceHidden(hidden) } }
     val transitCards = cards.cards
 
+    /** Counts the operations that went through: the balance shown is fetched again after each. */
+    private val _balanceVersion = kotlinx.coroutines.flow.MutableStateFlow(0)
+    val balanceVersion: kotlinx.coroutines.flow.StateFlow<Int> = _balanceVersion
+
     fun <T> wallet(step: suspend WalletService.() -> WalletResult<T>, onResult: (WalletResult<T>) -> Unit) {
-        viewModelScope.launch { onResult(container.wallet.step()) }
+        viewModelScope.launch {
+            val r = container.wallet.step()
+            if (r is WalletResult.Ok) _balanceVersion.value++
+            onResult(r)
+        }
     }
 
     fun saveTransitCard(card: TransitCard) { viewModelScope.launch { cards.save(card) } }

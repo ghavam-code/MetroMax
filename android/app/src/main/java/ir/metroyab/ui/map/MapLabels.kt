@@ -1,0 +1,130 @@
+package ir.metroyab.ui.map
+
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.FlowPreview
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import ir.metroyab.ui.theme.Vazirmatn
+import ir.metroyab.model.MetroNetwork
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.runtime.State
+
+/** The station names of the map, measured once, and where each goes (see [LabelPlacer]). */
+internal class MapLabels(
+    val textMeasurer: TextMeasurer,
+    val names: Map<Int, TextLayoutResult>,
+    val boldLabels: Map<Int, TextLayoutResult>,
+    val boldWorldLabels: Map<Int, TextLayoutResult>,
+    val metroNames: Map<Int, TextLayoutResult>,
+    val worldPerTextPx: Float,
+    val placements: Map<Int, LabelPlacement>,
+    val placeStyle: TextStyle,
+)
+
+/**
+ * Measures the names and places them without overlap (about 400 of them: off the main thread, so the
+ * names appear a beat later). With [emphasiseMetro] (metro and BRT shown together) the metro's names
+ * are bigger and take their line's colour.
+ */
+@Composable
+internal fun rememberMapLabels(network: MetroNetwork, geometry: MapGeometry, emphasiseMetro: Boolean): MapLabels {
+    val density = LocalDensity.current
+    val colors = MaterialTheme.colorScheme
+    val textMeasurer = rememberTextMeasurer(cacheSize = 256)
+    val labelStyle = TextStyle(fontSize = 12.sp, color = colors.onSurface, fontFamily = Vazirmatn)
+    // Station names are part of the map: measured once, sized in world units and
+    // scaled with the zoom, so a placement that is free of overlaps stays free.
+    val names: Map<Int, TextLayoutResult> = remember(network, labelStyle) {
+        val wrapAt = with(density) { (12.sp.toPx() * 7).toInt() }
+        network.stations.associate {
+            it.id to textMeasurer.measure(it.nameFa, labelStyle, constraints = Constraints(maxWidth = wrapAt))
+        }
+    }
+    val worldPerTextPx = remember(labelStyle) { WORLD_NAME_HEIGHT / textMeasurer.measure("ا", labelStyle).size.height }
+    // Placing ~400 names without overlap takes a moment: off the main thread (the names appear a beat later).
+    val placements: Map<Int, LabelPlacement> by produceState(emptyMap(), geometry, names) {
+        val sizes = names.mapValues { (_, l) -> Size(l.size.width * worldPerTextPx, l.size.height * worldPerTextPx) }
+        value = withContext(Dispatchers.Default) {
+            val order = geometry.points.keys.sortedWith(compareBy({ it !in geometry.interchanges }, { it }))
+            LabelPlacer(
+                points = geometry.points,
+                segments = geometry.segments.flatMap { geometry.polyline(it).zipWithNext() },
+                gap = NAME_GAP, dotRadius = DOT_OBSTACLE,
+            ).place(sizes, order)
+        }
+    }
+    val boldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle) {
+        val bold = labelStyle.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        network.stations.associate { it.id to textMeasurer.measure(it.nameFa, bold) }
+    }
+    // The same names in bold at the map's own size: drawn in the overlap-free placements.
+    val boldWorldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle) {
+        val wrapAt = with(density) { (12.sp.toPx() * 7).toInt() }
+        val bold = labelStyle.copy(fontWeight = FontWeight.Bold)
+        network.stations.associate { it.id to textMeasurer.measure(it.nameFa, bold, constraints = Constraints(maxWidth = wrapAt)) }
+    }
+
+    // Metro and BRT names together: the metro's get bigger and take their line's colour, to stand apart from the bus stops'.
+    val metroNames: Map<Int, TextLayoutResult> = remember(network, labelStyle, emphasiseMetro) {
+        if (!emphasiseMetro) emptyMap() else {
+            val wrapAt = with(density) { (12.sp.toPx() * 7).toInt() }
+            network.stations.filter { !network.isBrtStation(it.id) }.associate { st ->
+                val color = network.linesOf(st.id).firstOrNull()?.let { Color(it.color.toInt()) } ?: colors.onSurface
+                st.id to textMeasurer.measure(st.nameFa, labelStyle.copy(color = color, fontWeight = FontWeight.Bold),
+                    constraints = Constraints(maxWidth = wrapAt))
+            }
+        }
+    }
+    val placeStyle = remember(colors.onSurface) { TextStyle(fontSize = 11.sp, color = colors.onSurface.copy(alpha = 0.5f), fontFamily = Vazirmatn) }
+    return MapLabels(textMeasurer, names, boldLabels, boldWorldLabels, metroNames, worldPerTextPx, placements, placeStyle)
+}
+
+/**
+ * The roads under the metro, drawn into a picture whenever the view has settled (80 ms without pan or
+ * zoom); in between, the last picture is moved and scaled: smooth at any zoom.
+ */
+@Composable
+internal fun rememberBaseImage(
+    baseMap: BaseMap?, geographic: Boolean, size: () -> Size, scale: () -> Float, offsetNow: () -> Offset,
+): State<BaseMap.RenderedBase?> {
+    val density = LocalDensity.current
+    val roadInk = MaterialTheme.colorScheme.onSurface
+    val image = remember { mutableStateOf<BaseMap.RenderedBase?>(null) }
+    val sizeNow = size()
+    LaunchedEffect(baseMap, geographic, sizeNow, roadInk) {
+        val base = baseMap
+        if (!geographic || base == null || sizeNow.width <= 0f) { image.value = null; return@LaunchedEffect }
+        val widths = with(density) { listOf(1.8.dp.toPx(), 1.3.dp.toPx(), 0.9.dp.toPx(), 0.7.dp.toPx()) }
+        val inks = listOf(0.20f, 0.15f, 0.11f, 0.08f).map { roadInk.copy(alpha = it).toArgb() }
+        @OptIn(FlowPreview::class)
+        snapshotFlow { scale() to offsetNow() }
+            .debounce(80)
+            .collectLatest { (sc, o) -> if (sc > 0f) image.value = base.render(sc, o, sizeNow, widths, inks) }
+    }
+    return image
+}

@@ -50,7 +50,7 @@ import ir.metroyab.chat.ChatRoom
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.LineBadge
-import ir.metroyab.ui.format.persianDigits
+import ir.metroyab.util.format.persianDigits
 import ir.metroyab.ui.theme.BoardInk
 import ir.metroyab.ui.theme.MetroYellow
 import ir.metroyab.ui.theme.BoardAccent
@@ -109,6 +109,18 @@ fun ChatScreen(vm: ChatViewModel) {
                 TextButton(onClick = vm::leaveRoom) { Text(stringResource(R.string.chat_leave), color = OnBoardMuted) }
             }
         }
+        // The ride ended: everything still works, and the room closes (and is emptied) when the time is up.
+        val closing by vm.closingAt.collectAsStateWithLifecycle()
+        closing?.let { at ->
+            var now by remember { mutableStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(at) { while (true) { now = System.currentTimeMillis(); delay(1_000) } }
+            val left = ((at - now) / 1000).coerceAtLeast(0).toInt()
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Banner(stringResource(R.string.chat_closing, persianDigits("%d:%02d".format(left / 60, left % 60)))) {
+                    TextButton(onClick = vm::leaveRoom) { Text(stringResource(R.string.chat_close_now)) }
+                }
+            }
+        }
         // On another train or at another station now: offer to move, never move by itself.
         val other = detected
         if (room != null && other != null && other.id != room?.id) {
@@ -124,8 +136,8 @@ fun ChatScreen(vm: ChatViewModel) {
             }
         }
 
-        // The games are on all the time for now (to test them anywhere): no room, no tracking needed.
-        GameCard(vm, profile.quizPoints)
+        // Chat and games belong to a room (a train, or a station): without one they are off.
+        if (room != null) GameCard(vm, profile.quizPoints)
 
         LazyColumn(
             state = list,
