@@ -34,6 +34,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -201,11 +202,13 @@ fun MetroMap(
     // Pulse only while the map is on screen (the live screen scrolls it out of view).
     var onScreen by remember { mutableStateOf(true) }
     Box(modifier.onGloballyPositioned { c -> onScreen = c.boundsInWindow().let { it.width > 0f && it.height > 0f } }) {
-        // Layer 1, the map itself: redrawn on pan, zoom or new data - not every frame.
+        // Layer 1, the map itself: redrawn on pan, zoom or new data - not every frame. Kept as a picture
+        // (offscreen): while only the pulsing dot above changes, the GPU shows that picture again instead of
+        // re-issuing thousands of lines and names (32 % of a core with tracking on, Nov 2026).
         Canvas(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .onSizeChanged { size = Size(it.width.toFloat(), it.height.toFloat()) }
                 .pointerInput(geometry) {
                     detectTransformGestures { centroid, pan, zoom, _ ->

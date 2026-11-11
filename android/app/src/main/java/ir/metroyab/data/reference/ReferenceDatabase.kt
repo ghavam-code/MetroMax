@@ -11,6 +11,7 @@ import androidx.room.RoomDatabase
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
 
 @Dao
 interface ReferenceDao {
@@ -72,7 +73,7 @@ abstract class ReferenceDatabase : RoomDatabase() {
             context.assets.open(ASSET_META).bufferedReader().use { reader ->
                 Json.parseToJsonElement(reader.readText()).jsonObject["data_version"]?.jsonPrimitive?.content
             }
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             null
         } catch (e: IllegalArgumentException) {
             // A damaged meta file must not stop the app: it is read as "no data version".

@@ -94,10 +94,11 @@ object ReferenceBuilder {
         val network = MetroNetwork(lines, stations, routes, bends, geoBends)
         // The closed part, for the map alone.
         val closedLines = rows.lines.filter { it.id !in activeLines }
-        val closedRoutes = rows.routes.filter { it.lineId !in activeLines }
+        // ... and the unopened end of an open line (its stations are inactive): the whole route, drawn closed where a station is.
+        val closedRoutes = rows.routes.filter { r -> r.lineId !in activeLines || rows.routeStops.any { it.routeId == r.id && it.stationId !in activeStations } }
         val closedStops = rows.routeStops.filter { s -> closedRoutes.any { it.id == s.routeId } }.sortedBy { it.seq }.groupBy { it.routeId }
         val closedIds = closedStops.values.flatten().mapTo(HashSet()) { it.stationId }
-        val closed = if (closedLines.isEmpty()) null else MetroNetwork(
+        val closed = if (closedRoutes.isEmpty()) null else MetroNetwork(
             closedLines.map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color), it.network) },
             rows.stations.filter { it.id in closedIds }.map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY, it.surface == 1) },
             closedRoutes.map { r -> Route(r.id, r.lineId, r.nameFa, r.nameEn, closedStops[r.id].orEmpty().map { it.stationId }) },

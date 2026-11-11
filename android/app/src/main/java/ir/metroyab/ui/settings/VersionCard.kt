@@ -60,5 +60,7 @@ internal fun VersionCard(version: String) {
             style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.settings_trial_pro), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(10.dp))
+        UpdateCard()
     }
 }

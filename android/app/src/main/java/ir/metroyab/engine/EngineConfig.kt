@@ -6,6 +6,15 @@ data class EngineConfig(
     val servingWeight: Double = 3.0,
     /** Evidence of an unknown sector of a station's own base station, relative to a known cell. */
     val baseStationFactor: Double = 0.8,
+    /** An unknown sector of ANOTHER station's base station counts from this signal up (platform-strong). */
+    val otherBaseStationMinDbm: Int = -88,
+    /**
+     * On a trip: this long on cells that name no station, with the next planned station still not reached
+     * (a hop takes about [meanHopSeconds]) - the person is told they may be riding the wrong way.
+     */
+    val overdueMillis: Long = 5 * 60_000L,
+    /** With one SIM, the wrong-direction platform must be named this many scans in a row (two SIMs: both at once). */
+    val singleSimPlatformScans: Int = 5,
     /** Same for (arfcn, pci) neighbour matches - much weaker, they are not unique. */
     val neighborWeight: Double = 0.8,
     /**

@@ -54,6 +54,12 @@ fun SettingsScreen(vm: MainViewModel) {
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        PermissionsPanel(
+            showAll = true,
+            oemConfirmed = settings.oemBackgroundConfirmed,
+            onOemConfirmed = { v -> vm.updateSettings { it.copy(oemBackgroundConfirmed = v) } },
+        )
+
         SectionCard(stringResource(R.string.settings_device)) {
             val id = deviceId.orEmpty()
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -68,12 +74,6 @@ fun SettingsScreen(vm: MainViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-
-        PermissionsPanel(
-            showAll = true,
-            oemConfirmed = settings.oemBackgroundConfirmed,
-            onOemConfirmed = { v -> vm.updateSettings { it.copy(oemBackgroundConfirmed = v) } },
-        )
 
         SectionCard(stringResource(R.string.settings_group_stations)) {
             Text(stringResource(R.string.settings_group_stations_hint), style = MaterialTheme.typography.bodySmall,

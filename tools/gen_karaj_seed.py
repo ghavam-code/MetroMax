@@ -24,7 +24,6 @@ S = {
     "طالقانی": (208, 35.8221476, 50.9883193),
     "چهارراه مصباح": (209, 35.8022364, 50.9911683),
     "میدان امام حسین": (210, 35.7975009, 51.001571),
-    "شهید سلطانی": (211, 35.7858826, 51.0059834),
     "باغستان": (212, 35.8734377, 50.9652758),
     "زندان رجایی‌شهر": (213, 35.8622399, 50.9790431),
     "میدان دانشگاه": (214, 35.851225, 50.9837953),
@@ -34,7 +33,8 @@ S = {
     "بلوار شورا": (218, 35.8176175, 51.0147062),
     "سه‌راه دانشکده": (219, 35.8086234, 51.0044682),
 }
-EXISTING = {"گلشهر": 3, "محمدشهر": 4}
+# "شهید سلطانی" is the other name of the Karaj station of the Tehran-Karaj line (station 5).
+EXISTING = {"گلشهر": 3, "محمدشهر": 4, "شهید سلطانی": 5}
 
 # line id, ref, colour, stations in order (Wikipedia order, unknown positions left out)
 LINES = [
@@ -66,6 +66,14 @@ write("stations.csv", ["id", "name_fa", "name_en", "lat", "lon", "underground", 
       [[i, n, "", la, lo, "", ""] for n, (i, la, lo) in S.items()])
 write("routes.csv", ["id", "line_id", "osm_id", "name_fa", "name_en"],
       [[f"{i}-r", i, "", n, n] for i, _, _, n, _ in LINES])
-write("route_stops.csv", ["route_id", "seq", "station_id"],
-      [[f"{i}-r", k + 1, sid(name)] for i, _, _, _, names in LINES for k, name in enumerate(names)])
+# Line 2 runs between these four (Wikipedia, 1401-1404); the stations between them are passed without stopping.
+OPEN_K2 = {"چهل و پنج متری گلشهر", "رجایی‌شهر", "طالقانی", "شهید سلطانی"}
+
+
+def service(line, name):
+    return 0 if line == "karaj-2" and name not in OPEN_K2 else 1
+
+
+write("route_stops.csv", ["route_id", "seq", "station_id", "service"],
+      [[f"{i}-r", k + 1, sid(name), service(i, name)] for i, _, _, _, names in LINES for k, name in enumerate(names)])
 print("ok", len(S), "stations")

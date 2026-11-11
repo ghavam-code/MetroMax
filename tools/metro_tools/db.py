@@ -38,8 +38,12 @@ _ADDED_COLUMNS = [
 
 #: SQL condition on `station`: not a BRT stop. Metro-only tools (timetable, schematic
 #: layout) look stations up by name, and BRT stops share many names with the metro's.
-METRO_STATION = ("id NOT IN (SELECT rs.station_id FROM route_stop rs JOIN route r ON r.id = rs.route_id "
-                 "JOIN line l ON l.id = r.line_id WHERE l.network = 'تندروی تهران')")
+#: The Karaj city lines are left out the same way (their "طالقانی" is not Tehran's); a station shared with a
+#: Tehran line (Golshahr) stays.
+METRO_STATION = ("(id NOT IN (SELECT rs.station_id FROM route_stop rs JOIN route r ON r.id = rs.route_id "
+                 "JOIN line l ON l.id = r.line_id WHERE l.network IN ('تندروی تهران', 'متروی کرج')) "
+                 "OR id IN (SELECT rs.station_id FROM route_stop rs JOIN route r ON r.id = rs.route_id "
+                 "JOIN line l ON l.id = r.line_id WHERE l.network NOT IN ('تندروی تهران', 'متروی کرج')))")
 
 
 def connect(path: Path = paths.MASTER_DB) -> sqlite3.Connection:

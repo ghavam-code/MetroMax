@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import android.location.LocationManager
 
 /** Every permission/special access the app uses, with a way to check and to fix it. */
 object Permissions {
@@ -56,12 +57,20 @@ object Permissions {
 
     fun canDrawOverlays(context: Context): Boolean = Settings.canDrawOverlays(context)
 
+    /**
+     * Every access the app asks for is in place (the manufacturer's own background screen aside: Android
+     * cannot tell). While false the app opens on the settings, where the missing ones are listed.
+     */
+    fun allGranted(context: Context): Boolean =
+        hasLocation(context) && hasPhoneState(context) && canPostNotifications(context) &&
+            canUseFullScreenIntent(context) && canDrawOverlays(context) && isIgnoringBatteryOptimizations(context)
+
     fun isIgnoringBatteryOptimizations(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
     /** Android only reports cells while the system location switch is on. */
     fun isLocationEnabled(context: Context): Boolean =
-        context.getSystemService(android.location.LocationManager::class.java).isLocationEnabled
+        context.getSystemService(LocationManager::class.java).isLocationEnabled
 
     // ---- intents that open the matching system screen
 

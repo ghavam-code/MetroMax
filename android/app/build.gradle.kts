@@ -1,4 +1,7 @@
-﻿plugins {
+import java.time.LocalDate
+import java.time.ZoneId
+
+plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -14,11 +17,22 @@ android {
         applicationId = "ir.metroyab"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 13
-        versionName = "1.1.10"
+        versionCode = 21
+        versionName = "1.1.18"
         // MetroYab's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
         // the profile says so instead of pretending. Set to the https address once the server is up.
         buildConfigField("String", "ACCOUNT_API_URL", "\"\"")
+        // Every published version stops working on this day (Tehran time) until the person installs a newer one.
+        // Set it with each release; the build fails when it is already past.
+        val expiresOn = "2027-03-04"
+        val expiresAt = LocalDate.parse(expiresOn).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().toEpochMilli()
+        require(expiresAt > System.currentTimeMillis()) { "expiresOn ($expiresOn) is in the past: set the expiry of this version" }
+        buildConfigField("long", "EXPIRES_AT_MS", "${expiresAt}L")
+        // Where the app looks for a newer version (a JSON file, see update/AppUpdate.kt). Empty = no server yet.
+        buildConfigField("String", "UPDATE_MANIFEST_URL", "\"\"")
+        // SHA-256 of the certificate the published APKs are signed with: a copy signed by anyone else refuses to run.
+        // Now the debug key of the build PC (dist/ APKs are signed with it); replace with the release key's when there is one.
+        buildConfigField("String", "SIGNER_SHA256", "\"D2:58:E4:09:10:2A:85:4F:80:40:22:69:26:D2:1D:C1:E5:64:9F:62:69:A1:A5:63:50:04:34:D4:80:DF:C9:F7\"")
     }
 
     buildTypes {
@@ -55,6 +69,8 @@ android {
 tasks.withType<Test>().configureEach {
     // Replay tests find recorded rides and the reference DB relative to the repository.
     systemProperty("metroyab.repo", rootProject.projectDir.parentFile.absolutePath)
+    // RideReplayTest: -Dmetroyab.ride=<exported ride.json> replays that one file.
+    System.getProperty("metroyab.ride")?.let { systemProperty("metroyab.ride", it) }
 }
 
 room {

@@ -27,6 +27,8 @@ import ir.metroyab.model.distanceM
 import ir.metroyab.planner.LinkResult
 import ir.metroyab.planner.Place
 import ir.metroyab.ui.components.StationSearchDialog
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 fun placeOfStation(station: Station): Place = Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)
 
@@ -47,7 +49,7 @@ fun pointPlace(network: MetroNetwork, found: LinkResult.Found, base: String, nea
  * One end of the trip: a station from the search (with the metro / BRT ticks), the user's own
  * position, or a place from a copied link. Shows the place's name; clear it with the cross.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlaceField(
     label: String,
@@ -75,7 +77,7 @@ fun PlaceField(
                 if (place != null) TextButton(onClick = { onPick(null) }) { Text("\u2715") }
             }
         }
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             onMyLocation?.let { TextButton(onClick = it) { Text(stringResource(R.string.place_my_location)) } }
             TextButton(onClick = { onMap = true }) { Text(stringResource(R.string.place_on_map)) }
         }

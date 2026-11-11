@@ -58,6 +58,10 @@ import ir.metroyab.ui.theme.BoardAccent
 import ir.metroyab.ui.theme.BoardBg
 import ir.metroyab.ui.theme.OnBoard
 import ir.metroyab.ui.theme.OnBoardMuted
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import ir.metroyab.profile.Avatars
+import ir.metroyab.profile.Feature
+import ir.metroyab.ui.profile.AvatarView
 
 /**
  * Chat with the people on the same train (room = line + scheduled train + day), or at the
@@ -74,14 +78,14 @@ fun ChatScreen(vm: ChatViewModel) {
     val network = reference?.network
     val messages = room?.let { r -> all.filter { it.roomId == r.id } }.orEmpty()
     var text by rememberSaveable { mutableStateOf("") }
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+    LifecycleResumeEffect(Unit) {
         vm.screenShown(true)
         onPauseOrDispose { vm.screenShown(false) }
     }
     val list = rememberLazyListState()
     val profile by vm.profile.collectAsStateWithLifecycle()
     // Everyone may read the room; writing and playing need Pro and the first verification step.
-    val canSend = profile.can(ir.metroyab.profile.Feature.CHAT_SEND)
+    val canSend = profile.can(Feature.CHAT_SEND)
     var wait by remember { mutableStateOf(0) }
     LaunchedEffect(wait > 0) { while (wait > 0) { delay(1_000); wait = vm.chatWaitSeconds() } }
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.animateScrollToItem(messages.lastIndex) }
@@ -140,7 +144,7 @@ fun ChatScreen(vm: ChatViewModel) {
         }
 
         // Chat and games belong to a room (a train, or a station): without one they are off.
-        if (room != null) GameCard(vm, profile.quizPoints, canPlay = profile.can(ir.metroyab.profile.Feature.GAMES_PLAY))
+        if (room != null) GameCard(vm, profile.quizPoints, canPlay = profile.can(Feature.GAMES_PLAY))
         if (!canSend) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Banner(stringResource(R.string.chat_view_only)) }
 
         LazyColumn(
@@ -167,7 +171,7 @@ fun ChatScreen(vm: ChatViewModel) {
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            ir.metroyab.ui.profile.AvatarView(ir.metroyab.profile.Avatars.get(m.avatar), 28.dp)
+                            AvatarView(Avatars.get(m.avatar), 28.dp)
                             Spacer(Modifier.size(8.dp))
                             Column {
                                 Text(m.sender, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)

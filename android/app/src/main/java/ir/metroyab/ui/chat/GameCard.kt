@@ -41,6 +41,7 @@ import ir.metroyab.ui.theme.BoardTrack
 import ir.metroyab.ui.theme.MetroYellow
 import ir.metroyab.ui.theme.OnBoard
 import ir.metroyab.ui.theme.OnBoardMuted
+import androidx.compose.material3.Button
 
 private fun Game.label(): Int = when (this) {
     Game.QUESTIONS -> R.string.game_questions
@@ -71,7 +72,7 @@ fun GameCard(vm: ChatViewModel, totalPoints: Int, canPlay: Boolean = true) {
                     Text(stringResource(R.string.game_title), style = MaterialTheme.typography.titleMedium, color = OnBoard)
                     Text(stringResource(R.string.quiz_total, persianDigits(totalPoints)), style = MaterialTheme.typography.labelSmall, color = OnBoardMuted)
                 }
-                androidx.compose.material3.Button(onClick = vm::startGame, enabled = canPlay) { Text(stringResource(R.string.game_start)) }
+                Button(onClick = vm::startGame, enabled = canPlay) { Text(stringResource(R.string.game_start)) }
             }
         }
         return

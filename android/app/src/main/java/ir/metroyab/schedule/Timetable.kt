@@ -4,6 +4,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.Instant
 
 /** Which official timetable applies. Iranian week: Saturday-Wednesday are regular days. */
 enum class DayType(val key: String) {
@@ -24,7 +25,7 @@ object TehranClock {
     val zone: ZoneId = ZoneId.of("Asia/Tehran")
 
     fun at(epochMillis: Long): ZonedDateTime =
-        ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(epochMillis), zone)
+        ZonedDateTime.ofInstant(Instant.ofEpochMilli(epochMillis), zone)
 
     fun secondOfDay(epochMillis: Long): Int = at(epochMillis).toLocalTime().toSecondOfDay()
 

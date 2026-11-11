@@ -31,11 +31,23 @@ class RideEvents(
 
     /** The station whose line-change alert already rang (once per pass). */
     private var transferRungAt: Int? = null
+    private val reminder = TransferReminder()
 
     /** The ride ended or the trip changed: the next one starts clean. */
     fun reset() {
         passes.reset()
         transferRungAt = null
+        reminder.reset()
+    }
+
+    /** Every scan: still at the line change five minutes on, the platform is said once more (a switch in the settings). */
+    fun tick(now: Long) {
+        if (!host.tripOn || alarm.isRinging) return
+        val network = host.reference?.network ?: return
+        val (station, text) = reminder.due(host.activeEngine()?.currentEstimate()?.stationId, now) ?: return
+        if (!host.settings.transferReminder) return
+        rideLog.log(EventType.PRE_ALARM, station, detail = "transfer_reminder")
+        arrivals.onTransferReminder(network, station, text, host.settings)
     }
 
     /** The user answered "plan again": the line-change alert may ring again. */
@@ -60,6 +72,11 @@ class RideEvents(
                     rideLog.log(EventType.OFF_ROUTE, event.stationId,
                         detail = "expected=${event.expectedNextId} wrong_direction=${event.wrongDirection}")
                     warnings.offRoute(network, event.stationId, event.expectedNextId, event.wrongDirection)
+                }
+                is EngineEvent.Overdue -> {
+                    if (alarm.isRinging) continue
+                    rideLog.log(EventType.OFF_ROUTE, event.fromStationId, detail = "overdue expected=${event.expectedNextId}")
+                    warnings.overdue(network, event.expectedNextId)
                 }
                 is EngineEvent.PreAlarm -> {
                     rideLog.log(EventType.PRE_ALARM, event.destinationId, value = event.stopsLeft.toDouble())
@@ -89,6 +106,8 @@ class RideEvents(
         val transfer = transferText(event.stationId, estimate)
         if (transfer != null && transferRungAt != event.stationId) {
             transferRungAt = event.stationId
+            transferText(event.stationId, estimate, R.string.transfer_reminder_towards, R.string.transfer_reminder)
+                ?.let { reminder.arm(event.stationId, it, System.currentTimeMillis()) }
             ring.start(event.stationId, atDestination = false)
             rideLog.log(EventType.PRE_ALARM, event.stationId, line, detail = "transfer")
             alarm.ring(network, event.stationId, host.settings, transfer)
@@ -108,14 +127,16 @@ class RideEvents(
     }
 
     /** At the trip's line change: what to do there, for the arrival notification. */
-    private fun transferText(stationId: Int, estimate: Estimate?): String? {
+    private fun transferText(
+        stationId: Int, estimate: Estimate?,
+        withTowards: Int = R.string.transfer_now_towards, plain: Int = R.string.transfer_now,
+    ): String? {
         val network = host.reference?.network ?: return null
         val plan = estimate?.trip?.plan ?: return null
         val t = TransferGuide.next(network, plan)?.takeIf { it.stationId == stationId } ?: return null
         val line = network.lineById[t.toLineId]?.nameFa ?: return null
         val towards = t.towardsStationId?.let { network.stationById[it]?.nameFa }
         val context = host.context
-        return if (towards != null) context.getString(R.string.transfer_now_towards, line, towards)
-        else context.getString(R.string.transfer_now, line)
+        return if (towards != null) context.getString(withTowards, line, towards) else context.getString(plain, line)
     }
 }

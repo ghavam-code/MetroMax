@@ -4,6 +4,7 @@ import ir.metroyab.R
 import ir.metroyab.inbox.InboxCenter
 import ir.metroyab.inbox.InboxKind
 import android.content.Context
+import ir.metroyab.util.format.persianDigits
 
 /**
  * What the person who invited gets. Someone signs up with their personal link and buys Pro: the inviter gets a
@@ -32,7 +33,7 @@ class InviteRewards(
         val first = inbox.add(
             "buy:$eventId", InboxKind.INVITE_PURCHASED,
             context.getString(R.string.inbox_bought_title),
-            context.getString(R.string.inbox_bought_text, inviteeLabel, ir.metroyab.util.format.persianDigits(DISCOUNT_DAYS), ir.metroyab.util.format.persianDigits(POINTS)),
+            context.getString(R.string.inbox_bought_text, inviteeLabel, persianDigits(DISCOUNT_DAYS), persianDigits(POINTS)),
         )
         // The reward is given only the first time this event is seen (a repeated push changes nothing).
         if (first) profiles.update { it.copy(inviteCreditDays = it.inviteCreditDays + DISCOUNT_DAYS, missionPoints = it.missionPoints + POINTS) }

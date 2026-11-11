@@ -35,6 +35,8 @@ import ir.metroyab.profile.Validators
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.util.format.persianDigits
+import androidx.compose.ui.platform.LocalResources
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun IdentityCard(vm: ProfileViewModel, profile: Profile) {
@@ -43,11 +45,11 @@ internal fun IdentityCard(vm: ProfileViewModel, profile: Profile) {
     var message by remember { mutableStateOf<String?>(null) }
     val needsServer = stringResource(R.string.account_needs_server)
     val ready = Validators.mobile(profile.mobile)
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
     // A new SMS code only every minute (the server limits it too).
     var resendAt by rememberSaveable { mutableStateOf(0L) }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(resendAt) { while (System.currentTimeMillis() < resendAt) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1_000) }; now = System.currentTimeMillis() }
+    LaunchedEffect(resendAt) { while (System.currentTimeMillis() < resendAt) { now = System.currentTimeMillis(); delay(1_000) }; now = System.currentTimeMillis() }
     val wait = ((resendAt - now + 999) / 1000).coerceAtLeast(0).toInt()
     var busy by remember { mutableStateOf(false) }
     fun show(r: AccountResult, onOk: () -> Unit = {}) {

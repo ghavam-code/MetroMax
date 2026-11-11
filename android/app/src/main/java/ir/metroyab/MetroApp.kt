@@ -6,6 +6,7 @@ import ir.metroyab.notify.Notifications
 import ir.metroyab.tracking.TrackingService
 import ir.metroyab.ui.AlarmActivity
 import ir.metroyab.ui.MainActivity
+import ir.metroyab.notify.AppVolume
 
 class MetroApp : Application() {
     lateinit var container: AppContainer
@@ -20,7 +21,7 @@ class MetroApp : Application() {
         BuildExpiry.now(this)   // loads the latest time ever seen
         container = AppContainer(this)
         // A run that died while the alarm stream was at full leaves the phone's own level to be put back.
-        ir.metroyab.notify.AppVolume.restoreLeftover(this)
+        AppVolume.restoreLeftover(this)
         Notifications.createChannels(this)
     }
 }

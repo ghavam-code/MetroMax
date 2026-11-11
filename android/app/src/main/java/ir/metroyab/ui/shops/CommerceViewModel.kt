@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@file:OptIn(ExperimentalCoroutinesApi::class)
 
 package ir.metroyab.ui.shops
 
@@ -19,6 +19,15 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import ir.metroyab.BuildConfig
+import ir.metroyab.data.shops.ShopDiscount
+import ir.metroyab.data.shops.ShopReportEntity
+import ir.metroyab.kyc.KycDoc
+import ir.metroyab.missions.MissionKind
+import ir.metroyab.profile.AccessLevel
+import ir.metroyab.profile.Feature
+import ir.metroyab.profile.Invites
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /** Shops and street vendors in the stations: browsing, the user's own, and admin review. */
 class CommerceViewModel(application: Application) : MetroViewModel(application) {
@@ -43,7 +52,7 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
     fun saveShop(shop: ShopEntity, onSaved: (Long) -> Unit) {
         val p = profile.value
         // A shop is registered by access level 3: Pro, verified, national card and business licence handed in.
-        if (!p.can(ir.metroyab.profile.Feature.REGISTER_SHOP)) return
+        if (!p.can(Feature.REGISTER_SHOP)) return
         viewModelScope.launch {
             val me = deviceIdOrEmpty()
             if (shop.id == 0L && shopRepo.mine(me).first() != null) return@launch
@@ -64,11 +73,11 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
 
     /** Only a role that may register a shop (or a stall) sets its wallet discount; it is not a new submission, so nothing goes back to review. */
     fun setShopDiscount(id: Long, percent: Int) {
-        if (!profile.value.can(ir.metroyab.profile.Feature.SHOP_DISCOUNT)) return
+        if (!profile.value.can(Feature.SHOP_DISCOUNT)) return
         viewModelScope.launch { shopRepo.setDiscount(id, deviceIdOrEmpty(), percent) }
     }
     fun setVendorDiscount(id: Long, percent: Int) {
-        if (!profile.value.can(ir.metroyab.profile.Feature.VENDOR_DISCOUNT) || !ir.metroyab.data.shops.ShopDiscount.valid(percent)) return
+        if (!profile.value.can(Feature.VENDOR_DISCOUNT) || !ShopDiscount.valid(percent)) return
         viewModelScope.launch { vendorRepo.setDiscount(id, deviceIdOrEmpty(), percent) }
     }
 
@@ -93,7 +102,7 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
         val code = session.userCode.value ?: return
         val p = profile.value
         // A stall is registered by access level 2: Pro, verified and the national card handed in.
-        if (!p.can(ir.metroyab.profile.Feature.REGISTER_VENDOR)) return
+        if (!p.can(Feature.REGISTER_VENDOR)) return
         viewModelScope.launch {
             val me = deviceIdOrEmpty()
             if (v.id == 0L && vendorRepo.mine(me).first() != null) return@launch
@@ -135,22 +144,22 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
      */
     private fun creditInviter(invitedBy: String, ownerDevice: String, eventId: String) {
         val me = deviceIdOrEmpty()
-        if (invitedBy.isBlank() || ownerDevice == me || invitedBy != ir.metroyab.profile.Invites.codeFor(me)) return
-        container.missions.record(ir.metroyab.missions.MissionKind.SELLER_INVITE_APPROVED, eventId)
+        if (invitedBy.isBlank() || ownerDevice == me || invitedBy != Invites.codeFor(me)) return
+        container.missions.record(MissionKind.SELLER_INVITE_APPROVED, eventId)
     }
 
     /** The seller's documents are on this phone (an admin who is also the seller, in development); else they come with the server. */
     fun docsOnThisPhone(ownerDevice: String): Boolean =
-        ownerDevice == deviceIdOrEmpty() && container.kyc.exists(ir.metroyab.kyc.KycDoc.ID_CARD)
+        ownerDevice == deviceIdOrEmpty() && container.kyc.exists(KycDoc.ID_CARD)
 
     /**
      * Development only: with no account server configured, an admin phone can mark its own mobile and national code
      * as verified, to try the screens that need level 1. It disappears the moment a server address is set.
      */
-    val devToolsAvailable: Boolean get() = ir.metroyab.BuildConfig.ACCOUNT_API_URL.isBlank()
+    val devToolsAvailable: Boolean get() = BuildConfig.ACCOUNT_API_URL.isBlank()
 
     /** Development only: behave as [level] (null: as the real role), to see what each role sees. */
-    fun devSetLevel(level: ir.metroyab.profile.AccessLevel?) {
+    fun devSetLevel(level: AccessLevel?) {
         if (!isAdmin.value || !devToolsAvailable) return
         session.updateProfile { it.copy(devLevel = level?.name.orEmpty()) }
     }
@@ -172,9 +181,9 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
 
     /** A shop that stands in a station but is not in the app: waits for an admin to check it. */
     fun reportShop(name: String, stationId: Int, note: String) {
-        if (!profile.value.can(ir.metroyab.profile.Feature.MISSION_REPORT_SHOP) || name.isBlank()) return
+        if (!profile.value.can(Feature.MISSION_REPORT_SHOP) || name.isBlank()) return
         viewModelScope.launch {
-            reports.insert(ir.metroyab.data.shops.ShopReportEntity(name = name.trim(), stationId = stationId, note = note.trim(), reporterDevice = deviceIdOrEmpty()))
+            reports.insert(ShopReportEntity(name = name.trim(), stationId = stationId, note = note.trim(), reporterDevice = deviceIdOrEmpty()))
         }
     }
 
@@ -185,7 +194,7 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
             reports.setStatus(id, if (approve) ShopStatus.APPROVED else ShopStatus.REJECTED, note)
             // The reporter earns the mission when an admin confirms the shop is real.
             if (approve && report.reporterDevice == deviceIdOrEmpty()) {
-                container.missions.record(ir.metroyab.missions.MissionKind.SHOP_REPORT_APPROVED, "report:$id")
+                container.missions.record(MissionKind.SHOP_REPORT_APPROVED, "report:$id")
             }
         }
     }

@@ -18,6 +18,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import ir.metroyab.profile.RideStats
 
 class JournalRepository(private val dao: JournalDao) {
 
@@ -154,7 +155,7 @@ class JournalRepository(private val dao: JournalDao) {
     }
 
     /** Rides, stations and contributions recorded on this phone. */
-    suspend fun rideStats(): ir.metroyab.profile.RideStats = ir.metroyab.profile.RideStats(
+    suspend fun rideStats(): RideStats = RideStats(
         trips = dao.tripCount(),
         stations = dao.arrivalCount(),
         distinctStations = dao.distinctStationCount(),

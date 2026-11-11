@@ -18,6 +18,7 @@ import ir.metroyab.data.settings.ThemeMode
 import ir.metroyab.profile.Invites
 import ir.metroyab.ui.theme.MetroTheme
 import ir.metroyab.ui.components.ProvideReducedMotion
+import ir.metroyab.update.Integrity
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -26,7 +27,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // A ride still being tracked when the trial ends is stopped.
-        if (BuildExpiry.expired(this)) vm.stopTracking()
+        val genuine = Integrity.genuine(this)
+        if (BuildExpiry.expired(this) || !genuine) vm.stopTracking()
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
             val mode = runCatching { ThemeMode.valueOf(settings.themeMode) }.getOrDefault(ThemeMode.SYSTEM)
@@ -45,7 +47,7 @@ class MainActivity : ComponentActivity() {
             // Trial over: nothing but the update notice (checked at every start).
             val expired = remember { BuildExpiry.expired(this@MainActivity) }
             MetroTheme(mode) {
-                if (expired) ExpiredScreen() else ProvideReducedMotion(settings.lowPower) { MetroAppUi(vm) }
+                if (!genuine) ExpiredScreen(tampered = true) else if (expired) ExpiredScreen() else ProvideReducedMotion(settings.lowPower) { MetroAppUi(vm) }
             }
         }
         readInvite(intent)

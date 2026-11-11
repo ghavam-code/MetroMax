@@ -61,6 +61,8 @@ import ir.metroyab.ui.theme.OnBoard
 import ir.metroyab.ui.theme.OnBoardMuted
 import ir.metroyab.wallet.UserCode
 import ir.metroyab.wallet.WalletResult
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 /** What the wallet screen is showing on top of itself. */
 private enum class Sheet { TOP_UP, PAY, RECEIVE, TRANSIT, CREDIT, PACKAGE, HISTORY }
@@ -84,7 +86,7 @@ fun WalletScreen(vm: WalletViewModel, payTo: String?, onPayToUsed: () -> Unit, o
     // Shown only until the user looks away: another section (this screen leaves composition), another app
     // or the phone locked (ON_PAUSE, before the recent-apps thumbnail is taken) hides it again.
     var hidden by remember { mutableStateOf(true) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_PAUSE) { hidden = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { hidden = true }
     val authorize = rememberDeviceAuth()
     val showTitle = stringResource(R.string.wallet_show_balance)
     val needsServer = stringResource(R.string.wallet_needs_server)

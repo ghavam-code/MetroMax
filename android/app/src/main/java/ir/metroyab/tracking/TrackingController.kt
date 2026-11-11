@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import ir.metroyab.update.Integrity
 
 sealed interface TrackingCommand {
     /** Answer to a [FeedbackRequest]; [correctedStationId] = where the user really is (optional). */
@@ -57,7 +58,7 @@ class TrackingController(private val context: Context) {
     val commands: Flow<TrackingCommand> = _commands.receiveAsFlow()
 
     fun start(mode: TrackingMode) {
-        if (BuildExpiry.expired(context)) return   // trial over: only the update screen is left
+        if (BuildExpiry.expired(context) || !Integrity.genuine(context)) return   // version over, or not the published app
         // Without location the service cannot become a foreground service, and Android
         // kills an app whose startForegroundService() is not followed by startForeground().
         if (!Permissions.hasLocation(context)) {

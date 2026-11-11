@@ -3,14 +3,15 @@ package ir.metroyab
 import android.content.Context
 
 /**
- * This build is a trial: it works until [EXPIRES_AT_MS] (4 March 2027, 00:00 UTC) and gives
+ * Every version has an end: it works until [EXPIRES_AT_MS] and (while the app is a trial) gives
  * everyone Pro until then. Afterwards the app only shows an "update" screen.
  *
  * Moving the phone's clock back does not help: the latest time ever seen is kept
  * ([now]), and the later of it and the real clock counts.
  */
 object BuildExpiry {
-    const val EXPIRES_AT_MS = 1_804_118_400_000L
+    /** Set per version in app/build.gradle.kts (expiresOn). */
+    const val EXPIRES_AT_MS = BuildConfig.EXPIRES_AT_MS
     private const val PREFS = "build_expiry"
     private const val KEY_LAST_SEEN = "last_seen"
 

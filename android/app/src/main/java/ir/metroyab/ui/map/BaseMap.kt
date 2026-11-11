@@ -19,6 +19,8 @@ import java.io.BufferedInputStream
 import java.io.DataInputStream
 import java.util.zip.InflaterInputStream
 import kotlin.math.floor
+import android.graphics.Canvas
+import java.io.IOException
 
 /** A place name on the city map (a district, a town); [kind] 0 = city ... 4 = quarter. */
 class MapPlace(val kind: Int, val x: Float, val y: Float, val name: String)
@@ -43,7 +45,7 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
      * Draws the layers that matter at [scale] (pixels per metre) into the world rectangle [view],
      * on the canvas already translated and scaled to the world. Widths and colours per layer.
      */
-    private fun draw(canvas: android.graphics.Canvas, scale: Float, view: Rect, widthsPx: List<Float>, colors: List<Int>) {
+    private fun draw(canvas: Canvas, scale: Float, view: Rect, widthsPx: List<Float>, colors: List<Int>) {
         for ((i, layer) in layers.withIndex()) {
             if (scale < MIN_SCALE[i]) break
             paint.color = colors[i]
@@ -71,18 +73,24 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
                 ((size.width + 2 * margin) * q).toInt().coerceAtLeast(1), ((size.height + 2 * margin) * q).toInt().coerceAtLeast(1),
                 Bitmap.Config.ARGB_8888,
             )
-            val canvas = android.graphics.Canvas(bitmap)
+            val canvas = Canvas(bitmap)
             canvas.scale(q, q)
             canvas.translate(margin + origin.x, margin + origin.y)
             canvas.scale(scale, scale)
             val view = Rect((-margin - origin.x) / scale, (-margin - origin.y) / scale,
                 (size.width + margin - origin.x) / scale, (size.height + margin - origin.y) / scale)
             draw(canvas, scale, view, widthsPx, colors)
-            RenderedBase(bitmap.asImageBitmap(), scale, origin, margin, q)
+            RenderedBase(bitmap.asImageBitmap(), scale, origin, margin, q, bitmap)
         }
 
     /** A drawn picture of the roads and the scale and screen position of the world origin it was drawn at. */
-    class RenderedBase(val image: ImageBitmap, val scale: Float, val origin: Offset, val margin: Float, val quality: Float)
+    class RenderedBase(
+        val image: ImageBitmap, val scale: Float, val origin: Offset, val margin: Float, val quality: Float,
+        private val bitmap: Bitmap? = null,
+    ) {
+        /** Frees the pixels at once (several megabytes) instead of waiting for the garbage collector. */
+        fun release() { bitmap?.takeIf { !it.isRecycled }?.recycle() }
+    }
 
     companion object {
         /** Pixels per metre from which a layer is drawn: main roads always, small streets deep in. */
@@ -101,7 +109,7 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
             context.assets.open("map/tehran.bin").use { raw ->
                 DataInputStream(BufferedInputStream(InflaterInputStream(raw), 1 shl 16)).use { inp -> read(inp) }
             }
-        } catch (e: java.io.IOException) {
+        } catch (e: IOException) {
             null
         }
 
@@ -169,6 +177,8 @@ fun rememberBaseMap(enabled: Boolean = true): State<BaseMap?> {
     // Read only once the city map is wanted: the plain metro map never pays for it.
     return produceState<BaseMap?>(initialValue = cached, context, enabled) {
         if (enabled && cached == null) cached = withContext(Dispatchers.IO) { BaseMap.load(context) }
+        // Switched off: the parsed streets are let go too (read again in a moment if the layer comes back).
+        if (!enabled) cached = null
         value = if (enabled) cached else null
     }
 }

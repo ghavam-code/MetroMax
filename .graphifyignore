@@ -7,3 +7,10 @@ android/app/src/main/res/drawable-nodpi/
 android/app/src/main/res/font/
 android/gradle/
 graphify-out/
+# Tests, build outputs and copies only add noise hubs (Test, assertEquals) to the graph.
+android/app/src/test/
+tools/tests/
+android/app/build/
+android/build/
+dist/
+backup/

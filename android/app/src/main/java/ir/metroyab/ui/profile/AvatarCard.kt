@@ -1,5 +1,9 @@
 package ir.metroyab.ui.profile
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,10 +42,19 @@ import ir.metroyab.ui.theme.MetroYellow
 @Composable
 internal fun AvatarCard(selected: Int, pro: Boolean, onPick: (Int) -> Unit) {
     var hint by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     SectionCard(stringResource(R.string.profile_avatars, persianDigits(Avatars.COUNT))) {
         Text(stringResource(R.string.profile_avatars_hint), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Avatars.all.groupBy { it.group }.forEach { (group, list) ->
+        // Closed at first: the profile opens at once and holds one picture, not a hundred.
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            AvatarView(Avatars.get(selected), 56.dp)
+            Spacer(Modifier.width(12.dp))
+            OutlinedButton(onClick = { open = !open }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(if (open) R.string.profile_avatars_hide else R.string.profile_avatars_show))
+            }
+        }
+        if (open) Avatars.all.groupBy { it.group }.forEach { (group, list) ->
             Spacer(Modifier.height(12.dp))
             Text(stringResource(groupLabel(group)), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(6.dp))

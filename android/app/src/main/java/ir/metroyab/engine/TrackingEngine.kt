@@ -58,6 +58,8 @@ sealed interface EngineEvent {
     data class OffRoute(val stationId: Int, val expectedNextId: Int?, val wrongDirection: Boolean) : EngineEvent
     data class PreAlarm(val destinationId: Int, val stopsLeft: Int) : EngineEvent
     data class DestinationReached(val destinationId: Int) : EngineEvent
+    /** Long past the last station on unknown cells and [expectedNextId] has not come: maybe the wrong way. */
+    data class Overdue(val fromStationId: Int, val expectedNextId: Int) : EngineEvent
 }
 
 data class EngineUpdate(val estimate: Estimate, val events: List<EngineEvent>)
@@ -77,21 +79,19 @@ class TrackingEngine(
 ) {
     private val belief = BeliefTracker(network, config)
     private val trips = TripTracker(network)
+    private val guards = RouteGuards(network, config)
 
     private var current: Int? = null
     private var previous: Int? = null
     private var currentLine: String? = null
     /** Direction of the platform we are on, when its cell tells (side platforms). */
     private var currentRoute: String? = null
-    /** (station, route) already warned about, so the wrong-platform warning fires once. */
-    private var warnedPlatform: Pair<Int, String>? = null
     private var candidate: Int? = null
     private var candidateScore = 0
     /** Station the user just answered "no" to; not asked again until the train moves. */
     private var rejectedConfirm: Int? = null
     private var arrivedAt = 0L
     private var lastScanAt = 0L
-    private var lastSnapshot: RadioSnapshot? = null
     private val signal = SignalMotion()
     /** This scan's standing / moving (the radio's, or the GPS speed's on BRT). */
     private var motionNow = MotionState.UNKNOWN
@@ -153,8 +153,8 @@ class TrackingEngine(
                 network.routes.firstOrNull { it.id == route }?.let { currentLine = it.lineId }
             }
         }
-        lastSnapshot = snapshot
-        wrongPlatform()?.let { events += it }
+        guards.wrongPlatform(current, previous, currentRoute, trips.progress(), snapshot, knowledge)?.let { events += it }
+        guards.overdue(now, current, trips.progress()?.nextStationId, evidence, snapshot, knowledge)?.let { events += it }
 
         val stillFor = if (motion == MotionState.STILL) now - motionStart else 0L
         val confirm = topId?.takeIf {
@@ -292,6 +292,7 @@ class TrackingEngine(
         currentRoute = null
         current = stationId
         arrivedAt = lastScanAt
+        guards.onArrived()
         val tripEvents = trips.onArrived(stationId)
         val events = mutableListOf<EngineEvent>()
         tripEvents.filterIsInstance<TripEvent.OffRoute>().forEach {
@@ -321,48 +322,9 @@ class TrackingEngine(
         }?.id
     }
 
-    /**
-     * On a trip, standing on the platform of the right line but the opposite direction:
-     * warn before boarding. Only when the plan's next leg uses this line (not while walking
-     * to a transfer) and only once per platform.
-     */
-    private fun wrongPlatform(): EngineEvent.OffRoute? {
-        val cur = current ?: return null
-        val routeId = currentRoute ?: return null
-        val progress = trips.progress() ?: return null
-        val planNext = progress.nextStationId ?: return null
-        val nextLeg = progress.plan.getOrNull(1)?.lineId ?: return null
-        val route = network.routes.firstOrNull { it.id == routeId } ?: return null
-        if (route.lineId != nextLeg || warnedPlatform == cur to routeId) return null
-        // Arrived on a train of that line heading for the planned next stop: we are riding in
-        // the right direction already, whatever the cell's direction tag says (Molavi, Nov 2026).
-        if (arrivedAlong(nextLeg, cur, planNext)) return null
-        // One SIM's sector is no proof: the phone may camp on the other platform's cell
-        // (17 Shahrivar, Nov 2026, warned "wrong direction" on the right platform). Both SIMs must agree.
-        if ((lastSnapshot?.let { knowledge.platformRouteVotes(it, cur, routeId) } ?: 0) < MIN_PLATFORM_VOTES) return null
-        val i = route.stationIds.indexOf(cur)
-        val routeNext = route.stationIds.drop(i + 1).firstOrNull { it !in route.passStationIds }
-        if (i < 0 || routeNext == null || routeNext == planNext) return null
-        warnedPlatform = cur to routeId
-        return EngineEvent.OffRoute(cur, planNext, wrongDirection = true)
-    }
-
-    /** previous -> [cur] -> [next] lie in this order on one direction of [lineId]. */
-    private fun arrivedAlong(lineId: String, cur: Int, next: Int): Boolean {
-        val prev = previous ?: return false
-        return network.routes.any { r ->
-            if (r.lineId != lineId) return@any false
-            val i = r.stationIds.indexOf(prev)
-            val j = r.stationIds.indexOf(cur)
-            val k = r.stationIds.indexOf(next)
-            i >= 0 && i < j && j < k
-        }
-    }
-
     private companion object {
         /** Moving this long after "arrived" without ever standing: the train runs through. */
         const val PASS_THROUGH_MS = 90_000L
-        const val MIN_PLATFORM_VOTES = 2
     }
 
     private fun stopsHere(stationId: Int): Boolean =

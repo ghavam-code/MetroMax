@@ -11,6 +11,8 @@ import ir.metroyab.R
 import ir.metroyab.util.Permissions
 import ir.metroyab.data.settings.AppSettings
 import ir.metroyab.model.MetroNetwork
+import android.media.RingtoneManager
+import android.net.Uri
 
 /** The "pop-up" shown each time a station is reached: heads-up, vibration, optional overlay. */
 class ArrivalAlerts(private val context: Context, private val overlay: OverlayBanner, private val speaker: Speaker) {
@@ -68,12 +70,21 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
     /** "About 500 m to the next station" - a ground-level station seen by the GPS before the cells hear it. */
     fun onNear(network: MetroNetwork, stationId: Int, settings: AppSettings) {
         val station = network.stationById[stationId] ?: return
-        val title = context.getString(R.string.near_title, station.nameFa)
-        if ((settings.arrivalHeadsUp) && canNotify()) {
+        notice(network, stationId, context.getString(R.string.near_title, station.nameFa), context.getString(R.string.near_text), settings, Notifications.ID_NEAR)
+    }
+
+    /** Still at the line change after a few minutes: which platform to take, once more. */
+    fun onTransferReminder(network: MetroNetwork, stationId: Int, text: String, settings: AppSettings) =
+        notice(network, stationId, context.getString(R.string.transfer_reminder_title), text, settings, Notifications.ID_REMINDER)
+
+    /** A short word about the ride (not an arrival): notification, vibration, sound and the banner. */
+    private fun notice(network: MetroNetwork, stationId: Int, title: String, text: String, settings: AppSettings, id: Int) {
+        if (settings.arrivalHeadsUp && canNotify()) {
             val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_ARRIVAL)
                 .setSmallIcon(R.drawable.ic_stat_metro)
                 .setContentTitle(title)
-                .setContentText(context.getString(R.string.near_text))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -83,11 +94,11 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
                 .setSilent(true)
                 .build()
             @Suppress("MissingPermission")
-            NotificationManagerCompat.from(context).notify(Notifications.ID_NEAR, notification)
+            NotificationManagerCompat.from(context).notify(id, notification)
         }
         if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
         if (settings.arrivalSound) chime(settings.arrivalSoundUri, settings.arrivalVolume)
-        overlay.show(station.nameFa, context.getString(R.string.near_text), network.linesOf(stationId).firstOrNull()?.color?.toInt())
+        overlay.show(title, text, network.linesOf(stationId).firstOrNull()?.color?.toInt())
     }
 
     private val volume = AppVolume(context)
@@ -95,9 +106,9 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
     private fun chime(uri: String?, percent: Int) {
         runCatching {
             volume.apply(percent, holdMs = 6_000L)
-            val chosen = uri?.let(android.net.Uri::parse)
-                ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
-            android.media.RingtoneManager.getRingtone(context, chosen)?.apply {
+            val chosen = uri?.let(Uri::parse)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            RingtoneManager.getRingtone(context, chosen)?.apply {
                 audioAttributes = Notifications.alarmAudio
                 volume = AppVolume.gain(percent)
                 play()

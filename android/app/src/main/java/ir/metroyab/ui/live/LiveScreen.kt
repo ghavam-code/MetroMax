@@ -43,6 +43,7 @@ import ir.metroyab.R
 import ir.metroyab.engine.TransferGuide
 import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.Banner
+import ir.metroyab.ui.components.rememberConfirm
 
 @Composable
 fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
@@ -53,8 +54,8 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
     val network = reference?.network
     val gate = rememberPermissionGate()
     // A stray touch must not end the ride: stopping and cancelling ask first.
-    val confirmStop = ir.metroyab.ui.components.rememberConfirm(R.string.confirm_stop_title, R.string.confirm_stop_text, R.string.confirm_stop_yes)
-    val confirmCancel = ir.metroyab.ui.components.rememberConfirm(R.string.confirm_cancel_title, R.string.confirm_cancel_text, R.string.confirm_cancel_yes)
+    val confirmStop = rememberConfirm(R.string.confirm_stop_title, R.string.confirm_stop_text, R.string.confirm_stop_yes)
+    val confirmCancel = rememberConfirm(R.string.confirm_cancel_title, R.string.confirm_cancel_text, R.string.confirm_cancel_yes)
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     // The station sign and the line-change guide at the top can be folded away to see more of the map.
     var infoOpen by rememberSaveable { mutableStateOf(true) }

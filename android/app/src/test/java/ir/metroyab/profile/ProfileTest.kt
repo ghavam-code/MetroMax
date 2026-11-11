@@ -42,12 +42,35 @@ class ProfileTest {
     }
 
     @Test
-    fun topRankTakesFiveYearsOfDailyRoundTrips() {
+    fun topRankTakesMoreThanFiveYearsAndNoRankComesInAFewDays() {
         // A round trip of 30 stations in all, every day.
         fun days(n: Int) = Points.of(RideStats(trips = 2 * n, stations = 30 * n))
-        assertTrue(days(5 * 365 + 1) >= Ranks.TOP)
-        assertTrue(Ranks.progress(days(4 * 365)).rank.level < 100)
-        assertEquals(100, Ranks.progress(days(1826)).rank.level)
+        assertTrue(Ranks.progress(days(5 * 365 + 2)).rank.level < 100)
+        assertEquals(100, Ranks.progress(days(7 * 365)).rank.level)
+        // Three days of riding do not lift anybody a rank, from any rank.
+        assertEquals(1, Ranks.progress(days(3)).rank.level)
+        assertTrue(Ranks.all.zipWithNext().all { (x, y) -> y.minPoints - x.minPoints > days(3) })
+    }
+
+    @Test
+    fun aRankIsNewsOnlyWhenAboveTheLastOneTold() {
+        val second = Ranks.all[1].minPoints
+        assertEquals(RankStep(1, null), RankNews.step(-1, 0))                 // first look: silent
+        assertEquals(null, RankNews.step(1, second - 1).gained)
+        assertEquals(2, RankNews.step(1, second).gained?.level)
+        assertEquals(null, RankNews.step(2, second).gained)                   // told once
+        assertEquals(RankStep(2, null), RankNews.step(40, second))            // the ladder got steeper: silent
+    }
+
+    @Test
+    fun onlyANewerVersionOverHttpsWithAChecksumIsOffered() {
+        val sha = "a".repeat(64)
+        val info = ir.metroyab.update.UpdateInfo.parse("""{"version_code":20,"version_name":"1.2.0","url":"https://x.ir/a.apk","sha256":"$sha","extra":1}""")!!
+        assertTrue(info.usableOver(19))
+        assertTrue(!info.usableOver(20))                                       // never a downgrade or the same
+        assertTrue(!info.copy(url = "http://x.ir/a.apk").usableOver(19))
+        assertTrue(!info.copy(sha256 = "abc").usableOver(19))
+        assertEquals(null, ir.metroyab.update.UpdateInfo.parse("not json"))
     }
 
     @Test

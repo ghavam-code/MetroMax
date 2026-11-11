@@ -60,12 +60,19 @@ import ir.metroyab.util.format.persianDigits
 import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.live.JourneyLines
 import ir.metroyab.ui.theme.lineColor
+import ir.metroyab.model.TransitMode
+import ir.metroyab.planner.Place
+import ir.metroyab.profile.Feature
+import ir.metroyab.ui.components.rememberConfirm
+import ir.metroyab.ui.components.rememberConfirmMessage
+import ir.metroyab.ui.theme.BoardInk
+import ir.metroyab.ui.theme.MetroYellow
 
 @Composable
 fun TripScreen(vm: MainViewModel) {
     val gate = rememberPermissionGate()
-    val confirmCancel = ir.metroyab.ui.components.rememberConfirm(R.string.confirm_cancel_title, R.string.confirm_cancel_text, R.string.confirm_cancel_yes)
-    val confirmMetroPart = ir.metroyab.ui.components.rememberConfirmMessage(R.string.trip_metro_part_go)
+    val confirmCancel = rememberConfirm(R.string.confirm_cancel_title, R.string.confirm_cancel_text, R.string.confirm_cancel_yes)
+    val confirmMetroPart = rememberConfirmMessage(R.string.trip_metro_part_go)
     val reference by vm.reference.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
@@ -73,7 +80,7 @@ fun TripScreen(vm: MainViewModel) {
     val advisor by vm.advisor.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     // Planning is for everyone; following the ride (the alarm, the station we are at, the start found by itself) is Pro.
-    val canTrack = profile.can(ir.metroyab.profile.Feature.TRIP_TRACKING)
+    val canTrack = profile.can(Feature.TRIP_TRACKING)
     val network = reference?.network ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -138,7 +145,7 @@ fun TripScreen(vm: MainViewModel) {
                     val planner = remember(network, reference?.lineTimes) { TripPlanner(network, reference?.lineTimes.orEmpty()) }
                     val way = remember(from, destination, nowS / 60) { planner.plan(from, destination, nowS) }
                     if (way != null) {
-                        RoutePlanView(way, network, nowS, tracked = way.metroPart { network.lineById[it]?.mode == ir.metroyab.model.TransitMode.METRO }?.rides.orEmpty())
+                        RoutePlanView(way, network, nowS, tracked = way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }?.rides.orEmpty())
                         // The map of a mixed way sits under the suggested route.
                         WayPanel(way, network, from, destination)
                     }
@@ -189,12 +196,12 @@ fun TripScreen(vm: MainViewModel) {
                 val way = remember(from, destination, nowS / 60) { destination?.let { planner.plan(from, it, nowS) } }
                 if (way == null) Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
                 else {
-                    val metroPartOfWay = way.metroPart { network.lineById[it]?.mode == ir.metroyab.model.TransitMode.METRO }
+                    val metroPartOfWay = way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }
                     RoutePlanView(way, network, nowS, tracked = metroPartOfWay?.rides.orEmpty())
                     WayPanel(way, network, from, destination ?: from)
                     // Searching and alerts are for the metro only: start them for the metro part of the way (every metro
                     // ride that follows without a walk or a bus between, so a change of line does not end it early).
-                    val metroPart = way.metroPart { network.lineById[it]?.mode == ir.metroyab.model.TransitMode.METRO }
+                    val metroPart = way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }
                     if (metroPart != null) {
                         val startName = network.stationById[metroPart.from]?.nameFa.orEmpty()
                         val endName = network.stationById[metroPart.to]?.nameFa.orEmpty()
@@ -224,7 +231,7 @@ fun TripScreen(vm: MainViewModel) {
                         shape = SegmentedButtonDefaults.itemShape(index, options.count()),
                         // The chosen warning is yellow, so it reads at a glance.
                         colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = ir.metroyab.ui.theme.MetroYellow, activeContentColor = ir.metroyab.ui.theme.BoardInk,
+                            activeContainerColor = MetroYellow, activeContentColor = BoardInk,
                         ),
                     ) {
                         Text(if (n == 0) stringResource(R.string.trip_alarm_at_destination)
@@ -271,7 +278,7 @@ fun TripScreen(vm: MainViewModel) {
 }
 
 /** Metro station to metro station (or no destination yet): the tracked trip. Anything else is planned over metro, BRT and walking. */
-internal fun isMetroOnly(network: MetroNetwork, origin: ir.metroyab.planner.Place?, destination: ir.metroyab.planner.Place?): Boolean {
+internal fun isMetroOnly(network: MetroNetwork, origin: Place?, destination: Place?): Boolean {
     val destId = destination?.stationId
     val originId = origin?.stationId
     return destination == null ||

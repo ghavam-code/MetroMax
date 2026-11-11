@@ -45,6 +45,14 @@ def cmd_fetch_brt(args) -> None:
     stops = [s for l in lines for s in l.stops]
     print(f"BRT: {len(lines)} lines, {len(stops)} stops, {sum(s.located for s in stops)} with a position")
     print(f"BRT seed written: {brt.write_seed(lines)}")
+    cmd_repair_brt(args)
+
+
+def cmd_repair_brt(args) -> None:
+    from . import brt_repair
+    report = brt_repair.repair(fetch=not getattr(args, "offline", True))
+    for key, items in report.items():
+        print(f"BRT repair - {key}: {len(items)}" + ("  " + "; ".join(items) if items else ""))
 
 
 def cmd_fetch_basemap(args) -> None:
@@ -243,6 +251,7 @@ def main(argv=None) -> int:
     p.add_argument("--auto", action="store_true", help="ignore the traced layout; compute one (~20 s)")
     p.set_defaults(func=cmd_layout)
 
+    sub.add_parser("repair-brt", help="fill BRT positions from real sources and fix the stop order (offline)").set_defaults(func=cmd_repair_brt)
     sub.add_parser("load-seed", help="load data/seed/*.csv into the master DB").set_defaults(func=cmd_load_seed)
     sub.add_parser("pull", help="copy exported files from the phone via adb").set_defaults(func=cmd_pull)
 

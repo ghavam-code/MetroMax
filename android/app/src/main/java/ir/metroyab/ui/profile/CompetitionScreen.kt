@@ -65,6 +65,9 @@ fun CompetitionScreen(vm: ProfileViewModel) {
     val p = Ranks.progress(points)
     val today = JalaliDate.of(TehranClock.at(System.currentTimeMillis()).toLocalDate())
 
+    val celebrate by vm.celebrate.collectAsStateWithLifecycle()
+    celebrate?.let { level -> RankCelebration(Ranks.all[(level - 1).coerceIn(0, Ranks.COUNT - 1)], onDone = vm::celebrated) }
+
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             val (a, b) = p.rank.tier.colors

@@ -26,6 +26,12 @@ class WarningAlerts(private val context: Context) {
         show(title, text, Haptics.PRE_ALARM)
     }
 
+    /** Minutes after leaving, the next station has not come and nothing here is known: maybe the wrong train. */
+    fun overdue(network: MetroNetwork, expectedNextId: Int) {
+        val expected = network.stationById[expectedNextId]?.nameFa.orEmpty()
+        show(context.getString(R.string.warn_overdue_title), context.getString(R.string.warn_overdue_text, expected), Haptics.PRE_ALARM)
+    }
+
     /** Walking at a station that is neither the destination nor the line change. */
     fun gotOffEarly(network: MetroNetwork, stationId: Int, destinationId: Int, stopsLeft: Int?) {
         val here = network.stationById[stationId]?.nameFa.orEmpty()

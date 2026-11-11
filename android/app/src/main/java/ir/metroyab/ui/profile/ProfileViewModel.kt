@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import android.net.Uri
+import ir.metroyab.kyc.KycDoc
 
 /** The profile, identity, Pro, invites and the competition. */
 class ProfileViewModel(application: Application) : MetroViewModel(application) {
@@ -26,16 +28,16 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
     private val _stats = MutableStateFlow(RideStats())
     val stats: StateFlow<RideStats> = _stats.asStateFlow()
 
+    /** A rank gained and not congratulated on the champions screen yet (its level), or null. */
+    private val _celebrate = MutableStateFlow<Int?>(null)
+    val celebrate: StateFlow<Int?> = _celebrate.asStateFlow()
+    fun celebrated() { container.rankWatch.celebrated(); _celebrate.value = null }
+
     /** Recounts the competition points (rides, stations, data, notes, reviews, shops). */
     fun refreshStats() {
         viewModelScope.launch {
-            val me = deviceIdOrEmpty()
-            _stats.value = container.journal.rideStats().copy(
-                reviews = container.shops.reviewsBy(me),
-                shops = container.shops.approvedShopsOf(me),
-                quizPoints = profile.value.quizPoints,
-                missionPoints = profile.value.missionPoints,
-            )
+            _stats.value = container.checkRank()
+            _celebrate.value = container.rankWatch.pendingCelebration()
         }
     }
 
@@ -45,26 +47,26 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
         // A flag without its file (cleared data, a failed copy) must not count as a document handed in.
         viewModelScope.launch {
             val p = profile.first()
-            val id = container.kyc.exists(ir.metroyab.kyc.KycDoc.ID_CARD)
-            val lic = container.kyc.exists(ir.metroyab.kyc.KycDoc.LICENSE)
+            val id = container.kyc.exists(KycDoc.ID_CARD)
+            val lic = container.kyc.exists(KycDoc.LICENSE)
             if (p.idCardSubmitted != id || p.licenseSubmitted != lic) updateProfile { it.copy(idCardSubmitted = id, licenseSubmitted = lic) }
         }
     }
 
     /** Keeps the picked image (shrunk, private) and records that it was handed in; [onDone] says whether it worked. */
-    fun submitDoc(doc: ir.metroyab.kyc.KycDoc, uri: android.net.Uri, onDone: (Boolean) -> Unit) {
+    fun submitDoc(doc: KycDoc, uri: Uri, onDone: (Boolean) -> Unit) {
         // Only a person who passed the first step may hand documents in.
-        if (!profile.value.verified || (doc == ir.metroyab.kyc.KycDoc.LICENSE && !profile.value.idCardSubmitted)) return onDone(false)
+        if (!profile.value.verified || (doc == KycDoc.LICENSE && !profile.value.idCardSubmitted)) return onDone(false)
         viewModelScope.launch {
             val ok = container.kyc.save(doc, uri)
-            if (ok) updateProfile { if (doc == ir.metroyab.kyc.KycDoc.ID_CARD) it.copy(idCardSubmitted = true) else it.copy(licenseSubmitted = true) }
+            if (ok) updateProfile { if (doc == KycDoc.ID_CARD) it.copy(idCardSubmitted = true) else it.copy(licenseSubmitted = true) }
             onDone(ok)
         }
     }
 
     /** Withdraws a document: the file is deleted. Without the card the licence goes too (it counts for nothing alone). */
-    fun removeDoc(doc: ir.metroyab.kyc.KycDoc) {
-        if (doc == ir.metroyab.kyc.KycDoc.ID_CARD) {
+    fun removeDoc(doc: KycDoc) {
+        if (doc == KycDoc.ID_CARD) {
             container.kyc.deleteAll()
             updateProfile { it.copy(idCardSubmitted = false, licenseSubmitted = false) }
         } else {

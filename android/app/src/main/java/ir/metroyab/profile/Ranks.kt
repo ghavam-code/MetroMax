@@ -25,8 +25,8 @@ data class RideStats(
 )
 
 /**
- * Points. Calibrated so that rank 100 takes five years of a daily round trip of 30
- * stations in all: 30 x 10 + 2 x 20 = 340 a day, x 1826 days = ~620,000 ([Ranks.TOP]).
+ * Points. A daily round trip of 30 stations in all gives 30 x 10 + 2 x 20 = 340 a day; rank 100
+ * ([Ranks.TOP] = 750,000) then takes a little over six years.
  * Helping (data, reviews, shops) and the quizzes speed it up a little. Live notes earn
  * nothing: points must not reward spam.
  */
@@ -70,10 +70,15 @@ data class RankProgress(val rank: Rank, val next: Rank?, val points: Int) {
     val pointsToNext: Int get() = next?.let { it.minPoints - points } ?: 0
 }
 
-/** 100 champion titles; rank n needs TOP * ((n-1)/99)^2 points: quick at first, five years to the top. */
+/**
+ * 100 champion titles; rank n needs TOP * ((n-1)/99)^[CURVE] points. With a daily round trip (about 340 points)
+ * the first step takes about a week, the last ones about a month each, and the top a little over six years:
+ * no rank comes from two or three days of use.
+ */
 object Ranks {
     const val COUNT = 100
-    const val TOP = 620_000
+    const val TOP = 750_000
+    private const val CURVE = 1.25
 
     private val titles = listOf(
         // Bronze
@@ -109,7 +114,7 @@ object Ranks {
     )
 
     val all: List<Rank> = titles.mapIndexed { i, title ->
-        val min = (TOP * (i / 99.0).pow(2) / 10).roundToInt() * 10
+        val min = (TOP * (i / 99.0).pow(CURVE) / 10).roundToInt() * 10
         Rank(i + 1, title, min, Tier.entries[i / 10])
     }
 

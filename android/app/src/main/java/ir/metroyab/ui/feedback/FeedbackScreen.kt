@@ -47,6 +47,8 @@ import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.util.format.persianDigits
+import java.io.IOException
+import java.util.Locale
 
 private val KINDS = listOf("suggestion" to R.string.fb_suggestion, "complaint" to R.string.fb_complaint,
     "bug" to R.string.fb_bug, "other" to R.string.fb_other)
@@ -113,18 +115,20 @@ fun FeedbackScreen(vm: FeedbackViewModel) {
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             photos.toList().forEach { f ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("🖼 " + persianDigits(String.format(java.util.Locale.US, "%.1f", f.length() / 1_048_576.0)) + " MB",
+                    Text("🖼 " + persianDigits(String.format(Locale.US, "%.1f", f.length() / 1_048_576.0)) + " MB",
                         Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { f.delete(); photos.remove(f) }) { Text("✕") }
                 }
             }
             photoMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            Text(stringResource(R.string.fb_device_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp))
             Button(
                 onClick = {
                     val body = "[${kindLabels[kind]}]\n${text.trim()}" + if (contact.isNotBlank()) "\n\n${contact.trim()}" else ""
                     val attached = photos.toList()
-                    vm.saveFeedback(kind, text, contact) { id ->
-                        context.startActivity(Intent.createChooser(shareIntent(context, subject, body, attached), null))
+                    vm.saveFeedback(kind, text, contact) { id, device ->
+                        context.startActivity(Intent.createChooser(shareIntent(context, subject, body + "\n\n---\n" + device, attached), null))
                         vm.feedbackSent(id)
                         if (attached.isNotEmpty()) {
                             vm.photosSent(attached.size)
@@ -173,7 +177,7 @@ private fun copyPhoto(context: Context, uri: Uri): PhotoResult {
     return try {
         context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
         if (file.length() > FeedbackViewModel.MAX_PHOTO_BYTES) { file.delete(); PhotoResult(null, tooBig = true) } else PhotoResult(file, false)
-    } catch (e: java.io.IOException) {
+    } catch (e: IOException) {
         file.delete()
         PhotoResult(null, false)
     }

@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import android.os.BatteryManager
 
 /**
  * The current time, refreshed every [periodMs] - but only while the screen is visible.
@@ -72,9 +73,9 @@ fun ProvideReducedMotion(lowPower: Boolean, content: @Composable () -> Unit) {
     DisposableEffect(context) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
-                val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
-                val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
-                val charging = intent.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+                val charging = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
                 lowBattery = level >= 0 && !charging && level * 100 / scale < LOW_BATTERY_PERCENT
             }
         }
@@ -98,18 +99,28 @@ private fun animationsOff(context: Context): Boolean =
  * infinite animation made the system re-render the whole window every frame (RenderThread
  * 41 % + main 25 % of a core with the map open, Nov 2026); 6 fps reads the same for a slow pulse.
  * Read [State.value] only while drawing, so a pulse redraws and never recomposes.
+ * [everyMs] longer than [periodMs] makes it one beat and then a rest (every frame of a pulse costs the
+ * whole window a redraw: 9 frames a second kept a core at 19 % with the map open, Nov 2026).
  */
 @Composable
-fun rememberPulse(active: Boolean, periodMs: Long = 1_600, fps: Int = 6, rest: Float = 0f): State<Float> {
+fun rememberPulse(active: Boolean, periodMs: Long = 1_600, fps: Int = 6, rest: Float = 0f, everyMs: Long = periodMs): State<Float> {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val run = active && !LocalReducedMotion.current
-    return produceState(rest, run, periodMs, fps, rest, lifecycle) {
+    return produceState(rest, run, periodMs, fps, rest, everyMs, lifecycle) {
         if (!run) { value = rest; return@produceState }
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             val frame = 1_000L / fps
+            val every = maxOf(everyMs, periodMs)
             while (true) {
-                value = (System.currentTimeMillis() % periodMs) / periodMs.toFloat()
-                delay(frame)
+                val t = System.currentTimeMillis() % every
+                if (t < periodMs) {
+                    value = t / periodMs.toFloat()
+                    delay(frame)
+                } else {
+                    // Between two beats nothing changes on screen: no frame is asked for.
+                    value = rest
+                    delay(every - t)
+                }
             }
         }
     }

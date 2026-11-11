@@ -8,18 +8,22 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import ir.metroyab.R
+import android.app.Notification
 
 object Notifications {
     const val CHANNEL_LIVE = "live"
     const val CHANNEL_ARRIVAL = "arrival"
     const val CHANNEL_ALARM = "alarm"
     const val CHANNEL_WARNING = "warning"
+    const val CHANNEL_NEWS = "news"
 
     const val ID_LIVE = 1
     const val ID_ARRIVAL = 2
     const val ID_ALARM = 3
     const val ID_WARNING = 4
     const val ID_NEAR = 6
+    const val ID_REMINDER = 7
+    const val ID_RANK = 8
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -46,6 +50,10 @@ object Notifications {
                 },
         )
         createWarningChannel(context, nm)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_NEWS, context.getString(R.string.channel_news), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = context.getString(R.string.channel_news_desc) },
+        )
     }
 
     private fun createWarningChannel(context: Context, nm: NotificationManager) {
@@ -55,7 +63,7 @@ object Notifications {
                     description = context.getString(R.string.channel_warning_desc)
                     enableVibration(true)
                     vibrationPattern = Haptics.PRE_ALARM
-                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 },
         )
     }

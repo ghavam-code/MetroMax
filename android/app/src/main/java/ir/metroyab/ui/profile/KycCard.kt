@@ -28,6 +28,7 @@ import ir.metroyab.kyc.KycDoc
 import ir.metroyab.profile.Profile
 import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
+import android.net.Uri
 
 /**
  * Access levels 2 and 3: the national card (street vendors) and the business licence (shops). The images stay
@@ -58,7 +59,7 @@ internal fun KycCard(vm: ProfileViewModel, profile: Profile) {
 @Composable
 private fun DocRow(
     title: Int, forWhom: Int, submitted: Boolean, enabled: Boolean,
-    onPicked: (android.net.Uri) -> Unit, onRemove: () -> Unit,
+    onPicked: (Uri) -> Unit, onRemove: () -> Unit,
 ) {
     // The system photo picker: no storage permission is asked, and only the chosen picture is handed over.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(onPicked) }

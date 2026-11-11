@@ -5,14 +5,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
-import java.time.ZoneOffset
 
 class BuildExpiryTest {
     @Test
-    fun trialEndsFourMonthsAfterTheBuild() {
-        val end = Instant.ofEpochMilli(BuildExpiry.EXPIRES_AT_MS).atZone(ZoneOffset.UTC).toLocalDate()
-        assertEquals("2027-03-04", end.toString())
-        // Today (the build date) is well inside the trial.
+    fun everyVersionHasItsOwnEndAtMidnightInTehran() {
+        // The day is set per version in app/build.gradle.kts (expiresOn); the build refuses a past one.
+        val end = Instant.ofEpochMilli(BuildExpiry.EXPIRES_AT_MS).atZone(java.time.ZoneId.of("Asia/Tehran"))
+        assertEquals(0, end.toLocalTime().toSecondOfDay())
         assertTrue(System.currentTimeMillis() < BuildExpiry.EXPIRES_AT_MS)
     }
 

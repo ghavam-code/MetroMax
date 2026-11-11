@@ -42,20 +42,19 @@ import ir.metroyab.ui.theme.OnBoard
 import ir.metroyab.ui.theme.OnBoardMuted
 import ir.metroyab.ui.trip.RideAlertStrip
 import kotlinx.coroutines.launch
+import ir.metroyab.profile.AccessLevel
+import ir.metroyab.ui.settings.UpdateCard
+import ir.metroyab.util.Permissions
 
 @Composable
 internal fun MetroAppUi(vm: MainViewModel) {
     val nav = rememberSaveable(saver = AppNav.Saver) { AppNav(SectionKeys.LIVE) }
     val invite by vm.pendingInvite.collectAsStateWithLifecycle()
-    // First time the app opens: the few accesses it needs, one by one, each with its reason.
-    val firstGate = ir.metroyab.ui.components.rememberPermissionGate()
+    // Until every access is given, the app opens on the settings, where the missing ones are listed
+    // (also when one was taken back later).
     val firstContext = LocalContext.current
     LaunchedEffect(Unit) {
-        val prefs = firstContext.getSharedPreferences("permission_offers", android.content.Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("first_run_done", false)) {
-            prefs.edit().putBoolean("first_run_done", true).apply()
-            firstGate(ir.metroyab.ui.components.PermissionNeed.TRACKING) { }
-        }
+        if (!Permissions.allGranted(firstContext)) nav.go(SectionKeys.SETTINGS)
     }
     LaunchedEffect(invite) { if (invite != null) nav.go(SectionKeys.PROFILE) }
     // Each section keeps its own state (selections, scroll) while another one is shown.
@@ -92,7 +91,7 @@ internal fun MetroAppUi(vm: MainViewModel) {
     val pro = profile.isPro()
     val level = profile.accessLevel()
     // Home is the live section for Pro, the route planner for the others (who cannot open the live one).
-    val home = if (level atLeast ir.metroyab.profile.AccessLevel.PRO) SectionKeys.LIVE else SectionKeys.TRIP
+    val home = if (level atLeast AccessLevel.PRO) SectionKeys.LIVE else SectionKeys.TRIP
     LaunchedEffect(home) { if (nav.current == SectionKeys.LIVE && home != SectionKeys.LIVE) nav.go(home) }
     // An admin-only section never shows on other phones, even restored from saved state.
     val section = sectionOf(nav.current).takeIf { !it.adminOnly || admin } ?: AppSections.first()
@@ -130,18 +129,23 @@ internal fun MetroAppUi(vm: MainViewModel) {
 
 /** Shown instead of the app once this trial build has expired. */
 @Composable
-internal fun ExpiredScreen() {
+internal fun ExpiredScreen(tampered: Boolean = false) {
     Column(
         Modifier.fillMaxSize().background(BoardBg).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Logo(88)
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.expired_title), style = MaterialTheme.typography.headlineSmall, color = OnBoard)
+        Text(stringResource(if (tampered) R.string.tampered_title else R.string.expired_title), style = MaterialTheme.typography.headlineSmall, color = OnBoard)
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.expired_text), style = MaterialTheme.typography.bodyLarge, color = OnBoardMuted,
+        Text(stringResource(if (tampered) R.string.tampered_text else R.string.expired_text), style = MaterialTheme.typography.bodyLarge, color = OnBoardMuted,
             textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.expired_update), style = MaterialTheme.typography.titleMedium, color = BoardAccent)
+        // An expired version can fetch its successor right here; a changed copy cannot be trusted to.
+        if (!tampered) {
+            Spacer(Modifier.height(16.dp))
+            UpdateCard(textColor = OnBoard)
+        }
     }
 }

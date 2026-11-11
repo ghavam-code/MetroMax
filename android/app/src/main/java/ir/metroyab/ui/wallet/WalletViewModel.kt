@@ -8,6 +8,8 @@ import ir.metroyab.wallet.WalletResult
 import ir.metroyab.wallet.WalletService
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import ir.metroyab.missions.MissionKind
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The wallet: balance, payments by user code, metro / BRT cards and phone credit. */
 class WalletViewModel(application: Application) : MetroViewModel(application) {
@@ -23,13 +25,13 @@ class WalletViewModel(application: Application) : MetroViewModel(application) {
     val transitCards = cards.cards
 
     /** Counts the operations that went through: the balance shown is fetched again after each. */
-    private val _balanceVersion = kotlinx.coroutines.flow.MutableStateFlow(0)
-    val balanceVersion: kotlinx.coroutines.flow.StateFlow<Int> = _balanceVersion
+    private val _balanceVersion = MutableStateFlow(0)
+    val balanceVersion: StateFlow<Int> = _balanceVersion
 
     fun <T> wallet(
         step: suspend WalletService.() -> WalletResult<T>,
         /** What a success counts for in the missions (a payment to a seller), if anything. */
-        mission: ir.metroyab.missions.MissionKind? = null,
+        mission: MissionKind? = null,
         onResult: (WalletResult<T>) -> Unit,
     ) {
         viewModelScope.launch {

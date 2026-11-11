@@ -31,6 +31,17 @@ class CellKnowledge(
         .mapNotNull { (enb, sets) -> sets.flatten().toSet().singleOrNull()?.let { enb to it } }
         .toMap()
 
+    /** Station -> the operators (mcc, mnc) with a known cell there: can a phone on that operator recognise it at all? */
+    private val operatorsAt: Map<Int, Set<Pair<String, String>>> = HashMap<Int, MutableSet<Pair<String, String>>>().also { m ->
+        for ((key, list) in serving) list.forEach { m.getOrPut(it.stationId) { HashSet() }.add(key.mcc to key.mnc) }
+    }
+
+    /** True when one of the operators serving in [snapshot] has a known cell at [stationId]. */
+    fun recognisable(stationId: Int, snapshot: RadioSnapshot): Boolean {
+        val known = operatorsAt[stationId] ?: return false
+        return snapshot.serving.any { (it.mcc to it.mnc) in known }
+    }
+
     fun forServing(key: ServingKey): List<StationLikelihood> = serving[key].orEmpty()
 
     /** The station of an unknown sector's base station, when that eNB belongs to one station only. */
@@ -121,7 +132,11 @@ object EvidenceBuilder {
                 continue
             }
             // A new sector of the current station's base station: nearly as good as a known cell.
-            val enb = if (cell.registered) cell.servingKey?.let(knowledge::forBaseStation)?.takeIf { it == current } else null
+            // Another station's base station counts only when heard strongly, as on its platform (its weak
+            // sectors reach into the approach tunnel). Without this a station was never announced on a
+            // sector not seen before: Mohammadiyeh at -73 dBm stayed "Mahdiyeh" for a whole wrong-way hop.
+            val enb = if (cell.registered) cell.servingKey?.let(knowledge::forBaseStation)
+                ?.takeIf { it == current || (cell.rsrp ?: Int.MIN_VALUE) >= config.otherBaseStationMinDbm } else null
             if (enb != null) {
                 known++
                 unknown--

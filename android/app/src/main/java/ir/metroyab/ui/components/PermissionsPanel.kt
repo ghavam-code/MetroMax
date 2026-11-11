@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ir.metroyab.R
 import ir.metroyab.util.Permissions
+import android.Manifest
 
 /**
  * [ok] = null: Android cannot tell (manufacturer setting) - offer the button and let the
@@ -82,12 +83,15 @@ fun PermissionsPanel(
             },
             PermissionRow(R.string.perm_phone, Permissions.hasPhoneState(context), true, fix = request),
             PermissionRow(R.string.perm_notifications, Permissions.canPostNotifications(context), true) {
-                if (Permissions.granted(context, android.Manifest.permission.POST_NOTIFICATIONS)) {
+                if (Permissions.granted(context, Manifest.permission.POST_NOTIFICATIONS)) {
                     context.open(Permissions.notificationSettingsIntent(context))
                 } else request()
             },
             PermissionRow(R.string.perm_full_screen, Permissions.canUseFullScreenIntent(context), false) {
                 context.open(Permissions.fullScreenIntentSettings(context))
+            },
+            PermissionRow(R.string.perm_overlay, Permissions.canDrawOverlays(context), false) {
+                context.open(Permissions.overlayIntent(context))
             },
             PermissionRow(R.string.perm_battery, Permissions.isIgnoringBatteryOptimizations(context), false) {
                 context.open(Permissions.batteryOptimizationIntent(context))
@@ -99,8 +103,10 @@ fun PermissionsPanel(
             ) { context.open(intent) }
         })
     }
-    val visible = if (showAll) rows else rows.filter { it.essential }
-    if (!showAll && visible.all { it.ok == true }) return
+    // An access that is given leaves the list (and returns if it is taken back); the manufacturer's
+    // background screen always stays, since Android cannot tell whether it is set.
+    val visible = (if (showAll) rows else rows.filter { it.essential }).filter { it.ok != true || it.confirm != null }
+    if (visible.isEmpty()) return
 
     SectionCard(stringResource(R.string.perm_title)) {
         Text(stringResource(R.string.perm_explain), style = MaterialTheme.typography.bodySmall)

@@ -49,6 +49,8 @@ import ir.metroyab.wallet.TransitCard
 import ir.metroyab.wallet.TransitCards
 import ir.metroyab.wallet.UserCode
 import ir.metroyab.wallet.WalletResult
+import ir.metroyab.data.shops.ShopDiscount
+import ir.metroyab.missions.MissionKind
 
 @Composable
 internal fun TopUpForm(vm: WalletViewModel, needsServer: String) {
@@ -77,7 +79,7 @@ internal fun PayForm(vm: WalletViewModel, prefill: String, needsServer: String) 
     val ok = stringResource(R.string.wallet_paid)
     val valid = UserCode.isValid(code)
     val digits = UserCode.normalize(code)
-    val pay = { amount?.let { a -> vm.wallet({ pay(digits, a, note.trim()) }, mission = ir.metroyab.missions.MissionKind.WALLET_PAY) { result = it.message(needsServer, ok) } } ?: Unit }
+    val pay = { amount?.let { a -> vm.wallet({ pay(digits, a, note.trim()) }, mission = MissionKind.WALLET_PAY) { result = it.message(needsServer, ok) } } ?: Unit }
     val lock = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) pay()
     }
@@ -103,7 +105,7 @@ internal fun PayForm(vm: WalletViewModel, prefill: String, needsServer: String) 
     if (discount > 0) {
         val a = amount ?: 0L
         Banner(
-            if (a > 0) stringResource(R.string.discount_preview, persianDigits(discount), toman(ir.metroyab.data.shops.ShopDiscount.discounted(a, discount)))
+            if (a > 0) stringResource(R.string.discount_preview, persianDigits(discount), toman(ShopDiscount.discounted(a, discount)))
             else stringResource(R.string.discount_seller_gives, persianDigits(discount)),
         )
     }

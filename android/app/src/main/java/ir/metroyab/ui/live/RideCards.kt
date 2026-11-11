@@ -45,6 +45,7 @@ import ir.metroyab.schedule.TehranClock
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.util.format.persianDigits
 import ir.metroyab.ui.theme.lineColor
+import androidx.compose.ui.graphics.Color
 
 /**
  * The next line change spelled out: where to get off, which line to walk to, which
@@ -96,10 +97,10 @@ fun TransferCard(
 }
 
 @Composable
-private fun Step(number: String, text: String, color: androidx.compose.ui.graphics.Color) {
+private fun Step(number: String, text: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(26.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
-            Text(number, color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
+            Text(number, color = Color.White, fontWeight = FontWeight.Bold)
         }
         Text(text, style = MaterialTheme.typography.titleMedium)
     }

@@ -6,6 +6,9 @@ import ir.metroyab.BuildConfig
 import ir.metroyab.data.shops.FeedbackEntity
 import ir.metroyab.ui.MetroViewModel
 import kotlinx.coroutines.launch
+import android.content.Context
+import ir.metroyab.schedule.TehranClock
+import ir.metroyab.util.DeviceReport
 
 /** Suggestions and complaints. */
 class FeedbackViewModel(application: Application) : MetroViewModel(application) {
@@ -13,8 +16,8 @@ class FeedbackViewModel(application: Application) : MetroViewModel(application) 
 
     val appVersion: String = BuildConfig.VERSION_NAME
 
-    private val photoPrefs = application.getSharedPreferences("feedback_photos", android.content.Context.MODE_PRIVATE)
-    private fun today() = ir.metroyab.schedule.TehranClock.at(System.currentTimeMillis()).toLocalDate().toString()
+    private val photoPrefs = application.getSharedPreferences("feedback_photos", Context.MODE_PRIVATE)
+    private fun today() = TehranClock.at(System.currentTimeMillis()).toLocalDate().toString()
 
     /** Photos this person may still attach today (at most [MAX_PHOTOS_PER_DAY] a day). */
     fun photosLeftToday(): Int = (MAX_PHOTOS_PER_DAY - photoPrefs.getInt("sent_" + today(), 0)).coerceAtLeast(0)
@@ -32,10 +35,18 @@ class FeedbackViewModel(application: Application) : MetroViewModel(application) 
     }
     val feedbackHistory = store.all()
 
+    /** The phone, the SIMs and the app's state, sent along so the problem can be rebuilt (never a phone number). */
+    suspend fun deviceReport(): String {
+        val snapshot = runCatching { container.scanner.scan() }.getOrNull()
+        val reference = runCatching { container.reference.get() }.getOrNull()
+        return DeviceReport.build(getApplication(), snapshot, deviceIdOrEmpty(), reference?.dataVersion, reference?.knowledge?.servingCellCount)
+    }
+
     /** Saves the message; [onSaved] gets its id, to mark it sent once shared. */
-    fun saveFeedback(kind: String, text: String, contact: String, onSaved: (Long) -> Unit) {
+    fun saveFeedback(kind: String, text: String, contact: String, onSaved: (Long, String) -> Unit) {
         viewModelScope.launch {
-            onSaved(store.insert(FeedbackEntity(kind = kind, text = text.trim(), contact = contact.trim())))
+            val id = store.insert(FeedbackEntity(kind = kind, text = text.trim(), contact = contact.trim()))
+            onSaved(id, deviceReport())
         }
     }
 

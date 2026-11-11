@@ -94,13 +94,13 @@ internal fun BoxScope.MapButtons(
                 SmallFloatingActionButton(
                     onClick = onToggleMetro,
                     containerColor = if (metroShown) colors.primaryContainer else colors.surfaceVariant,
-                ) { Text("M", fontWeight = androidx.compose.ui.text.font.FontWeight.Black) }
+                ) { Text("M", fontWeight = FontWeight.Black) }
             }
             if (brtShown != null) {
                 SmallFloatingActionButton(
                     onClick = onToggleBrt,
                     containerColor = if (brtShown) colors.primaryContainer else colors.surfaceVariant,
-                ) { Text("B", fontWeight = androidx.compose.ui.text.font.FontWeight.Black) }
+                ) { Text("B", fontWeight = FontWeight.Black) }
             }
             if (hasTimetable) {
                 SmallFloatingActionButton(

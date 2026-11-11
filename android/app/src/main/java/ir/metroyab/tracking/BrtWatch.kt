@@ -81,20 +81,18 @@ class BrtWatch(
     }
 
     /**
-     * The satellite receiver, while tracking and out of the metro's reach (no known cell for 20 s;
-     * in bursts of 10 s a minute once that has lasted a few minutes), so the map's pulsing dot can
-     * find a BRT stop; while collecting data on a bus line it follows the line.
+     * The satellite receiver, while tracking and out of the metro's reach (no known cell for 20 s): twenty
+     * seconds in every forty, so the map's pulsing dot can find a BRT stop; while collecting data on a bus line it follows the line.
      */
     fun gpsWanted(now: Long, tracking: Boolean, surveying: Boolean, surveyOnBrtLine: Boolean): Boolean {
         if (gps == null) return false
         if (surveying && surveyOnBrtLine) return true
         if (!tracking) return false
         val silent = now - metroHeardAt
-        return when {
-            silent < GPS_AFTER_METRO_SILENT_MS -> false
-            silent < GPS_BURSTS_AFTER_MS -> true
-            else -> (now / 1000) % GPS_BURST_PERIOD_S < GPS_BURST_ON_S
-        }
+        // Out of reach of the metro the receiver only looks around now and then (the dot on a BRT stop):
+        // twenty seconds in every forty from the start (long enough for a first fix; the dot appears within ~40 s). It used to stay on for the first three minutes; the
+        // ground-level stations, where it must be on, are [SurfaceWatch]'s business and not limited here.
+        return silent >= GPS_AFTER_METRO_SILENT_MS && (now / 1000) % GPS_BURST_PERIOD_S < GPS_BURST_ON_S
     }
 
     /** Standing at a BRT station with a precise fix: the cells heard are that station's (see [StationLearner]). */
@@ -128,9 +126,8 @@ class BrtWatch(
 
         /** The GPS stays off while metro cells are heard; on after this long without them. */
         const val GPS_AFTER_METRO_SILENT_MS = 20_000L
-        const val GPS_BURSTS_AFTER_MS = 3 * 60_000L
-        const val GPS_BURST_PERIOD_S = 60L
-        const val GPS_BURST_ON_S = 10L
+        const val GPS_BURST_PERIOD_S = 40L
+        const val GPS_BURST_ON_S = 20L
 
         /** A measured BRT hop counts within these bounds (s); the last few are kept. */
         const val HOP_MIN_S = 30

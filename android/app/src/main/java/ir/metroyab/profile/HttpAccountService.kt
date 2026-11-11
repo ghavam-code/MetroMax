@@ -13,6 +13,9 @@ import kotlinx.serialization.json.put
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import kotlinx.coroutines.CancellationException
 
 /**
  * The account steps against MetroYab's own server (see docs/proposals/identity-api.md). The app never
@@ -76,7 +79,7 @@ class HttpAccountService(context: Context, baseUrl: String) : AccountService {
     private suspend fun post(path: String, body: JsonObject, auth: Boolean, needsJson: Boolean = true): Reply =
         try {
             send(path, body, auth, needsJson)
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             throw e
         } catch (_: IOException) {
             Reply.Error("network")
@@ -124,8 +127,8 @@ class HttpAccountService(context: Context, baseUrl: String) : AccountService {
     }
 
     /** Reads at most [max] bytes (API 29 has no readNBytes). */
-    private fun readLimited(input: java.io.InputStream, max: Int): String {
-        val out = java.io.ByteArrayOutputStream()
+    private fun readLimited(input: InputStream, max: Int): String {
+        val out = ByteArrayOutputStream()
         val buf = ByteArray(4096)
         while (out.size() < max) {
             val n = input.read(buf, 0, minOf(buf.size, max - out.size()))

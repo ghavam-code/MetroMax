@@ -112,7 +112,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     /** One cancel for the trip and the live search: the trip, its alarm, the tracking and the chosen places all end. */
     fun cancelTrip() {
         // The places go first: the trip watcher below must see a cancel, not an arrival.
-        session.tripPlaces.value = ir.metroyab.session.TripPlaces()
+        session.tripPlaces.value = TripPlaces()
         container.tracking.setTrip(null)
         stopTracking()
     }
@@ -129,7 +129,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                 val destination = session.tripPlaces.value.destination ?: return@collect
                 if (destination.stationId == ended.destinationId) return@collect
                 val station = reference.value?.network?.stationById?.get(ended.destinationId) ?: return@collect
-                session.tripPlaces.update { it.copy(origin = ir.metroyab.planner.Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)) }
+                session.tripPlaces.update { it.copy(origin = Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)) }
             }
         }
     }

@@ -41,6 +41,7 @@ import ir.metroyab.ui.map.MapOverlay
 import ir.metroyab.ui.map.MetroMap
 import ir.metroyab.ui.map.rememberBaseMap
 import ir.metroyab.util.format.persianDigits
+import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
  * A planned way on the city map: the metro and BRT rides along their real tracks, the walks dotted, the two ends
@@ -71,7 +72,7 @@ internal fun WayPanel(way: PlannedWay, network: MetroNetwork, from: Place, to: P
 }
 
 @Composable
-private fun LegendItem(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, label: Int, seconds: Int) {
+private fun LegendItem(icon: ImageVector, color: Color, label: Int, seconds: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(20.dp), tint = color)
         Spacer(Modifier.width(4.dp))

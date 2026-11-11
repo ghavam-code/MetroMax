@@ -34,6 +34,10 @@ import ir.metroyab.ui.components.Banner
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.ui.components.SectionTitle
 import ir.metroyab.util.format.persianDigits
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 
 /** Admins: shops waiting for approval (nothing is public before this). */
 @Composable
@@ -55,19 +59,19 @@ fun AdminScreen(vm: CommerceViewModel) {
                 Text(stringResource(R.string.admin_roles_text), style = MaterialTheme.typography.bodySmall)
                 Text(
                     stringResource(R.string.admin_roles_real, stringResource(me.realAccessLevel().label)),
-                    style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
                 )
                 // The five roles, in order, each with what it takes; the chosen one is the role this phone acts as now.
                 AccessLevel.entries.forEach { level ->
                     val chosen = me.devRole == level
-                    androidx.compose.foundation.layout.Column(
+                    Column(
                         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
                             .background(if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                             .clickable { vm.devSetLevel(level) }.padding(12.dp),
                     ) {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            androidx.compose.material3.RadioButton(selected = chosen, onClick = { vm.devSetLevel(level) })
-                            Text(stringResource(level.label), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = chosen, onClick = { vm.devSetLevel(level) })
+                            Text(stringResource(level.label), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         }
                         Text(stringResource(R.string.level_gives_prefix, stringResource(level.gives)), style = MaterialTheme.typography.bodySmall)
                         if (level != AccessLevel.NORMAL) Text(stringResource(level.unlock), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

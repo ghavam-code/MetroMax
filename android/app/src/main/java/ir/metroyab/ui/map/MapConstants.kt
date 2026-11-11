@@ -55,3 +55,6 @@ internal inline fun zoomBy(
     val newScale = (scale * factor).coerceIn(min, max)
     apply(newScale, center - (center - offset) * (newScale / scale))
 }
+
+/** The marks on the map beat once in this long and rest in between. */
+internal const val PULSE_EVERY_MS = 3_600L

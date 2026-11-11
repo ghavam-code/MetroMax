@@ -38,4 +38,12 @@ class SurfaceWatchTest {
         assertNull(w.check(network, est(3), fix(0.0020), 0))
         assertNull(w.check(network, est(null), fix(0.0020), 0))
     }
+
+    @Test fun the_receiver_is_wanted_at_and_before_a_ground_level_station_only() {
+        val w = SurfaceWatch()
+        assertEquals(true, w.wanted(network, est(2)))                                  // next stop is on the ground
+        assertEquals(true, w.wanted(network, est(3).copy(stationId = 2)))              // standing at one
+        assertEquals(false, w.wanted(network, est(3).copy(stationId = 1)))             // underground on both ends
+        assertEquals(false, w.wanted(network, null))
+    }
 }

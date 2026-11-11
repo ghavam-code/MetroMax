@@ -35,7 +35,13 @@ import ir.metroyab.util.format.persianDigits
 @Composable
 internal fun RingScreen(
     title: String, text: String, quiz: Boolean, overshoot: List<Int>, network: MetroNetwork?, onDismiss: () -> Unit,
+    /** The trip's destination: once it is behind, the screen says where the person is now and how far past it. */
+    destinationId: Int? = null,
 ) {
+    val here = overshoot.lastOrNull()?.let { network?.stationById?.get(it)?.nameFa }
+    val destination = destinationId?.let { network?.stationById?.get(it)?.nameFa }
+    val passedIt = here != null && destination != null
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.errorContainer) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
@@ -44,10 +50,11 @@ internal fun RingScreen(
         ) {
             Icon(Icons.Default.Alarm, null, Modifier.size(96.dp))
             Spacer(Modifier.height(20.dp))
-            Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(if (passedIt) stringResource(R.string.alarm_passed_title, here.orEmpty()) else title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
-            Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            if (overshoot.isNotEmpty()) {
+            Text(if (passedIt) stringResource(R.string.alarm_passed_text, destination.orEmpty(), persianDigits(overshoot.size)) else text,
+                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            if (overshoot.isNotEmpty() && !passedIt) {
                 Spacer(Modifier.height(14.dp))
                 val last = overshoot.last().let { network?.stationById?.get(it)?.nameFa }.orEmpty()
                 Text(

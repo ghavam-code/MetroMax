@@ -67,7 +67,8 @@ class AlarmActivity : ComponentActivity() {
                 } else {
                     // A second alarm starts from a clean screen (a solved sum is not kept).
                     androidx.compose.runtime.key(title, text) {
-                        RingScreen(title, text, quiz, tracking.overshoot, network, onDismiss = if (test) ::finish else vm::stopAlarm)
+                        RingScreen(title, text, quiz, tracking.overshoot, network, onDismiss = if (test) ::finish else vm::stopAlarm,
+                            destinationId = tracking.estimate.trip?.trip?.destinationId)
                     }
                 }
             }

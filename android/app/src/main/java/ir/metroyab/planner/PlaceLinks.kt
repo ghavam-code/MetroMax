@@ -4,6 +4,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.net.URLDecoder
+import java.io.IOException
 
 /** What a shared link or text holds. */
 sealed interface LinkResult {
@@ -134,7 +135,7 @@ object PlaceLinks {
                     Regex("!3d($NUM)!4d($NUM)").find(head)?.let { m -> point(m.groupValues[1], m.groupValues[2])?.let { return LinkResult.Found(it.first, it.second) } }
                     return null
                 }
-            } catch (e: java.io.IOException) {
+            } catch (e: IOException) {
                 return null
             } finally {
                 conn.disconnect()

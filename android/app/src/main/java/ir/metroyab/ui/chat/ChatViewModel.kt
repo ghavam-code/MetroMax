@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@file:OptIn(ExperimentalCoroutinesApi::class)
 
 package ir.metroyab.ui.chat
 
@@ -28,6 +28,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import ir.metroyab.missions.MissionKind
+import ir.metroyab.profile.Feature
+import ir.metroyab.profile.Points
+import ir.metroyab.profile.Ranks
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /** "گفتگو و بازی": the ride's chat room and the train quiz. */
 class ChatViewModel(application: Application) : MetroViewModel(application) {
@@ -56,7 +61,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
 
     /** False when ignored (no room, too long, or sooner than 10 s after the last message). */
     fun sendChat(text: String): Boolean {
-        if (!profile.value.can(ir.metroyab.profile.Feature.CHAT_SEND)) return false
+        if (!profile.value.can(Feature.CHAT_SEND)) return false
         val room = chatRoom.value ?: return false
         if (text.isBlank() || text.trim().length > CHAT_MAX_CHARS || chatWaitSeconds() > 0) return false
         lastChatAt = System.currentTimeMillis()
@@ -64,11 +69,11 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         val sender = me.displayName.ifBlank { "مسافر " + (deviceId.value?.take(4) ?: "") }
         viewModelScope.launch {
             val stats = container.journal.rideStats().copy(quizPoints = me.quizPoints, missionPoints = me.missionPoints)
-            val rank = ir.metroyab.profile.Ranks.progress(ir.metroyab.profile.Points.of(stats)).rank.title
+            val rank = Ranks.progress(Points.of(stats)).rank.title
             chat.send(room, text.trim(), sender, me.avatar, rank)
         }
         container.tracking.chat(text, room.id)
-        container.missions.record(ir.metroyab.missions.MissionKind.CHAT_MESSAGE, "chat:${lastChatAt}:${room.id}")
+        container.missions.record(MissionKind.CHAT_MESSAGE, "chat:${lastChatAt}:${room.id}")
         return true
     }
 
@@ -81,7 +86,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     private var leftAt = 0L
 
     fun startGame() {
-        if (!profile.value.can(ir.metroyab.profile.Feature.GAMES_PLAY)) return; lastPlayAt = System.currentTimeMillis(); gameOn.value = true }
+        if (!profile.value.can(Feature.GAMES_PLAY)) return; lastPlayAt = System.currentTimeMillis(); gameOn.value = true }
 
     /** The chat section is on screen (or not: another section, or the app in the background). */
     fun screenShown(shown: Boolean) {
@@ -114,20 +119,20 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     private var gameEngine: GameEngine? = null
 
     fun voteGame(game: Game) {
-        if (!profile.value.can(ir.metroyab.profile.Feature.GAMES_PLAY)) return; lastPlayAt = System.currentTimeMillis(); gameEngine?.vote(game) }
+        if (!profile.value.can(Feature.GAMES_PLAY)) return; lastPlayAt = System.currentTimeMillis(); gameEngine?.vote(game) }
 
     /**
      * Answers the round once. A right answer earns the question's points; with no server this
      * phone is the only player it knows of, so it gets the whole pool.
      */
     fun answerGame(option: Int) {
-        if (!profile.value.can(ir.metroyab.profile.Feature.GAMES_PLAY)) return
+        if (!profile.value.can(Feature.GAMES_PLAY)) return
         lastPlayAt = System.currentTimeMillis()
         val right = gameEngine?.answer(option, System.currentTimeMillis()) ?: return
         if (right) {
             val share = QuizQuestion.share(rightAnswers = 1)
             session.updateProfile { it.copy(quizPoints = it.quizPoints + share, quizCorrect = it.quizCorrect + 1) }
-            container.missions.record(ir.metroyab.missions.MissionKind.GAME_RIGHT, "game:${System.nanoTime()}")
+            container.missions.record(MissionKind.GAME_RIGHT, "game:${System.nanoTime()}")
         }
     }
 }

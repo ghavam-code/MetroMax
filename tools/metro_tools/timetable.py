@@ -17,11 +17,13 @@ from .db import transaction
 DAY_TYPES = {"weekday", "thursday", "friday", "any"}
 
 
-def _route_for(conn_routes: dict[str, list[int]], line: str, stations: list[int]) -> str | None:
+def _route_for(conn_routes: dict[str, list[int]], line: str, stations: list[int], line_of: dict[str, str]) -> str | None:
     """Our route of `line` that contains the pattern's stations in this order."""
     best = None
     for route_id, seq in conn_routes.items():
-        if not route_id.startswith(line + ":"):
+        # The route's own line, not its id: the Parand branch (tehran-1p) keeps ids that start with "tehran-1:".
+        # A branch counts as its main line too (the Mehrabad sheets are filed under line 4, routes under tehran-4m).
+        if not line_of.get(route_id, "").startswith(line):
             continue
         idx = [seq.index(s) if s in seq else -1 for s in stations]
         if min(idx) >= 0 and idx == sorted(idx):
@@ -37,6 +39,8 @@ def build(conn: sqlite3.Connection, rows: list[dict] | None = None) -> dict[str,
     routes: dict[str, list[int]] = defaultdict(list)
     for route_id, sid in conn.execute("SELECT route_id, station_id FROM route_stop ORDER BY route_id, seq"):
         routes[route_id].append(sid)
+
+    line_of = dict(conn.execute("SELECT id, line_id FROM route"))
 
     def sec(t: str) -> int:
         return int(t[:2]) * 3600 + int(t[3:5]) * 60 + int(t[6:])
@@ -61,7 +65,7 @@ def build(conn: sqlite3.Connection, rows: list[dict] | None = None) -> dict[str,
         offsets = tuple((s, t - t0) for _, s, t in stops)
         key = (source, sheet, day, offsets)
         if key not in patterns:
-            route = _route_for(routes, line, [s for s, _ in offsets])
+            route = _route_for(routes, line, [s for s, _ in offsets], line_of)
             if route is None:
                 problems.append(f"{source}/{sheet}: no route of {line} matches")
                 continue

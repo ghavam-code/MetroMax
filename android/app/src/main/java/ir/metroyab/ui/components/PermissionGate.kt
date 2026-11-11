@@ -18,6 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ir.metroyab.R
 import ir.metroyab.util.Permissions
+import android.Manifest
+import android.content.SharedPreferences
+import android.os.Build
 
 /** What the user is about to do; decides which accesses are asked for, right then. */
 enum class PermissionNeed {
@@ -118,7 +121,7 @@ fun rememberPermissionGate(): (PermissionNeed, () -> Unit) -> Unit {
     }
 }
 
-private fun markOffered(prefs: android.content.SharedPreferences, step: Step) {
+private fun markOffered(prefs: SharedPreferences, step: Step) {
     when {
         step is Step.System && !step.required -> prefs.edit().putBoolean(step.key, true).apply()
         step is Step.Runtime && !step.required -> prefs.edit().putBoolean(step.key, true).apply()
@@ -128,15 +131,15 @@ private fun markOffered(prefs: android.content.SharedPreferences, step: Step) {
 /** The accesses still missing for [need], in the order they are asked. */
 private fun missingSteps(context: Context, need: PermissionNeed, offered: (String, Boolean) -> Boolean): List<Step> = buildList {
     fun missingOf(vararg permissions: String) = permissions.filter { !Permissions.granted(context, it) }.toTypedArray()
-    val position = missingOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+    val position = missingOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     if (position.isNotEmpty()) {
         add(Step.Runtime(position, if (need == PermissionNeed.LOCATION) R.string.gate_reason_location else R.string.gate_reason_position, "location", true))
     }
     if (need != PermissionNeed.LOCATION) {
-        val phone = missingOf(android.Manifest.permission.READ_PHONE_STATE)
+        val phone = missingOf(Manifest.permission.READ_PHONE_STATE)
         if (phone.isNotEmpty() && !offered("phone", false)) add(Step.Runtime(phone, R.string.gate_reason_phone, "phone", false))
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            val notes = missingOf(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val notes = missingOf(Manifest.permission.POST_NOTIFICATIONS)
             if (notes.isNotEmpty() && !offered("notifications", false)) add(Step.Runtime(notes, R.string.gate_reason_notifications, "notifications", false))
         }
     }

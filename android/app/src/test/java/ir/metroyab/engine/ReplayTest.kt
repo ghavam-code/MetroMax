@@ -203,6 +203,9 @@ class ReplayTest {
 
     // ------------------------------------------------------------------ reference DB via JDBC
 
+    /** The reference data shipped in the APK, for the other replay tools ([RideReplayTest]). */
+    internal fun loadReferenceForTmp() = loadReference(dbFile)
+
     private fun loadReference(file: File): ReferenceData =
         DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { db ->
             fun <T> rows(sql: String, map: (ResultSet) -> T): List<T> =

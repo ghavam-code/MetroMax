@@ -34,16 +34,18 @@ import ir.metroyab.notify.Notifications
 import ir.metroyab.ui.MainViewModel
 import ir.metroyab.ui.components.SectionCard
 import ir.metroyab.util.format.persianDigits
+import androidx.compose.ui.platform.LocalResources
+import ir.metroyab.notify.Speaker
 
 /** Destination alarm: sound (ringtone or a music file), loudness, vibration, and a test button. */
 @Composable
 internal fun AlarmSettings(settings: AppSettings, vm: MainViewModel) {
     val context = LocalContext.current
     val alarm = remember { DestinationAlarm(context.applicationContext) }
-    val speaker = remember { ir.metroyab.notify.Speaker(context.applicationContext) }
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val speaker = remember { Speaker(context.applicationContext) }
+    val resources = LocalResources.current
     // Leaving the screen ends a test sound or voice that is still playing.
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { alarm.stop(); speaker.release() } }
+    DisposableEffect(Unit) { onDispose { alarm.stop(); speaker.release() } }
     DisposableEffect(Unit) { onDispose { alarm.stop(); speaker.release() } }
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
@@ -69,6 +71,8 @@ internal fun AlarmSettings(settings: AppSettings, vm: MainViewModel) {
         Toggle(R.string.settings_speak, settings.alarmSpeak) { v -> vm.updateSettings { it.copy(alarmSpeak = v) } }
         Toggle(R.string.settings_alarm_quiz, settings.alarmQuiz) { v -> vm.updateSettings { it.copy(alarmQuiz = v) } }
         if (settings.alarmQuiz) Text(stringResource(R.string.settings_alarm_quiz_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Toggle(R.string.settings_transfer_reminder, settings.transferReminder) { v -> vm.updateSettings { it.copy(transferReminder = v) } }
+        Text(stringResource(R.string.settings_transfer_reminder_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Toggle(R.string.settings_alarm_sound, settings.alarmSound) { v -> vm.updateSettings { it.copy(alarmSound = v) } }
         if (settings.alarmSound) {
         Text(
@@ -108,7 +112,7 @@ internal fun AlarmSettings(settings: AppSettings, vm: MainViewModel) {
                     .putExtra(AlarmScreenArgs.TEST, true),
             )
         }) { Text(stringResource(R.string.settings_alarm_screen_test)) }
-        OutlinedButton(onClick = { speaker.say(60, ir.metroyab.notify.Speaker.Phrase.DESTINATION, volumePercent = settings.alarmVolume) }) {
+        OutlinedButton(onClick = { speaker.say(60, Speaker.Phrase.DESTINATION, volumePercent = settings.alarmVolume) }) {
             Text(stringResource(R.string.settings_voice_test))
         }
     }

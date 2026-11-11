@@ -1,5 +1,6 @@
 package ir.metroyab.ui.map
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.FlowPreview
@@ -118,13 +119,31 @@ internal fun rememberBaseImage(
     val sizeNow = size()
     LaunchedEffect(baseMap, geographic, sizeNow, roadInk) {
         val base = baseMap
-        if (!geographic || base == null || sizeNow.width <= 0f) { image.value = null; return@LaunchedEffect }
+        // Pictures no longer shown are freed two steps late: the newest may still be on its way to the screen.
+        var retired: BaseMap.RenderedBase? = null
+        if (!geographic || base == null || sizeNow.width <= 0f) {
+            val last = image.value
+            image.value = null
+            delay(RELEASE_AFTER_MS)
+            last?.release()
+            return@LaunchedEffect
+        }
         val widths = with(density) { listOf(1.8.dp.toPx(), 1.3.dp.toPx(), 0.9.dp.toPx(), 0.7.dp.toPx()) }
         val inks = listOf(0.20f, 0.15f, 0.11f, 0.08f).map { roadInk.copy(alpha = it).toArgb() }
         @OptIn(FlowPreview::class)
         snapshotFlow { scale() to offsetNow() }
             .debounce(80)
-            .collectLatest { (sc, o) -> if (sc > 0f) image.value = base.render(sc, o, sizeNow, widths, inks) }
+            .collectLatest { (sc, o) ->
+                if (sc <= 0f) return@collectLatest
+                val fresh = base.render(sc, o, sizeNow, widths, inks)
+                val previous = image.value
+                image.value = fresh
+                retired?.release()
+                retired = previous
+            }
     }
     return image
 }
+
+/** A street picture taken off the screen is freed this much later (a frame may still be drawing it). */
+private const val RELEASE_AFTER_MS = 500L

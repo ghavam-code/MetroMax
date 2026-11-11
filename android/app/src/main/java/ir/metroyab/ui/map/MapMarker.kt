@@ -32,7 +32,7 @@ internal fun BoxScope.MarkerLayer(
     ownPosition: TrackPoint?, ownColor: Color?, dot: Color, gpsPoint: Offset? = null,
 ) {
     // The GPS dot (a BRT stop): its own colour, and it pulses for as long as it is shown.
-    val gpsPulse = rememberPulse(gpsPoint != null, periodMs = 1_200)
+    val gpsPulse = rememberPulse(gpsPoint != null, periodMs = 1_200, everyMs = PULSE_EVERY_MS)
     if (gpsPoint != null) {
         val density = LocalDensity.current
         val (base, grow) = with(density) { MARKER_DOT.toPx() to HALO_GROW.toPx() }
@@ -52,7 +52,7 @@ internal fun BoxScope.MarkerLayer(
         )
     }
     // Not pulsing: a still halo of the same size and look.
-    val pulse = rememberPulse(hasMarker && pulsing, rest = HALO_REST)
+    val pulse = rememberPulse(hasMarker && pulsing, rest = HALO_REST, everyMs = PULSE_EVERY_MS)
     if (hasMarker) {
         val density = LocalDensity.current
         val (base, grow) = with(density) { MARKER_DOT.toPx() to HALO_GROW.toPx() }

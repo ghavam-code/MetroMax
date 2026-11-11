@@ -20,6 +20,13 @@ class SurfaceWatch {
         return next.takeIf { network?.stationById?.get(it)?.surface == true }
     }
 
+    /**
+     * Should the receiver be on? Yes whenever a ground-level station is the next stop or the one the person is at:
+     * there the GPS is always used (the owner's rule), whatever is saved elsewhere.
+     */
+    fun wanted(network: MetroNetwork?, estimate: Estimate?): Boolean =
+        target(network, estimate) != null || estimate?.stationId?.let { network?.stationById?.get(it)?.surface } == true
+
     /** The station to announce now (within [NEAR_M] m, fix precise enough), or null. */
     fun check(network: MetroNetwork?, estimate: Estimate?, fix: GpsFix?, now: Long): Int? {
         val id = target(network, estimate)

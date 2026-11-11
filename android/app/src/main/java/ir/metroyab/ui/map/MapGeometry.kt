@@ -51,7 +51,7 @@ class MapGeometry(network: MetroNetwork, geographic: Boolean = false, closedLine
         points = if (isSchematic) {
             laidOut.associate { it.id to Offset((it.mapX!! * UNIT).toFloat(), (it.mapY!! * UNIT).toFloat()) }
         } else {
-            located.associate { it.id to project(it.lat!!, it.lon!!) }
+            betweenNeighbours(network, located.associate { it.id to project(it.lat!!, it.lon!!) })
         }
         bounds = if (points.isEmpty()) Rect(-1f, -1f, 1f, 1f) else Rect(
             points.values.minOf { it.x }, points.values.minOf { it.y },
@@ -76,10 +76,37 @@ class MapGeometry(network: MetroNetwork, geographic: Boolean = false, closedLine
                     // The real course of the rails (where OSM has it); else the hop is drawn straight.
                     else network.geoBends[TrackKey(route.lineId, minOf(a, b), maxOf(a, b))].orEmpty().map { (la, lo) -> project(la, lo) }
                     MapSegment(route.lineId, color, minOf(a, b), maxOf(a, b), via,
-                        brt = network.lineById[route.lineId]?.mode == TransitMode.BRT, closed = route.lineId in closedLines)
+                        brt = network.lineById[route.lineId]?.mode == TransitMode.BRT, closed = route.lineId in closedLines || a in closedStations || b in closedStations)
                 } else null
             }
         }
+    }
+
+    /**
+     * City map: a stop no source has a position for (a few BRT stops) is drawn evenly spaced between its
+     * located neighbours on the line, so the line is not cut there. Only the drawing: the station itself
+     * still has no position (the GPS never snaps to it).
+     */
+    private fun betweenNeighbours(network: MetroNetwork, known: Map<Int, Offset>): Map<Int, Offset> {
+        val out = HashMap(known)
+        for (route in network.routes) {
+            val ids = route.stationIds
+            var i = 0
+            while (i < ids.size) {
+                if (ids[i] in out) { i++; continue }
+                val from = i - 1
+                var to = i
+                while (to < ids.size && ids[to] !in out) to++
+                val a = ids.getOrNull(from)?.let(out::get)
+                val b = ids.getOrNull(to)?.let(out::get)
+                if (a != null && b != null) {
+                    val gaps = to - from
+                    for (k in i until to) out[ids[k]] = a + (b - a) * ((k - from).toFloat() / gaps)
+                }
+                i = to
+            }
+        }
+        return out
     }
 
     private val segmentByKey: Map<Triple<String, Int, Int>, MapSegment> by lazy {

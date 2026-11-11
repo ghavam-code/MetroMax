@@ -31,6 +31,7 @@ import ir.metroyab.data.shops.ShopCategory
 import ir.metroyab.data.shops.ShopEntity
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.ui.components.StationPickerField
+import androidx.compose.foundation.lazy.LazyRow
 
 @Composable
 internal fun ShopForm(network: MetroNetwork, initial: ShopEntity, onDismiss: () -> Unit, onSave: (ShopEntity) -> Unit) {
@@ -48,7 +49,7 @@ internal fun ShopForm(network: MetroNetwork, initial: ShopEntity, onDismiss: () 
                 StationPickerField(stringResource(R.string.shops_station), network, s.stationId.takeIf { it > 0 }, { s = s.copy(stationId = it ?: 0) })
                 OutlinedTextField(s.name, { s = s.copy(name = it) }, label = { Text(stringResource(R.string.shops_name)) }, singleLine = true)
                 // A scrollable row keeps every category reachable in a narrow dialog.
-                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(ShopCategory.all) { k ->
                         FilterChip(selected = s.category == k, onClick = { s = s.copy(category = k) }, label = { Text(categoryLabel(k)) })
                     }
