@@ -19,6 +19,7 @@ object Notifications {
     const val ID_ARRIVAL = 2
     const val ID_ALARM = 3
     const val ID_WARNING = 4
+    const val ID_NEAR = 6
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)

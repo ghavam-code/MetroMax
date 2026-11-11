@@ -18,7 +18,7 @@ S = 1000
 
 def make_db(tmp: Path) -> sqlite3.Connection:
     conn = db.connect(tmp / "master.db")
-    conn.execute("INSERT INTO line VALUES ('t-1', '1', 'test', 'خط ۱', 'Line 1', '#FF0000')")
+    conn.execute("INSERT INTO line (id, ref, network, name_fa, name_en, color) VALUES ('t-1', '1', 'test', 'خط ۱', 'Line 1', '#FF0000')")
     for i, name in enumerate("ABCDEF", start=1):
         conn.execute("INSERT INTO station (id, name_fa, name_en) VALUES (?, ?, ?)", (i, name, name))
     conn.execute("INSERT INTO route VALUES ('t-1:a', 't-1', 1, 'به سمت F', 'towards F')")
@@ -207,7 +207,7 @@ class PipelineTest(unittest.TestCase):
 
     def test_platform_line_is_inferred_from_neighbouring_marks(self):
         # Second line X: E(5) - C(3) ... C is an interchange; a mark at C after B is line t-1.
-        self.conn.execute("INSERT INTO line VALUES ('t-2', '2', 'test', 'خط ۲', 'Line 2', '#00FF00')")
+        self.conn.execute("INSERT INTO line (id, ref, network, name_fa, name_en, color) VALUES ('t-2', '2', 'test', 'خط ۲', 'Line 2', '#00FF00')")
         self.conn.execute("INSERT INTO route VALUES ('t-2:a', 't-2', 3, 'x', 'x')")
         self.conn.executemany("INSERT INTO route_stop (route_id, seq, station_id) VALUES ('t-2:a', ?, ?)",
                               [(0, 6), (1, 3)])

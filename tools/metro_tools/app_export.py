@@ -17,9 +17,9 @@ from . import paths
 # One provider per app table: a SELECT on the master DB whose column names match
 # the Room entity's columnName values. Adding an entity => add a provider here.
 PROVIDERS: dict[str, str] = {
-    "line": "SELECT id, ref, name_fa, name_en, color, network FROM line ORDER BY id",
+    "line": "SELECT id, ref, name_fa, name_en, color, network, active FROM line ORDER BY id",
     # A BRT stop no route uses any more (dropped from the guide; ids are never reused) is left out.
-    "station": """SELECT id, name_fa, name_en, lat, lon, underground, map_x, map_y FROM station
+    "station": """SELECT id, name_fa, name_en, lat, lon, underground, map_x, map_y, surface, active FROM station
                   WHERE id < 5001 OR id IN (SELECT station_id FROM route_stop) ORDER BY id""",
     "route": "SELECT id, line_id, name_fa, name_en FROM route ORDER BY id",
     "route_stop": "SELECT route_id, seq, station_id, service FROM route_stop ORDER BY route_id, seq",

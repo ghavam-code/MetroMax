@@ -35,7 +35,7 @@ interface ReferenceDao {
         CellStationEntity::class, NeighborStationEntity::class, MetaEntity::class, TrackBendEntity::class,
         TtPatternEntity::class, TtPatternStopEntity::class, TtTripEntity::class, LineTimeEntity::class, GeoTrackEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class ReferenceDatabase : RoomDatabase() {

@@ -65,6 +65,31 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
         overlay.show(station.nameFa, text, lines.firstOrNull()?.color?.toInt())
     }
 
+    /** "About 500 m to the next station" - a ground-level station seen by the GPS before the cells hear it. */
+    fun onNear(network: MetroNetwork, stationId: Int, settings: AppSettings) {
+        val station = network.stationById[stationId] ?: return
+        val title = context.getString(R.string.near_title, station.nameFa)
+        if ((settings.arrivalHeadsUp) && canNotify()) {
+            val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_ARRIVAL)
+                .setSmallIcon(R.drawable.ic_stat_metro)
+                .setContentTitle(title)
+                .setContentText(context.getString(R.string.near_text))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setContentIntent(Notifications.openAppIntent(context))
+                .setAutoCancel(true)
+                .setTimeoutAfter(HEADS_UP_TIMEOUT_MS)
+                .setSilent(true)
+                .build()
+            @Suppress("MissingPermission")
+            NotificationManagerCompat.from(context).notify(Notifications.ID_NEAR, notification)
+        }
+        if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
+        if (settings.arrivalSound) chime(settings.arrivalSoundUri, settings.arrivalVolume)
+        overlay.show(station.nameFa, context.getString(R.string.near_text), network.linesOf(stationId).firstOrNull()?.color?.toInt())
+    }
+
     private val volume = AppVolume(context)
 
     private fun chime(uri: String?, percent: Int) {

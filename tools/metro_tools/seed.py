@@ -24,6 +24,9 @@ SERVICE_OVERRIDES_CSV = "service_overrides.csv"
 
 LINE_FIELDS = ["id", "ref", "network", "name_fa", "name_en", "color"]
 STATION_FIELDS = ["id", "name_fa", "name_en", "lat", "lon", "underground", "osm_ids"]
+# Hand-maintained status: which stations are at ground level (GPS helps place them) and which lines/stations are active.
+STATION_STATUS_CSV = "station_status.csv"
+LINE_STATUS_CSV = "line_status.csv"
 ROUTE_FIELDS = ["id", "line_id", "osm_id", "name_fa", "name_en"]
 ROUTE_STOP_FIELDS = ["route_id", "seq", "station_id"]
 
@@ -183,6 +186,12 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
     lines += read_csv(brt_dir / LINES_CSV)
     stations += read_csv(brt_dir / STATIONS_CSV)
     routes += read_csv(brt_dir / ROUTES_CSV)
+    # Karaj lines not open yet (tools/gen_karaj_seed.py): stored, hidden in the app by line_status.csv.
+    karaj_dir = seed_dir / "karaj"
+    karaj_stops = read_csv(karaj_dir / ROUTE_STOPS_CSV)
+    lines += read_csv(karaj_dir / LINES_CSV)
+    stations += read_csv(karaj_dir / STATIONS_CSV)
+    routes += read_csv(karaj_dir / ROUTES_CSV)
     if not stations:
         raise FileNotFoundError(f"no stations in {seed_dir}; run `fetch-osm` first")
     schematic = {int(r["station_id"]): (float(r["map_x"]), float(r["map_y"]))
@@ -202,6 +211,8 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
         conn.execute("UPDATE station SET map_x = NULL, map_y = NULL")
         conn.executemany("UPDATE station SET map_x = ?, map_y = ? WHERE id = ?",
                          [(x, y, sid) for sid, (x, y) in schematic.items()])
+        conn.executemany("UPDATE station SET surface = ?, active = ? WHERE id = ?",
+                         [(int(r["surface"]), int(r["active"]), int(r["id"])) for r in read_csv(seed_dir / STATION_STATUS_CSV)])
         conn.execute("DELETE FROM geo_track")
         conn.executemany("INSERT OR IGNORE INTO geo_track (line_id, station_a, station_b, seq, lat, lon) VALUES (?, ?, ?, ?, ?, ?)",
                          [(r["line_id"], int(r["station_a"]), int(r["station_b"]), int(r["seq"]), float(r["lat"]), float(r["lon"]))
@@ -220,6 +231,8 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
         conn.execute("DELETE FROM line")
         conn.executemany("INSERT INTO line (id, ref, network, name_fa, name_en, color) "
                          "VALUES (:id, :ref, :network, :name_fa, :name_en, :color)", lines)
+        conn.executemany("UPDATE line SET active = ? WHERE id = ?",
+                         [(int(r["active"]), r["id"]) for r in read_csv(seed_dir / LINE_STATUS_CSV)])
         conn.executemany("INSERT INTO route (id, line_id, osm_id, name_fa, name_en) "
                          "VALUES (:id, :line_id, :osm_id, :name_fa, :name_en)",
                          [{**r, "osm_id": _nullable(r["osm_id"], int)} for r in routes])
@@ -227,7 +240,7 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
                          _apply_overrides(stops, routes, stations, read_csv(seed_dir / SERVICE_OVERRIDES_CSV)))
         # Every BRT bus stops at every station (no overrides).
         conn.executemany("INSERT INTO route_stop (route_id, seq, station_id, service) VALUES (?, ?, ?, 1)",
-                         [(r["route_id"], int(r["seq"]), int(r["station_id"])) for r in brt_stops])
+                         [(r["route_id"], int(r["seq"]), int(r["station_id"])) for r in brt_stops + karaj_stops])
         conn.executemany("INSERT INTO line_time (line_id, hop_s, headway_day_s, headway_night_s, first_s, last_s) "
                          "VALUES (?, ?, ?, ?, ?, ?)", _line_times(read_csv(brt_dir / "line_times.csv"), brt_stops, routes))
     return {"lines": len(lines), "stations": len(stations), "routes": len(routes), "route_stops": len(stops) + len(brt_stops)}

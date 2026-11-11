@@ -46,6 +46,8 @@ import ir.metroyab.ui.map.MetroMap
 internal fun LiveMap(
     state: TrackingState, all: MetroNetwork, metro: MetroNetwork, brt: MetroNetwork?, timetable: Timetable?, advisor: ScheduleAdvisor?,
     pro: Boolean, onSetDestination: (Int) -> Unit, modifier: Modifier = Modifier,
+    /** Lines not open yet: drawn greyed with a "closed" sign on the metro map, nothing more. */
+    closed: MetroNetwork? = null,
 ) {
     // Four maps, three switches: 1 the plain metro map (only when nothing else is on), 2 the real metro
     // with its true bends (M with B or the city), 3 the real BRT (B), 4 the Tehran city map (map button).
@@ -69,7 +71,10 @@ internal fun LiveMap(
         brtOn && brtOnly != null -> brtOnly
         else -> metro
     }
-    val geometry = remember(network, realMap) { MapGeometry(network, realMap) }
+    // The closed lines join the map (only where the metro shows); the network the rest uses stays the open one.
+    val mapNetwork = remember(network, closed, metroOn) { if (closed != null && metroOn) network.withClosed(closed) else network }
+    val closedOnly = remember(network, closed) { closed?.stations?.map { it.id }?.filter { network.stationById[it] == null }?.toSet().orEmpty() }
+    val geometry = remember(mapNetwork, realMap) { MapGeometry(mapNetwork, realMap, closed?.lines?.mapTo(HashSet()) { it.id }.orEmpty(), closedOnly) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val trip = state.estimate.trip
     val path = remember(trip) { trip?.plan?.mapTo(HashSet()) { it.stationId }.orEmpty() }
@@ -100,14 +105,14 @@ internal fun LiveMap(
 
     Box(modifier) {
         MetroMap(
-            network = network,
+            network = mapNetwork,
             geometry = geometry,
             estimate = mapEstimate,
             riding = riding,
             destinationId = trip?.trip?.destinationId,
             pathStations = path,
             selectedStationId = selected,
-            onStationTap = { selected = it.takeIf { metroOn || brtOn } },
+            onStationTap = { selected = it.takeIf { (metroOn || brtOn) && it !in closedOnly } },
             modifier = Modifier.fillMaxSize(),
             timetable = timetable,
             ownTrain = ownTrain,

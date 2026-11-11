@@ -16,6 +16,8 @@ data class MapSegment(
     val lineId: String, val color: Long, val from: Int, val to: Int, val via: List<Offset> = emptyList(),
     /** A BRT corridor (drawn thinner and dashed, under the metro). */
     val brt: Boolean = false,
+    /** A line not open yet (drawn grey and dashed). */
+    val closed: Boolean = false,
 )
 
 /**
@@ -23,7 +25,7 @@ data class MapSegment(
  * reference DB (1 hop = [UNIT] world units) and falls back to geographic positions
  * (metres) when the DB has none. Pure geometry; no Compose state.
  */
-class MapGeometry(network: MetroNetwork, geographic: Boolean = false) {
+class MapGeometry(network: MetroNetwork, geographic: Boolean = false, closedLines: Set<String> = emptySet(), val closedStations: Set<Int> = emptySet()) {
     val points: Map<Int, Offset>
     val isSchematic: Boolean
     /** All stations. */
@@ -74,7 +76,7 @@ class MapGeometry(network: MetroNetwork, geographic: Boolean = false) {
                     // The real course of the rails (where OSM has it); else the hop is drawn straight.
                     else network.geoBends[TrackKey(route.lineId, minOf(a, b), maxOf(a, b))].orEmpty().map { (la, lo) -> project(la, lo) }
                     MapSegment(route.lineId, color, minOf(a, b), maxOf(a, b), via,
-                        brt = network.lineById[route.lineId]?.mode == TransitMode.BRT)
+                        brt = network.lineById[route.lineId]?.mode == TransitMode.BRT, closed = route.lineId in closedLines)
                 } else null
             }
         }

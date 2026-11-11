@@ -194,8 +194,8 @@ private fun DrawScope.drawTracks(f: MapFrame) = with(f) {
             for (s in geometry.segments) {
                 val onPath = s.from in pathStations && s.to in pathStations
                 val color = Color(s.color.toInt()).copy(alpha = if (dimOthers && !onPath) 0.25f else 1f)
-                val width = (if (onPath) lineWidth * 1.6f else lineWidth) * if (s.brt) BRT_WIDTH else 1f
-                val dash = if (s.brt) brtDash else null
+                val width = (if (onPath) lineWidth * 1.6f else lineWidth) * if (s.brt) BRT_WIDTH else if (s.closed) 0.7f else 1f
+                val dash = if (s.brt || s.closed) brtDash else null
                 for ((a, b) in geometry.polyline(s).zipWithNext()) {
                     drawLine(color, toScreen(a), toScreen(b), strokeWidth = width, cap = StrokeCap.Round, pathEffect = dash)
                 }
@@ -260,7 +260,13 @@ private fun DrawScope.drawStations(f: MapFrame) = with(f) {
                     continue
                 }
                 drawCircle(Color.White, r, c)
-                if (id in passedStations) {
+                if (id in geometry.closedStations) {
+                    // Not open yet: a grey dot with the "no entry" sign (red ring, slash).
+                    drawCircle(Color(0xFFBDBDBD), r, c)
+                    drawCircle(Color(0xFFD32F2F), r * 1.5f, c, style = Stroke(1.6.dp.toPx() * detail))
+                    val k = r * 1.06f
+                    drawLine(Color(0xFFD32F2F), c + Offset(-k, k), c + Offset(k, -k), strokeWidth = 1.6.dp.toPx() * detail)
+                } else if (id in passedStations) {
                     // Run through on this ride: grey dot, struck through.
                     drawCircle(Color(0xFF9E9E9E), r, c)
                     val k = r * 1.6f

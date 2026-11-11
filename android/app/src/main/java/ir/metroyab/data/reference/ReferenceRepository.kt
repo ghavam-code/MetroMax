@@ -36,6 +36,8 @@ data class ReferenceData(
     val brtKnowledge: CellKnowledge = CellKnowledge.Empty,
     /** BRT lines' average hop time and headway (no timetable exists for buses). */
     val lineTimes: Map<String, LineTiming> = emptyMap(),
+    /** Lines not open yet, with their stations: only the map draws them (greyed, marked closed); nothing else sees them. */
+    val closed: MetroNetwork? = null,
 ) {
     val dataVersion: String? get() = meta["data_version"]
 }
@@ -60,10 +62,17 @@ class ReferenceRows(
 /** Turns [ReferenceRows] into the in-memory model. Pure - shared by the app and the tests. */
 object ReferenceBuilder {
     fun build(rows: ReferenceRows): ReferenceData {
-        val lines = rows.lines.map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color), it.network) }
-        val stations = rows.stations.map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY) }
-        val stopsByRoute = rows.routeStops.sortedBy { it.seq }.groupBy { it.routeId }
-        val routes = rows.routes.map { r ->
+        // Only what is open: inactive lines (with their routes) and inactive stations are left out of the app.
+        val activeLines = rows.lines.filter { it.active == 1 }.mapTo(HashSet()) { it.id }
+        val activeStations = rows.stations.filter { it.active == 1 }.mapTo(HashSet()) { it.id }
+        val lines = rows.lines.filter { it.id in activeLines }.map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color), it.network) }
+        val stations = rows.stations.filter { it.id in activeStations }
+            .map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY, it.surface == 1) }
+        val openRoutes = rows.routes.filter { it.lineId in activeLines }
+        val openRouteIds = openRoutes.mapTo(HashSet()) { it.id }
+        val stopsByRoute = rows.routeStops.filter { it.routeId in openRouteIds && it.stationId in activeStations }
+            .sortedBy { it.seq }.groupBy { it.routeId }
+        val routes = openRoutes.map { r ->
             val stops = stopsByRoute[r.id].orEmpty()
             Route(r.id, r.lineId, r.nameFa, r.nameEn, stops.map { it.stationId },
                 passStationIds = stops.filter { it.service == 0 }.mapTo(HashSet()) { it.stationId })
@@ -83,6 +92,16 @@ object ReferenceBuilder {
             { TrackKey(it.lineId, it.stationA, it.stationB) }, { it.lat to it.lon },
         )
         val network = MetroNetwork(lines, stations, routes, bends, geoBends)
+        // The closed part, for the map alone.
+        val closedLines = rows.lines.filter { it.id !in activeLines }
+        val closedRoutes = rows.routes.filter { it.lineId !in activeLines }
+        val closedStops = rows.routeStops.filter { s -> closedRoutes.any { it.id == s.routeId } }.sortedBy { it.seq }.groupBy { it.routeId }
+        val closedIds = closedStops.values.flatten().mapTo(HashSet()) { it.stationId }
+        val closed = if (closedLines.isEmpty()) null else MetroNetwork(
+            closedLines.map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color), it.network) },
+            rows.stations.filter { it.id in closedIds }.map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY, it.surface == 1) },
+            closedRoutes.map { r -> Route(r.id, r.lineId, r.nameFa, r.nameEn, closedStops[r.id].orEmpty().map { it.stationId }) },
+        )
         val metro = network.subnetwork(TransitMode.METRO)
         val brt = network.subnetwork(TransitMode.BRT).takeIf { it.lines.isNotEmpty() }
         val brtIds = brt?.stations?.mapTo(HashSet()) { it.id }.orEmpty()
@@ -99,6 +118,7 @@ object ReferenceBuilder {
             lineTimes = rows.lineTimes.associate {
                 it.lineId to LineTiming(it.lineId, it.hopS, it.headwayDayS, it.headwayNightS, it.firstS, it.lastS)
             },
+            closed = closed,
         )
     }
 

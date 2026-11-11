@@ -32,6 +32,8 @@ data class Station(
     /** Position on the schematic map (in hops, y down); null = not laid out. */
     val mapX: Double? = null,
     val mapY: Double? = null,
+    /** Ground-level: GPS helps place the user here. */
+    val surface: Boolean = false,
 )
 
 /** One direction or branch of a line: an ordered list of stations. */
@@ -102,6 +104,13 @@ class MetroNetwork(
 
     /** A bus-rapid-transit stop (its lines are BRT lines). */
     fun isBrtStation(stationId: Int): Boolean = linesOf(stationId).any { it.mode == TransitMode.BRT }
+
+    /** This network and [closed] lines drawn together (the map only; stations are shared by id). */
+    fun withClosed(closed: MetroNetwork) = MetroNetwork(
+        lines + closed.lines,
+        stations + closed.stations.filter { c -> stations.none { it.id == c.id } },
+        routes + closed.routes, trackBends, geoBends,
+    )
 
     /** The part of the network ridden in [mode]: its lines, their routes and stations. */
     fun subnetwork(mode: TransitMode): MetroNetwork {

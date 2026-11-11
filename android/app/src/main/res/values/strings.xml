@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">مترویاب</string>
+    <string name="app_name">مترومکس</string>
 
     <!-- notification channels -->
     <string name="channel_live">ایستگاه زنده</string>
@@ -122,20 +122,20 @@
 
     <!-- permissions -->
     <string name="gate_title">اجازه‌ی دسترسی</string>
-    <string name="gate_reason_position">برای اینکه مترویاب بداند الان کجای شبکهٔ مترو هستید و ایستگاه‌ها را به‌موقع اعلام کند، به «موقعیت مکانی» نیاز دارد. این اطلاعات فقط روی گوشی شما می‌ماند.</string>
+    <string name="gate_reason_position">برای اینکه مترومکس بداند الان کجای شبکهٔ مترو هستید و ایستگاه‌ها را به‌موقع اعلام کند، به «موقعیت مکانی» نیاز دارد. این اطلاعات فقط روی گوشی شما می‌ماند.</string>
     <string name="gate_reason_phone">برای بررسی وضعیت تلفن و کارکرد درست برنامه، به «وضعیت تلفن» نیاز دارد. این دسترسی فقط روی گوشی شما استفاده می‌شود. می‌توانید فعلاً «بعداً» را بزنید.</string>
     <string name="gate_reason_notifications">برای نمایش ایستگاه فعلی در نوار اعلان و هشدار رسیدن به مقصد و تعویض خط، به «اعلان‌ها» نیاز دارد.</string>
     <string name="gate_reason_switch">برای تشخیص ایستگاه، «موقعیت مکانی» گوشی باید روشن باشد. در صفحه‌ی بعد آن را روشن کنید و برگردید.</string>
     <string name="gate_reason_alarm">برای اینکه هشدار رسیدن به مقصد روی صفحه‌ی قفل هم نمایش داده شود، اجازه‌ی «هشدار تمام‌صفحه» را بدهید.</string>
     <string name="gate_reason_battery">برای اینکه با خاموش شدن صفحه جستجو قطع نشود، در صفحهٔ بعد «اجازه» را بزنید.</string>
     <string name="gate_reason_overlay">برای نمایش نام ایستگاه روی بقیه‌ی برنامه‌ها، اجازه‌ی «نمایش روی برنامه‌های دیگر» را بدهید.</string>
-    <string name="gate_reason_refused">بدون این دسترسی مترویاب نمی‌تواند ایستگاه را تشخیص دهد. می‌توانید آن را در تنظیمات گوشی بدهید.</string>
-    <string name="gate_reason_location">برای پیدا کردن موقعیت شما و گذاشتن آن به‌عنوان مبدا، مترویاب به دسترسی «موقعیت مکانی» نیاز دارد. موقعیت شما فقط روی گوشی استفاده می‌شود.</string>
+    <string name="gate_reason_refused">بدون این دسترسی مترومکس نمی‌تواند ایستگاه را تشخیص دهد. می‌توانید آن را در تنظیمات گوشی بدهید.</string>
+    <string name="gate_reason_location">برای پیدا کردن موقعیت شما و گذاشتن آن به‌عنوان مبدا، مترومکس به دسترسی «موقعیت مکانی» نیاز دارد. موقعیت شما فقط روی گوشی استفاده می‌شود.</string>
     <string name="gate_continue">ادامه</string>
     <string name="gate_later">بعداً</string>
     <string name="gate_settings">تنظیمات</string>
     <string name="perm_title">دسترسی‌های لازم</string>
-    <string name="perm_explain">مترویاب هر دسترسی را فقط هنگام نیاز می‌خواهد. این‌جا می‌توانید وضعیت همه را ببینید و اصلاح کنید. اطلاعات شما جایی فرستاده نمی‌شود.</string>
+    <string name="perm_explain">مترومکس هر دسترسی را فقط هنگام نیاز می‌خواهد. این‌جا می‌توانید وضعیت همه را ببینید و اصلاح کنید. اطلاعات شما جایی فرستاده نمی‌شود.</string>
     <string name="perm_grant">اعطای دسترسی</string>
     <string name="perm_location">موقعیت مکانی (برای تشخیص ایستگاه)</string>
     <string name="perm_location_switch">روشن بودن موقعیت مکانی گوشی</string>
@@ -211,13 +211,13 @@
     <string name="settings_delete_exported">پاک کردن داده‌های خروجی‌گرفته‌شده</string>
     <string name="settings_deleted">%1$s جلسه پاک شد</string>
     <string name="settings_version">نسخه %1$s</string>
-    <string name="settings_version_card_title">درباره‌ی مترویاب</string>
+    <string name="settings_version_card_title">درباره‌ی مترومکس</string>
     <string name="settings_trial_until">نسخه‌ی آزمایشی • فعال تا %1$s</string>
     <string name="settings_trial_pro">در این نسخه همه از اشتراک Pro بهره‌مند هستند.</string>
     <string name="expired_title">این نسخه منقضی شده است</string>
-    <string name="expired_text">زمان استفاده از این نسخه‌ی آزمایشی به پایان رسیده است. لطفاً نسخه‌ی جدید مترویاب را از همان منبعی که این فایل را از آن گرفتید دریافت و نصب کنید.</string>
+    <string name="expired_text">زمان استفاده از این نسخه‌ی آزمایشی به پایان رسیده است. لطفاً نسخه‌ی جدید مترومکس را از همان منبعی که این فایل را از آن گرفتید دریافت و نصب کنید.</string>
     <string name="expired_update">آپدیت لازم است</string>
-    <string name="share_export">ارسال فایل داده مترویاب</string>
+    <string name="share_export">ارسال فایل داده مترومکس</string>
 
     <!-- Transfer guidance -->
     <string name="transfer_now">تعویض خط: پیاده شوید و به %1$s بروید</string>
@@ -409,12 +409,12 @@
     <string name="profile_avatars">آواتار (%1$s شکل)</string>
     <string name="profile_avatars_hint">دو آواتار رایگان است؛ ۹۸ قهرمان ایرانی و جهانی، ورزشکاران و موجودات افسانه‌ای برای اشتراک Pro.</string>
     <string name="profile_avatar_pro_only">این آواتار ویژه اشتراک Pro است.</string>
-    <string name="pro_title">اشتراک مترویاب</string>
+    <string name="pro_title">اشتراک مترومکس</string>
     <string name="pro_active_until">Pro شما تا %1$s فعال است (%2$s روز مانده)</string>
     <string name="pro_feature_avatars">۹۸ آواتار ویژه: رستم، آرش، کاوه، گردآفرید، سیمرغ، ابرقهرمان‌ها، نینجا، اژدها و …</string>
     <string name="pro_feature_badge">نشان رنگین‌کمانی PRO کنار نام شما</string>
     <string name="pro_feature_icon">آیکون برنامه با نشان PRO روی صفحه گوشی</string>
-    <string name="pro_feature_support">حمایت از توسعه مترویاب</string>
+    <string name="pro_feature_support">حمایت از توسعه مترومکس</string>
     <string name="pro_plan">%1$s ماهه • %2$s تومان</string>
     <string name="pro_admin_on">ادمین: فعال‌سازی آزمایشی Pro (۳۰ روز)</string>
     <string name="pro_admin_off">ادمین: لغو Pro آزمایشی</string>
@@ -474,7 +474,7 @@
     <string name="invite_desc">دوستتان با لینک یا کد شما ثبت‌نام کند و اشتراک پرو بخرد؛ برای شما %1$s روز تخفیف در خرید اشتراک و %2$s امتیاز ثبت می‌شود و در بخش اعلان‌ها خبر می‌گیرید.</string>
     <string name="invite_your_code">کد معرف شما</string>
     <string name="invite_share">ارسال دعوت</string>
-    <string name="invite_share_text">با مترویاب در مترو تهران هیچ‌وقت ایستگاهت را گم نمی‌کنی! با لینک من ثبت‌نام کن: %2$s (کد معرف: %1$s)</string>
+    <string name="invite_share_text">با مترومکس در مترو تهران هیچ‌وقت ایستگاهت را گم نمی‌کنی! با لینک من ثبت‌نام کن: %2$s (کد معرف: %1$s)</string>
     <string name="invite_friend_code">کد معرف دوستتان</string>
     <string name="invite_redeem">ثبت</string>
     <string name="invite_pending_server">کد معرف ثبت شد؛ پس از راه‌اندازی سرور و تأیید ثبت‌نام فعال می‌شود.</string>
@@ -515,7 +515,7 @@
     <string name="fb_note">تا راه‌اندازی سرور، پیام از طریق برنامه‌ای که انتخاب می‌کنید (تلگرام، ایمیل…) ارسال می‌شود و یک نسخه اینجا می‌ماند.</string>
     <string name="fb_thanks">ممنون! پیامتان ثبت شد.</string>
     <string name="fb_history">پیام‌های قبلی شما</string>
-    <string name="fb_subject">بازخورد مترویاب %1$s</string>
+    <string name="fb_subject">بازخورد مترومکس %1$s</string>
 
     <!-- Chat room stickiness -->
     <string name="chat_leave">خروج</string>
@@ -534,7 +534,7 @@
     <string name="tab_wallet">کیف پول</string>
 
     <!-- Wallet -->
-    <string name="wallet_title">کیف پول مترویاب</string>
+    <string name="wallet_title">کیف پول مترومکس</string>
     <string name="wallet_balance_value">%1$s تومان</string>
     <string name="wallet_balance_unknown">موجودی: پس از اتصال</string>
     <string name="wallet_your_code">کد شخصی شما (برای دریافت پول)</string>
@@ -677,7 +677,7 @@
     <string name="place_on_map">انتخاب از روی نقشه تهران</string>
     <string name="map_pick_hint">روی نقشه بزنید تا مکان انتخاب شود</string>
     <string name="map_pick_confirm">تأیید مکان</string>
-    <string name="gate_reason_oem">برای اینکه با خاموش شدن صفحه جستجو قطع نشود: در صفحهٔ بعد «مترویاب» را پیدا کنید و اجرای خودکار و پس‌زمینه را روشن کنید.</string>
+    <string name="gate_reason_oem">برای اینکه با خاموش شدن صفحه جستجو قطع نشود: در صفحهٔ بعد «مترومکس» را پیدا کنید و اجرای خودکار و پس‌زمینه را روشن کنید.</string>
     <string name="settings_station_volume">بلندی صدای ایستگاه‌ها: %1$s٪</string>
     <string name="trip_start_metro_part">شروع جستجو برای بخش مترو (تا «%1$s»)</string>
     <string name="trip_metro_part_hint">جستجو و هشدار فقط برای خطوط مترو است؛ بخش BRT و پیاده‌روی را خودتان طبق مسیر بالا بروید.</string>
@@ -801,7 +801,7 @@
     <string name="tab_inbox">اعلان‌ها</string>
     <string name="inbox_empty">هنوز اعلانی ندارید. وقتی دوستتان با لینک شما ثبت‌نام کند یا اشتراک بخرد، اینجا خبر می‌گیرید.</string>
     <string name="inbox_joined_title">یک نفر با لینک شما ثبت‌نام کرد</string>
-    <string name="inbox_joined_text">%1$s با لینک دعوت شما به مترویاب پیوست. اگر اشتراک پرو بخرد، تخفیف و امتیاز می‌گیرید.</string>
+    <string name="inbox_joined_text">%1$s با لینک دعوت شما به مترومکس پیوست. اگر اشتراک پرو بخرد، تخفیف و امتیاز می‌گیرید.</string>
     <string name="inbox_bought_title">دوست دعوت‌شده اشتراک گرفت</string>
     <string name="inbox_bought_text">%1$s که با لینک شما آمده بود اشتراک پرو خرید. برای شما %2$s روز تخفیف در خرید اشتراک بعدی و %3$s امتیاز ثبت شد.</string>
     <string name="pro_invite_credit">تخفیف دعوت: %1$s روز، روی خرید بعدی اعمال می‌شود</string>
@@ -827,4 +827,6 @@
     <string name="level_gives_kyc1">همهٔ امکانات پرو + کیف پول و پرداخت، شرکت در گفتگو و بازی، دعوت دوستان، گزارش فروشگاه جدید و ماموریت‌های آن‌ها.</string>
     <string name="level_gives_kyc2">همهٔ امکانات مرحلهٔ ۱ + ثبت‌نام دست‌فروش و تعیین تخفیف کیف پول دست‌فروش.</string>
     <string name="level_gives_kyc3">همهٔ امکانات مرحلهٔ ۲ + ثبت‌نام فروشگاه و تعیین تخفیف کیف پول فروشگاه.</string>
+    <string name="near_title">نزدیک ایستگاه %1$s</string>
+    <string name="near_text">حدود ۵۰۰ متر تا ایستگاه</string>
 </resources>

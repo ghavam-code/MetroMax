@@ -20,6 +20,8 @@ data class LineEntity(
     val color: String,
     /** "متروی تهران", "تندروی تهران" (BRT), ...: decides how the line's stations are detected. */
     @ColumnInfo(defaultValue = "") val network: String = "",
+    /** 0: the line is not shown (not open yet, e.g. the Karaj metro). */
+    @ColumnInfo(defaultValue = "1") val active: Int = 1,
 )
 
 @Entity(tableName = "station")
@@ -33,6 +35,10 @@ data class StationEntity(
     /** Schematic map position in "hops" (tools/metro_tools/schematic.py). */
     @ColumnInfo(name = "map_x") val mapX: Double?,
     @ColumnInfo(name = "map_y") val mapY: Double?,
+    /** Ground-level station: GPS helps to place the user here, not only the cells. */
+    @ColumnInfo(defaultValue = "0") val surface: Int = 0,
+    /** 0: hidden in the app (not open yet). */
+    @ColumnInfo(defaultValue = "1") val active: Int = 1,
 )
 
 @Entity(tableName = "route")

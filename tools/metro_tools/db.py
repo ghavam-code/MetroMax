@@ -29,6 +29,10 @@ _ADDED_COLUMNS = [
     ("scan", "gps_acc", "REAL"),
     ("scan", "gps_speed", "REAL"),
     ("scan", "gps_age_ms", "INTEGER"),
+    # Surface (ground-level) stations are placed by GPS as well as by cells; inactive lines and stations are hidden in the app.
+    ("station", "surface", "INTEGER NOT NULL DEFAULT 0"),
+    ("station", "active", "INTEGER NOT NULL DEFAULT 1"),
+    ("line", "active", "INTEGER NOT NULL DEFAULT 1"),
 ]
 
 

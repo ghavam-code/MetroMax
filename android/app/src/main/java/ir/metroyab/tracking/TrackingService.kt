@@ -67,6 +67,7 @@ class TrackingService : LifecycleService(), RideHost {
     private lateinit var gpsTracker: GpsTracker
     private lateinit var rideLog: RideLog
     private lateinit var brt: BrtWatch
+    private val surface = SurfaceWatch()
     private lateinit var schedule: ScheduleWatch
     private lateinit var screenLog: ScreenEventLog
     private val ring = RingWatch()
@@ -263,7 +264,9 @@ class TrackingService : LifecycleService(), RideHost {
             if (active().currentEstimate().trip != null) rideLog.log(EventType.TRIP_CLEARED)
             eng.clearTrip()
             brtEngine?.clearTrip()
+            surface.reset()
         } else {
+            surface.reset()
             rideLog.log(EventType.TRIP_SET, trip.destinationId, detail = "origin=${trip.originId} alarm=${trip.alarmStopsBefore}")
             if (trip.originId?.let(eng::keepsPositionAgainst) == true) {
                 val here = eng.currentEstimate()
@@ -303,7 +306,11 @@ class TrackingService : LifecycleService(), RideHost {
         if (update.estimate.knownServing > 0) brt.metroHeardAt = now
         val brtStop = brt.nearStop(fix, now)
         val transit = TransitMode.METRO
-        gpsTracker.setWanted(brt.gpsWanted(now, tracking = tripOn, surveying = surveyOn, surveyOnBrtLine = surveyOnBrtLine))
+        val surfaceNext = tripOn && surface.target(reference?.metro, update.estimate) != null
+        gpsTracker.setWanted(surfaceNext || brt.gpsWanted(now, tracking = tripOn, surveying = surveyOn, surveyOnBrtLine = surveyOnBrtLine))
+        surface.check(reference?.metro, update.estimate, gpsTracker.latest?.takeIf { gpsTracker.isOn }, now)?.let { id ->
+            reference?.metro?.let { arrivals.onNear(it, id, settings) }
+        }
         brt.learnCells(fix, snapshot, now)
         val steps = WalkReading.None
         // Recorded per scan: the radio's standing/moving (the train), nothing from step sensors.
@@ -443,7 +450,7 @@ class TrackingService : LifecycleService(), RideHost {
                 alarm.stop()
                 ring.reset()
                 controller.clearTrip()
-                events.reset(); leftMetro.reset(); walking.reset()
+                events.reset(); leftMetro.reset(); walking.reset(); surface.reset()
                 gpsTracker.stop()
             }
             TrackingMode.SURVEY -> { surveyOn = false; surveyOnBrtLine = false }

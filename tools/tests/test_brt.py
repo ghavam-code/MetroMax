@@ -80,7 +80,7 @@ class BrtTest(unittest.TestCase):
 
     def test_unplaced_stations_follow_their_neighbours_on_the_map(self):
         conn = db.connect(self.tmp / "f.db")
-        conn.execute("INSERT INTO line VALUES ('brt-7', 'BRT7', ?, 't', 't', '#000000')", (brt.NETWORK,))
+        conn.execute("INSERT INTO line (id, ref, network, name_fa, name_en, color) VALUES ('brt-7', 'BRT7', ?, 't', 't', '#000000')", (brt.NETWORK,))
         conn.execute("INSERT INTO route VALUES ('brt-7:a', 'brt-7', NULL, '', '')")
         base = brt.FIRST_STATION_ID
         for i, (x, y) in enumerate([(0, 0), (None, None), (2, 0), (None, None)]):

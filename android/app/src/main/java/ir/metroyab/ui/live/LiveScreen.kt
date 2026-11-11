@@ -64,7 +64,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
     Box(Modifier.fillMaxSize()) {
         if (network != null) {
             LiveMap(
-                state, network, reference?.metro ?: network, reference?.brt, reference?.timetable, advisor, pro = profile.isPro(),
+                state, network, reference?.metro ?: network, reference?.brt, reference?.timetable, advisor, pro = profile.isPro(), closed = reference?.closed,
                 onSetDestination = { dest -> gate(PermissionNeed.TRIP) { vm.startTrip(dest, null) } },
                 modifier = Modifier.fillMaxSize(),
             )
