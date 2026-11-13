@@ -9,6 +9,9 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import ir.metroyab.R
 import android.app.Notification
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import ir.metroyab.util.Permissions
 
 object Notifications {
     const val CHANNEL_LIVE = "live"
@@ -24,6 +27,39 @@ object Notifications {
     const val ID_NEAR = 6
     const val ID_REMINDER = 7
     const val ID_RANK = 8
+
+    /**
+     * The one way every message of the app is built (arrival, near, reminder, warning, rank, "plan again", alarm):
+     * icon, title and text (long text opens out), public on the lock screen, opens the app, goes when tapped.
+     * [timeoutMs] 0 = stays; [silent] = no sound of its own (the app plays its own). Add what is special
+     * (actions, colour, full screen) on the result, then [post] it.
+     */
+    fun builder(
+        context: Context, channel: String, title: String, text: String,
+        priority: Int = NotificationCompat.PRIORITY_HIGH, category: String? = NotificationCompat.CATEGORY_STATUS,
+        timeoutMs: Long = 0L, silent: Boolean = false,
+    ): NotificationCompat.Builder = NotificationCompat.Builder(context, channel)
+        .setSmallIcon(R.drawable.ic_stat_metro)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        .setPriority(priority)
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .setContentIntent(openAppIntent(context))
+        .setAutoCancel(true)
+        .apply {
+            category?.let(::setCategory)
+            if (timeoutMs > 0) setTimeoutAfter(timeoutMs)
+            if (silent) setSilent(true)
+        }
+
+    /** Shows [builder] as notification [id] - only when the phone lets the app post (false otherwise). */
+    fun post(context: Context, id: Int, builder: NotificationCompat.Builder): Boolean {
+        if (!Permissions.canPostNotifications(context)) return false
+        @Suppress("MissingPermission")
+        runCatching { NotificationManagerCompat.from(context).notify(id, builder.build()) }
+        return true
+    }
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)

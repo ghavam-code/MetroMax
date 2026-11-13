@@ -33,6 +33,8 @@ data class TrackingState(
     val marks: Int = 0,
     val lastMarkStationId: Int? = null,
     val alarmRinging: Boolean = false,
+    /** The kind of the ringing alarm (the screen's words follow it); null when none rings. */
+    val alarmKind: ir.metroyab.tracking.alarm.AlarmKind? = null,
     /** Stations the train stopped at while the alarm rang unanswered (the user was asleep), in order. */
     val overshoot: List<Int> = emptyList(),
     /** The alarm was stopped after the train had gone on: asks whether to plan the way again. */
@@ -62,16 +64,18 @@ data class TrackingState(
 enum class TrackingProblem { NO_LOCATION_PERMISSION, LOCATION_OFF, NO_CELLS }
 
 /**
- * An alarm (at the destination, or for a line change) that rang until the user woke up, after
- * [passed] stations had gone by. [hereId] is where the train is now.
+ * An alarm that was stopped with a question to follow: "plan the way again from [hereId]?". [passed] are the
+ * stations that went by while it rang ([kind]: why it rang).
  */
 data class MissedStops(
-    val atDestination: Boolean,
+    val kind: ir.metroyab.tracking.alarm.AlarmKind,
     val alarmStationId: Int,
     val destinationId: Int,
     val passed: List<Int>,
     val hereId: Int?,
-)
+) {
+    val atDestination: Boolean get() = kind == ir.metroyab.tracking.alarm.AlarmKind.DESTINATION
+}
 
 /** A detected station the user is asked to confirm. */
 data class FeedbackRequest(val stationId: Int, val lineId: String?, val askedAt: Long)

@@ -26,6 +26,10 @@ LINE_FIELDS = ["id", "ref", "network", "name_fa", "name_en", "color"]
 STATION_FIELDS = ["id", "name_fa", "name_en", "lat", "lon", "underground", "osm_ids"]
 # Hand-maintained status: which stations are at ground level (GPS helps place them) and which lines/stations are active.
 STATION_STATUS_CSV = "station_status.csv"
+# Hand-maintained: the names OSM spells differently from the city's signs, and platforms underground at a station
+# that is otherwise on the ground.
+STATION_NAMES_CSV = "station_names.csv"
+UNDERGROUND_PLATFORMS_CSV = "underground_platforms.csv"
 LINE_STATUS_CSV = "line_status.csv"
 ROUTE_FIELDS = ["id", "line_id", "osm_id", "name_fa", "name_en"]
 ROUTE_STOP_FIELDS = ["route_id", "seq", "station_id"]
@@ -106,6 +110,45 @@ def write_seed_from_osm(parsed: ParsedOsm, seed_dir: Path = paths.SEED) -> dict[
     write_csv(seed_dir / ROUTES_CSV, ROUTE_FIELDS, routes)
     write_csv(seed_dir / ROUTE_STOPS_CSV, ROUTE_STOP_FIELDS, stops)
     return {"lines": len(lines), "stations": len(station_rows), "routes": len(routes), "route_stops": len(stops)}
+
+
+#: A hop without a course of its own may borrow a related line's course that passes this close to both stations
+#: and runs between them for most of their distance (so a neighbouring hop's course is never taken).
+BORROW_M = 1500.0
+
+
+def fitted_courses(rows: list[dict], stations: list[dict], route_hops: set[tuple[str, int, int]]) -> list[tuple]:
+    """geo_tracks.csv as rows for the DB: one course per hop the routes really have, fitted to its two
+    stations (see course.py) so the drawn line passes through the station dots, not past them.
+
+    A hop with no course of its own takes one from a related line (the Parand branch's rails are filed
+    under line 1) or the part of a longer one it lies on (a station added between two others, Vavan)."""
+    from .course import distance_m, fit, span_m
+    from .osm import distance_m as apart_m
+    place = {int(s["id"]): (float(s["lat"]), float(s["lon"])) for s in stations if s["lat"] and s["lon"]}
+    courses: dict[tuple, list] = {}
+    for r in rows:
+        key = (r["line_id"], *sorted((int(r["station_a"]), int(r["station_b"]))))
+        courses.setdefault(key, []).append((int(r["seq"]), float(r["lat"]), float(r["lon"])))
+    courses = {k: [(la, lo) for _, la, lo in sorted(v)] for k, v in courses.items()}
+
+    def related(x: str, y: str) -> bool:
+        return x == y or x.startswith(y) or y.startswith(x)
+
+    out = []
+    for line, a, b in sorted(route_hops):
+        if a not in place or b not in place:
+            continue
+        course = courses.get((line, a, b))
+        if course is None:
+            near = [(distance_m(place[a], c) + distance_m(place[b], c), c) for (l, _, _), c in courses.items()
+                    if related(l, line) and distance_m(place[a], c) <= BORROW_M and distance_m(place[b], c) <= BORROW_M
+                    and span_m(place[a], place[b], c) >= 0.7 * apart_m(*place[a], *place[b])]
+            course = min(near, key=lambda n: n[0])[1] if near else None
+        if course is None:
+            continue
+        out.extend((line, a, b, n, round(la, 6), round(lo, 6)) for n, (la, lo) in enumerate(fit(place[a], place[b], course)))
+    return out
 
 
 def _nullable(value: str, cast):
@@ -208,15 +251,14 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
             [{**s, "id": int(s["id"]), "lat": _nullable(s["lat"], float), "lon": _nullable(s["lon"], float),
               "underground": _nullable(s["underground"], int)} for s in stations],
         )
+        conn.executemany("UPDATE station SET name_fa = ? WHERE id = ?",
+                         [(r["name_fa"], int(r["id"])) for r in read_csv(seed_dir / STATION_NAMES_CSV)])
         conn.execute("UPDATE station SET map_x = NULL, map_y = NULL")
         conn.executemany("UPDATE station SET map_x = ?, map_y = ? WHERE id = ?",
                          [(x, y, sid) for sid, (x, y) in schematic.items()])
         conn.executemany("UPDATE station SET surface = ?, active = ? WHERE id = ?",
                          [(int(r["surface"]), int(r["active"]), int(r["id"])) for r in read_csv(seed_dir / STATION_STATUS_CSV)])
         conn.execute("DELETE FROM geo_track")
-        conn.executemany("INSERT OR IGNORE INTO geo_track (line_id, station_a, station_b, seq, lat, lon) VALUES (?, ?, ?, ?, ?, ?)",
-                         [(r["line_id"], int(r["station_a"]), int(r["station_b"]), int(r["seq"]), float(r["lat"]), float(r["lon"]))
-                          for r in read_csv(seed_dir / "geo_tracks.csv")])
         conn.execute("DELETE FROM track_bend")
         conn.executemany("INSERT INTO track_bend (line_id, station_a, station_b, seq, x, y) VALUES (?, ?, ?, ?, ?, ?)",
                          [(r["line_id"], int(r["station_a"]), int(r["station_b"]), int(r["seq"]),
@@ -243,4 +285,16 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
                          [(r["route_id"], int(r["seq"]), int(r["station_id"]), int(r.get("service") or 1)) for r in brt_stops + karaj_stops])
         conn.executemany("INSERT INTO line_time (line_id, hop_s, headway_day_s, headway_night_s, first_s, last_s) "
                          "VALUES (?, ?, ?, ?, ?, ?)", _line_times(read_csv(brt_dir / "line_times.csv"), brt_stops, routes))
+        # A platform is on the ground when its station is, except where a line's platform is underground.
+        conn.execute("UPDATE route_stop SET surface = (SELECT surface FROM station WHERE station.id = route_stop.station_id)")
+        conn.executemany("UPDATE route_stop SET surface = 0 WHERE station_id = ? AND route_id IN (SELECT id FROM route WHERE line_id = ?)",
+                         [(int(r["station_id"]), r["line_id"]) for r in read_csv(seed_dir / UNDERGROUND_PLATFORMS_CSV)])
+        # The courses last: they follow the hops of the routes as they are now (overrides applied).
+        hops = set()
+        for line_id, a, b in conn.execute(
+                """SELECT r.line_id, x.station_id, y.station_id FROM route_stop x JOIN route_stop y
+                   ON y.route_id = x.route_id AND y.seq = x.seq + 1 JOIN route r ON r.id = x.route_id"""):
+            hops.add((line_id, min(a, b), max(a, b)))
+        conn.executemany("INSERT OR IGNORE INTO geo_track (line_id, station_a, station_b, seq, lat, lon) VALUES (?, ?, ?, ?, ?, ?)",
+                         fitted_courses(read_csv(seed_dir / "geo_tracks.csv"), stations, hops))
     return {"lines": len(lines), "stations": len(stations), "routes": len(routes), "route_stops": len(stops) + len(brt_stops)}

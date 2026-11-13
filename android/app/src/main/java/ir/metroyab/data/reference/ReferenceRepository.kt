@@ -75,7 +75,8 @@ object ReferenceBuilder {
         val routes = openRoutes.map { r ->
             val stops = stopsByRoute[r.id].orEmpty()
             Route(r.id, r.lineId, r.nameFa, r.nameEn, stops.map { it.stationId },
-                passStationIds = stops.filter { it.service == 0 }.mapTo(HashSet()) { it.stationId })
+                passStationIds = stops.filter { it.service == 0 }.mapTo(HashSet()) { it.stationId },
+                surfaceStationIds = stops.filter { it.surface == 1 }.mapTo(HashSet()) { it.stationId })
         }
         val serving = rows.cellStations.mapNotNull { e ->
             val rat = parseRat(e.rat) ?: return@mapNotNull null

@@ -2,12 +2,10 @@ package ir.metroyab.profile
 
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import ir.metroyab.R
 import ir.metroyab.inbox.InboxCenter
 import ir.metroyab.inbox.InboxKind
 import ir.metroyab.notify.Notifications
-import ir.metroyab.util.Permissions
 import ir.metroyab.util.format.persianDigits
 
 /** What [RankNews.step] decided. */
@@ -45,18 +43,8 @@ class RankWatch(private val context: Context, private val inbox: InboxCenter) {
         val title = context.getString(R.string.rank_up_title)
         val text = context.getString(R.string.rank_up_text, rank.title, persianDigits(rank.level), rank.tier.title)
         inbox.add("rank_${rank.level}", InboxKind.INFO, title, text)
-        if (Permissions.canPostNotifications(context)) {
-            val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_NEWS)
-                .setSmallIcon(R.drawable.ic_stat_metro)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setContentIntent(Notifications.openAppIntent(context))
-                .setAutoCancel(true)
-                .build()
-            @Suppress("MissingPermission")
-            runCatching { NotificationManagerCompat.from(context).notify(Notifications.ID_RANK, notification) }
-        }
+        Notifications.post(context, Notifications.ID_RANK,
+            Notifications.builder(context, Notifications.CHANNEL_NEWS, title, text, priority = NotificationCompat.PRIORITY_DEFAULT, category = null))
         return rank
     }
 

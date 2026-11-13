@@ -17,8 +17,8 @@ android {
         applicationId = "ir.metroyab"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 21
-        versionName = "1.1.18"
+        versionCode = 26
+        versionName = "1.1.23"
         // MetroYab's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
         // the profile says so instead of pretending. Set to the https address once the server is up.
         buildConfigField("String", "ACCOUNT_API_URL", "\"\"")
@@ -71,6 +71,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("metroyab.repo", rootProject.projectDir.parentFile.absolutePath)
     // RideReplayTest: -Dmetroyab.ride=<exported ride.json> replays that one file.
     System.getProperty("metroyab.ride")?.let { systemProperty("metroyab.ride", it) }
+    for (key in listOf("metroyab.db", "metroyab.rides", "metroyab.report")) System.getProperty(key)?.let { systemProperty(key, it) }
 }
 
 room {
@@ -99,6 +100,8 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    // The one-tap "turn on location" dialog of Google Play services (a phone without them gets the settings screen).
+    implementation(libs.play.services.location)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -1,5 +1,6 @@
 package ir.metroyab.engine
 
+import ir.metroyab.model.distanceM
 import ir.metroyab.model.GpsFix
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.model.MotionState
@@ -55,7 +56,8 @@ sealed interface EngineEvent {
         val stationId: Int, val nextStationId: Int?, val trip: TripProgress?, val stops: Boolean = true,
         val previousStopped: Boolean? = null,
     ) : EngineEvent
-    data class OffRoute(val stationId: Int, val expectedNextId: Int?, val wrongDirection: Boolean) : EngineEvent
+    /** [boarded] = false: still on the platform of the opposite direction (a warning, before boarding). */
+    data class OffRoute(val stationId: Int, val expectedNextId: Int?, val wrongDirection: Boolean, val boarded: Boolean = true) : EngineEvent
     data class PreAlarm(val destinationId: Int, val stopsLeft: Int) : EngineEvent
     data class DestinationReached(val destinationId: Int) : EngineEvent
     /** Long past the last station on unknown cells and [expectedNextId] has not come: maybe the wrong way. */
@@ -103,6 +105,24 @@ class TrackingEngine(
 
     val hasCellData: Boolean get() = !knowledge.isEmpty
 
+    /**
+     * The stations a neighbour match may name now: those near the last station reached (see [EngineConfig.neighborReachM]);
+     * every station while no station is known, the position is old, or the station has no position.
+     */
+    private fun reachable(now: Long): (Int) -> Boolean {
+        val here = current?.let { network.stationById[it] }
+        val lat = here?.lat
+        val lon = here?.lon
+        if (config.neighborReachM <= 0.0 || lat == null || lon == null || now - arrivedAt > config.neighborReachForMillis) return { true }
+        return { id ->
+            val s = network.stationById[id]
+            val la = s?.lat
+            val lo = s?.lon
+            // A station without a position cannot be judged: it stays allowed.
+            la == null || lo == null || distanceM(lat, lon, la, lo) <= config.neighborReachM
+        }
+    }
+
     /** New cell mappings (learned on rides); the belief is kept. */
     fun updateKnowledge(newKnowledge: CellKnowledge) { knowledge = newKnowledge }
 
@@ -119,7 +139,7 @@ class TrackingEngine(
         trackStop(now, motion)
         belief.predict(now, motion)
         val evidence = if (located != null) gps!!.evidence(located)
-            else EvidenceBuilder.build(snapshot, knowledge, config, nextStation(), current)
+            else EvidenceBuilder.build(snapshot, knowledge, config, nextStation(), current, reachable(now))
         belief.update(evidence, trips.pathStations())
 
         val top = belief.top(3)

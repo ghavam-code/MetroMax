@@ -46,4 +46,21 @@ class SurfaceWatchTest {
         assertEquals(false, w.wanted(network, est(3).copy(stationId = 1)))             // underground on both ends
         assertEquals(false, w.wanted(network, null))
     }
+
+    @Test fun a_station_with_one_platform_above_and_one_below_follows_the_line_ridden() {
+        // Eram-e Sabz: line 5's platform on the ground, line 4's underground
+        val st = listOf(Station(1, "a", "a", 35.0, 51.0), Station(2, "g", "g", 35.1, 51.0, surface = true))
+        val two = MetroNetwork(
+            lines = listOf(Line("l4", "4", "x", "x", 0xFFFFFF00), Line("l5", "5", "x", "x", 0xFF00FF00)),
+            stations = st,
+            routes = listOf(
+                Route("r4", "l4", "r", "r", listOf(1, 2), surfaceStationIds = emptySet()),
+                Route("r5", "l5", "r", "r", listOf(1, 2), surfaceStationIds = setOf(2)),
+            ),
+        )
+        val w = SurfaceWatch()
+        assertEquals(null, w.target(two, est(2).copy(lineId = "l4")))
+        assertEquals(2, w.target(two, est(2).copy(lineId = "l5")))
+        assertEquals(2, w.target(two, est(2)))              // line unknown: the station's own flag
+    }
 }

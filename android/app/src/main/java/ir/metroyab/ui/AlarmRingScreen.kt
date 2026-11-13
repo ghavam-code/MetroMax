@@ -37,10 +37,14 @@ internal fun RingScreen(
     title: String, text: String, quiz: Boolean, overshoot: List<Int>, network: MetroNetwork?, onDismiss: () -> Unit,
     /** The trip's destination: once it is behind, the screen says where the person is now and how far past it. */
     destinationId: Int? = null,
+    /** Why it rings: the words for stations passed follow it (a line change has no "destination behind"). */
+    kind: ir.metroyab.tracking.alarm.AlarmKind? = null,
 ) {
     val here = overshoot.lastOrNull()?.let { network?.stationById?.get(it)?.nameFa }
     val destination = destinationId?.let { network?.stationById?.get(it)?.nameFa }
-    val passedIt = here != null && destination != null
+    val passedIt = here != null && destination != null && kind == ir.metroyab.tracking.alarm.AlarmKind.DESTINATION
+    // Off the way (wrong train, or the old line after a change): where the person is, and how far off.
+    val away = here != null && !passedIt
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.errorContainer) {
         Column(
@@ -50,18 +54,14 @@ internal fun RingScreen(
         ) {
             Icon(Icons.Default.Alarm, null, Modifier.size(96.dp))
             Spacer(Modifier.height(20.dp))
-            Text(if (passedIt) stringResource(R.string.alarm_passed_title, here.orEmpty()) else title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(if (passedIt || away) stringResource(R.string.alarm_passed_title, here.orEmpty()) else title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
-            Text(if (passedIt) stringResource(R.string.alarm_passed_text, destination.orEmpty(), persianDigits(overshoot.size)) else text,
+            Text(when {
+                passedIt -> stringResource(R.string.alarm_passed_text, destination.orEmpty(), persianDigits(overshoot.size))
+                away -> stringResource(R.string.alarm_away_text, persianDigits(overshoot.size))
+                else -> text
+            },
                 style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            if (overshoot.isNotEmpty() && !passedIt) {
-                Spacer(Modifier.height(14.dp))
-                val last = overshoot.last().let { network?.stationById?.get(it)?.nameFa }.orEmpty()
-                Text(
-                    stringResource(R.string.alarm_passed_now, persianDigits(overshoot.size), last),
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                )
-            }
             Spacer(Modifier.height(36.dp))
             if (quiz) Quiz(onSolved = onDismiss)
             else Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().height(64.dp)) {

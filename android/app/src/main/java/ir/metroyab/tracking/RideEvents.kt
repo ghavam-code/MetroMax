@@ -10,6 +10,9 @@ import ir.metroyab.model.TransitMode
 import ir.metroyab.notify.ArrivalAlerts
 import ir.metroyab.notify.DestinationAlarm
 import ir.metroyab.notify.WarningAlerts
+import ir.metroyab.tracking.alarm.AlarmSession
+import ir.metroyab.tracking.alarm.AlarmSpec
+import ir.metroyab.tracking.alarm.AlarmSpecs
 
 /**
  * What the engine's events turn into: the station announcement, the line-change instruction, the
@@ -20,7 +23,7 @@ class RideEvents(
     private val host: RideHost,
     private val controller: TrackingController,
     private val rideLog: RideLog,
-    private val ring: RingWatch,
+    private val ring: AlarmSession,
     private val alarm: DestinationAlarm,
     private val arrivals: ArrivalAlerts,
     private val warnings: WarningAlerts,
@@ -60,18 +63,34 @@ class RideEvents(
         for (event in events) {
             when (event) {
                 is EngineEvent.Arrived -> {
-                    // Nobody has answered the alarm: the stops the train goes on making are counted, nothing else is said.
-                    if (ring.onArrived(event, alarm.isRinging)) {
-                        controller.publish { it.copy(overshoot = ring.passed.toList()) }
-                        continue
+                    when (ring.onArrived(event.stationId, event.stops, alarm.isRinging)) {
+                        // Nobody has answered the alarm: the stops the train goes on making are counted, nothing else is said.
+                        AlarmSession.Arrival.COUNTED -> {
+                            controller.publish { it.copy(overshoot = ring.passed.toList()) }
+                            continue
+                        }
+                        // On the right way again (the right train after a line change, or turned round): the alarm
+                        // stops by itself and the station is announced as usual (alarm-scenarios B3, B5, B6).
+                        AlarmSession.Arrival.BACK_ON_ROUTE -> {
+                            rideLog.log(EventType.PRE_ALARM, event.stationId, detail = "alarm_back_on_route kind=${ring.spec?.kind} passed=${ring.passed.size}")
+                            ring.clear()
+                            alarm.stop()
+                            controller.publish { it.copy(overshoot = emptyList(), alarmKind = null) }
+                        }
+                        AlarmSession.Arrival.NOT_RINGING -> Unit
                     }
                     onArrived(event, network)
                 }
                 is EngineEvent.OffRoute -> {
-                    if (alarm.isRinging && ring.station != null) continue
+                    if (alarm.isRinging && ring.spec != null) continue
                     rideLog.log(EventType.OFF_ROUTE, event.stationId,
-                        detail = "expected=${event.expectedNextId} wrong_direction=${event.wrongDirection}")
-                    warnings.offRoute(network, event.stationId, event.expectedNextId, event.wrongDirection)
+                        detail = "expected=${event.expectedNextId} wrong_direction=${event.wrongDirection} boarded=${event.boarded}")
+                    // Rode off the plan: a full alarm (A2, A4, A7) - unless the person said they mean to go this way (A6).
+                    // The platform of the opposite direction is only a warning: not boarded yet (A8).
+                    // Past the destination (its alarm went unanswered) the train going on is not a wrong way (X6).
+                    if (ring.destinationRung) continue
+                    if (event.boarded && !ring.wrongWayMuted) ringWrongWay(event, network)
+                    else warnings.offRoute(network, event.stationId, event.expectedNextId, event.wrongDirection)
                 }
                 is EngineEvent.Overdue -> {
                     if (alarm.isRinging) continue
@@ -84,9 +103,10 @@ class RideEvents(
                 }
                 is EngineEvent.DestinationReached -> {
                     rideLog.log(EventType.DESTINATION, event.destinationId)
-                    ring.start(event.destinationId, atDestination = true)
-                    alarm.ring(network, event.destinationId, host.settings)
-                    controller.publish { it.copy(alarmRinging = true) }
+                    val dest = network.stationById[event.destinationId]?.nameFa.orEmpty()
+                    // Replaces any other alarm that may ring (X2).
+                    ring(AlarmSpecs.destination(event.destinationId, host.settings.alarmQuiz,
+                        host.context.getString(R.string.alarm_title, dest), host.context.getString(R.string.alarm_text)))
                 }
             }
         }
@@ -108,13 +128,35 @@ class RideEvents(
             transferRungAt = event.stationId
             transferText(event.stationId, estimate, R.string.transfer_reminder_towards, R.string.transfer_reminder)
                 ?.let { reminder.arm(event.stationId, it, System.currentTimeMillis()) }
-            ring.start(event.stationId, atDestination = false)
             rideLog.log(EventType.PRE_ALARM, event.stationId, line, detail = "transfer")
-            alarm.ring(network, event.stationId, host.settings, transfer)
-            controller.publish { it.copy(alarmRinging = true) }
+            val plan = estimate?.trip?.plan.orEmpty()
+            val at = plan.indexOfFirst { it.stationId == event.stationId }
+            val ahead = if (at >= 0) plan.drop(at + 1).mapTo(HashSet()) { it.stationId } else emptySet()
+            ring(AlarmSpecs.transfer(event.stationId, estimate?.trip?.trip?.destinationId ?: event.stationId, ahead, host.settings.alarmQuiz,
+                host.context.getString(R.string.alarm_transfer_title, network.stationById[event.stationId]?.nameFa.orEmpty()), transfer))
         } else if (transfer == null) {
             arrivals.onArrived(network, event.stationId, event.nextStationId, host.settings, false, line, null)
         }
+    }
+
+    /** Starts [spec]: the session follows it, the player rings it, the screen learns its kind. */
+    private fun ring(spec: AlarmSpec) {
+        ring.start(spec)
+        alarm.ring(spec, host.settings)
+        controller.publish { it.copy(alarmRinging = true, alarmKind = spec.kind, overshoot = emptyList()) }
+    }
+
+    /** Off the plan: the wrong-way alarm, with the way back as the stations that stop it by themselves. */
+    private fun ringWrongWay(event: EngineEvent.OffRoute, network: MetroNetwork) {
+        val trip = host.activeEngine()?.currentEstimate()?.trip ?: return
+        val here = network.stationById[event.stationId]?.nameFa.orEmpty()
+        val expected = event.expectedNextId?.let { network.stationById[it]?.nameFa }
+        val context = host.context
+        val text = if (expected != null) context.getString(R.string.alarm_wrong_way_text_next, here, expected)
+        else context.getString(R.string.alarm_wrong_way_text, here)
+        // The engine has already planned from here; that plan is the way back.
+        ring(AlarmSpecs.wrongWay(event.stationId, trip.trip.destinationId, trip.plan.mapTo(HashSet()) { it.stationId },
+            context.getString(R.string.alarm_wrong_way_title), text))
     }
 
     /** Logs and shows a station the train ran through (see [PassDetector]). */

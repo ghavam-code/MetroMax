@@ -15,17 +15,21 @@ import androidx.core.app.NotificationManagerCompat
 import ir.metroyab.R
 import ir.metroyab.data.settings.AppSettings
 import ir.metroyab.model.MetroNetwork
+import ir.metroyab.tracking.alarm.AlarmKind
+import ir.metroyab.tracking.alarm.AlarmSpec
 import ir.metroyab.util.format.persianDigits
-import ir.metroyab.util.Permissions
 
 /**
- * Pre-alarm ("get ready, N stops left") and the real alarm at the destination.
+ * The player of every alarm (destination, line change, wrong way - see tracking/alarm/AlarmSpec): sound, vibration,
+ * voice, the full-screen screen and its notification, and the 30-minute ceiling. What an alarm is and what its
+ * answers mean is decided elsewhere (AlarmSpecs, AlarmSession, AlarmAnswers). Also the pre-alarm.
  * The alarm sound uses the alarm stream so it plays even when the ringer is silent.
  */
 class DestinationAlarm(
     private val context: Context,
     private val speaker: Speaker? = null,
-    private val onStopped: () -> Unit = {},
+    /** The alarm went quiet; [gaveUp] = nobody answered within the ceiling. */
+    private val onStopped: (gaveUp: Boolean) -> Unit = {},
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private var ringtone: Ringtone? = null
@@ -44,17 +48,12 @@ class DestinationAlarm(
         if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.PRE_ALARM, alarm = true)
     }
 
-    /**
-     * The alarm at the destination, or - with [transfer], the instruction for the line change -
-     * at a station. Sound and vibration use the alarm stream, so they come through a silent ringer.
-     */
-    fun ring(network: MetroNetwork, destinationId: Int, settings: AppSettings, transfer: String? = null) {
-        // A station the data does not know still rings: the alarm must never be silent about its own state.
-        val dest = network.stationById[destinationId]?.nameFa.orEmpty()
-        val title = context.getString(if (transfer != null) R.string.alarm_transfer_title else R.string.alarm_title, dest)
-        val text = transfer ?: context.getString(R.string.alarm_text)
+    /** Rings [spec] with the user's alarm settings. Sound and vibration use the alarm stream (through a silent ringer). */
+    fun ring(spec: AlarmSpec, settings: AppSettings) {
+        val title = spec.title
+        val text = spec.text
         isRinging = true
-        quiz = settings.alarmQuiz
+        quiz = spec.quiz
         // The notification is the way in when the phone is locked or the app may not open itself, and it
         // carries the stop button: it is posted whatever the "notification" switch says.
         notify(title, text, fullScreen = true)
@@ -67,8 +66,14 @@ class DestinationAlarm(
         if (settings.alarmSound) startSound(settings)
         if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.ALARM, repeatFrom = 0, alarm = true)
         sayAgain?.let(handler::removeCallbacks)
+        // No recorded phrase exists for "wrong way": only the station's name is said there.
+        val phrase = when (spec.kind) {
+            AlarmKind.DESTINATION -> Speaker.Phrase.DESTINATION
+            AlarmKind.TRANSFER -> Speaker.Phrase.TRANSFER
+            AlarmKind.WRONG_WAY -> null
+        }
         sayAgain = if (settings.alarmSpeak && speaker != null) Runnable {
-            speaker.say(destinationId, if (transfer != null) Speaker.Phrase.TRANSFER else Speaker.Phrase.DESTINATION, volumePercent = settings.alarmVolume)
+            speaker.say(spec.stationId, phrase, volumePercent = settings.alarmVolume)
             handler.postDelayed(sayAgain!!, SAY_EVERY_MS)
         } else null
         sayAgain?.let { handler.post(it) }
@@ -77,7 +82,7 @@ class DestinationAlarm(
         handler.postDelayed(giveUp, MAX_RING_MS)
     }
 
-    private val giveUp = Runnable { stop() }
+    private val giveUp = Runnable { stop(gaveUp = true) }
 
     private var quiz = false
     private var sayAgain: Runnable? = null
@@ -94,7 +99,7 @@ class DestinationAlarm(
         }
     }
 
-    fun stop() {
+    fun stop(gaveUp: Boolean = false) {
         val wasRinging = isRinging
         sayAgain?.let(handler::removeCallbacks)
         sayAgain = null
@@ -106,7 +111,17 @@ class DestinationAlarm(
         Haptics.cancel(context)
         NotificationManagerCompat.from(context).cancel(Notifications.ID_ALARM)
         isRinging = false
-        if (wasRinging) onStopped()
+        if (wasRinging) onStopped(gaveUp)
+    }
+
+    /** Nobody answered and stations went by: a notification that opens the "plan again?" question. */
+    fun notifyMissed(title: String, text: String) {
+        val open = PendingIntent.getActivity(
+            context, 11, Intent(context, AppTargets.alarm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        Notifications.post(context, Notifications.ID_ALARM,
+            Notifications.builder(context, Notifications.CHANNEL_ALARM, title, text, category = NotificationCompat.CATEGORY_NAVIGATION).setContentIntent(open))
     }
 
     /** Plays the alarm as configured for a few seconds (settings screen "test"). */
@@ -138,16 +153,8 @@ class DestinationAlarm(
     }
 
     private fun notify(title: String, text: String, fullScreen: Boolean) {
-        if (!Permissions.canPostNotifications(context)) return
-        val builder = NotificationCompat.Builder(context, Notifications.CHANNEL_ALARM)
-            .setSmallIcon(R.drawable.ic_stat_metro)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(Notifications.openAppIntent(context))
-            .setAutoCancel(!fullScreen)
+        val builder = Notifications.builder(context, Notifications.CHANNEL_ALARM, title, text,
+            priority = NotificationCompat.PRIORITY_MAX, category = NotificationCompat.CATEGORY_ALARM).setAutoCancel(!fullScreen)
         if (fullScreen) {
             val activity = PendingIntent.getActivity(
                 context, 10,
@@ -164,8 +171,7 @@ class DestinationAlarm(
                     // With the sum on, even this button must go through it: it opens the alarm screen.
                     if (quiz) activity else Notifications.serviceIntent(context, TrackingActions.ACTION_STOP_ALARM, 3))
         }
-        @Suppress("MissingPermission")
-        NotificationManagerCompat.from(context).notify(Notifications.ID_ALARM, builder.build())
+        Notifications.post(context, Notifications.ID_ALARM, builder)
     }
 
     private companion object {

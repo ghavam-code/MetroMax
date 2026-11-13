@@ -30,4 +30,17 @@ class EvidenceBuilderTest {
         // ... unless it is the station we are at (transfer corridors)
         assertTrue((EvidenceBuilder.build(scan(43727433, -96), known, EngineConfig(), current = 68).scores[68] ?: 0.0) > 0.0)
     }
+
+    @Test fun a_neighbour_match_counts_only_for_stations_the_person_can_be_at() {
+        val neighbour = CellKnowledge(
+            emptyMap(),
+            mapOf(ir.metroyab.model.NeighborKey("432", "35", Rat.LTE, 1800, 310) to listOf(StationLikelihood(7, 1.0), StationLikelihood(8, 1.0))),
+        )
+        val scan = RadioSnapshot(0, emptyList(), listOf(CellObservation(1, "432", "35", Rat.LTE, false, null, null, 310, 1800, -90, -9)))
+        val near = EvidenceBuilder.build(scan, neighbour, EngineConfig(), reachable = { it == 7 })
+        assertTrue((near.scores[7] ?: 0.0) > 0.0)
+        assertNull(near.scores[8])                                   // the same channel and id, tens of km away
+        val all = EvidenceBuilder.build(scan, neighbour, EngineConfig())
+        assertTrue((all.scores[8] ?: 0.0) > 0.0)                      // no limit: as before
+    }
 }

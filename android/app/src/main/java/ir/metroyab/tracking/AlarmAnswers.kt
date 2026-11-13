@@ -1,17 +1,21 @@
 package ir.metroyab.tracking
 
+import ir.metroyab.R
 import ir.metroyab.engine.Trip
 import ir.metroyab.notify.DestinationAlarm
+import ir.metroyab.tracking.alarm.AlarmKind
+import ir.metroyab.tracking.alarm.AlarmSession
+import ir.metroyab.util.format.persianDigits
 
 /**
- * What the user does with a ringing alarm: stops it (which ends the trip at the destination), and, when
- * they slept through stations, answers "plan the way again?". The service says whether tracking is
- * running; this class decides and acts through the controller and the alarm.
+ * What the user does with a ringing alarm, whatever its kind (docs/proposals/alarm-scenarios.md): stops it, which
+ * ends the trip at the destination or asks "plan the way again from here?" as its spec says, and answers that
+ * question. The service says whether tracking is running; this class decides and acts.
  */
 class AlarmAnswers(
     private val host: RideHost,
     private val controller: TrackingController,
-    private val ring: RingWatch,
+    private val ring: AlarmSession,
     private val alarm: DestinationAlarm,
     private val events: RideEvents,
     /** Ends the trip (and the tracking if nothing else runs). */
@@ -21,24 +25,22 @@ class AlarmAnswers(
     fun stopByUser(trackingRunning: Boolean) {
         val tracking = trackingRunning && host.tripOn
         val here = host.activeEngine()?.currentEstimate()?.stationId
-        when (val outcome = ring.onStopRequested(tracking, controller.trip.value?.destinationId, here)) {
-            is RingWatch.Outcome.Slept -> {
-                // The user slept on: ask (after the alarm is off) whether to plan the way again. Published
-                // first, so the alarm screen never sees a moment with neither the alarm nor the question.
+        when (val outcome = ring.onStop(tracking, here)) {
+            is AlarmSession.Outcome.Ask -> {
+                // Published first, so the alarm screen never sees a moment with neither the alarm nor the question.
                 controller.publish { it.copy(missed = outcome.missed) }
                 alarm.stop()
             }
-            is RingWatch.Outcome.Plain -> {
-                // Confirming the destination alarm ends the tracking too; a line-change alert does not.
+            is AlarmSession.Outcome.Plain -> {
                 alarm.stop()
                 if (outcome.endsTrip) endTrip()
             }
         }
-        ring.reset()
-        controller.publish { it.copy(overshoot = emptyList()) }
+        ring.clear()
+        controller.publish { it.copy(overshoot = emptyList(), alarmKind = null) }
     }
 
-    /** The answer to "plan the way again?" after the user slept on. */
+    /** The answer to "plan the way again?". */
     fun answerMissed(reroute: Boolean, trackingRunning: Boolean) {
         val missed = controller.state.value.missed
         controller.publish { it.copy(missed = null) }
@@ -51,14 +53,31 @@ class AlarmAnswers(
             controller.setTrip(Trip(missed.destinationId, host.settings.alarmStopsBefore, from))
         } else if (missed.atDestination) {
             endTrip()
+        } else if (missed.kind == AlarmKind.WRONG_WAY && !reroute) {
+            // "No": the person means to go this way. The trip goes on from here (the engine already planned from
+            // here); no more wrong-way alarms on this trip, only the quiet warning (A6).
+            ring.muteWrongWay()
         }
     }
 
-    /** Called by [DestinationAlarm] after the alarm went quiet. */
-    fun onAlarmStopped() {
-        controller.publish { it.copy(alarmRinging = false) }
-        if (ring.atDestination && controller.state.value.missed == null) {
-            ring.reset()
+    /** Called by [DestinationAlarm] after the alarm went quiet; [gaveUp] = nobody answered within the ceiling. */
+    fun onAlarmStopped(gaveUp: Boolean) {
+        controller.publish { it.copy(alarmRinging = false, alarmKind = null) }
+        if (gaveUp && ring.spec != null) {
+            // The 30-minute ceiling: the stations counted are not lost - the question waits, and a notification opens it (X1).
+            val outcome = ring.onStop(tracking = host.tripOn, hereId = host.activeEngine()?.currentEstimate()?.stationId)
+            if (outcome is AlarmSession.Outcome.Ask) {
+                controller.publish { it.copy(missed = outcome.missed, overshoot = emptyList()) }
+                val context = host.context
+                alarm.notifyMissed(context.getString(R.string.missed_notify_title),
+                    context.getString(R.string.missed_notify_text, persianDigits(outcome.missed.passed.size)))
+                ring.clear()
+                host.refreshNotification()
+                return
+            }
+        }
+        if (ring.spec?.kind == AlarmKind.DESTINATION && controller.state.value.missed == null) {
+            ring.clear()
             controller.clearTrip()
         }
         host.refreshNotification()

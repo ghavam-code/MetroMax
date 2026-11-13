@@ -6,7 +6,6 @@ import androidx.core.app.NotificationManagerCompat
 import ir.metroyab.R
 import ir.metroyab.model.MetroNetwork
 import ir.metroyab.util.format.persianDigits
-import ir.metroyab.util.Permissions
 
 /**
  * Things the user must notice even with the phone in the pocket: going the wrong way,
@@ -58,22 +57,10 @@ class WarningAlerts(private val context: Context) {
     fun cancel() = NotificationManagerCompat.from(context).cancel(Notifications.ID_WARNING)
 
     private fun show(title: String, text: String, pattern: LongArray) {
-        if (!Permissions.canPostNotifications(context)) {
+        // Without the right to post, at least the phone buzzes.
+        if (!Notifications.post(context, Notifications.ID_WARNING,
+                Notifications.builder(context, Notifications.CHANNEL_WARNING, title, text, category = NotificationCompat.CATEGORY_NAVIGATION))) {
             Haptics.vibrate(context, pattern)
-            return
         }
-        val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_WARNING)
-            .setSmallIcon(R.drawable.ic_stat_metro)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(Notifications.openAppIntent(context))
-            .setAutoCancel(true)
-            .build()
-        @Suppress("MissingPermission")
-        NotificationManagerCompat.from(context).notify(Notifications.ID_WARNING, notification)
     }
 }

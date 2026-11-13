@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS route_stop (
     seq        INTEGER NOT NULL,
     station_id INTEGER NOT NULL REFERENCES station(id),
     service    INTEGER NOT NULL DEFAULT 1, -- 0 = trains pass without stopping (under construction)
+    surface    INTEGER NOT NULL DEFAULT 0, -- 1 = this platform is on the ground (station.surface, minus underground_platforms.csv)
     PRIMARY KEY (route_id, seq)
 );
 

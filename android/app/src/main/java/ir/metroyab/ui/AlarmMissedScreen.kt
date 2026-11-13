@@ -46,12 +46,17 @@ internal fun MissedScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
         ) {
-            Text(stringResource(R.string.missed_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            val wrongWay = missed.kind == ir.metroyab.tracking.alarm.AlarmKind.WRONG_WAY
+            Text(stringResource(if (wrongWay) R.string.missed_title_wrong_way else R.string.missed_title),
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            val passedNames = missed.passed.joinToString("، ") { name(it) }
             Text(
-                stringResource(
-                    if (missed.atDestination) R.string.missed_text_destination else R.string.missed_text_transfer,
-                    name(missed.alarmStationId), persianDigits(missed.passed.size), missed.passed.joinToString("، ") { name(it) },
-                ),
+                when {
+                    wrongWay && missed.passed.isEmpty() -> stringResource(R.string.missed_text_wrong_way_none, name(missed.alarmStationId))
+                    wrongWay -> stringResource(R.string.missed_text_wrong_way, name(missed.alarmStationId), persianDigits(missed.passed.size), passedNames)
+                    missed.atDestination -> stringResource(R.string.missed_text_destination, name(missed.alarmStationId), persianDigits(missed.passed.size), passedNames)
+                    else -> stringResource(R.string.missed_text_transfer, name(missed.alarmStationId), persianDigits(missed.passed.size), passedNames)
+                },
                 style = MaterialTheme.typography.bodyLarge,
             )
             if (missed.atDestination) {

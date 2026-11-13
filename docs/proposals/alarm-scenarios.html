@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سناریوهای آلارم مترومکس</title>
+<style>
+@font-face { font-family: "Vazirmatn"; src: url("../../android/app/src/main/res/font/vazirmatn_regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Vazirmatn"; src: url("../../android/app/src/main/res/font/vazirmatn_bold.ttf"); font-weight: 700; }
+:root { --bg:#0E0E10; --card:#1A1A1D; --line:#2E2E33; --text:#F3F3EE; --muted:#B5B2A8; --y:#F5B800; --red:#FF5A4D; --green:#3CCB72; --blue:#4AA8FF; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:"Vazirmatn",Tahoma,sans-serif; line-height:1.9; font-size:16px; }
+.wrap { max-width:1060px; margin:auto; padding:28px 18px 60px; }
+h1 { font-size:30px; margin:0 0 6px; } h1 span { color:var(--y); }
+h2 { font-size:22px; margin:42px 0 12px; display:flex; align-items:center; gap:10px; }
+h2 .tag { background:var(--y); color:#111; border-radius:10px; padding:0 12px; font-size:17px; }
+p.lead { color:var(--muted); margin:0 0 10px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 20px; margin:14px 0; }
+table { width:100%; border-collapse:collapse; font-size:15px; }
+th, td { text-align:right; vertical-align:top; padding:10px 10px; border-bottom:1px solid var(--line); }
+th { color:var(--y); font-weight:700; white-space:nowrap; }
+td.n { font-weight:700; color:var(--y); white-space:nowrap; }
+.ok { color:var(--green); font-weight:700; white-space:nowrap; }
+.chip { display:inline-block; border-radius:999px; padding:0 10px; font-size:13px; font-weight:700; color:#111; }
+.c-d { background:var(--green); } .c-t { background:var(--blue); } .c-w { background:var(--red); color:#fff; }
+.flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+.flow .s { background:#24242a; border:1px solid var(--line); border-radius:12px; padding:4px 12px; font-size:14px; }
+.flow .a { color:var(--muted); }
+.new { background:rgba(245,184,0,.12); border:1px dashed var(--y); }
+code { background:#24242a; border-radius:6px; padding:0 6px; font-size:13px; direction:ltr; display:inline-block; }
+.small { color:var(--muted); font-size:14px; }
+@media (max-width:700px) { table, thead, tbody, tr, td, th { display:block; } thead { display:none; } tr { border-bottom:1px solid var(--line); padding:8px 0; } td { border:0; padding:4px 0; } }
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>سناریوهای <span>آلارم</span> در سفر</h1>
+<p class="lead">نسخهٔ ۱٫۱٫۲۰ — هر چیزی که در سه نقطهٔ سفر (شروع و طول مسیر، تعویض خط، مقصد) اتفاق می‌افتد، و حالت‌هایی که هنگام نوشتن پیدا شد. ستون آخر نام آزمونی است که همان رفتار را بررسی می‌کند.</p>
+
+<div class="card">
+<b>یک ماژول برای همهٔ آلارم‌ها</b> <span class="small">(پوشهٔ <code>tracking/alarm</code>)</span>
+<p class="small" style="margin:6px 0 10px">هر آلارم یک «مشخصات» دارد و فقط یک جا (<code>AlarmSpecs</code>) تصمیم می‌گیرد هر نوع چه کند. پخش صدا و لرزش و صفحهٔ تمام‌صفحه برای همه یکی است (<code>DestinationAlarm</code>)، شمارش ایستگاه‌ها و معنی «متوجه شدم» هم یکی (<code>AlarmSession</code>). صدا، لرزش، گفتن نام ایستگاه و بلندی از تنظیمات کاربر در همان لحظه خوانده می‌شود.</p>
+<table>
+<thead><tr><th>نوع</th><th>سؤال هوشیاری</th><th>شمارش ایستگاه‌ها</th><th>پیشنهاد مسیریابی دوباره</th><th>قطع خودکار</th><th>پایان سفر</th></tr></thead>
+<tbody>
+<tr><td><span class="chip c-d">مقصد</span></td><td>طبق تنظیمات</td><td>بله</td><td>اگر ایستگاهی رد شده باشد</td><td>—</td><td>بله، اگر ایستگاهی رد نشده باشد</td></tr>
+<tr><td><span class="chip c-t">تعویض خط</span></td><td>طبق تنظیمات</td><td>بله</td><td>اگر ایستگاهی رد شده باشد</td><td>رسیدن به ایستگاهی از ادامهٔ مسیر</td><td>نه</td></tr>
+<tr><td><span class="chip c-w">مسیر اشتباه</span></td><td>هرگز (کاربر بیدار است)</td><td>بله</td><td>همیشه</td><td>برگشتن به مسیر درست</td><td>نه</td></tr>
+</tbody></table>
+</div>
+
+<h2><span class="tag">الف</span> شروع سفر و طول مسیر</h2>
+<div class="card"><table>
+<thead><tr><th>#</th><th>وضعیت</th><th>رفتار</th><th>آزمون</th></tr></thead><tbody>
+<tr><td class="n">A1</td><td>مبدأ انتخاب شده؛ اولین ایستگاهِ تشخیص‌داده‌شده در مسیر است.</td><td>چیزی نمی‌گوید؛ سفر دنبال می‌شود.</td><td class="ok">a1 ✓</td></tr>
+<tr><td class="n">A2</td><td>مبدأ انتخاب شده؛ اولین ایستگاه در مسیر نیست.</td><td>آلارم «مسیر را اشتباه رفته‌اید؛ الان در X هستید». تا جواب ندهید ایستگاه‌ها شمرده می‌شود. بعد از «متوجه شدم»: «از X تا مقصد دوباره مسیریابی کنم؟»</td><td class="ok">a2 ✓</td></tr>
+<tr><td class="n">A3</td><td>مبدأ انتخاب نشده؛ اولین ایستگاه.</td><td>همان، شروع مسیر حساب می‌شود؛ هرگز «اشتباه» نیست.</td><td class="ok">a3 ✓</td></tr>
+<tr><td class="n">A4</td><td>مبدأ انتخاب نشده؛ از ایستگاه دوم به بعد، ایستگاهی خارج از مسیر.</td><td>مثل A2.</td><td class="ok">a4 ✓</td></tr>
+<tr class="new"><td class="n">A5</td><td>مبدأ انتخاب شده ولی اولین ایستگاه یک ایستگاه <b>قبل</b> از مبدأ است (یک ایستگاه زودتر سوار شده).</td><td>آلارم می‌دهد، چون از «اشتباه رفتن از خود مبدأ» قابل تشخیص نیست (که رایج‌تر و پرهزینه‌تر است). جواب «نه» سفر را همان‌طور نگه می‌دارد.</td><td class="ok">a5 ✓</td></tr>
+<tr class="new"><td class="n">A6</td><td>کاربر به «دوباره مسیریابی کنم؟» جواب «نه» می‌دهد (عمداً این‌طرف می‌رود).</td><td>سفر از همان‌جا ادامه دارد؛ تا آخر این سفر دیگر آلارم مسیر اشتباه نمی‌زند (فقط اعلان آرام).</td><td class="ok">a6 ✓</td></tr>
+<tr><td class="n">A7</td><td>در وسط سفر سوار قطار اشتباه می‌شود.</td><td>مثل A2 (بررسی در کل سفر انجام می‌شود، نه فقط اول).</td><td class="ok">a7 ✓</td></tr>
+<tr><td class="n">A8</td><td>روی سکوی جهت مخالف ایستاده (هنوز سوار نشده).</td><td>فقط اعلان هشدار، نه آلارم.</td><td class="ok">✓</td></tr>
+<tr><td class="n">A9</td><td>چند دقیقه گذشته و ایستگاه بعدی نمی‌رسد.</td><td>فقط اعلان «شاید جهت را اشتباه رفته‌اید».</td><td class="ok">✓</td></tr>
+</tbody></table></div>
+
+<h2><span class="tag">ب</span> تعویض خط</h2>
+<div class="card"><table>
+<thead><tr><th>#</th><th>وضعیت</th><th>رفتار</th><th>آزمون</th></tr></thead><tbody>
+<tr><td class="n">B1</td><td>رسیدن به ایستگاه تعویض.</td><td>آلارم «تعویض خط: پیاده شوید ← خط N، سکوی به سمت X».</td><td class="ok">✓</td></tr>
+<tr><td class="n">B2</td><td>«متوجه شدم» در همان ایستگاه.</td><td>آلارم قطع؛ چیز دیگری نیست. یادآور پنج‌دقیقه‌ای هنوز می‌آید.</td><td class="ok">b2 ✓</td></tr>
+<tr><td class="n">B3</td><td>جواب نداد؛ ایستگاه بعدی در ادامهٔ مسیر درست است.</td><td>آلارم <b>خودش قطع می‌شود</b>، نام ایستگاه عادی اعلام می‌شود و سفر ادامه دارد.</td><td class="ok">b3 ✓</td></tr>
+<tr><td class="n">B4</td><td>جواب نداد؛ ایستگاه بعدی در مسیر نیست (جهت اشتباه یا روی خط قبلی ماند).</td><td>آلارم ادامه دارد و ایستگاه‌ها شمرده می‌شود. بعد از «متوجه شدم»: «دوباره مسیریابی کنم؟»</td><td class="ok">b4 ✓</td></tr>
+<tr class="new"><td class="n">B5</td><td>سفر ۱۱ آبان: از مهدیه به محمدیه رفت، به مهدیه برگشت، بعد هلال احمر.</td><td>در اولین ایستگاه درست (هلال احمر) خودش قطع می‌شود؛ این رفت‌وبرگشت فقط ثبت می‌شود.</td><td class="ok">b5 ✓</td></tr>
+<tr class="new"><td class="n">B6</td><td>قطار از ایستگاهی در مسیر درست بدون توقف رد می‌شود.</td><td>همان «برگشت به مسیر» حساب می‌شود.</td><td class="ok">b6 ✓</td></tr>
+</tbody></table>
+<div class="flow"><span class="s">مهدیه 🔔</span><span class="a">←</span><span class="s">محمدیه (شمرده شد)</span><span class="a">←</span><span class="s">مهدیه</span><span class="a">←</span><span class="s">هلال احمر: قطع خودکار ✓</span></div>
+</div>
+
+<h2><span class="tag">ج</span> مقصد</h2>
+<div class="card"><table>
+<thead><tr><th>#</th><th>وضعیت</th><th>رفتار</th><th>آزمون</th></tr></thead><tbody>
+<tr><td class="n">C1</td><td>«متوجه شدم» در مقصد.</td><td>آلارم قطع و سفر تمام.</td><td class="ok">c1 ✓</td></tr>
+<tr><td class="n">C2</td><td>جواب نداد و قطار ادامه داد.</td><td>آلارم تا ۳۰ دقیقه ادامه دارد و ایستگاه‌ها شمرده می‌شود: «الان در X هستید؛ مقصد Y بود و N ایستگاه دور شده‌اید».</td><td class="ok">c2 ✓</td></tr>
+<tr><td class="n">C3</td><td>«متوجه شدم» بعد از C2.</td><td>«از X تا Y دوباره مسیریابی کنم؟» بله ← سفر تازه از X؛ نه ← سفر تمام.</td><td class="ok">c3 ✓</td></tr>
+</tbody></table></div>
+
+<h2><span class="tag">+</span> حالت‌هایی که هنگام نوشتن پیدا شد</h2>
+<div class="card"><table>
+<thead><tr><th>#</th><th>مشکل</th><th>راه‌حل</th><th>آزمون</th></tr></thead><tbody>
+<tr class="new"><td class="n">X1</td><td>بعد از ۳۰ دقیقه آلارم بی‌جواب خاموش می‌شد و ایستگاه‌های شمرده‌شده گم می‌شد.</td><td>سؤال «دوباره مسیریابی؟» نگه داشته می‌شود و یک اعلان «N ایستگاه رد شد؛ برای مسیریابی بزنید» می‌آید.</td><td class="ok">x1 ✓</td></tr>
+<tr class="new"><td class="n">X2</td><td>رسیدن به مقصد در حالی که آلارم دیگری زنگ می‌زند.</td><td>آلارم مقصد جای آن را می‌گیرد و شمارش از نو.</td><td class="ok">x2 ✓</td></tr>
+<tr class="new"><td class="n">X3</td><td>صفحهٔ آلارم روی آلارم تعویض خط هم می‌نوشت «مقصد شما X بود».</td><td>متن صفحه از نوع آلارم پیروی می‌کند (تعویض و مسیر اشتباه: «N ایستگاه از مسیرتان دور شده‌اید»).</td><td class="ok">✓</td></tr>
+<tr class="new"><td class="n">X4</td><td>برای «مسیر اشتباه» صدای ضبط‌شده‌ای نداریم.</td><td>فقط نام ایستگاه گفته می‌شود؛ صدای ساختگی اضافه نشد.</td><td class="ok">✓</td></tr>
+<tr class="new"><td class="n">X6</td><td>بعد از آلارم مقصدِ بی‌جواب، هر ایستگاه بعدی «خارج از مسیر» حساب می‌شد و آلارم مسیر اشتباه هم می‌زد.</td><td>بعد از زنگ مقصد، تا سفر تازه، آلارم مسیر اشتباه نمی‌زند.</td><td class="ok">x6 ✓</td></tr>
+</tbody></table></div>
+
+<h2><span class="tag">۱</span> روشن کردن موقعیت مکانی</h2>
+<div class="card">
+<p style="margin-top:0">هیچ برنامه‌ای در اندروید اجازه ندارد موقعیت مکانی را بی‌اجازهٔ کاربر روشن کند. نزدیک‌ترین راه، پنجرهٔ خود سیستم است که با یک لمس روشنش می‌کند:</p>
+<div class="flow"><span class="s">«شروع سفر» با موقعیت خاموش</span><span class="a">←</span><span class="s">پنجرهٔ سیستم: Turn on</span><span class="a">←</span><span class="s">سفر خودش شروع می‌شود ✓</span></div>
+<ul class="small">
+<li>بدون پنجرهٔ توضیحی خود برنامه؛ مستقیم پنجرهٔ سیستم.</li>
+<li>گوشی بدون سرویس‌های گوگل: صفحهٔ تنظیمات موقعیت مستقیم باز می‌شود و بعد از برگشت، سفر شروع می‌شود.</li>
+<li>ردیف «روشن بودن موقعیت مکانی» در تنظیمات هم همین کار را می‌کند.</li>
+<li>روی گوشی آزمایش شد: موقعیت خاموش ← شروع سفر به بسیج ← Turn on ← سفر بدون لمس دوم شروع شد.</li>
+<li>اگر «Location Accuracy» گوگل روی گوشی خاموش باشد، همان پنجره آن را هم پیشنهاد می‌کند؛ این را خود سیستم تصمیم می‌گیرد.</li>
+</ul>
+</div>
+
+<h2><span class="tag">✓</span> کد تکراری دیگر (انجام شد در ۱٫۱٫۲۱)</h2>
+<div class="card small"><ul><li>همهٔ اعلان‌ها یک سازندهٔ مشترک دارند (<code>Notifications.builder</code>).</li><li>فهرست دسترسی‌ها یک‌جا تعریف شده (<code>util/Access.kt</code>).</li></ul></div>
+
+<p class="small" style="margin-top:30px">آزمون‌ها: <code>AlarmScenarioTest</code> (۱۳)، <code>WrongWayScenarioTest</code> (۶)، به‌همراه همهٔ آزمون‌های قبلی اندروید؛ بازپخش سفرهای ضبط‌شده: ۰ اعلام غلط.</p>
+</div></body>
+</html>

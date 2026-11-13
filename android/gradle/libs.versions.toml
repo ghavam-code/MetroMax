@@ -15,11 +15,14 @@ room = "2.8.5"
 datastore = "1.2.1"
 coroutines = "1.11.0"
 serializationJson = "1.11.0"
+# Only for the system's one-tap "turn on location" dialog; the app runs without Google services too.
+playServicesLocation = "21.3.0"
 
 junit = "4.13.2"
 sqliteJdbc = "3.53.4.0"
 
 [libraries]
+play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }

@@ -114,7 +114,11 @@ object EvidenceBuilder {
      *   us there (transfer corridors), but never announces another station - at Chehel Tan
      *   such a sector covers the approach tunnel, 90 s before the platform.
      */
-    fun build(snapshot: RadioSnapshot, knowledge: CellKnowledge, config: EngineConfig, expectedNext: Int? = null, current: Int? = null): Evidence {
+    fun build(
+        snapshot: RadioSnapshot, knowledge: CellKnowledge, config: EngineConfig, expectedNext: Int? = null, current: Int? = null,
+        /** Which stations the person can be at now. Neighbour matches (not unique: an (arfcn, pci) pair repeats across the city) only count for these. */
+        reachable: (Int) -> Boolean = { true },
+    ): Evidence {
         val scores = HashMap<Int, Double>()
         var known = 0
         var unknown = 0
@@ -145,7 +149,7 @@ object EvidenceBuilder {
             }
             val key = cell.neighborKey ?: continue
             if (!seenNeighbors.add(key)) continue
-            knowledge.forNeighbor(key).forEach {
+            knowledge.forNeighbor(key).filter { reachable(it.stationId) }.forEach {
                 scores.merge(it.stationId, config.neighborWeight * it.p, Double::plus)
             }
         }

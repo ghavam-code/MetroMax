@@ -1,18 +1,18 @@
 {
-  "data_version": 1794384183,
-  "schema_version": 10,
+  "data_version": 1794585839,
+  "schema_version": 11,
   "counts": {
     "line": 24,
     "station": 408,
     "route": 43,
     "route_stop": 859,
-    "cell_station": 243,
-    "neighbor_station": 441,
+    "cell_station": 380,
+    "neighbor_station": 554,
     "track_bend": 6,
     "tt_pattern": 59,
     "tt_pattern_stop": 1137,
     "tt_trip": 5030,
     "line_time": 10,
-    "geo_track": 994
+    "geo_track": 747
   }
 }

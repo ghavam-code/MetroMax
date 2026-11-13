@@ -19,8 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,8 +30,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ir.metroyab.R
+import ir.metroyab.util.Access
 import ir.metroyab.util.Permissions
-import android.Manifest
 
 /**
  * [ok] = null: Android cannot tell (manufacturer setting) - offer the button and let the
@@ -74,29 +74,19 @@ fun PermissionsPanel(
         }
     }
     val request = { launcher.launch(Permissions.runtime()) }
+    val turnOnLocation = rememberLocationSwitch()
 
     val rows = remember(tick, resumeTick, oemConfirmed) {
-        listOfNotNull(
-            PermissionRow(R.string.perm_location, Permissions.hasLocation(context), true, fix = request),
-            PermissionRow(R.string.perm_location_switch, Permissions.isLocationEnabled(context), true) {
-                context.open(Permissions.locationSettingsIntent())
-            },
-            PermissionRow(R.string.perm_phone, Permissions.hasPhoneState(context), true, fix = request),
-            PermissionRow(R.string.perm_notifications, Permissions.canPostNotifications(context), true) {
-                if (Permissions.granted(context, Manifest.permission.POST_NOTIFICATIONS)) {
-                    context.open(Permissions.notificationSettingsIntent(context))
-                } else request()
-            },
-            PermissionRow(R.string.perm_full_screen, Permissions.canUseFullScreenIntent(context), false) {
-                context.open(Permissions.fullScreenIntentSettings(context))
-            },
-            PermissionRow(R.string.perm_overlay, Permissions.canDrawOverlays(context), false) {
-                context.open(Permissions.overlayIntent(context))
-            },
-            PermissionRow(R.string.perm_battery, Permissions.isIgnoringBatteryOptimizations(context), false) {
-                context.open(Permissions.batteryOptimizationIntent(context))
-            },
-        ) + listOfNotNull(Permissions.oemBackgroundIntent(context)?.let { intent ->
+        // One row for every Access (util/Access.kt): its label, whether it is given, and how to grant it.
+        Access.entries.map { access ->
+            PermissionRow(access.label, access.granted(context), access.essential) {
+                when {
+                    access == Access.LOCATION_SWITCH -> turnOnLocation { tick++ }
+                    access.missingRuntime(context).isNotEmpty() -> request()
+                    else -> access.screen(context)?.let(context::open) ?: request()
+                }
+            }
+        } + listOfNotNull(Permissions.oemBackgroundIntent(context)?.let { intent ->
             PermissionRow(
                 R.string.perm_oem_background, if (oemConfirmed) true else null, false,
                 confirm = { onOemConfirmed(true) },

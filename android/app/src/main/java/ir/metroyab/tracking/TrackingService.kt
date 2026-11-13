@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
  * The engine and all state live on the main thread; scanning and DB work suspend.
  *
  * The service only conducts. The parts have their own classes: [RideLog] (journal session and events),
- * [RingWatch] (the unanswered alarm), [BrtWatch] (BRT stops, GPS dot, learning), [ScheduleWatch]
+ * [ir.metroyab.tracking.alarm.AlarmSession] (the alarm that rings and its answers), [BrtWatch] (BRT stops, GPS dot, learning), [ScheduleWatch]
  * (train matching, ETAs), [ScreenEventLog], and the watchers of RideWatchers.kt.
  */
 class TrackingService : LifecycleService(), RideHost {
@@ -69,7 +69,7 @@ class TrackingService : LifecycleService(), RideHost {
     private lateinit var brt: BrtWatch
     private lateinit var schedule: ScheduleWatch
     private lateinit var screenLog: ScreenEventLog
-    private val ring = RingWatch()
+    private val ring = ir.metroyab.tracking.alarm.AlarmSession()
     private lateinit var events: RideEvents
     private lateinit var commands: RideCommands
     private lateinit var answers: AlarmAnswers
@@ -111,7 +111,7 @@ class TrackingService : LifecycleService(), RideHost {
         overlay = OverlayBanner(this)
         speaker = Speaker(this)
         arrivals = ArrivalAlerts(this, overlay, speaker)
-        alarm = DestinationAlarm(this, speaker, onStopped = { answers.onAlarmStopped() })
+        alarm = DestinationAlarm(this, speaker, onStopped = { gaveUp -> answers.onAlarmStopped(gaveUp) })
         warnings = WarningAlerts(this)
         pressure = PressureSensor(this)
         rideLog = RideLog(container.journal, container.appScope) { settings }
@@ -264,8 +264,11 @@ class TrackingService : LifecycleService(), RideHost {
             eng.clearTrip()
             brtEngine?.clearTrip()
             gps.resetTrip()
+            ring.reset()
         } else {
             gps.resetTrip()
+            // A new trip (also "plan again"): no alarm of the old one, and the wrong-way mute is lifted.
+            if (!alarm.isRinging) ring.reset()
             rideLog.log(EventType.TRIP_SET, trip.destinationId, detail = "origin=${trip.originId} alarm=${trip.alarmStopsBefore}")
             if (trip.originId?.let(eng::keepsPositionAgainst) == true) {
                 val here = eng.currentEstimate()

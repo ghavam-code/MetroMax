@@ -45,6 +45,8 @@ data class Route(
     val stationIds: List<Int>,
     /** Stations of this route the trains pass without stopping (under construction). */
     val passStationIds: Set<Int> = emptySet(),
+    /** Stations whose platform on this route is on the ground (the GPS helps there). */
+    val surfaceStationIds: Set<Int> = emptySet(),
 ) {
     /** The stations where trains of this route actually stop. */
     val stopIds: List<Int> get() = stationIds.filter { it !in passStationIds }
@@ -104,6 +106,17 @@ class MetroNetwork(
 
     /** A bus-rapid-transit stop (its lines are BRT lines). */
     fun isBrtStation(stationId: Int): Boolean = linesOf(stationId).any { it.mode == TransitMode.BRT }
+
+    /**
+     * Is the platform of [lineId] at [stationId] on the ground? Where the line is not known, the station: a station
+     * with one platform above and one below (Eram-e Sabz) counts as on the ground only for the line that runs there.
+     */
+    fun isSurface(stationId: Int, lineId: String?): Boolean {
+        val station = stationById[stationId] ?: return false
+        if (lineId == null) return station.surface
+        val onLine = routes.filter { it.lineId == lineId && stationId in it.stationIds }
+        return if (onLine.isEmpty()) station.surface else onLine.any { stationId in it.surfaceStationIds }
+    }
 
     /** This network and [closed] lines drawn together (the map only; stations are shared by id). */
     fun withClosed(closed: MetroNetwork) = MetroNetwork(

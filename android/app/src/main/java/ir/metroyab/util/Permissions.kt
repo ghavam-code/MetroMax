@@ -61,9 +61,7 @@ object Permissions {
      * Every access the app asks for is in place (the manufacturer's own background screen aside: Android
      * cannot tell). While false the app opens on the settings, where the missing ones are listed.
      */
-    fun allGranted(context: Context): Boolean =
-        hasLocation(context) && hasPhoneState(context) && canPostNotifications(context) &&
-            canUseFullScreenIntent(context) && canDrawOverlays(context) && isIgnoringBatteryOptimizations(context)
+    fun allGranted(context: Context): Boolean = Access.allGranted(context)
 
     fun isIgnoringBatteryOptimizations(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)

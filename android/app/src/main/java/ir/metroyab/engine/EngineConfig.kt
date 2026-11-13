@@ -15,6 +15,13 @@ data class EngineConfig(
     val overdueMillis: Long = 5 * 60_000L,
     /** With one SIM, the wrong-direction platform must be named this many scans in a row (two SIMs: both at once). */
     val singleSimPlatformScans: Int = 5,
+    /**
+     * Neighbour matches name only stations within this many metres of the last station reached (a hop is 1-3 km: a
+     * neighbour match tens of km away is another place with the same channel and id). 0 = no limit.
+     */
+    val neighborReachM: Double = 6_000.0,
+    /** ... until this long after that arrival; after a longer silence the person may be anywhere on the line again. */
+    val neighborReachForMillis: Long = 12 * 60_000L,
     /** Same for (arfcn, pci) neighbour matches - much weaker, they are not unique. */
     val neighborWeight: Double = 0.8,
     /**

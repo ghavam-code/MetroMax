@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مترومکس | همسفر هوشمند مترو تهران</title>
+<meta name="description" content="مترومکس ایستگاه فعلی شما را در مترو تهران خودکار می‌فهمد، قبل از مقصد بیدارتان می‌کند و در تعویض خط راهنمایی‌تان می‌کند. بدون جستجو، حتی با صفحهٔ خاموش.">
+<meta name="theme-color" content="#0B0B0C">
+<meta property="og:type" content="website">
+<meta property="og:title" content="مترومکس | همسفر هوشمند مترو تهران">
+<meta property="og:description" content="هیچ‌وقت ایستگاهت را گم نکن. ایستگاه فعلی، هشدار مقصد و راهنمای تعویض خط، خودکار.">
+<meta property="og:locale" content="fa_IR">
+<!-- BEFORE PUBLISHING: set the real address (an absolute URL is required for these two):
+<link rel="canonical" href="https://YOUR-DOMAIN/">
+<meta property="og:image" content="https://YOUR-DOMAIN/assets/img/og.png">
+-->
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/vazirmatn_bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute;left:0;top:0" aria-hidden="true">
+  <symbol id="train" viewBox="0 0 24 24"><path d="M12,2C8,2 4,2.5 4,6v9.5C4,17.43 5.57,19 7.5,19L6,20.5v0.5h2l2,-2h4l2,2h2v-0.5L16.5,19c1.93,0 3.5,-1.57 3.5,-3.5V6C20,2.5 16,2 12,2zM7.5,17C6.67,17 6,16.33 6,15.5S6.67,14 7.5,14 9,14.67 9,15.5 8.33,17 7.5,17zM11,10H6V6h5V10zM16.5,17c-0.83,0 -1.5,-0.67 -1.5,-1.5s0.67,-1.5 1.5,-1.5 1.5,0.67 1.5,1.5S17.33,17 16.5,17zM18,10h-5V6h5V10z"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M12 2a1.5 1.5 0 0 0-1.5 1.5v.7C7.6 5 6 7.5 6 10.6V15l-2 2.5V19h16v-1.5L18 15v-4.4c0-3.1-1.6-5.6-4.5-6.4v-.7A1.5 1.5 0 0 0 12 2zm0 20a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22z"/></symbol>
+</svg>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="مترومکس"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>مترومکس</a>
+    <nav class="nav" aria-label="بخش‌ها">
+      <a href="#story">چطور کار می‌کند</a><a href="#map-sec">نقشه</a><a href="#transfer">تعویض خط</a><a href="#planner">مسیریابی</a><a href="#champions">قهرمانان</a>
+    </nav>
+    <a class="btn primary cta" href="#get">به‌زودی</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ================= HERO ================= -->
+<section class="hero" data-live>
+  <div class="hero-bg" aria-hidden="true">
+    <div class="tracks">
+      <div class="stripe" style="top:18%;background:#FF0F04"></div>
+      <div class="stripe" style="top:30%;background:#003380"></div>
+      <div class="stripe" style="top:44%;background:#00AAD4"></div>
+      <div class="stripe" style="top:58%;background:#F8C300"></div>
+      <div class="stripe" style="top:70%;background:#6A00FF"></div>
+      <div class="stripe" style="top:82%;background:#008033"></div>
+    </div>
+  </div>
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">همسفر هوشمند مترو تهران</div>
+      <h1><span class="row"><span>هیچ‌وقت ایستگاهت را</span></span><span class="row"><span class="hl">گم نکن.</span></span></h1>
+      <p class="lead">مترومکس می‌فهمد الان کجای مترو هستید، قبل از مقصد بیدارتان می‌کند و موقع تعویض خط می‌گوید سوار کدام قطار شوید. بدون جستجو، بدون باز کردن برنامه، حتی با صفحهٔ خاموش.</p>
+      <div class="actions">
+        <a class="btn primary" href="#get" aria-disabled="true">به‌زودی روی مارکت‌ها</a>
+        <a class="btn ghost" href="#story">ببینید چطور کار می‌کند</a>
+      </div>
+      <p class="hero-note">برای اندروید • فارسی • راست‌به‌چپ</p>
+    </div>
+    <div class="hero-phone">
+      <div class="float">
+        <div class="phone" aria-label="نمونهٔ صفحهٔ ایستگاه زنده در برنامه">
+          <div class="screen"><div class="scr on">
+            <div class="app-head"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span><div><b>مترومکس</b><small>زنده</small></div><span class="pro">PRO</span></div>
+            <div class="board" id="hero-board">
+              <small>ایستگاه فعلی</small>
+              <div class="name" aria-live="polite">آزادگان</div>
+              <div class="chips"><span class="chip" style="--c:#00AAD4">خط ۳</span></div>
+              <div class="next"><span><small>ایستگاه بعدی</small><b class="nx">نعمت‌آباد</b></span><span><small>ایستگاه تا انتها</small><b class="left">۹</b></span></div>
+              <div class="mini-line" style="--c:#00AAD4"><i></i><span class="train"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span></div>
+            </div>
+            <div class="status-row" style="margin-top:16px"><div class="pill"><b>جستجو روشن</b>صفحه خاموش هم کار می‌کند</div><div class="pill"><b>خودکار</b>بدون هیچ لمسی</div></div>
+            <div class="btn-fake" style="margin-top:12px">تنظیم مقصد</div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="scroll-hint" aria-hidden="true"></span>
+</section>
+
+<!-- ================= NUMBERS ================= -->
+<div class="strip" aria-label="در یک نگاه">
+  <div class="wrap">
+    <div class="stat"><b data-count="146">۱۴۶</b><span>ایستگاه مترو</span></div>
+    <div class="stat"><b data-count="10">۱۰</b><span>خط BRT</span></div>
+    <div class="stat"><b data-count="81">۸۱</b><span>جای دیدنی کنار ایستگاه‌ها</span></div>
+    <div class="stat"><b data-count="100">۱۰۰</b><span>رتبهٔ قهرمانان</span></div>
+  </div>
+</div>
+
+<div class="marquee" data-live aria-hidden="true">
+  <div class="row">
+    <span style="--c:#FF0F04">تجریش</span><span style="--c:#FF0F04">قلهک</span><span style="--c:#FF0F04">میرداماد</span><span style="--c:#FF0F04">شهید بهشتی</span><span style="--c:#FF0F04">طالقانی</span><span style="--c:#FF0F04">دروازه دولت</span><span style="--c:#FF0F04">شوش</span><span style="--c:#FF0F04">شهر ری</span><span style="--c:#FF0F04">کهریزک</span>
+    <span style="--c:#00AAD4">آزادگان</span><span style="--c:#00AAD4">زمزم</span><span style="--c:#00AAD4">راه‌آهن</span><span style="--c:#00AAD4">مهدیه</span><span style="--c:#00AAD4">تئاترشهر</span><span style="--c:#00AAD4">میدان جهاد</span><span style="--c:#00AAD4">شهید قدوسی</span><span style="--c:#00AAD4">قائم</span>
+    <span style="--c:#6A00FF">میدان کتاب</span><span style="--c:#6A00FF">برج میلاد تهران</span><span style="--c:#6A00FF">توحید</span><span style="--c:#6A00FF">رودکی</span><span style="--c:#6A00FF">میدان قیام</span><span style="--c:#6A00FF">بسیج</span><span style="--c:#6A00FF">ورزشگاه تختی</span>
+    <span style="--c:#F8C300">شهید کلاهدوز</span><span style="--c:#003380">صادقیه</span><span style="--c:#008033">ارم سبز</span><span style="--c:#FF5599">آرمان علی وردی</span>
+  </div>
+</div>
+
+<!-- ================= STORY ================= -->
+<section id="story">
+  <div class="wrap">
+    <div class="rv"><div class="eyebrow">از سوار شدن تا پیاده شدن</div>
+    <h2>یک سفر، <span class="hl">شش لحظه</span></h2>
+    <p class="lead">مقصد را می‌گویید و بقیه‌اش با مترومکس. گوشی را در جیب بگذارید، کتاب بخوانید یا چرت بزنید.</p></div>
+
+    <div class="story-grid">
+      <div class="story-phone">
+        <div class="phone" aria-hidden="true"><div class="screen">
+
+          <div class="scr on" data-scr="0">
+            <div class="app-head"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span><div><b>مترومکس</b><small>سفر</small></div></div>
+            <div class="field"><small>ایستگاه مقصد</small><b>هلال احمر</b></div>
+            <div class="field"><small>ایستگاه مبدا (اختیاری)</small><b>تشخیص خودکار</b></div>
+            <small style="color:var(--muted)">هشدار قبل از مقصد</small>
+            <div class="seg"><span>فقط در مقصد</span><span class="sel">۱ ایستگاه قبل</span><span>۲ ایستگاه قبل</span></div>
+            <div class="btn-fake" style="margin-top:auto">شروع سفر</div>
+          </div>
+
+          <div class="scr" data-scr="1">
+            <div class="app-head"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span><div><b>مترومکس</b><small>سفر به هلال احمر</small></div></div>
+            <div class="board"><small>ایستگاه فعلی</small><div class="name">مهدیه</div>
+              <div class="chips"><span class="chip" style="--c:#00AAD4">خط ۳</span><span class="chip" style="--c:#6A00FF">خط ۷</span></div>
+              <div class="next"><span><small>ایستگاه بعدی</small><b>هلال احمر</b></span><span><small>تا مقصد</small><b>۱ ایستگاه</b></span></div></div>
+            <div class="status-row" style="margin-top:14px"><div class="pill"><b>به سمت میدان کتاب</b>سکوی درست</div></div>
+          </div>
+
+          <div class="scr" data-scr="2">
+            <div class="notif"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span><div><b>هنوز پیاده نشوید</b><small>ایستگاه بعدی مقصد شماست: هلال احمر. اینجا پیاده نشوید.</small></div></div>
+            <div class="notif" style="opacity:.55"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span><div><b>ایستگاه مهدیه</b><small>ایستگاه بعدی: هلال احمر</small></div></div>
+          </div>
+
+          <div class="scr alarm" data-scr="3">
+            <div class="ring-wrap"><svg viewBox="0 0 24 24"><use href="#bell"/></svg></div>
+            <h4>به هلال احمر رسیدید</h4><p>ایستگاه مقصد شماست؛ پیاده شوید.</p>
+            <div class="quiz"><small>حالت هشیاری (اختیاری)</small><br><b>۷ + ۵ = ؟</b><div class="opts"><span>۱۰</span><span>۱۲</span><span>۱۴</span></div></div>
+            <div class="ok">متوجه شدم</div>
+          </div>
+
+          <div class="scr alarm" data-scr="4">
+            <div class="ring-wrap"><svg viewBox="0 0 24 24"><use href="#bell"/></svg></div>
+            <h4>الان در ایستگاه «کمیل» هستید؛ پیاده شوید</h4><p>مقصد شما «هلال احمر» بود و ۲ ایستگاه از آن دور شده‌اید.</p>
+            <div class="ok">متوجه شدم</div>
+          </div>
+
+          <div class="scr" data-scr="5" style="justify-content:center">
+            <div class="board" style="border-top-color:var(--green)">
+              <b style="font-size:17px;line-height:1.6;display:block">می‌خواهید از «کمیل» تا «هلال احمر» دوباره مسیریابی کنم؟</b>
+              <div class="btn-fake" style="margin-top:16px">بله، مسیریابی کن</div>
+              <div class="btn-fake" style="background:#2a2a2a;color:#fff;margin-top:8px">نه</div>
+            </div>
+          </div>
+
+        </div></div>
+      </div>
+
+      <div class="steps">
+        <article class="step"><span class="num">۱</span><h3>مقصد را بگویید</h3><p>ایستگاه مقصد را انتخاب کنید یا از روی نقشهٔ تهران بزنید. مبدأ را خودش پیدا می‌کند. تعیین کنید چند ایستگاه قبل از مقصد خبر بدهد.</p></article>
+        <article class="step"><span class="num">۲</span><h3>همیشه می‌داند کجایید</h3><p>ایستگاه فعلی، ایستگاه بعدی و تعداد ایستگاه‌های مانده، بی‌وقفه. اگر سکوی اشتباه را بگیرید یا جهت را اشتباه بروید، همان لحظه خبردار می‌شوید.</p></article>
+        <article class="step"><span class="num">۳</span><h3>یک ایستگاه مانده</h3><p>پیش از مقصد یک اعلان آرام می‌گیرید: «هنوز پیاده نشوید». آماده می‌شوید، بی‌آنکه نگاهتان به نقشه باشد.</p></article>
+        <article class="step"><span class="num">۴</span><h3>آلارم تمام‌صفحه</h3><p>با رسیدن به مقصد، آلارم روی قفل صفحه هم باز می‌شود و تا جواب ندهید خاموش نمی‌شود. اگر بخواهید، برای قطع‌کردنش باید به یک سؤال ساده جواب بدهید تا مطمئن شوید بیدارید.</p></article>
+        <article class="step"><span class="num">۵</span><h3>خوابتان برد؟ مهم نیست</h3><p>مترومکس می‌شمارد از مقصد چند ایستگاه رد شده‌اید و می‌گوید الان کجایید و باید پیاده شوید.</p></article>
+        <article class="step"><span class="num">۶</span><h3>دوباره مسیریابی</h3><p>بعد از قطع آلارم می‌پرسد: از ایستگاه فعلی تا مقصد قبلی دوباره مسیر بگیرم؟ یک لمس و مسیر تازه آماده است.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MAP ================= -->
+<section id="map-sec" style="background:var(--ink-2)">
+  <div class="wrap">
+    <div class="rv"><div class="eyebrow">نقشهٔ واقعی</div>
+    <h2>تمام شبکه، <span class="hl">روی یک نقشه</span></h2>
+    <p class="lead">خط‌ها، تقاطع‌ها و قطارهایی که حرکت می‌کنند. این‌جا <b class="hl" id="map-count">۱۲۸</b> ایستگاه از شبکه را می‌بینید؛ هر خط را روشن یا خاموش کنید.</p></div>
+    <div class="map-card rv rv-s">
+      <div id="map" data-live></div>
+    </div>
+    <div class="filters" id="filters" aria-label="نمایش خط‌ها"></div>
+    <p class="map-foot">نقطهٔ زردِ چشمک‌زن همان «شما این‌جایید» است. در برنامه، قطارهای واقعی روی نقشه حرکت می‌کنند (ویژهٔ Pro). نقشه از داده‌های OpenStreetMap ساخته شده است.</p>
+  </div>
+</section>
+
+<!-- ================= WHY ================= -->
+<section>
+  <div class="wrap">
+    <div class="rv"><div class="eyebrow">ساده و بی‌دردسر</div><h2>آن‌قدر <span class="hl">خودکار</span> که فراموشش می‌کنید</h2></div>
+    <div class="grid3">
+      <article class="card rv" style="--d:.05s"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>همیشه به‌موقع</h3><p>در هر لحظه می‌داند کجای مسیرید و پیش از آن‌که دیر شود خبر می‌دهد؛ بی‌آن‌که چیزی را وارد کنید.</p></article>
+      <article class="card rv" style="--d:.15s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></div><h3>با صفحهٔ خاموش</h3><p>گوشی را در جیب بگذارید. جستجو در پس‌زمینه ادامه دارد و فقط وقتی لازم است خبر می‌دهد.</p></article>
+      <article class="card rv" style="--d:.25s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>سبک و تند</h3><p>حدود یک ثانیه تا باز شدن، حجم کم و مصرف باتریِ ناچیز در پس‌زمینه؛ پایین‌تر عددهایش را ببینید.</p></article>
+      <article class="card rv" style="--d:.05s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></div><h3>نزدیک ایستگاه‌های روزمینی</h3><p>برای ایستگاه‌هایی که روی سطح زمین‌اند (مثل خط ۵ و جنوب خط ۱)، حدود ۵۰۰ متر مانده خبر می‌دهد.</p></article>
+      <article class="card rv" style="--d:.15s"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l3 3 5-6"/></svg></div><h3>هر دسترسی با دلیلش</h3><p>برنامه برای هر دسترسی توضیح می‌دهد چرا لازم است، و اگر پس گرفته شود دوباره آرام یادآوری می‌کند.</p></article>
+      <article class="card rv" style="--d:.25s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="19" cy="15" r="3"/></svg></div><h3>صدای نام ایستگاه</h3><p>اگر دوست داشته باشید، نام هر ایستگاه با صدا گفته می‌شود تا نیازی به نگاه کردن نباشد.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TRANSFER ================= -->
+<section id="transfer" style="background:var(--ink-2)">
+  <div class="wrap split">
+    <div class="rv rv-r">
+      <div class="eyebrow">تعویض خط</div>
+      <h2>سوار قطارِ <span class="hl">درست</span> شوید</h2>
+      <p class="lead">بیشتر سردرگمی‌ها در ایستگاه تعویض خط پیش می‌آید. مترومکس می‌گوید به کدام خط و کدام سمت بروید، و اگر پنج دقیقه همان‌جا ماندید، یک بار دیگر یادآوری می‌کند.</p>
+      <ul class="bullets">
+        <li><span><b>نام سکو را می‌گوید:</b> «به سمت میدان کتاب»، همان که روی تابلوی سکو نوشته شده.</span></li>
+        <li><span><b>اگر سوار جهت اشتباه شدید</b> خبر می‌دهد و مسیر را از نو می‌سنجد.</span></li>
+        <li><span><b>یادآور پنج‌دقیقه‌ای</b> را می‌توانید از تنظیمات خاموش کنید.</span></li>
+      </ul>
+    </div>
+    <div class="tl rv rv-l" data-in>
+      <span class="fill"></span>
+      <div class="tl-item"><small>لحظهٔ رسیدن</small><b>مهدیه</b><p>تعویض خط: پیاده شوید ← <span class="badge-line" style="--c:#6A00FF">خط ۷</span> سکوی «به سمت میدان کتاب»</p></div>
+      <div class="tl-item"><small>در راه سکو</small><b>راهنمایی تا لحظهٔ سوار شدن</b><p>بدون این‌که نقشه را باز کنید، همه‌چیز در اعلان است.</p></div>
+      <div class="tl-item"><small>پنج دقیقه بعد</small><b>در تعویض خط دقت کنید</b><p>باید سوار خط ۷ شوید، سکوی «به سمت میدان کتاب». تابلوی سکو را نگاه کنید.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PLANNER ================= -->
+<section id="planner">
+  <div class="wrap split flip">
+    <div class="route rv rv-s">
+      <div class="route-top"><b>پایانه آزادی ← برج میلاد</b><span>نمونهٔ مسیر ترکیبی</span></div>
+      <div class="legs" data-in>
+        <div class="leg walk" style="--w:1.2;--d:.1s">پیاده ۵ دقیقه</div>
+        <div class="leg brt" style="--w:2.4;--d:.5s">تندرو ۱۲ دقیقه</div>
+        <div class="leg walk" style="--w:.9;--d:.9s">۴ د</div>
+        <div class="leg metro" style="--w:3.4;--c:#6A00FF;--d:1.2s">مترو خط ۷ · ۱۸ دقیقه</div>
+        <div class="leg walk" style="--w:.8;--d:1.7s">۳ د</div>
+      </div>
+      <div class="leg-legend"><span><i style="background:#3a3a3f"></i>پیاده</span><span><i style="background:#7a4a2b"></i>اتوبوس تندرو</span><span><i style="background:#6A00FF"></i>مترو</span></div>
+      <p class="fine">مسیر نمونه است و فقط برای نشان‌دادن شکل نتیجه کشیده شده؛ زمان‌های واقعی را برنامه از جدول رسمی حساب می‌کند.</p>
+    </div>
+    <div class="rv rv-r">
+      <div class="eyebrow">مسیریابی</div>
+      <h2>از در خانه تا <span class="hl">در مقصد</span></h2>
+      <p class="lead">پیاده‌روی، اتوبوس تندرو و مترو را با هم حساب می‌کند و روی نقشه می‌کشد.</p>
+      <ul class="bullets">
+        <li><span><b>مبدأ و مقصد دلخواه:</b> نام ایستگاه، «موقعیت من» یا یک نقطه از روی نقشه.</span></li>
+        <li><span><b>لینک نقشه‌ها را بفرستید:</b> مکانی را که در برنامهٔ نقشهٔ دیگری دیده‌اید به مترومکس بدهید.</span></li>
+        <li><span><b>ساعت حرکت قطار:</b> با جدول رسمی مترو، نه حدس.</span></li>
+        <li><span><b>بخش مترو را دنبال می‌کند:</b> قبل از شروع، دقیقاً می‌گوید از کدام ایستگاه تا کدام ایستگاه.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CITY ================= -->
+<section style="background:var(--ink-2)">
+  <div class="wrap">
+    <div class="rv"><div class="eyebrow">فقط مسیر نیست</div><h2>شهر، <span class="hl">دور ایستگاه‌ها</span></h2></div>
+    <div class="grid3">
+      <article class="card rv" style="--d:.05s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg></div><h3>معرفی ایستگاه‌ها</h3><p>۸۱ جای دیدنی کنار ۴۲ ایستگاه: موزه‌ها، بازارها، پارک‌ها و جاهایی که شاید ندانید همین کنار مترو هستند.</p></article>
+      <article class="card rv" style="--d:.15s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12h-13zM8 7a4 4 0 0 1 8 0"/></svg></div><h3>فروشگاه‌های مترو <span class="soon-tag">به‌زودی کامل</span></h3><p>فروشگاه‌ها و دست‌فروش‌های اطراف ایستگاه، با تخفیف کیف پول. فروشگاه‌ها پیش از نمایش، حضوری تأیید می‌شوند.</p></article>
+      <article class="card rv" style="--d:.25s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg></div><h3>گفتگو و بازی در قطار <span class="soon-tag">به‌زودی کامل</span></h3><p>با هم‌مسیرهایتان گپ بزنید و مسابقهٔ قطار بازی کنید؛ سؤال‌هایش از خود شبکهٔ مترو ساخته می‌شود.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CHAMPIONS ================= -->
+<section id="champions">
+  <div class="wrap">
+    <div class="rv"><div class="eyebrow">رقابت قهرمانان</div>
+    <h2>۱۰۰ رتبه، <span class="hl">ده سطح</span></h2>
+    <p class="lead">هر سفر، هر ایستگاه تازه و هر کمک به بهتر شدن برنامه امتیاز دارد. رتبه‌ها عمداً بلند و آهسته‌اند: رسیدن به قله کار چند سال مسافرت روزانه است، نه چند روز.</p></div>
+  </div>
+  <div class="wrap">
+    <div class="tiers rv" role="list">
+      <div class="tier" role="listitem"><img src="assets/img/tier_01.webp" alt="" loading="lazy" width="92" height="92"><b>برنز</b><small>رتبه ۱ تا ۱۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_02.webp" alt="" loading="lazy" width="92" height="92"><b>نقره</b><small>رتبه ۱۱ تا ۲۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_03.webp" alt="" loading="lazy" width="92" height="92"><b>طلا</b><small>رتبه ۲۱ تا ۳۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_04.webp" alt="" loading="lazy" width="92" height="92"><b>پلاتین</b><small>رتبه ۳۱ تا ۴۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_05.webp" alt="" loading="lazy" width="92" height="92"><b>افتخار</b><small>رتبه ۴۱ تا ۵۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_06.webp" alt="" loading="lazy" width="92" height="92"><b>قهرمان</b><small>رتبه ۵۱ تا ۶۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_07.webp" alt="" loading="lazy" width="92" height="92"><b>الماس</b><small>رتبه ۶۱ تا ۷۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_08.webp" alt="" loading="lazy" width="92" height="92"><b>پادشاهی</b><small>رتبه ۷۱ تا ۸۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_09.webp" alt="" loading="lazy" width="92" height="92"><b>کیهانی</b><small>رتبه ۸۱ تا ۹۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_10.webp" alt="" loading="lazy" width="92" height="92"><b>جاودان</b><small>رتبه ۹۱ تا ۱۰۰</small></div>
+    </div>
+    <div class="split" style="margin-top:34px;align-items:start">
+      <div class="rv">
+        <h3>هر رتبهٔ تازه جشن دارد</h3>
+        <p class="lead" style="margin-top:8px">وقتی یک رتبه بالاتر بروید، هم اعلان می‌گیرید و هم در بخش قهرمانان تبریک آتش‌بازی‌وار منتظرتان است. امتحان کنید:</p>
+        <button class="btn primary fw-btn" id="fw-btn" type="button">جشن رتبهٔ تازه 🎆</button>
+      </div>
+      <div class="rv">
+        <h3>۱۰۰ آواتار برای خودتان</h3>
+        <p class="lead" style="margin-top:8px">دو آواتار رایگان است و بقیه با اشتراک Pro باز می‌شود. همه برای خود برنامه کشیده شده‌اند.</p>
+        <div class="avatars">
+          <img src="assets/img/avc_001.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_010.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_025.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_040.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_055.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_060.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_070.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_090.webp" alt="" loading="lazy" width="64" height="64">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LIGHT ================= -->
+<section style="background:var(--ink-2)">
+  <div class="wrap">
+    <div class="rv"><div class="eyebrow">سبک روی گوشی</div><h2>باتری‌تان را <span class="hl">نمی‌خورد</span></h2>
+    <p class="lead">کنار قطار، جایی که باتری مهم‌تر از همه‌چیز است. این‌ها اندازه‌گیری‌های ما روی یک گوشی میان‌رده‌اند.</p></div>
+    <div class="meters">
+      <div class="meter rv" style="--d:.05s"><b>≈ ۱ ثانیه</b><span>تا باز شدن برنامه (شروع سرد)</span></div>
+      <div class="meter rv" style="--d:.15s"><b>≈ ۰٫۸٪</b><span>مصرف پردازنده هنگام جستجو در پس‌زمینه</span></div>
+      <div class="meter rv" style="--d:.25s"><b>≈ ۴۳ مگ</b><span>حافظهٔ مصرفی در پس‌زمینه</span></div>
+      <div class="meter rv" style="--d:.35s"><b>≈ ۹ مگ</b><span>حجم برنامه</span></div>
+    </div>
+    <p class="fine">اندازه‌گیری روی نسخهٔ ۱٫۱٫۱۶، گوشی Honor X7c، پشت میز. در سفر واقعی و گوشی‌های دیگر عددها کمی فرق می‌کند.</p>
+  </div>
+</section>
+
+<!-- ================= SOON ================= -->
+<section>
+  <div class="wrap">
+    <div class="rv"><div class="eyebrow">در راه است</div><h2>آنچه <span class="hl">به‌زودی</span> می‌رسد</h2>
+    <p class="lead">بخش‌هایی که هنوز آماده نیستند. صادقانه: تاریخی هم قول نمی‌دهیم.</p></div>
+    <div class="soon-list">
+      <div class="soon-item rv" style="--d:.05s"><div class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg></div><div><h3>کیف پول و پرداخت</h3><p>پرداخت به فروشگاه‌ها و دست‌فروش‌ها، شارژ کارت مترو و BRT.</p></div></div>
+      <div class="soon-item rv" style="--d:.1s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg></div><div><h3>جدول رتبهٔ همهٔ مسافران</h3><p>دیدن این‌که هر رتبه چند نفر دارد و قرعه‌کشی سالانه.</p></div></div>
+      <div class="soon-item rv" style="--d:.15s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg></div><div><h3>گفتگوی زندهٔ مسافران</h3><p>گپ و بازی گروهی با مسافران همان قطار.</p></div></div>
+      <div class="soon-item rv" style="--d:.2s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14"/></svg></div><div><h3>به‌روزرسانی از داخل برنامه</h3><p>دانلود و نصب نسخهٔ تازه بدون بیرون رفتن از برنامه.</p></div></div>
+      <div class="soon-item rv" style="--d:.25s"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 17c4-8 6 4 9-4s6 4 9-4"/></svg></div><div><h3>مترو کرج</h3><p>خط ۵ (تهران–کرج) و بخشی از خط ۲ کرج الان هست؛ بقیهٔ خط‌های کرج روی نقشه با علامت «هنوز باز نیست» مانده‌اند.</p></div></div>
+      <div class="soon-item rv" style="--d:.3s"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></div><div><h3>احراز هویت و نقش‌ها</h3><p>تأیید شمارهٔ موبایل و مدارک برای بخش‌های فروشندگی.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="final" id="get">
+  <div class="wrap rv">
+    <div class="logo" style="width:84px;height:84px;border-radius:24px;margin:0 auto 22px"><svg viewBox="0 0 24 24" style="width:54px;height:54px"><use href="#train"/></svg></div>
+    <h2>مترومکس <span class="hl">به‌زودی</span> می‌آید</h2>
+    <p class="lead" style="margin-inline:auto">لینک دانلود و بازارها هنوز آماده نیست. همین‌جا اعلام می‌کنیم.</p>
+    <!-- BEFORE PUBLISHING: replace this disabled button with the real download link(s). -->
+    <a class="btn primary" href="#top" aria-disabled="true" style="font-size:18px;padding:15px 38px">لینک دانلود: به‌زودی</a>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><b>مترومکس</b> — همسفر هوشمند مترو تهران. برنامه‌ای مستقل؛ وابسته به شرکت بهره‌برداری متروی تهران نیست.</div>
+    <div class="credits">
+      نقشه: دادهٔ مکانی ایستگاه‌ها © مشارکت‌کنندگان OpenStreetMap (مجوز ODbL). فونت: Vazirmatn (مجوز SIL Open Font License 1.1). آیکون‌ها و آواتارهای سه‌بعدی: Microsoft Fluent Emoji، مجوز MIT، © Microsoft Corporation.
+    </div>
+    <div class="credits">برای ارتباط: <span>— (به‌زودی)</span></div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status">🎉 تبریک! یک رتبه بالاتر رفتید: «پیک مترو»</div>
+<canvas id="fw" aria-hidden="true"></canvas>
+
+<script src="assets/js/mapdata.js"></script>
+<script src="assets/js/main.js"></script>
+</body>
+</html>

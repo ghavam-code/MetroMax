@@ -5,7 +5,6 @@ import ir.metroyab.tracking.contract.TrackingActions
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import ir.metroyab.R
 import ir.metroyab.util.Permissions
@@ -36,27 +35,15 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
             ?: lines.joinToString(" ، ") { it.nameFa }
 
         if ((settings.arrivalHeadsUp || ask) && canNotify()) {
-            val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_ARRIVAL)
-                .setSmallIcon(R.drawable.ic_stat_metro)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_STATUS)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setContentIntent(Notifications.openAppIntent(context))
-                .setAutoCancel(true)
-                .setTimeoutAfter(if (ask) ASK_TIMEOUT_MS else HEADS_UP_TIMEOUT_MS)
-                .apply {
-                    if (ask) {
-                        addAction(0, context.getString(R.string.feedback_yes), feedbackIntent(stationId, true))
-                        addAction(0, context.getString(R.string.feedback_no), feedbackIntent(stationId, false))
+            Notifications.post(context, Notifications.ID_ARRIVAL,
+                Notifications.builder(context, Notifications.CHANNEL_ARRIVAL, title, text, timeoutMs = if (ask) ASK_TIMEOUT_MS else HEADS_UP_TIMEOUT_MS, silent = true)
+                    .apply {
+                        if (ask) {
+                            addAction(0, context.getString(R.string.feedback_yes), feedbackIntent(stationId, true))
+                            addAction(0, context.getString(R.string.feedback_no), feedbackIntent(stationId, false))
+                        }
                     }
-                }
-                .apply { lines.firstOrNull()?.let { setColor(it.color.toInt()) } }
-                .setSilent(true)
-                .build()
-            @Suppress("MissingPermission")
-            NotificationManagerCompat.from(context).notify(Notifications.ID_ARRIVAL, notification)
+                    .apply { lines.firstOrNull()?.let { setColor(it.color.toInt()) } })
         }
         // Vibration, sound and speech follow the user's "stations" switches, whatever the notification does.
         if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
@@ -80,21 +67,8 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
     /** A short word about the ride (not an arrival): notification, vibration, sound and the banner. */
     private fun notice(network: MetroNetwork, stationId: Int, title: String, text: String, settings: AppSettings, id: Int) {
         if (settings.arrivalHeadsUp && canNotify()) {
-            val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_ARRIVAL)
-                .setSmallIcon(R.drawable.ic_stat_metro)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_STATUS)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setContentIntent(Notifications.openAppIntent(context))
-                .setAutoCancel(true)
-                .setTimeoutAfter(HEADS_UP_TIMEOUT_MS)
-                .setSilent(true)
-                .build()
-            @Suppress("MissingPermission")
-            NotificationManagerCompat.from(context).notify(id, notification)
+            Notifications.post(context, id,
+                Notifications.builder(context, Notifications.CHANNEL_ARRIVAL, title, text, timeoutMs = HEADS_UP_TIMEOUT_MS, silent = true))
         }
         if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
         if (settings.arrivalSound) chime(settings.arrivalSoundUri, settings.arrivalVolume)

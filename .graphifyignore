@@ -14,3 +14,5 @@ android/app/build/
 android/build/
 dist/
 backup/
+# The promo website is a separate deliverable (website/site), not app code.
+website/

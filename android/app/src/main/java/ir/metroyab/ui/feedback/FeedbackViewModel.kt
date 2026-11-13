@@ -39,7 +39,7 @@ class FeedbackViewModel(application: Application) : MetroViewModel(application) 
     suspend fun deviceReport(): String {
         val snapshot = runCatching { container.scanner.scan() }.getOrNull()
         val reference = runCatching { container.reference.get() }.getOrNull()
-        return DeviceReport.build(getApplication(), snapshot, deviceIdOrEmpty(), reference?.dataVersion, reference?.knowledge?.servingCellCount)
+        return DeviceReport.build(getApplication(), snapshot, runCatching { container.scanner.activeSims() }.getOrDefault(emptyList()), deviceIdOrEmpty(), reference?.dataVersion, reference?.knowledge?.servingCellCount)
     }
 
     /** Saves the message; [onSaved] gets its id, to mark it sent once shared. */

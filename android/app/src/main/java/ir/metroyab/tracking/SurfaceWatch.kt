@@ -17,7 +17,8 @@ class SurfaceWatch {
     /** The next station, when it is on the ground (the receiver is worth its battery). */
     fun target(network: MetroNetwork?, estimate: Estimate?): Int? {
         val next = estimate?.nextStationId ?: return null
-        return next.takeIf { network?.stationById?.get(it)?.surface == true }
+        // The platform of the line the person rides: at Eram-e Sabz line 5 is on the ground, line 4 underground.
+        return next.takeIf { network?.isSurface(it, estimate.lineId) == true }
     }
 
     /**
@@ -25,7 +26,7 @@ class SurfaceWatch {
      * there the GPS is always used (the owner's rule), whatever is saved elsewhere.
      */
     fun wanted(network: MetroNetwork?, estimate: Estimate?): Boolean =
-        target(network, estimate) != null || estimate?.stationId?.let { network?.stationById?.get(it)?.surface } == true
+        target(network, estimate) != null || estimate?.stationId?.let { network?.isSurface(it, estimate.lineId) } == true
 
     /** The station to announce now (within [NEAR_M] m, fix precise enough), or null. */
     fun check(network: MetroNetwork?, estimate: Estimate?, fix: GpsFix?, now: Long): Int? {

@@ -5,6 +5,7 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
 
 ## Rules the owner has set (do not re-ask)
 - No commits unless asked. Stay on version 1.1.x; bump `versionCode`/`versionName` in `android/app/build.gradle.kts` for each APK.
+- Location switched off: the system's one-tap dialog (play-services-location, `LocationSwitch`); without Google services the settings screen. Never an explanation dialog of ours first.
 - Metro tracking is by cells. GPS only: a "near" notice 500 m before ground-level stations, and the BRT dot (≤200 m of a stop). BRT is not tracked.
 - User-facing text never mentions antennas/cells or how detection works. No questions to the user while tracking.
 - Scan interval fixed at 3 s. The app must stay light: no endless animations (use `Ticker.kt`), no work on the main thread.
@@ -43,18 +44,23 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
 | Folder | What |
 | --- | --- |
 | `engine/` | Pure Kotlin: `TrackingEngine` (scan in → estimate + events), `BeliefTracker`, `CellKnowledge`/`EvidenceBuilder`, `TripTracker`, `RouteGuards` (wrong platform, overdue), `EngineConfig` (all knobs) |
+| `tracking/alarm/` | Every alarm (destination, line change, wrong way): `AlarmSpec`/`AlarmSpecs` decide, `AlarmSession` follows (pure), `DestinationAlarm` plays, `AlarmAnswers` answers. Scenarios: `docs/proposals/alarm-scenarios.md` |
 | `tracking/` | The foreground service and its helpers: `TrackingService` (loop), `ScanJournal` (per-scan record/problems), `RideEvents`, `RideCommands`, `GpsPolicy`, `SurfaceWatch`, `TransferReminder`, `RingWatch`, `BrtWatch`; `contract/` = state shared with the UI |
-| `notify/` | Alarm, arrival/near/reminder notices, warnings, overlay banner, volume |
+| `notify/` | Alarm, arrival/near/reminder notices, warnings, overlay banner, volume; every message is built by `Notifications.builder`/`post` |
 | `data/` | Room: `reference` (shipped metro DB, v10), `journal` (rides), `shops`; `settings` DataStore |
 | `planner/`, `schedule/` | Route planning (walk + BRT + metro), official timetable and train matching |
 | `profile/`, `missions/`, `inbox/`, `kyc/`, `chat/`, `quiz/`, `wallet/` | People features; `AccessPolicy.kt` (`Feature` enum) is the single source of who may do what |
+| `util/Access.kt` | The accesses the app asks for, defined once (settings list, ask-when-needed dialogs and the open-on-settings rule read it) |
 | `update/` | In-app update (manifest, checksum, installer) and `Integrity` (signer pin) |
 | `ui/` | Compose screens by section; `ui/map/` the map; `ui/components/` shared pieces |
 | `res/values/` | `strings.xml` (shared) + `strings_ride`, `_settings`, `_people`, `_commerce` |
 
-`tools/metro_tools/`: `seed`, `intake`, `labeling`, `promote`, `app_export`, `timetable`/`official`, `schematic`,
+`tools/metro_tools/`: `seed` (load-seed also fits each hop's drawn course to its stations: `course.py`), `intake`, `labeling`, `promote`, `app_export`, `timetable`/`official`, `schematic`,
 `brt/` (package: common, fetch, parse, guide, seedio, layout, official; `brt.X` still works) and `brt_repair`; hand data in `data/seed/` (`station_status.csv`,
-`line_status.csv`, `service_overrides.csv`, `karaj/`, `brt/guide_order.csv`).
+`line_status.csv`, `service_overrides.csv`, `station_names.csv` (names OSM spells differently), `underground_platforms.csv` (a line's platform underground at an otherwise surface station), `karaj/`, `brt/guide_order.csv`).
+
+## Promo website
+- `website/site/` is the static introduction site (upload its contents to object storage; see `website/site/README.txt`). `website/tools/gen_map.py` rebuilds its map from `data/seed`; `website/tools/cdp.py` takes real-browser screenshots. Excluded from graphify. Text rules: no mention of antennas/cells/internet/SIMs, no invented numbers, server features marked "به‌زودی".
 
 ## Docs
 - History: `docs/PROJECT_HISTORY.md` is an index; read only the period file you need in `docs/history/`. New entries go to the end of

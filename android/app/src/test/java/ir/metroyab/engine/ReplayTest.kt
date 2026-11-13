@@ -41,8 +41,9 @@ import java.sql.ResultSet
  */
 class ReplayTest {
     private val repo = File(System.getProperty("metroyab.repo") ?: "../..")
-    private val dbFile = File(repo, "android/app/src/main/assets/database/metro.db")
-    private val rides = File(repo, "data/processed")
+    // -Dmetroyab.db=<metro.db> and -Dmetroyab.rides=<folder of exports> replay other data (e.g. a ride against the DB made before it was learned).
+    private val dbFile = System.getProperty("metroyab.db")?.let(::File) ?: File(repo, "android/app/src/main/assets/database/metro.db")
+    private val rides = System.getProperty("metroyab.rides")?.let(::File) ?: File(repo, "data/processed")
     private val json = Json { ignoreUnknownKeys = true }
 
     /** Engine variants compared side by side; the first is the shipped default. */
@@ -100,7 +101,7 @@ class ReplayTest {
             report.appendLine("  ETA error to the final station: median ${etaErrors.pct(0.5)}s p90 ${etaErrors.pct(0.9)}s max ${etaErrors.last()}s over ${etaErrors.size} predictions")
         }
         File(repo, "android/app/build/reports").mkdirs()
-        File(repo, "android/app/build/reports/replay.txt").writeText(report.toString())
+        File(repo, "android/app/build/reports/" + (System.getProperty("metroyab.report") ?: "replay") + ".txt").writeText(report.toString())
         println(report)
         // The shipped engine must never announce a station that was not on the ride.
         assertEquals(0, wrongInDefault)

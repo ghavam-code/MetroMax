@@ -56,6 +56,8 @@ data class RouteStopEntity(
     @ColumnInfo(name = "station_id") val stationId: Int,
     /** 0 = trains pass without stopping (station under construction). */
     val service: Int,
+    /** 1 = this platform (this line at this station) is on the ground: the GPS helps there. */
+    @ColumnInfo(defaultValue = "0") val surface: Int = 0,
 )
 
 /** Bends of the drawn track between two neighbouring stations (map only); a < b, ordered a -> b. */

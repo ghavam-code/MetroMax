@@ -55,7 +55,7 @@ class RouteGuards(private val network: MetroNetwork, private val config: EngineC
         val routeNext = route.stationIds.drop(i + 1).firstOrNull { it !in route.passStationIds }
         if (i < 0 || routeNext == null || routeNext == planNext) return null
         warnedPlatform = cur to routeId
-        return EngineEvent.OffRoute(cur, planNext, wrongDirection = true)
+        return EngineEvent.OffRoute(cur, planNext, wrongDirection = true, boarded = false)
     }
 
     /**

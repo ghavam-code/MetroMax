@@ -183,7 +183,6 @@
     <string name="trip_metro_part_hint">جستجو و هشدار فقط برای خطوط مترو است؛ بخش BRT و پیاده‌روی را خودتان طبق مسیر بالا بروید.</string>
     <string name="alarm_quiz_title">برای قطع آلارم جواب درست را بزنید</string>
     <string name="alarm_quiz_wrong">نادرست بود؛ سؤال بعدی</string>
-    <string name="alarm_passed_now">هنوز در حرکت هستید: %1$s ایستگاه رد شده‌اید (آخرین: %2$s)</string>
     <string name="missed_title">چند ایستگاه رد شدید</string>
     <string name="missed_text_destination">آلارم مقصد (%1$s) پخش شد و تا قطع شدنش %2$s ایستگاه رد شدید: %3$s.</string>
     <string name="missed_text_transfer">آلارم تعویض خط (%1$s) پخش شد و تا قطع شدنش %2$s ایستگاه رد شدید: %3$s.</string>
@@ -222,4 +221,13 @@
     <string name="warn_overdue_text">چند دقیقه گذشته و هنوز به ایستگاه %1$s نرسیده‌ایم. تابلوی ایستگاه را نگاه کنید؛ شاید سوار قطار جهت مخالف شده‌اید.</string>
     <string name="alarm_passed_title">الان در ایستگاه «%1$s» هستید؛ پیاده شوید</string>
     <string name="alarm_passed_text">مقصد شما «%1$s» بود و %2$s ایستگاه از آن دور شده‌اید.</string>
+    <string name="alarm_wrong_way_title">مسیر را اشتباه رفته‌اید</string>
+    <string name="alarm_wrong_way_text">الان در «%1$s» هستید؛ این ایستگاه در مسیر شما نیست.</string>
+    <string name="alarm_wrong_way_text_next">الان در «%1$s» هستید؛ ایستگاه بعدی شما باید «%2$s» می‌بود.</string>
+    <string name="alarm_away_text">%1$s ایستگاه از مسیرتان دور شده‌اید.</string>
+    <string name="missed_title_wrong_way">از مسیر خارج شدید</string>
+    <string name="missed_text_wrong_way">در «%1$s» از مسیر خارج شدید و تا قطع آلارم %2$s ایستگاه دیگر رفتید: %3$s.</string>
+    <string name="missed_text_wrong_way_none">در «%1$s» از مسیر خارج شدید.</string>
+    <string name="missed_notify_title">آلارم بی‌جواب ماند</string>
+    <string name="missed_notify_text">%1$s ایستگاه رد شد. برای مسیریابی دوباره بزنید.</string>
 </resources>

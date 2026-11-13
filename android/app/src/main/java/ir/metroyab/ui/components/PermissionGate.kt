@@ -4,23 +4,21 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ir.metroyab.R
+import ir.metroyab.util.Access
 import ir.metroyab.util.Permissions
-import android.Manifest
 import android.content.SharedPreferences
-import android.os.Build
 
 /** What the user is about to do; decides which accesses are asked for, right then. */
 enum class PermissionNeed {
@@ -74,8 +72,16 @@ fun rememberPermissionGate(): (PermissionNeed, () -> Unit) -> Unit {
     var waitingForSettings by remember { mutableStateOf(false) }
 
     fun missing(): Step? = missingSteps(context, need, asked::getBoolean).firstOrNull()
+    val turnOnLocation = rememberLocationSwitch()
     fun advance() {
         val next = missing()
+        // The location switch: straight to the system's own one-tap dialog, no explanation of ours first; the
+        // action goes on as soon as it is on (no second tap). Turned down: nothing happens, nothing loops.
+        if (next is Step.System && next.key == "switch") {
+            step = null
+            turnOnLocation { on -> if (on) advance() else action = null }
+            return
+        }
         step = next
         if (next == null) { action?.invoke(); action = null }
     }
@@ -128,37 +134,36 @@ private fun markOffered(prefs: SharedPreferences, step: Step) {
     }
 }
 
-/** The accesses still missing for [need], in the order they are asked. */
+/**
+ * The accesses still missing for [need], in the order they are asked. What each is and how it is granted comes
+ * from [Access]; this only says which are asked for what, with what reason, and which are mandatory.
+ */
 private fun missingSteps(context: Context, need: PermissionNeed, offered: (String, Boolean) -> Boolean): List<Step> = buildList {
-    fun missingOf(vararg permissions: String) = permissions.filter { !Permissions.granted(context, it) }.toTypedArray()
-    val position = missingOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-    if (position.isNotEmpty()) {
-        add(Step.Runtime(position, if (need == PermissionNeed.LOCATION) R.string.gate_reason_location else R.string.gate_reason_position, "location", true))
+    val trip = need != PermissionNeed.LOCATION
+    fun runtime(access: Access, reason: Int, required: Boolean) {
+        val missing = access.missingRuntime(context)
+        if (missing.isEmpty()) return
+        if (!required && offered(access.key, false)) return
+        add(Step.Runtime(missing, reason, access.key, required))
     }
-    if (need != PermissionNeed.LOCATION) {
-        val phone = missingOf(Manifest.permission.READ_PHONE_STATE)
-        if (phone.isNotEmpty() && !offered("phone", false)) add(Step.Runtime(phone, R.string.gate_reason_phone, "phone", false))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val notes = missingOf(Manifest.permission.POST_NOTIFICATIONS)
-            if (notes.isNotEmpty() && !offered("notifications", false)) add(Step.Runtime(notes, R.string.gate_reason_notifications, "notifications", false))
-        }
+    fun screen(access: Access, reason: Int, required: Boolean) {
+        if (access.granted(context)) return
+        if (!required && offered(access.key, false)) return
+        add(Step.System(reason, required, access.key) { c -> access.screen(c) ?: Permissions.appSettingsIntent(c) })
     }
-    if (!Permissions.isLocationEnabled(context)) {
-        add(Step.System(R.string.gate_reason_switch, required = true, key = "switch") { Permissions.locationSettingsIntent() })
+    runtime(Access.LOCATION, if (need == PermissionNeed.LOCATION) R.string.gate_reason_location else R.string.gate_reason_position, required = true)
+    if (trip) {
+        runtime(Access.PHONE, R.string.gate_reason_phone, required = false)
+        runtime(Access.NOTIFICATIONS, R.string.gate_reason_notifications, required = false)
     }
-    if (need == PermissionNeed.LOCATION) return@buildList
-    if (need == PermissionNeed.TRIP && !Permissions.canUseFullScreenIntent(context) && !offered("full_screen", false)) {
-        add(Step.System(R.string.gate_reason_alarm, required = false, key = "full_screen", open = Permissions::fullScreenIntentSettings))
-    }
-    if (!Permissions.canDrawOverlays(context) && !offered("overlay", false)) {
-        add(Step.System(R.string.gate_reason_overlay, required = false, key = "overlay", open = Permissions::overlayIntent))
-    }
-    val oem = Permissions.oemBackgroundIntent(context)
-    if (!Permissions.isIgnoringBatteryOptimizations(context) && !offered("battery", false)) {
-        add(Step.System(R.string.gate_reason_battery, required = false, key = "battery", open = Permissions::batteryOptimizationIntent))
-    }
-    if (oem != null && !offered("oem", false)) {
-        add(Step.System(R.string.gate_reason_oem, required = false, key = "oem", open = { oem }))
+    screen(Access.LOCATION_SWITCH, R.string.gate_reason_switch, required = true)
+    if (!trip) return@buildList
+    if (need == PermissionNeed.TRIP) screen(Access.FULL_SCREEN, R.string.gate_reason_alarm, required = false)
+    screen(Access.OVERLAY, R.string.gate_reason_overlay, required = false)
+    screen(Access.BATTERY, R.string.gate_reason_battery, required = false)
+    // The manufacturer's own screen: Android cannot tell whether it is set, so it is offered once.
+    Permissions.oemBackgroundIntent(context)?.let { intent ->
+        if (!offered("oem", false)) add(Step.System(R.string.gate_reason_oem, required = false, key = "oem") { intent })
     }
 }
 

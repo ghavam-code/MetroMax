@@ -67,6 +67,8 @@ class TripTracker(private val network: MetroNetwork) {
         val oldPos = position
         val idx = oldPlan?.indexOfFirst { it.stationId == stationId }?.takeIf { it >= 0 }
         val goingBack = idx != null && oldPos != null && idx < oldPos
+        // With an origin chosen the very first station is judged too (alarm-scenarios A2): a station one stop
+        // short of the origin cannot be told from the wrong way out of it (A5) - the person answers "no" if meant.
         if (idx == null || goingBack) {
             if (oldPlan != null && oldPos != null && stationId != oldPlan[oldPos].stationId) {
                 val from = oldPlan[oldPos].stationId
