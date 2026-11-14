@@ -1,5 +1,6 @@
 package ir.metroyab.ui.components
 
+import androidx.compose.runtime.mutableStateOf
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -75,6 +76,10 @@ fun PermissionsPanel(
     }
     val request = { launcher.launch(Permissions.runtime()) }
     val turnOnLocation = rememberLocationSwitch()
+    var oemGuide by remember { mutableStateOf<Intent?>(null) }
+    oemGuide?.let { intent ->
+        BackgroundGuideDialog(onOpen = { oemGuide = null; openOemWithHint(context, intent) }, onDismiss = { oemGuide = null })
+    }
 
     val rows = remember(tick, resumeTick, oemConfirmed) {
         // One row for every Access (util/Access.kt): its label, whether it is given, and how to grant it.
@@ -90,7 +95,7 @@ fun PermissionsPanel(
             PermissionRow(
                 R.string.perm_oem_background, if (oemConfirmed) true else null, false,
                 confirm = { onOemConfirmed(true) },
-            ) { context.open(intent) }
+            ) { oemGuide = intent }
         })
     }
     // An access that is given leaves the list (and returns if it is taken back); the manufacturer's
@@ -116,7 +121,8 @@ fun PermissionsPanel(
                             null -> MaterialTheme.colorScheme.tertiary
                         },
                     )
-                    Text(stringResource(row.label), Modifier.weight(1f).padding(horizontal = 8.dp))
+                    if (row.label == R.string.perm_oem_background) Text(oemBackgroundText(), Modifier.weight(1f).padding(horizontal = 8.dp))
+                    else Text(stringResource(row.label), Modifier.weight(1f).padding(horizontal = 8.dp))
                     when (row.ok) {
                         false -> TextButton(onClick = row.fix) { Text(stringResource(R.string.perm_fix)) }
                         null -> Column {

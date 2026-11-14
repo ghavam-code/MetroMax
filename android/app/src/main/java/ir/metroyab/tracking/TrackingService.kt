@@ -1,5 +1,6 @@
 package ir.metroyab.tracking
 
+import ir.metroyab.online.UploadWorker
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -114,7 +115,7 @@ class TrackingService : LifecycleService(), RideHost {
         alarm = DestinationAlarm(this, speaker, onStopped = { gaveUp -> answers.onAlarmStopped(gaveUp) })
         warnings = WarningAlerts(this)
         pressure = PressureSensor(this)
-        rideLog = RideLog(container.journal, container.appScope) { settings }
+        rideLog = RideLog(container.journal, container.appScope, { settings }) { UploadWorker.uploadSoon(applicationContext) }
         scans = ScanJournal(this, container.journal, rideLog, warnings)
         checks = ScanChecks(this, controller, rideLog, warnings, container.settings, container.appScope)
         brt = BrtWatch(container.journal, container.appScope, rideLog)

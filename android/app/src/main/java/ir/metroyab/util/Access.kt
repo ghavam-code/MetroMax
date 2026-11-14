@@ -22,7 +22,7 @@ enum class Access(val key: String, @StringRes val label: Int, val essential: Boo
     NOTIFICATIONS("notifications", R.string.perm_notifications, true),
     FULL_SCREEN("full_screen", R.string.perm_full_screen, false),
     OVERLAY("overlay", R.string.perm_overlay, false),
-    BATTERY("battery", R.string.perm_battery, false);
+    BATTERY("battery", R.string.perm_battery, true);
 
     fun granted(context: Context): Boolean = when (this) {
         LOCATION -> Permissions.hasLocation(context)

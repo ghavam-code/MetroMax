@@ -100,9 +100,13 @@ object Permissions {
      * background running in their own manager - Android's battery exemption is not enough.
      * Returns the first such screen present on this phone, or null on stock Android.
      */
-    fun oemBackgroundIntent(context: Context): Intent? = OEM_BACKGROUND_SCREENS
-        .map { (pkg, cls) -> Intent().setClassName(pkg, cls) }
+    fun oemBackgroundIntent(context: Context): Intent? = (OEM_BACKGROUND_ACTIONS.map { Intent(it) } +
+        OEM_BACKGROUND_SCREENS.map { (pkg, cls) -> Intent().setClassName(pkg, cls) })
         .firstOrNull { context.packageManager.resolveActivity(it, 0) != null }
+
+    // Honor's "App launch" list (its switch off for the app = "Manage manually", all three allowed); opened by its
+    // action because the screen itself is closed to other apps. Tried first.
+    private val OEM_BACKGROUND_ACTIONS = listOf("hihonor.intent.action.HSM_STARTUPAPP_MANAGER", "huawei.intent.action.HSM_STARTUPAPP_MANAGER")
 
     private val OEM_BACKGROUND_SCREENS = listOf(
         "com.hihonor.systemmanager" to "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",

@@ -17,8 +17,8 @@ android {
         applicationId = "ir.metroyab"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 26
-        versionName = "1.1.23"
+        versionCode = 28
+        versionName = "1.1.25"
         // MetroYab's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
         // the profile says so instead of pretending. Set to the https address once the server is up.
         buildConfigField("String", "ACCOUNT_API_URL", "\"\"")
@@ -30,6 +30,10 @@ android {
         buildConfigField("long", "EXPIRES_AT_MS", "${expiresAt}L")
         // Where the app looks for a newer version (a JSON file, see update/AppUpdate.kt). Empty = no server yet.
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"\"")
+        // The online database (Supabase). The publishable key is meant to be in apps: it can only do what the row level
+        // security of each table allows (read the metro data, add uploads). The database password never goes here.
+        buildConfigField("String", "SUPABASE_URL", "\"https://dhdfumrmiymbyfdnlois.supabase.co\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_9Ql9D18qwJmA22116MkV7A_9LzrLKtn\"")
         // SHA-256 of the certificate the published APKs are signed with: a copy signed by anyone else refuses to run.
         // Now the debug key of the build PC (dist/ APKs are signed with it); replace with the release key's when there is one.
         buildConfigField("String", "SIGNER_SHA256", "\"D2:58:E4:09:10:2A:85:4F:80:40:22:69:26:D2:1D:C1:E5:64:9F:62:69:A1:A5:63:50:04:34:D4:80:DF:C9:F7\"")
@@ -50,6 +54,23 @@ android {
         }
     }
 
+    // Two versions from one code base: "dev" (مترو مکس در حال توسعه) records data and has the survey and admin
+    // sections; "publish" (مترومکس) is what people get, without them. Both install side by side.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("dev") {
+            dimension = "edition"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "مترو مکس در حال توسعه")
+            buildConfigField("boolean", "DATA_COLLECTION", "true")
+        }
+        create("publish") {
+            dimension = "edition"
+            resValue("string", "app_name", "مترومکس")
+            buildConfigField("boolean", "DATA_COLLECTION", "false")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -58,6 +79,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
 
     // The prepackaged reference DB must not be compressed so Room can copy it quickly.
@@ -97,6 +119,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
+    // Background jobs that are not the 3-second ride loop: uploading the recorded data, refreshing the online data.
+    implementation(libs.androidx.work.runtime)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)

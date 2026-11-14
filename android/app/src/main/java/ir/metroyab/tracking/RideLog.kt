@@ -1,6 +1,7 @@
 package ir.metroyab.tracking
 
 import android.util.Log
+import ir.metroyab.BuildConfig
 import ir.metroyab.data.journal.EventType
 import ir.metroyab.data.journal.JournalRepository
 import ir.metroyab.data.journal.SessionMode
@@ -18,6 +19,8 @@ class RideLog(
     private val journal: JournalRepository,
     private val scope: CoroutineScope,
     private val settings: () -> AppSettings,
+    /** A session was closed: the development version sends it online (see UploadWorker). */
+    private val ended: () -> Unit = {},
 ) {
     /** The session receiving the scans; null = not recording. */
     var sessionId: String? = null
@@ -27,7 +30,8 @@ class RideLog(
     var mode: TrackingMode = TrackingMode.TRIP
 
     suspend fun openIfNeeded() {
-        val record = mode == TrackingMode.SURVEY || settings().recordTrips
+        // Only the development version keeps anything on the phone (and sends it online afterwards).
+        val record = BuildConfig.DATA_COLLECTION && (mode == TrackingMode.SURVEY || settings().recordTrips)
         if (!record || sessionId != null) return
         sessionId = journal.startSession(if (mode == TrackingMode.SURVEY) SessionMode.SURVEY else SessionMode.TRIP)
     }
@@ -38,6 +42,7 @@ class RideLog(
         sessionId = null
         journal.event(sid, EventType.STOP, detail = "mode_switch")
         journal.endSession(sid)
+        ended()
     }
 
     /** Ends the session when the service ends; the writing is finished in the background. */
@@ -47,6 +52,7 @@ class RideLog(
         scope.launch {
             journal.event(sid, EventType.STOP)
             journal.endSession(sid)
+            ended()
         }
     }
 

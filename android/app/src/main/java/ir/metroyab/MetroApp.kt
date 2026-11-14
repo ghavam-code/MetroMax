@@ -2,6 +2,7 @@ package ir.metroyab
 
 import android.app.Application
 import ir.metroyab.notify.AppTargets
+import ir.metroyab.online.UploadWorker
 import ir.metroyab.notify.Notifications
 import ir.metroyab.tracking.TrackingService
 import ir.metroyab.ui.AlarmActivity
@@ -23,5 +24,7 @@ class MetroApp : Application() {
         // A run that died while the alarm stream was at full leaves the phone's own level to be put back.
         AppVolume.restoreLeftover(this)
         Notifications.createChannels(this)
+        // The development version sends what it collected whenever there is a network (WorkManager).
+        UploadWorker.schedule(this)
     }
 }

@@ -10,9 +10,10 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
 - User-facing text never mentions antennas/cells or how detection works. No questions to the user while tracking.
 - Scan interval fixed at 3 s. The app must stay light: no endless animations (use `Ticker.kt`), no work on the main thread.
 - While any access is missing the app opens on Settings; granted rows leave the list (the OEM-background row stays).
-- `data/` (recorded rides, master DB) never goes to external tools or services.
+- `data/` (recorded rides, master DB) never goes to external tools or services, except the owner's own Supabase (`tools/publish/`).
 - Never screenshot the phone unless MetroMax is the top activity. Phone: Honor X7c over adb.
-- No server yet: `ACCOUNT_API_URL` and `UPDATE_MANIFEST_URL` are blank; server features sit behind interfaces with honest "needs server" stand-ins.
+- Two flavors: `dev` («مترو مکس در حال توسعه», id `ir.metroyab.dev`, survey + admin, `DATA_COLLECTION`) and `publish` («مترومکس», neither). Build `assembleDevBenchmark` / `assemblePublishBenchmark`.
+- Online DB = Supabase (readable names: `docs/ONLINE_DATABASE.md`, `tools/publish/schema_map.py`). The APK holds only the publishable key; RLS: metro tables read-only, `phone_uploads` insert-only. The DB password lives only in `database-connection.txt` (gitignored). The dev app uploads finished rides via WorkManager (`online/UploadWorker`) then deletes them. `ACCOUNT_API_URL`/`UPDATE_MANIFEST_URL` still blank.
 - Positions are never invented: a station without a real source stays without one.
 
 ## Build, test, install (Git Bash)

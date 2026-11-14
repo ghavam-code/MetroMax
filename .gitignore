@@ -33,3 +33,9 @@ data/official/extracted/
 
 # Graphify output (rebuild with: graphify extract .)
 graphify-out/
+
+# Local credentials reference (owner): never commit
+database-connection.txt
+
+# Online database backups (real data): never commit
+backup/supabase-*/

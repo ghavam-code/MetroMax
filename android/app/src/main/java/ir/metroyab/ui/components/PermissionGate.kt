@@ -107,7 +107,10 @@ fun rememberPermissionGate(): (PermissionNeed, () -> Unit) -> Unit {
                     markOffered(asked, current)
                     when (current) {
                         is Step.Runtime -> { step = null; askedLocation = current.key == "location"; launcher.launch(current.permissions) }
-                        is Step.System -> { waitingForSettings = true; step = null; context.open(current.open(context)) }
+                        is Step.System -> {
+                            waitingForSettings = true; step = null
+                            if (current.key == "oem") openOemWithHint(context, current.open(context)) else context.open(current.open(context))
+                        }
                         Step.Refused -> { waitingForSettings = true; step = null; context.open(Permissions.appSettingsIntent(context)) }
                     }
                 }) { Text(stringResource(if (current === Step.Refused) R.string.gate_settings else R.string.gate_continue)) }

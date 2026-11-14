@@ -10,9 +10,9 @@ class AccessTest {
         assertTrue(Access.entries.all { it.label != 0 })
     }
 
-    @Test fun the_essential_ones_are_the_four_the_trip_cannot_run_without() {
+    @Test fun the_essential_ones_are_the_five_the_trip_cannot_run_without() {
         assertEquals(
-            setOf(Access.LOCATION, Access.LOCATION_SWITCH, Access.PHONE, Access.NOTIFICATIONS),
+            setOf(Access.LOCATION, Access.LOCATION_SWITCH, Access.PHONE, Access.NOTIFICATIONS, Access.BATTERY),
             Access.entries.filter { it.essential }.toSet(),
         )
     }

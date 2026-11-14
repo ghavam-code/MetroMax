@@ -1,5 +1,6 @@
 package ir.metroyab.ui
 
+import ir.metroyab.BuildConfig
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -139,7 +140,7 @@ val AppSections: List<Section> = with(SectionKeys) {
         Section(FEEDBACK, R.string.tab_feedback, Icons.Default.RateReview, MenuGroup.APP) { FeedbackScreen(viewModel()) },
         Section(SETTINGS, R.string.tab_settings, Icons.Default.Settings, MenuGroup.APP) { SettingsScreen(viewModel()) },
         Section(ADMIN, R.string.tab_admin, Icons.Default.AdminPanelSettings, MenuGroup.APP, adminOnly = true) { AdminScreen(viewModel()) },
-    )
+    ).filter { BuildConfig.DATA_COLLECTION || it.key !in setOf(SURVEY, ADMIN) } // the published version has neither
 }
 
 fun sectionOf(key: String): Section = AppSections.firstOrNull { it.key == key } ?: AppSections.first()
