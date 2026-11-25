@@ -1,0 +1,4 @@
+line_id,day_type,first,last,headway_min,end_to_end_min,speed_kmh,source,note
+isfahan-1,weekday,06:00,22:00,11,37,,imna.ir (cabinet resolution from 1404/07/01); tabnakesfahan.ir/fa/news/1207067,headway: metroisfahan.ir/post/1037 (1400); end to end: Alibaba guide (1400)
+isfahan-1,thursday,06:00,22:00,11,37,,imna.ir (cabinet resolution from 1404/07/01); tabnakesfahan.ir/fa/news/1207067,
+isfahan-1,friday,09:00,22:00,15,37,,imna.ir (cabinet resolution from 1404/07/01); tabnakesfahan.ir/fa/news/1207067,Friday: officially only 8 stations served (metroisfahan.ir/post/1045); simulated on the whole line

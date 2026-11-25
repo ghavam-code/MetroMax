@@ -1,0 +1,87 @@
+package ir.metromax.online
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import ir.metromax.BuildConfig
+import ir.metromax.data.journal.RecordingFiles
+import ir.metromax.MetroApp
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * The data the admin edition collects on the phone (finished rides and surveys) goes to the online
+ * database (table phone_uploads) and is then removed from the phone. Runs through WorkManager whenever there is
+ * a network: every few hours, and right after a ride ends ([uploadSoon]). The ride being recorded is never sent.
+ * The user edition collects nothing, so this never runs there.
+ */
+class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        if (!BuildConfig.ADMIN_EDITION || !OnlineDatabase.configured) return Result.success()
+        val container = (applicationContext as MetroApp).container
+        val recordings = RecordingFiles(applicationContext)
+        val dir = recordings.dir
+        val deviceId = container.settings.deviceId()
+        val referenceVersion = runCatching { container.reference.get().dataVersion }.getOrNull()
+        // Files left by an earlier run that could not send them go first.
+        container.journal.export(
+            dir = dir, deviceId = deviceId, appVersion = BuildConfig.VERSION_NAME, referenceDataVersion = referenceVersion,
+            activeSessionId = container.tracking.state.value.sessionId,
+        )
+        val files = dir.listFiles { f -> f.extension == "json" }.orEmpty().filterNot { recordings.isSent(it.name) }.sortedBy { it.name }
+        for (file in files) {
+            val sent = runCatching {
+                OnlineDatabase.insert(TABLE) { out ->
+                    val w = out.writer(Charsets.UTF_8)
+                    w.write("{\"phone_id\":${quote(deviceId)},\"app_version\":${quote(BuildConfig.VERSION_NAME)},\"file_name\":${quote(file.name)},\"contents\":")
+                    w.flush()
+                    file.inputStream().use { it.copyTo(out) }
+                    w.write("}")
+                    w.flush()
+                }
+            }.getOrDefault(false)
+            if (!sent) return Result.retry()
+            recordings.markSent(file.name)     // the file stays on the phone for sharing
+        }
+        // The rows of sent sessions leave the phone's journal; their files stay.
+        container.journal.deleteExported()
+        return Result.success()
+    }
+
+    companion object {
+        private const val TABLE = "phone_uploads"
+        private const val PERIODIC = "upload-collected-data"
+        /** The unique work started right after a recording ends; the screens watch it to show the new file. */
+        const val NOW_WORK_NAME = "upload-collected-data-now"
+
+        private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        private fun quote(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+        /** Called once at start: keeps the periodic upload scheduled (the admin edition only). */
+        fun schedule(context: Context) {
+            if (!BuildConfig.ADMIN_EDITION) return
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<UploadWorker>(3, TimeUnit.HOURS).setConstraints(online).build(),
+            )
+        }
+
+        /** A ride or survey just ended: send it as soon as there is a network. */
+        fun uploadSoon(context: Context) {
+            if (!BuildConfig.ADMIN_EDITION) return
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                NOW_WORK_NAME, ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<UploadWorker>().setConstraints(online).build(),
+            )
+        }
+    }
+}

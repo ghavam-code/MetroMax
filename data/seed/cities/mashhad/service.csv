@@ -1,0 +1,10 @@
+line_id,day_type,first,last,headway_min,end_to_end_min,speed_kmh,source,note
+mashhad-1,weekday,06:00,22:00,10,,36,metro.mashhad.ir 1405/08/30 (معرفی خطوط قطارشهری مشهد),speed: fa.wikipedia (unsourced)
+mashhad-1,thursday,06:00,22:00,10,,36,metro.mashhad.ir 1405/08/30 (معرفی خطوط قطارشهری مشهد),
+mashhad-1,friday,07:00,22:00,10,,36,metro.mashhad.ir 1405/08/30 (معرفی خطوط قطارشهری مشهد),
+mashhad-2,weekday,06:00,22:00,12,,36,metro.mashhad.ir 1405/08/30 (معرفی خطوط قطارشهری مشهد),
+mashhad-2,thursday,06:00,22:00,12,,36,metro.mashhad.ir 1405/08/30 (معرفی خطوط قطارشهری مشهد),
+mashhad-2,friday,07:00,22:00,12,,36,metro.mashhad.ir 1405/08/30 (معرفی خطوط قطارشهری مشهد),
+mashhad-3,weekday,06:00,22:00,15,,36,metro.mashhad.ir 1405/08/30 (معرفی خطوط قطارشهری مشهد),headway published as 12-20 by direction (fa.wikipedia): 15 used
+mashhad-3,thursday,06:00,22:00,15,,36,metro.mashhad.ir 1405/08/30 (معرفی خطوط قطارشهری مشهد),
+mashhad-3,friday,07:00,22:00,15,,36,metro.mashhad.ir 1405/08/30 (معرفی خطوط قطارشهری مشهد),

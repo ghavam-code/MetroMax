@@ -1,0 +1,60 @@
+package ir.metromax.ui.components.backgroundguide
+
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import androidx.compose.foundation.background
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import ir.metromax.R
+import ir.metromax.notify.OverlayBanner
+
+/** Persian names used in the permissions row and in the floating phone hint. */
+internal val OEM_OPTIONS = listOf(
+    R.string.oem_option_auto_launch,
+    R.string.oem_option_secondary_launch,
+    R.string.oem_option_background,
+)
+
+internal val OEM_ENGLISH_OPTIONS = listOf(
+    R.string.oem_option_auto_launch_english,
+    R.string.oem_option_secondary_launch_english,
+    R.string.oem_option_background_english,
+)
+
+internal val OEM_OPTION_DESCRIPTIONS = listOf(
+    R.string.oem_auto_launch_description,
+    R.string.oem_secondary_launch_description,
+    R.string.oem_background_description,
+)
+
+/** The background row's text: "off" in red, "all three on" in green, the three named. */
+@Composable
+fun oemBackgroundText(): AnnotatedString {
+    val off = stringResource(R.string.oem_word_off)
+    val on = stringResource(R.string.oem_word_all_on)
+    val names = OEM_OPTIONS.map { stringResource(it) }.joinToString("، ")
+    return buildAnnotatedString {
+        append(stringResource(R.string.oem_text_before))
+        withStyle(SpanStyle(color = GuideRed, fontWeight = FontWeight.Bold)) { append(off) }
+        append(stringResource(R.string.oem_text_middle))
+        withStyle(SpanStyle(color = GuideGreen, fontWeight = FontWeight.Bold)) { append(on) }
+        append(" ($names)")
+    }
+}
+
+/** Opens the phone's background screen with the steps floating over it (when overlays are allowed). */
+fun openOemWithHint(context: Context, intent: Intent) {
+    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onSuccess {
+        val names = OEM_OPTIONS.joinToString("، ") { context.getString(it) }
+        OverlayBanner(context.applicationContext).show(
+            context.getString(R.string.oem_hint_title, context.getString(R.string.app_name)),
+            context.getString(R.string.oem_hint_subtitle, names), null, durationMs = GuideGeometry.HINT_DURATION,
+        )
+    }.onFailure { Log.w(GuideGeometry.LOG_TAG, "Could not open background settings", it) }
+}

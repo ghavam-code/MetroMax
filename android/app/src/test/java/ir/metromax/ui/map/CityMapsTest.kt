@@ -1,0 +1,123 @@
+package ir.metromax.ui.map
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import ir.metromax.data.reference.GeoTrackEntity
+import ir.metromax.data.reference.LineEntity
+import ir.metromax.data.reference.MetaEntity
+import ir.metromax.data.reference.ReferenceBuilder
+import ir.metromax.data.reference.ReferenceRows
+import ir.metromax.data.reference.RouteEntity
+import ir.metromax.data.reference.RouteStopEntity
+import ir.metromax.data.reference.StationEntity
+import ir.metromax.data.reference.TtPatternEntity
+import ir.metromax.data.reference.TtPatternStopEntity
+import ir.metromax.data.reference.TtTripEntity
+import ir.metromax.model.City
+import ir.metromax.model.MapPlane
+import ir.metromax.schedule.DayType
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+import java.sql.DriverManager
+import java.sql.ResultSet
+
+/**
+ * Every city's map works the same way (one map, the city only changes its [City.map] settings): for each city the
+ * shipped data gives a network whose stations all lie inside its box, real courses between them, its street map and
+ * border files, a view that fits, pans and zooms within the box, and trains running at noon on its timetable.
+ * Skipped without the shipped reference database.
+ */
+class CityMapsTest {
+    private val repo = File(System.getProperty("metromax.repo") ?: "../..")
+    private val db = File(repo, "android/app/src/main/assets/database/metro.db")
+    private val assets = File(repo, "android/app/src/main/assets")
+
+    @Test
+    fun every_city_has_a_working_map() {
+        assumeTrue(db.exists())
+        val rows = load()
+        val size = Size(1080f, 2400f)
+        for (city in City.entries) {
+            val ref = ReferenceBuilder.build(rows, city)
+            assertTrue("${city.id}: the plane follows the city", MapPlane.city == city)
+            val metro = ref.metro
+            assertTrue("${city.id}: has stations", metro.stations.isNotEmpty())
+
+            // Every station inside the city's box (its streets and its pan limit).
+            val m = city.map
+            metro.stations.filter { it.lat != null && it.lon != null }.forEach { s ->
+                assertTrue("${city.id}: ${s.nameFa} outside the box",
+                    s.lat!! in m.south..m.north && s.lon!! in m.west..m.east)
+            }
+
+            // Its street map and border, in the assets.
+            assertTrue("${city.id}: no street map ${m.roadsAsset}", File(assets, m.roadsAsset).length() > 10_000)
+            assertTrue("${city.id}: no border ${m.bordersAsset}", File(assets, m.bordersAsset).length() > 100)
+
+            // The map: geometry, a view that fits, every pan stays with its centre inside the city box.
+            val geometry = MapGeometry(ref.network, geographic = true)
+            assertTrue("${city.id}: no points", geometry.points.isNotEmpty())
+            val curved = geometry.segments.count { it.via.isNotEmpty() }
+            assertTrue("${city.id}: no hop has a real course ($curved)", curved > 0)
+            // The longest hops still drawn straight (OSM has them straight too, or nothing better: work/course_check.md).
+            val straight = geometry.segments.filter { it.via.isEmpty() && !it.brt }
+                .map { s -> s to ((geometry.points[s.from] ?: Offset.Zero) - (geometry.points[s.to] ?: Offset.Zero)).getDistance() }
+                .sortedByDescending { it.second }
+            straight.take(5).forEach { (s, m) -> println("  ${city.id} straight: ${s.lineId} ${s.from}-${s.to} ${m.toInt()} m") }
+            // Shahr-e Aftab - Imam Khomeini Airport runs over unopened Vavan: it must keep its real course.
+            if (city == City.TEHRAN) assertTrue("Parand drawn straight past Vavan", straight.none { (s, _) -> s.from == 124 && s.to == 125 })
+            val nw = MapGeometry.project(m.north, m.west)
+            val se = MapGeometry.project(m.south, m.east)
+            val box = androidx.compose.ui.geometry.Rect(nw.x, nw.y, se.x, se.y)
+            val bounds = unionOf(geometry.bounds, box)
+            val scale = fitScale(geometry.bounds, size)
+            assertTrue("${city.id}: no fit scale", scale > 0f)
+            for (push in listOf(Offset(1e7f, 0f), Offset(-1e7f, 0f), Offset(0f, 1e7f), Offset(0f, -1e7f))) {
+                for (zoom in listOf(scale, scale * 8, scale * 60)) {
+                    val o = clampView(push, zoom, size, bounds)
+                    val centre = (Offset(size.width / 2, size.height / 2) - o) / zoom
+                    assertTrue("${city.id}: the view's centre left the box ($centre)",
+                        centre.x in bounds.left - 1..bounds.right + 1 && centre.y in bounds.top - 1..bounds.bottom + 1)
+                }
+            }
+
+            // Trains at noon on a weekday.
+            assertTrue("${city.id}: no timetable", !ref.timetable.isEmpty)
+            val trains = ref.timetable.positions(DayType.WEEKDAY, 12 * 3600)
+            println("${city.id}: ${metro.stations.size} stations, $curved hops with a course, ${trains.size} trains at noon")
+            assertTrue("${city.id}: no train at noon", trains.isNotEmpty())
+        }
+        MapPlane.use(City.Default)
+    }
+
+    private fun load(): ReferenceRows = DriverManager.getConnection("jdbc:sqlite:${db.absolutePath}").use { c ->
+        fun <T> rows(sql: String, map: (ResultSet) -> T): List<T> =
+            c.createStatement().use { st -> st.executeQuery(sql).use { rs -> buildList { while (rs.next()) add(map(rs)) } } }
+        fun ResultSet.intOrNull(n: String) = getInt(n).takeUnless { wasNull() }
+        fun ResultSet.doubleOrNull(n: String) = getDouble(n).takeUnless { wasNull() }
+        ReferenceRows(
+            lines = rows("SELECT * FROM line") {
+                LineEntity(it.getString("id"), it.getString("ref"), it.getString("name_fa"), it.getString("name_en"), it.getString("color"),
+                    it.getString("network"), it.getInt("active"))
+            },
+            stations = rows("SELECT * FROM station") {
+                StationEntity(it.getInt("id"), it.getString("name_fa"), it.getString("name_en"), it.doubleOrNull("lat"), it.doubleOrNull("lon"),
+                    it.intOrNull("underground"), it.doubleOrNull("map_x"), it.doubleOrNull("map_y"), it.getInt("surface"), it.getInt("active"))
+            },
+            routes = rows("SELECT * FROM route") { RouteEntity(it.getString("id"), it.getString("line_id"), it.getString("name_fa"), it.getString("name_en")) },
+            routeStops = rows("SELECT * FROM route_stop") { RouteStopEntity(it.getString("route_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("service")) },
+            cellStations = emptyList(),
+            neighborStations = emptyList(),
+            meta = rows("SELECT * FROM meta") { MetaEntity(it.getString("key"), it.getString("value")) },
+            trackBends = emptyList(),
+            ttPatterns = rows("SELECT * FROM tt_pattern") { TtPatternEntity(it.getInt("id"), it.getString("route_id"), it.getString("day_type")) },
+            ttPatternStops = rows("SELECT * FROM tt_pattern_stop") { TtPatternStopEntity(it.getInt("pattern_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("offset_s")) },
+            ttTrips = rows("SELECT * FROM tt_trip") { TtTripEntity(it.getInt("pattern_id"), it.getInt("trip_no"), it.getInt("start_s")) },
+            geoTracks = rows("SELECT * FROM geo_track") {
+                GeoTrackEntity(it.getString("line_id"), it.getInt("station_a"), it.getInt("station_b"), it.getInt("seq"), it.getDouble("lat"), it.getDouble("lon"))
+            },
+        )
+    }
+}

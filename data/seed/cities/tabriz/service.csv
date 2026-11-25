@@ -1,0 +1,4 @@
+line_id,day_type,first,last,headway_min,end_to_end_min,speed_kmh,source,note
+tabriz-1,weekday,06:00,21:30,15,,32,wikiparvaz guide 1405/08/04; yjc.ir (Friday hours, 1404); headway: fa.wikipedia,no official current figures; speed: fa.wikipedia citing tabrizmetro.ir
+tabriz-1,thursday,06:00,21:30,15,,32,wikiparvaz guide 1405/08/04; yjc.ir (Friday hours, 1404); headway: fa.wikipedia,
+tabriz-1,friday,07:30,21:00,15,,32,wikiparvaz guide 1405/08/04; yjc.ir (Friday hours, 1404); headway: fa.wikipedia,

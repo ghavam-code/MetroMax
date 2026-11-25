@@ -1,0 +1,6 @@
+line_id,day_type,first,last,headway_min,end_to_end_min,speed_kmh,source,note
+shiraz-1,weekday,05:35,22:05,15,47,,digikala mag 1405/08/30 (timetable updated Mehr 1405); mehrnews.com/news/6584067,
+shiraz-1,thursday,05:35,22:05,15,47,,digikala mag 1405/08/30 (timetable updated Mehr 1405); mehrnews.com/news/6584067,
+shiraz-1,friday,07:05,21:05,15,47,,digikala mag 1405/08/30 (timetable updated Mehr 1405); mehrnews.com/news/6584067,Friday headway not published: 15 used
+shiraz-2,weekday,06:00,18:00,40,,32,digikala mag 1405/08/30 (timetable updated Mehr 1405); mehrnews.com/news/6584067,no service on Fridays and holidays; speed not published: 32 used
+shiraz-2,thursday,06:00,18:00,40,,32,digikala mag 1405/08/30 (timetable updated Mehr 1405); mehrnews.com/news/6584067,

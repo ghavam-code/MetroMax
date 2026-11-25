@@ -1,0 +1,29 @@
+package ir.metromax.ui
+
+import ir.metromax.tracking.contract.TrackingState
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import ir.metromax.AppContainer
+import ir.metromax.MetroApp
+import ir.metromax.data.reference.ReferenceData
+import ir.metromax.profile.Profile
+import ir.metromax.session.AppSession
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Base of every section's view model: the shared session (metro data, profile, who this
+ * phone is) and the live tracking state. A section model is created the first time its
+ * section opens, so sections nobody visits cost nothing.
+ */
+abstract class MetroViewModel(application: Application) : AndroidViewModel(application) {
+    protected val container: AppContainer = (application as MetroApp).container
+    protected val session: AppSession = container.session
+
+    val reference: StateFlow<ReferenceData?> = session.reference
+    val tracking: StateFlow<TrackingState> = container.tracking.state
+    val profile: StateFlow<Profile> = session.profile
+    val isAdmin: StateFlow<Boolean> = session.isAdmin
+    val deviceId: StateFlow<String?> = session.deviceId
+
+    fun deviceIdOrEmpty(): String = session.deviceIdOrEmpty()
+}

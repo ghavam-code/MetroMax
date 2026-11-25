@@ -1,0 +1,173 @@
+package ir.metromax.ui.profile
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.metromax.R
+import ir.metromax.profile.Avatars
+import ir.metromax.profile.Points
+import ir.metromax.profile.Ranks
+import ir.metromax.profile.Tier
+import ir.metromax.schedule.JalaliDate
+import ir.metromax.schedule.TehranClock
+import ir.metromax.ui.components.Banner
+import ir.metromax.ui.components.SectionCard
+import ir.metromax.ui.components.SectionTitle
+import ir.metromax.util.format.persianDigits
+import ir.metromax.ui.theme.MetroYellow
+import ir.metromax.ui.theme.BoardAccent
+import ir.metromax.ui.theme.BoardTrack
+import ir.metromax.ui.theme.BoardBg
+import ir.metromax.ui.theme.OnBoard
+import ir.metromax.ui.theme.OnBoardMuted
+
+/**
+ * The champions' competition: 100 ranks earned by riding and helping, the people at each
+ * rank, and the yearly sponsored draw among them. Counts and the draw need the server.
+ */
+@Composable
+fun CompetitionScreen(vm: ProfileViewModel) {
+    val stats by vm.stats.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    LaunchedEffect(profile.quizPoints, profile.missionPoints) { vm.refreshStats() }
+    val points = Points.of(stats)
+    val p = Ranks.progress(points)
+    val today = JalaliDate.of(TehranClock.at(System.currentTimeMillis()).toLocalDate())
+
+    val celebrate by vm.celebrate.collectAsStateWithLifecycle()
+    celebrate?.let { level -> RankCelebration(Ranks.all[(level - 1).coerceIn(0, Ranks.COUNT - 1)], onDone = vm::celebrated) }
+
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            val (a, b) = p.rank.tier.colors
+            Column(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    .background(Brush.verticalGradient(listOf(Color(a).copy(alpha = 0.55f), BoardBg, BoardBg)))
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                RankEmblem(p.rank, 150.dp)
+                Spacer(Modifier.height(8.dp))
+                Text(p.rank.title, style = MaterialTheme.typography.headlineMedium, color = Color(b), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.rank_of_100_tier, persianDigits(p.rank.level), p.rank.tier.title),
+                    style = MaterialTheme.typography.titleSmall, color = OnBoard)
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AvatarView(Avatars.get(profile.avatar), 34.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(profile.displayName.ifEmpty { stringResource(R.string.profile_guest) }, color = OnBoardMuted,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (profile.isPro()) { Spacer(Modifier.width(6.dp)); ProBadge() }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(stringResource(R.string.rank_points, persianDigits(points)), style = MaterialTheme.typography.titleLarge, color = OnBoard)
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(progress = { p.fraction }, color = BoardAccent, trackColor = BoardTrack,
+                    gapSize = 0.dp, drawStopIndicator = {},
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape))
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    p.next?.let { stringResource(R.string.rank_to_next, persianDigits(p.pointsToNext), it.title) }
+                        ?: stringResource(R.string.rank_top),
+                    style = MaterialTheme.typography.bodySmall, color = OnBoardMuted, textAlign = TextAlign.Center,
+                )
+            }
+        }
+        item {
+            // The yearly draw: among the people of each rank, gifts from the sponsor.
+            Card(colors = CardDefaults.cardColors(containerColor = BoardBg), border = BorderStroke(2.dp, MetroYellow)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(Ranks.all.last().medal), null, Modifier.size(56.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(stringResource(R.string.lottery_title), style = MaterialTheme.typography.titleMedium, color = BoardAccent)
+                        Text(stringResource(R.string.lottery_text, persianDigits(today.year)), style = MaterialTheme.typography.bodySmall, color = OnBoard)
+                    }
+                }
+            }
+        }
+        item {
+            SectionCard(stringResource(R.string.rank_my_record)) {
+                StatLine(R.string.stat_stations, stats.stations, Points.STATION)
+                StatLine(R.string.stat_new_stations, stats.distinctStations, Points.NEW_STATION)
+                StatLine(R.string.stat_trips, stats.trips, Points.TRIP)
+                StatLine(R.string.stat_data, stats.dataPoints, Points.DATA)
+                StatLine(R.string.stat_reviews, stats.reviews, Points.REVIEW)
+                StatLine(R.string.stat_shops, stats.shops, Points.SHOP)
+                StatLine(R.string.stat_quiz, stats.quizPoints, 1)
+                StatLine(R.string.stat_missions, stats.missionPoints, 1)
+            }
+        }
+        item { Banner(stringResource(R.string.rank_leaderboard_offline)) }
+        Tier.entries.forEach { tier ->
+            item(key = "t" + tier.name) { SectionTitle(stringResource(R.string.rank_tier_header, tier.title)) }
+            items(Ranks.all.filter { it.tier == tier }, key = { it.level }) { r ->
+                val reached = points >= r.minPoints
+                val current = r.level == p.rank.level
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                    border = BorderStroke(if (current) 2.dp else 1.dp, if (current) MetroYellow else MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RankEmblem(r, 56.dp, locked = !reached)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(r.title, style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.rank_points, persianDigits(r.minPoints)), style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        // People at this rank: from the server; here only "you" is known.
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(stringResource(R.string.rank_people), style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (current) stringResource(R.string.rank_you) else "—", style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatLine(label: Int, count: Int, each: Int) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(persianDigits(count), style = MaterialTheme.typography.titleSmall)
+        Text("  × " + persianDigits(each), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

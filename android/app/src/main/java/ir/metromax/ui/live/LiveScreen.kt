@@ -1,0 +1,155 @@
+package ir.metromax.ui.live
+
+import ir.metromax.tracking.contract.TrackingProblem
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Box
+import ir.metromax.ui.components.permissions.PermissionNeed
+import ir.metromax.ui.components.permissions.rememberPermissionGate
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AlarmOff
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.metromax.R
+import ir.metromax.engine.TransferGuide
+import ir.metromax.ui.MainViewModel
+import ir.metromax.ui.components.Banner
+import ir.metromax.ui.components.rememberConfirm
+
+@Composable
+fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
+    val reference by vm.reference.collectAsStateWithLifecycle()
+    val state by vm.tracking.collectAsStateWithLifecycle()
+    val advisor by vm.advisor.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    val network = reference?.network
+    val gate = rememberPermissionGate()
+    // A stray touch must not end the ride: stopping and cancelling ask first.
+    val confirmStop = rememberConfirm(R.string.confirm_stop_title, R.string.confirm_stop_text, R.string.confirm_stop_yes)
+    val confirmCancel = rememberConfirm(R.string.confirm_cancel_title, R.string.confirm_cancel_text, R.string.confirm_cancel_yes)
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    // The station sign and the line-change guide at the top can be folded away to see more of the map.
+    var infoOpen by rememberSaveable { mutableStateOf(true) }
+
+    // The map fills the screen; the station sign, the warnings and the transfer guide float over its
+    // top, and everything else (trip, timetable, notes, details) slides up from the bottom.
+    Box(Modifier.fillMaxSize()) {
+        if (network != null) {
+            LiveMap(
+                state, network, reference?.metro ?: network, reference?.brt, reference?.timetable, advisor, pro = profile.isPro(), closed = reference?.closed,
+                onSetDestination = { dest -> gate(PermissionNeed.TRIP) { vm.startTrip(dest, null) } },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Column(
+            // Scrolls when the sign, the warnings and the transfer guide are taller than the screen (a large font on a
+            // small phone); otherwise it only covers its own height and the map stays free to pan.
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (reference?.knowledge?.isEmpty == true) {
+                Banner(stringResource(R.string.no_cell_data_banner))
+            }
+            if (state.trackingOn && state.problem == TrackingProblem.LOCATION_OFF) {
+                Banner(stringResource(R.string.warn_location_off_text), MaterialTheme.colorScheme.errorContainer)
+            }
+            // Airplane mode only: no signal in a tunnel is normal and shows nothing.
+            if (state.trackingOn && state.problem == TrackingProblem.AIRPLANE) {
+                Banner(stringResource(R.string.warn_airplane_text), MaterialTheme.colorScheme.errorContainer)
+            }
+            if (state.alarmRinging) {
+                Banner(stringResource(R.string.alarm_ringing), MaterialTheme.colorScheme.errorContainer) {
+                    Button(onClick = vm::stopAlarm) {
+                        Icon(Icons.Default.AlarmOff, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.action_stop_alarm))
+                    }
+                }
+            }
+            if (network != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    SmallFloatingActionButton(onClick = { infoOpen = !infoOpen }) {
+                        Icon(if (infoOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, stringResource(R.string.live_toggle_info))
+                    }
+                }
+            }
+            if (network != null && infoOpen) {
+                StationBoard(state, network, onStart = onOpenTrip, onStop = { confirmStop(vm::stopTracking) }, compact = true)
+                // No questions while tracking: the station is shown here and notified, never asked.
+                state.estimate.trip?.takeIf { state.trackingOn }?.let { trip ->
+                    TransferGuide.next(network, trip.plan)?.let { t ->
+                        val here = state.estimate.stationId == t.stationId
+                        val until = trip.plan.indexOfFirst { it.stationId == t.stationId }
+                            .takeIf { it > 0 }?.let { i -> trip.plan.subList(1, i + 1).count { network.isStop(it.lineId, it.stationId) } }
+                        TransferCard(t, network, state.schedule?.journey, here, until, walking = state.walk.walking)
+                    }
+                }
+            }
+        }
+        if (network != null) {
+            // Back closes the sheet first.
+            BackHandler(enabled = sheetOpen) { sheetOpen = false }
+            if (sheetOpen) {
+                Surface(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.62f),
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                    color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp, shadowElevation = 8.dp,
+                ) {
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 72.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        state.estimate.trip?.let { TripSummary(it, network, state.schedule?.journey, onCancel = { confirmCancel(vm::cancelTrip) }) }
+                        state.schedule?.let { info ->
+                            ScheduleCard(info, network, state.estimate.trip?.trip?.destinationId)
+                            if (info.train == null) {
+                                DeparturesCard(info.departuresHere, info.nowS, network, stringResource(R.string.sched_departures))
+                            }
+                        }
+                        if (state.trackingOn) {
+                            PassedCard(state.passedStationIds, network)
+                        } else if (state.estimate.trip == null && state.schedule == null) {
+                            Text(stringResource(R.string.live_sheet_empty), style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            // After the sheet, so it is drawn above it: the same button opens and closes it.
+            SmallFloatingActionButton(
+                onClick = { sheetOpen = !sheetOpen },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
+            ) { Icon(if (sheetOpen) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp, null) }
+        }
+    }
+}

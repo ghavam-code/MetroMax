@@ -1,0 +1,101 @@
+package ir.metromax.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
+import ir.metromax.notify.AlarmScreenArgs
+
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.metromax.ui.theme.MetroTheme
+import kotlinx.coroutines.delay
+
+/**
+ * The full-screen alarm: shown over the lock screen and over anything the phone is doing, it rings
+ * until the user answers (they may be asleep). With "check alertness" on, a one-digit sum with two
+ * answers must be got right first. After a long ring it tells how many stations went by and asks
+ * whether to plan the way again.
+ */
+class AlarmActivity : ComponentActivity() {
+    private val vm: MainViewModel by viewModels()
+    private var title by mutableStateOf("")
+    private var text by mutableStateOf("")
+    private var quiz by mutableStateOf(false)
+    /** Opened from the settings to try the screen: nothing rings and nothing is asked afterwards. */
+    private var test by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // The manifest's showWhenLocked/turnScreenOn work from Android 8.1; older phones need the window flags.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+            )
+        }
+        read(intent)
+        setContent {
+            MetroTheme {
+                val tracking by vm.tracking.collectAsStateWithLifecycle()
+                val reference by vm.reference.collectAsStateWithLifecycle()
+                val settings by vm.settings.collectAsStateWithLifecycle()
+                val network = reference?.network
+                val latest by rememberUpdatedState(tracking)
+                val missed = tracking.missed
+                // Nothing is left to show once the alarm is off and there is no question; a few seconds of
+                // grace at the start, as the service publishes "ringing" a moment after it opens this screen.
+                LaunchedEffect(tracking.alarmRinging, missed != null) {
+                    if (!test && !tracking.alarmRinging && missed == null) {
+                        delay(3_000)
+                        if (!latest.alarmRinging && latest.missed == null) finish()
+                    }
+                }
+                // Back never ends the alarm.
+                BackHandler(true) {}
+                // A new alarm rings over the old question: the alarm is seen first.
+                if (missed != null && !tracking.alarmRinging) {
+                    MissedScreen(
+                        missed, network, settings.alarmStopsBefore,
+                        onApplyAdvice = { n -> vm.updateSettings { it.copy(alarmStopsBefore = n) } },
+                        onAnswer = { reroute ->
+                            vm.answerMissed(reroute)
+                            if (reroute) packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            finish()
+                        },
+                    )
+                } else {
+                    // A second alarm starts from a clean screen (a solved sum is not kept).
+                    androidx.compose.runtime.key(title, text) {
+                        RingScreen(title, text, quiz, tracking.overshoot, network, onDismiss = if (test) ::finish else vm::stopAlarm,
+                            destinationId = tracking.estimate.trip?.trip?.destinationId, kind = tracking.alarmKind)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        read(intent)
+    }
+
+    private fun read(intent: Intent) {
+        title = intent.getStringExtra(AlarmScreenArgs.TITLE).orEmpty()
+        text = intent.getStringExtra(AlarmScreenArgs.TEXT).orEmpty()
+        quiz = intent.getBooleanExtra(AlarmScreenArgs.QUIZ, false)
+        test = intent.getBooleanExtra(AlarmScreenArgs.TEST, false)
+    }
+
+}
