@@ -17,13 +17,12 @@
     <string name="tab_settings">تنظیمات</string>
     <string name="yes">بله</string>
     <string name="no">خیر</string>
-    <string name="no_cell_data_banner">هنوز آنتن هیچ ایستگاهی ثبت نشده است. از تب «ثبت داده» شروع کنید تا اپ ایستگاه‌ها را بشناسد.</string>
-    <string name="no_cells_banner">هیچ آنتنی دریافت نمی‌شود. «موقعیت مکانی» گوشی باید روشن باشد (GPS استفاده نمی‌شود).</string>
+    <string name="no_cell_data_banner">اعلام خودکار ایستگاه در این شهر هنوز آماده نیست و به‌تدریج کامل می‌شود. نقشه، ایستگاه‌ها و مسیریابی از همین حالا در دسترس است.</string>
     <string name="tab_chat">گفتگو و بازی</string>
     <string name="tab_guide">معرفی ایستگاه‌ها</string>
     <string name="tab_shops">فروشگاه‌های مترو</string>
     <string name="menu_open">منو</string>
-    <string name="menu_tagline">همسفر هوشمند مترو تهران</string>
+    <string name="menu_tagline">همسفر هوشمند مترو</string>
     <string name="menu_group_ride">سفر</string>
     <string name="menu_group_city">شهر و ایستگاه‌ها</string>
     <string name="menu_group_people">مسافران</string>
@@ -35,7 +34,7 @@
     <string name="tab_wallet">کیف پول</string>
     <string name="common_cancel">انصراف</string>
     <string name="common_ok">باشه</string>
-    <string name="tab_missions">ماموریت‌ها</string>
+    <string name="tab_missions">ماموریت‌ها و اکتشافات</string>
     <string name="tab_inbox">اعلان‌ها</string>
     <string name="channel_news">خبرهای برنامه</string>
     <string name="channel_news_desc">رتبهٔ تازه در قهرمانان و خبرهای دیگر</string>

@@ -8,6 +8,7 @@ Typical flow:
   devices        list devices / set a device's role (e.g. make your phone 'admin')
   report         what the master database currently knows
   review         timeline of a ride: detections, the user's answers, gaps, problems
+  simulate       simulated rides from the timetable and the known cells (data/simulated)
 """
 
 import argparse
@@ -17,9 +18,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import app_export, basemap, boundaries, brt, db, diagram, intake, labeling, osm, paths, promote, review, schematic, seed, timetable
+from . import app_export, basemap, boundaries, brt, db, diagram, intake, labeling, osm, paths, promote, review, schematic, seed, simulate, timetable
 
-PHONE_EXPORT_DIR = "/sdcard/Android/data/ir.metroyab/files/exports"
+PHONE_EXPORT_DIR = "/sdcard/Android/data/ir.metromax/files/exports"
 
 
 def cmd_fetch_osm(args) -> None:
@@ -30,8 +31,10 @@ def cmd_fetch_osm(args) -> None:
 
 
 def cmd_fetch_boundaries(args) -> None:
-    boundaries.fetch()
-    print(boundaries.build())
+    from . import cities
+    city = cities.of(args.city)
+    boundaries.fetch(city)
+    print(boundaries.build(city))
 
 
 def cmd_fetch_brt(args) -> None:
@@ -56,18 +59,48 @@ def cmd_repair_brt(args) -> None:
 
 
 def cmd_fetch_basemap(args) -> None:
+    from . import cities
+    city = cities.of(args.city)
     for layer, values, _ in basemap.LAYERS:
         if args.layers and layer not in args.layers:
             continue
         # Tiles small enough for the public servers; the minor streets are many, so more tiles.
-        rows, cols = (6, 8) if layer == "minor" else (3, 5)
-        basemap.fetch(layer, values, rows, cols)
-    basemap.fetch_places()
-    print(f"basemap packed: {basemap.build()}")
+        # Other cities are a fraction of Tehran's box: fewer tiles.
+        rows, cols = ((6, 8) if layer == "minor" else (3, 5)) if city is cities.TEHRAN else ((3, 3) if layer == "minor" else (1, 2))
+        basemap.fetch(layer, values, rows, cols, city=city)
+    basemap.fetch_places(city)
+    print(f"basemap packed ({city.slug}): {basemap.build(city)}")
+
+
+def cmd_pbf_courses(args) -> None:
+    from . import pbf_courses
+    print(f"courses from pbf: {pbf_courses.run(args.pbf, args.write)}")
+
+
+def cmd_gps_report(args) -> None:
+    from . import gps_report
+    with db.connect() as conn:
+        print(f"gps report -> {gps_report.OUT}: {gps_report.build(conn)}")
+
+
+def cmd_basemap_pbf(args) -> None:
+    from . import pbf_basemap
+    for slug, counts in pbf_basemap.run(args.pbf, args.city, args.install, args.borders).items():
+        print(f"basemap from pbf ({slug}): {counts}")
 
 
 def cmd_fetch_tracks(args) -> None:
     print(f"metro tracks: {basemap.fetch_tracks()}")
+
+
+def cmd_osm_course(args) -> None:
+    from . import osm_course
+    osm_course.run(args.line, args.relation, args.fetch, args.write)
+
+
+def cmd_import_neshan(args) -> None:
+    from . import neshan_import
+    neshan_import.run(args.stations, args.lines, args.write)
 
 
 def cmd_layout(args) -> None:
@@ -98,6 +131,8 @@ def cmd_load_seed(args) -> None:
         print(f"BRT stations placed on the map: {brt.layout(conn)}")
         if timetable.official.TIMETABLE_CSV.exists():
             print(f"timetable: {timetable.build(conn)}")
+        from . import city_schedule
+        print(f"other cities' estimated timetable: {city_schedule.build(conn)}")
 
 
 def cmd_import(args) -> None:
@@ -191,6 +226,10 @@ def cmd_review(args) -> None:
             print()
 
 
+def cmd_simulate(args) -> None:
+    simulate.run(args.count, args.seed, args.noise, args.pattern)
+
+
 def cmd_devices(args) -> None:
     with db.connect(args.db) as conn:
         if args.set_role:
@@ -241,11 +280,35 @@ def main(argv=None) -> int:
     p.add_argument("--offline", action="store_true", help="reuse the last download (data/osm/raw/brt.json)")
     p.set_defaults(func=cmd_fetch_brt)
     p = sub.add_parser("fetch-boundaries", help="province and city borders from OSM -> the app's boundaries.bin")
+    p.add_argument("--city", default="tehran", help="tehran (default), mashhad, isfahan, shiraz, tabriz")
     p.set_defaults(func=cmd_fetch_boundaries)
-    p = sub.add_parser("fetch-basemap", help="Tehran's roads and place names from OSM -> the app's map file")
+    p = sub.add_parser("fetch-basemap", help="a city's roads and place names from OSM -> the app's map file (--city)")
     p.add_argument("layers", nargs="*", help="only these layers (major secondary tertiary minor)")
+    p.add_argument("--city", default="tehran", help="tehran (default), mashhad, isfahan, shiraz, tabriz")
     p.set_defaults(func=cmd_fetch_basemap)
+    p = sub.add_parser("pbf-courses", help="real course of straight/missing Tehran hops from the lines' OSM relations in a .osm.pbf")
+    p.add_argument("pbf")
+    p.add_argument("--write", action="store_true", help="write the filled hops to data/seed/geo_tracks_osm.csv")
+    p.set_defaults(func=cmd_pbf_courses)
+    sub.add_parser("gps-report", help="GPS vs the labelled station near ground-level platforms -> work/gps_report.md").set_defaults(func=cmd_gps_report)
+    p = sub.add_parser("basemap-pbf", help="every city's street map from a local OSM extract (.osm.pbf) -> work/basemap_pbf")
+    p.add_argument("pbf")
+    p.add_argument("--city", nargs="*", help="only these cities (default: all)")
+    p.add_argument("--install", action="store_true", help="also copy the maps over the app's assets")
+    p.add_argument("--borders", action="store_true", help="also each city's own border (not Tehran's) -> its borders asset")
+    p.set_defaults(func=cmd_basemap_pbf)
     sub.add_parser("fetch-tracks", help="the real course of the metro tracks from OSM -> data/seed/geo_tracks.csv").set_defaults(func=cmd_fetch_tracks)
+    p = sub.add_parser("import-neshan", help="owner's station/line file: Tehran positions and courses, other cities' seed")
+    p.add_argument("stations")
+    p.add_argument("lines")
+    p.add_argument("--write", action="store_true", help="write the seed (default: only the match report)")
+    p.set_defaults(func=cmd_import_neshan)
+    p = sub.add_parser("osm-course", help="one line's course from an OSM route relation (geo_tracks_osm.csv, over the owner's)")
+    p.add_argument("line")
+    p.add_argument("relation", type=int)
+    p.add_argument("--fetch", action="store_true", help="download the relation from Overpass first")
+    p.add_argument("--write", action="store_true")
+    p.set_defaults(func=cmd_osm_course)
     p = sub.add_parser("layout", help=f"map layout from data/seed/{diagram.LAYOUT_JSON} (or --auto)")
     p.add_argument("--preview", metavar="PNG", help="also render a preview image (needs Pillow)")
     p.add_argument("--auto", action="store_true", help="ignore the traced layout; compute one (~20 s)")
@@ -275,6 +338,13 @@ def main(argv=None) -> int:
     p.add_argument("session", nargs="?", help="session id prefix")
     p.add_argument("--all", action="store_true", help="review every session")
     p.set_defaults(func=cmd_review)
+
+    p = sub.add_parser("simulate", help="simulated rides from the timetable and the known cells -> data/simulated (no phone needed)")
+    p.add_argument("--count", type=int, default=1, help="how many rides (default 1)")
+    p.add_argument("--seed", type=int, default=1, help="the same seed gives the same ride")
+    p.add_argument("--noise", type=float, default=0.0, help="0..1: lost scans, unknown cells, weak signal")
+    p.add_argument("--pattern", type=int, default=None, help="timetable pattern id (default: the longest)")
+    p.set_defaults(func=cmd_simulate)
 
     args = parser.parse_args(argv)
     args.func(args)

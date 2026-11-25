@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="guide_title">ایستگاه‌ها و جاهای دیدنی</string>
-    <string name="guide_subtitle">%1$s جای دیدنی نزدیک %2$s ایستگاه؛ با مترو به دل شهر بروید.</string>
+    <string name="guide_wc">سرویس بهداشتی</string>
+    <string name="guide_bike">پارکینگ دوچرخه</string>
     <string name="guide_search">جستجوی ایستگاه…</string>
     <string name="guide_near_you">نزدیک شما: %1$s</string>
     <string name="guide_stations">ایستگاه‌ها • %1$s</string>
@@ -10,19 +11,19 @@
     <string name="guide_route_here">مسیر تا اینجا</string>
     <string name="guide_shops">فروشگاه‌ها (%1$s)</string>
     <string name="guide_places">جاهای دیدنی نزدیک • %1$s</string>
+    <string name="guide_city_soon">معرفی جاهای دیدنی کنار ایستگاه‌های این شهر به‌زودی اضافه می‌شود.</string>
     <string name="guide_no_places">هنوز جای دیدنی برای این ایستگاه ثبت نشده.</string>
     <string name="guide_icons_credit">آیکون‌ها و آواتارهای سه‌بعدی: Microsoft Fluent Emoji، © Microsoft Corporation، مجوز MIT</string>
     <string name="cat_museum">موزه</string>
     <string name="cat_palace">کاخ و عمارت</string>
     <string name="cat_historic">بنای تاریخی</string>
-    <string name="cat_religious">زیارتی</string>
+    <string name="cat_religious">مذهبی و زیارتی</string>
     <string name="cat_bazaar">بازار</string>
     <string name="cat_park">پارک و باغ</string>
     <string name="cat_nature">طبیعت</string>
     <string name="cat_lake">دریاچه</string>
     <string name="cat_art">هنر</string>
-    <string name="cat_theater">تئاتر</string>
-    <string name="cat_cinema">سینما</string>
+    <string name="cat_theater">تئاتر و سینما</string>
     <string name="cat_music">موسیقی</string>
     <string name="cat_culture">فرهنگی</string>
     <string name="cat_fun">تفریحی</string>
@@ -31,10 +32,20 @@
     <string name="cat_bridge">پل</string>
     <string name="cat_cafe">کافه و گردش</string>
     <string name="cat_mall">مرکز خرید</string>
-    <string name="cat_jewel">جواهرات</string>
     <string name="cat_science">علمی</string>
     <string name="cat_dolphin">دلفیناریوم</string>
     <string name="cat_other">دیدنی</string>
+    <string name="cat_hospital">درمانی</string>
+    <string name="cat_office">اداری</string>
+    <string name="cat_school">آموزشی</string>
+    <string name="cat_sport">ورزشی</string>
+    <string name="cat_social">اجتماعی</string>
+    <string name="cat_embassy">سفارت‌خانه</string>
+    <string name="cat_public">خدمات عمومی</string>
+    <string name="cat_court">قضایی</string>
+    <string name="cat_bank">بانک و مالی</string>
+    <string name="cat_media">رسانه</string>
+    <string name="cat_hotel">اقامتی</string>
     <string name="shops_title">فروشگاه‌های مترو</string>
     <string name="shops_subtitle">ساعت کاری، محصولات، قیمت‌ها و نظر مسافران</string>
     <string name="shops_station">ایستگاه</string>
@@ -124,7 +135,6 @@
     <string name="wallet_code_bad">کد اشتباه است؛ رقم‌ها را دوباره بررسی کنید</string>
     <string name="wallet_code_len">%1$s رقم، با رقم کنترل خطای تایپ</string>
     <string name="wallet_note">توضیح (اختیاری)</string>
-    <string name="wallet_pay_now">پرداخت</string>
     <string name="wallet_confirm_title">تأیید پرداخت</string>
     <string name="wallet_confirm_text">%1$s تومان به کد %2$s پرداخت شود؟</string>
     <string name="wallet_receive_desc">این کد را به خریدار بگویید یا نشان دهید تا پول را مستقیم به کیف پولتان بفرستد.</string>
@@ -134,7 +144,6 @@
     <string name="wallet_card_nickname">ذخیره با نام (مثلاً کارت خودم)</string>
     <string name="wallet_charge_card">شارژ کارت</string>
     <string name="wallet_show_packages">نمایش بسته‌های اپراتور</string>
-    <string name="wallet_buy_credit">خرید شارژ</string>
     <string name="shops_tab_shops">فروشگاه‌ها</string>
     <string name="shops_tab_vendors">دست‌فروش‌ها</string>
     <string name="shops_pay_owner">پرداخت با کیف پول (کد %1$s)</string>
@@ -171,7 +180,6 @@
     <string name="mybiz_edit">ویرایش اطلاعات</string>
     <string name="mybiz_approved">تأیید شده و برای مسافران نمایش داده می‌شود.</string>
     <string name="mybiz_active">فعال</string>
-    <string name="mybiz_paused">موقتاً غیرفعال</string>
     <string name="mybiz_pause_hint">در حالت غیرفعال نمایش داده می‌شوید ولی کسی نمی‌تواند پرداخت کند.</string>
     <string name="mybiz_submitted">ثبت شد و برای بررسی به ادمین‌ها رفت؛ پس از تأیید نمایش داده می‌شوید. هر ویرایش هم دوباره بررسی می‌شود.</string>
     <string name="mybiz_confirm_toggle">تأیید تغییر وضعیت فروش</string>
@@ -187,7 +195,14 @@
     <string name="discount_preview">این فروشنده %1$s٪ تخفیف کیف پول می‌دهد؛ مبلغ پس از تخفیف: %2$s</string>
     <string name="discount_seller_gives">این فروشنده %1$s٪ تخفیف کیف پول می‌دهد.</string>
     <string name="report_title">فروشگاهی را دیدید که در برنامه نیست؟</string>
-    <string name="report_text">نامش و ایستگاه را بفرستید؛ ادمین حضوری بررسی می‌کند و اگر تأیید شد، امتیاز ماموریت «کشف فروشگاه» را می‌گیرید.</string>
+    <string name="report_text">نامش و ایستگاه را بفرستید؛ مدیریت بررسی می‌کند و اگر تأیید شد، امتیاز ماموریت «کشف فروشگاه» را می‌گیرید.</string>
+    <string name="report_place_title">جاذبهٔ دیدنی‌ای را دیدید که در برنامه نیست؟</string>
+    <string name="report_place_text">نام جاذبه و ایستگاه نزدیک آن را بفرستید؛ مدیریت بررسی می‌کند و اگر تأیید شد، امتیاز ماموریت «کشف جاذبه» را می‌گیرید.</string>
+    <string name="report_place_button">گزارش جاذبهٔ جدید</string>
+    <string name="report_place_name">نام جاذبه</string>
+    <string name="report_place_note">توضیح (اختیاری): چه چیزی دارد، چطور به آن برسند</string>
+    <string name="admin_report_kind_place">جاذبهٔ دیدنی</string>
+    <string name="admin_report_kind_shop">فروشگاه</string>
     <string name="report_button">گزارش فروشگاه جدید</string>
     <string name="report_locked">این کار نیازمند پرو و احراز مرحلهٔ ۱ است.</string>
     <string name="report_pick_station">ایستگاه را انتخاب کنید</string>

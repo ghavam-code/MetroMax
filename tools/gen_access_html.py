@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY = ROOT / "android/app/src/main/java/ir/metroyab/profile/AccessPolicy.kt"
+POLICY = ROOT / "android/app/src/main/java/ir/metromax/profile/AccessPolicy.kt"
 OUT = ROOT / "docs/proposals/access-roles.html"
 
 LEVELS = ["NORMAL", "PRO", "PRO_KYC1", "PRO_KYC2", "PRO_KYC3"]

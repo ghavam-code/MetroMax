@@ -217,7 +217,7 @@ create table if not exists public.phone_uploads (
     file_name text not null,
     contents jsonb not null
 );
-comment on table public.phone_uploads is 'داده‌هایی که نسخه در حال توسعه در گوشی جمع کرده و فرستاده (بعد در گوشی پاک می‌شود)؛ ابزار PC آن را وارد جدول‌های بالا می‌کند';
+comment on table public.phone_uploads is 'داده‌هایی که نسخهٔ مدیریت «مترومکس مدیریت» در گوشی جمع کرده و فرستاده (بعد در گوشی پاک می‌شود)؛ ابزار PC آن را وارد جدول‌های بالا می‌کند';
 comment on column public.phone_uploads.upload_id is 'شناسه';
 comment on column public.phone_uploads.uploaded_at is 'زمان رسیدن';
 comment on column public.phone_uploads.phone_id is 'گوشی فرستنده';

@@ -3,7 +3,7 @@
     python tools/inline_names.py            # report only
     python tools/inline_names.py --apply    # rewrite the files
 
-`ir.metroyab.profile.AccessLevel.PRO` becomes `AccessLevel.PRO` plus `import ir.metroyab.profile.AccessLevel`.
+`ir.metromax.profile.AccessLevel.PRO` becomes `AccessLevel.PRO` plus `import ir.metromax.profile.AccessLevel`.
 A name is left alone when the short name is already taken in that file: imported from elsewhere, declared in
 the file, or declared in the file's own package (that is usually why it was written in full).
 Comments and string literals are not touched. Compile after applying; the compiler is the final check.
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "android" / "app" / "src" / "main" / "java"
-PREFIX = r"(?:ir\.metroyab|androidx|kotlinx|android|java|kotlin)"
+PREFIX = r"(?:ir\.metromax|androidx|kotlinx|android|java|kotlin)"
 TYPE = re.compile(rf"(?<![\w.`]){PREFIX}(?:\.[a-z][A-Za-z0-9_]*)*\.([A-Z][A-Za-z0-9_]*)")
 FUNC = re.compile(rf"(?<![\w.`])({PREFIX}(?:\.[a-z][A-Za-z0-9_]*)+)\.([a-z][A-Za-z0-9_]*)(?=\()")
 DECL = re.compile(r"\b(?:class|object|interface|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[A-Za-z0-9_.<>?, ]+\.)?([A-Za-z_][A-Za-z0-9_]*)")

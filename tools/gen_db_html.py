@@ -257,8 +257,8 @@ def main() -> None:
     mapping = "<table class='map'><tr><th>امروز</th><th>پیشنهادی</th><th>چرا</th></tr>" + "".join(f"<tr><td>{escape(a)}</td><td>{escape(b)}</td><td>{escape(cc)}</td></tr>" for a, b, cc in MAPPING) + "</table>"
     api = "<ul>" + "".join(f"<li><code>{escape(a)}</code> — {escape(b)}</li>" for a, b in API) + "</ul>"
     html = f"""<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ساختار پایگاه داده مترویاب</title><style>{CSS}</style>
-<h1>ساختار پایگاه داده مترویاب، از صفر تا صد</h1>
+<title>ساختار پایگاه داده مترومکس</title><style>{CSS}</style>
+<h1>ساختار پایگاه داده مترومکس، از صفر تا صد</h1>
 <div class="lead">این صفحه آفلاین است و فونت داخل خودش است. اول داستان یک سفر را می‌خوانید تا بفهمید داده از کجا می‌آید و به کجا می‌رود، بعد وضع فعلی جدول‌به‌جدول، بعد طرح پیشنهادی SQL Server.
 هنوز چیزی در پروژه تغییر نکرده است. <div class="legend"><span>PK کلید اصلی</span><span>FK→x اتصال به جدول x</span><span>UQ یکتا</span><span>نوع* می‌تواند خالی باشد</span></div></div>
 

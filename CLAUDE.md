@@ -1,4 +1,4 @@
-# MetroMax (package `ir.metroyab`) — project guide
+# MetroMax (package `ir.metromax`) — project guide
 
 Android app (Kotlin + Compose) that finds the Tehran metro station from the cells of both SIMs, plus Python
 PC tools that build its data. The owner writes Persian: **every reply to them is in Persian.**
@@ -6,34 +6,92 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
 ## Rules the owner has set (do not re-ask)
 - No commits unless asked. Stay on version 1.1.x; bump `versionCode`/`versionName` in `android/app/build.gradle.kts` for each APK.
 - Location switched off: the system's one-tap dialog (play-services-location, `LocationSwitch`); without Google services the settings screen. Never an explanation dialog of ours first.
-- Metro tracking is by cells. GPS only: a "near" notice 500 m before ground-level stations, and the BRT dot (≤200 m of a stop). BRT is not tracked.
-- User-facing text never mentions antennas/cells or how detection works. No questions to the user while tracking.
+- Metro tracking is by cells; GPS (owner, Nov 2026): at ground-level platforms only, the GPS's opinion is mixed with the
+  cells' belief, share 60 % at the platform falling to 40 % at 500 m, the rest the cells' (`engine/SurfaceGps`,
+  `EngineConfig.gpsSharePlatform`/`gpsShareReach`; its opinion itself fades steeply with distance, so a train held 300 m
+  out is not announced; it adds no witness, so a station only the GPS names waits for the train to stand; the cells'
+  stale station it overruled is muted until they move on); underground share 0. Announced at 60 % for 2 scans (STILL
+  counts double). Surveys record the fix with every scan (GPS on all survey long), replay tests feed it back. Also the "near" notice 500 m before
+  ground-level stations, and the BRT dot (200 m or less from a stop). BRT is not tracked.
+- Cities (Settings «شهر مترو», `model/City.kt`): Tehran+Karaj, Mashhad, Isfahan, Shiraz, Tabriz; `ReferenceBuilder.forCity`
+  cuts the reference data by `line.network`. Positions and courses come from the owner's file (`work/metro-stations-location.csv`
+  + `metro-lines-location.geojson`) via `python -m metro_tools import-neshan <csv> <geojson> --write` (Tehran ids never
+  change; other cities in `data/seed/cities/<slug>/`, ids 1001+/2001+/3001+/4001+, no cells yet, surface never guessed).
+  Each city's map: `model/City.kt` `CityMap` (twin: `tools/metro_tools/cities.py`, `tests/test_cities.py` checks they agree):
+  its own plane origin (`model/MapPlane`, set by `ReferenceBuilder.build`), street map `basemap-pbf <iran .osm.pbf> --city <slug> --install` (Geofabrik extract, minutes; `work/iran-*.osm.pbf`; `fetch-basemap --city` = Overpass, hours),
+  border `fetch-boundaries --city <slug>`, pan box, opening view. Their trains run on an estimated timetable
+  (`city_schedule.py` from `data/seed/cities/<slug>/service.csv`: hours/headway with sources, hop times from course length
+  at the published end-to-end time or average speed; source `estimate:<slug>`), apart from Tehran's 71 official patterns.
+  The Parand branch's course is OSM's (`osm-course tehran-1p 6151834 --write` -> `data/seed/geo_tracks_osm.csv`, laid
+  over `geo_tracks.csv` and the cities' tracks by load-seed, so `import-neshan` does not undo it). Straight, missing or
+  off-rail (> 50 m) hops of every city: `pbf-courses <iran .osm.pbf> [--write]` (the lines' OSM relations, else the metro
+  tracks along the hop; report `work/course_check.md`; hops OSM itself draws straight stay straight).
+- User-facing text never mentions antennas/cells or how detection works, not even as the reason for an access (owner, Nov 2026). No questions to the user while tracking. Airplane mode is warned about (banner + one notice: GPS loses accuracy); no signal (tunnel) shows nothing (`ScanJournal.problem`).
 - Scan interval fixed at 3 s. The app must stay light: no endless animations (use `Ticker.kt`), no work on the main thread.
+- Runs on Android 5.0 (minSdk 21) to the latest. AndroidX is pinned to the last releases that still run on Android 5
+  (Compose BOM `2025.11.01` = Compose 1.9, core 1.17, activity 1.10, lifecycle 2.9, Room 2.7, DataStore 1.1) plus core
+  library desugaring: never upgrade one without raising minSdk. Guard newer calls with `Build.VERSION.SDK_INT`;
+  system services via `ContextCompat.getSystemService`. An access that does not exist on a version counts as given
+  (`Permissions`), or the app would open on Settings forever.
+- Every screen fits from the smallest font to 200 % and on 320 dp wide phones: no fixed heights or sizes around text
+  (`heightIn(min)`), button rows via `ActionRow`, discs/badges via `TextDisc`/`withFont`, full pages via `CenteredPage`
+  (`ui/components/Scaled.kt`), few-option choices via `ChoiceRow` (`Choices.kt`), chips and badge rows in `FlowRow`.
+  Names of stations are never cut to one line. Check with the layout audit (below).
+- First start: welcome -> city -> each missing access on its own page -> ready (`ui/intro/IntroScreen.kt`, setting `introDone`; skipped on an update when every essential access is already given).
 - While any access is missing the app opens on Settings; granted rows leave the list (the OEM-background row stays).
 - `data/` (recorded rides, master DB) never goes to external tools or services, except the owner's own Supabase (`tools/publish/`).
 - Never screenshot the phone unless MetroMax is the top activity. Phone: Honor X7c over adb.
-- Two flavors: `dev` («مترو مکس در حال توسعه», id `ir.metroyab.dev`, survey + admin, `DATA_COLLECTION`) and `publish` («مترومکس», neither). Build `assembleDevBenchmark` / `assemblePublishBenchmark`.
-- Online DB = Supabase (readable names: `docs/ONLINE_DATABASE.md`, `tools/publish/schema_map.py`). The APK holds only the publishable key; RLS: metro tables read-only, `phone_uploads` insert-only. The DB password lives only in `database-connection.txt` (gitignored). The dev app uploads finished rides via WorkManager (`online/UploadWorker`) then deletes them. `ACCOUNT_API_URL`/`UPDATE_MANIFEST_URL` still blank.
+- Two editions: `user` («مترومکس», id `ir.metromax`, for passengers, `ADMIN_EDITION=false`) and `admin` («مترومکس مدیریت», id `ir.metromax.admin`, survey + management, `ADMIN_EDITION=true`). The admin edition also has the online-data viewer (table list with record counts; tapping a table shows its columns with Persian meanings and a full grid, 100 rows per page, Tehran/Jalali times; it reloads ONLY when the reload button is pressed, never by itself) («مشاهده همه داده‌های دیتابیس آنلاین»: automatic Supabase Auth sign-in with the owner's own admin account, baked into the admin build only from `android/admin-credentials.properties` (git-ignored, written by `tools/publish/create_admin_account.py --yes`; the admin APK must never be given to anyone), `administrators` table + `is_administrator()` + RPC `admin_table_overview`, SQL in `tools/publish/admin_access.sql`; other accounts: `tools/publish/grant_admin.py --email`; session kept in memory only). Keep edition screens in `src/user` and `src/admin`; neither `src/main` nor `src/user` may reference a class exclusive to `src/admin`.
+- Online DB = Supabase (readable names: `docs/ONLINE_DATABASE.md`, `tools/publish/schema_map.py`). The APK holds only the publishable key; RLS: metro tables read-only, `phone_uploads` insert-only. The DB password lives only in `database-connection.txt` (gitignored). The admin edition uploads finished rides via WorkManager (`online/UploadWorker`) then deletes them. `ACCOUNT_API_URL`/`UPDATE_MANIFEST_URL` still blank.
 - Positions are never invented: a station without a real source stays without one.
+- Station guide (`assets/guide/attractions.json`): places + facilities (toilets, bike parking) from the owner's workbook via
+  `python tools/guide_workbook.py <xlsx> [--write]` (doubtful places -> `work/places_doubtful.md`, added only when the owner says).
+  GPS evidence for the surface share: `python -m metro_tools gps-report` -> `work/gps_report.md`.
 
 ## Build, test, install (Git Bash)
 ```bash
 export JAVA_HOME=/d/DevTools/jdk-17
 cd android
-./gradlew.bat --offline :app:testDebugUnitTest :app:lintDebug :app:assembleBenchmark   # ~5-9 min
-cp app/build/outputs/apk/benchmark/app-benchmark.apk ../dist/MetroMax-<version>.apk
+./gradlew.bat --offline :app:testUserDebugUnitTest :app:testAdminDebugUnitTest :app:lintUserDebug :app:lintAdminDebug :app:assembleUserBenchmark :app:assembleAdminBenchmark
+cp app/build/outputs/apk/user/benchmark/app-user-benchmark.apk ../dist/MetroMax-<version>.apk
+cp app/build/outputs/apk/admin/benchmark/app-admin-benchmark.apk ../dist/MetroMax-Admin-<version>.apk
 MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:\ALL_Code\26_Mobile_APP_Metro\dist\MetroMax-<version>.apk"
 ```
 - `benchmark` = release (R8) signed with this PC's debug key. `SIGNER_SHA256` in `build.gradle.kts` pins that key:
   an APK signed elsewhere shows "not genuine". `expiresOn` there is the version's expiry (build fails if past).
 - Python tools: `cd tools && PYTHONIOENCODING=utf-8 python -m metro_tools <command>`; tests: `python -m unittest discover -s tests`.
-- Data pipeline: `pull` (phone exports) → `update` (= load-seed, import, label, promote, export-app). After any seed change
-  check the timetable is still **59 patterns**. `repair-brt` fixes BRT positions/order. Back up `data/metro_master.db` first
+- Data pipeline: `pull` (phone exports) — or, for what the admin app uploaded, `python tools/publish/pull_online.py --yes` (downloads `phone_uploads` into `data/incoming`, nothing online is deleted; `tools/publish/inspect_uploads.py` summarises them read-only) — → `update` (= load-seed, import, label, promote, export-app). After any seed change
+  check the timetable is still **71 patterns** (59 before the owner's workbook of Nov 2026: `tools/official/excel_timetable.py <xlsx> [--write]` diffs and replaces the tables; Hashtgerd = line 5: «هشتگرد» = شهید قاسم سلیمانی, «ماموت» = شهید فخری زاده, `official.ALIASES`; times past midnight +24 h; a repeated trip number gets a new one; problems in the sheet: `work/excel_issues.txt`). `repair-brt` fixes BRT positions/order. After `fetch-tracks`, `python tools/fill_tracks.py <overpass rails json>` gives the hops it left straight their real course (see its docstring). Back up `data/metro_master.db` first
   (`D:\ALL_Code\_backups_26_Metro`).
-- Replay a ride: `ReplayTest` (all rides in `data/processed`, must report 0 wrong arrivals) and `RideReplayTest`
-  (one export file with its trip: `-Dmetroyab.ride=<file.json>`; report in `android/app/build/reports/ride.txt`).
+- Simulation and gates (no phone needed): `python -m metro_tools simulate [--noise 0.3 --seed 7 --count 2]` writes rides built from the timetable and the known cells to `data/simulated` (replayed by `SimulatedRideTest`, `ScanStressTest` = 8 h of scans, `MapLoadTest`); `python tools/sim/gate.py [--no-gradle] [--phone]` runs every check and writes `work/gate_report.md`; `tools/sim/chaos_phone.py` (location off, network off, process killed on the phone); `tools/sim/journal_size.py`.
+- Layout audit (`src/androidTest/.../LayoutAuditTest.kt`): every section under the real top bar, alarm/expired pages and
+  the main dialogs, at 7 font-size/width cases, scrolled through; lists CLIP/TRUNC/OFFSCREEN/BELOW/CUT. Emulators only
+  (`MetroMax_API21`, `MetroMax_API36`, data partition 2 GB: C: is nearly full): `assemble<Edition>Debug
+  assemble<Edition>DebugAndroidTest`, install both with `adb -s emulator-NNNN install -r -t`, then
+  `am instrument -w -e class ir.metromax.ui.LayoutAuditTest [-e sections live,trip] [-e cases 6] ir.metromax[.admin].test/androidx.test.runner.AndroidJUnitRunner`;
+  report: `adb shell run-as <id> cat files/audit/report.txt`; pictures (Android 8+): `/sdcard/Android/data/<id>/files/audit`.
+  Never run `connected*AndroidTest` with the phone plugged in (it installs on every device). Known non-problems it
+  still lists (about 17 per edition): the guide's line chips `'خط ۱'` as CLIP(width) (a Material chip measuring quirk;
+  their pictures are fine) and, on Android 5, the guide's two-line "…" summaries as CLIP(lines) (the ellipsis is not
+  detected there). Anything else is real.
+- Replay a ride (add `-Dmetromax.flips=1` to also print every change of the engine's station next to the stations marked): `ReplayTest` (all rides in `data/processed`, must report 0 wrong arrivals) and `RideReplayTest`
+  (one export file with its trip: `-Dmetromax.ride=<file.json>`; report in `android/app/build/reports/ride.txt`).
 
 ## Pitfalls already paid for
+- After `assemble*Benchmark` check Room's `_Impl` really is in the APK (`grep -c data.journal.JournalDatabase_Impl android/app/build/outputs/mapping/<edition>Benchmark/mapping.txt` must be > 0) and launch the app on the phone: an incremental KSP run once left a variant without generated Room classes (the app crashed at start while build, tests and lint were green). Fix: `./gradlew.bat --offline :app:ksp<Edition>BenchmarkKotlin --rerun`, then assemble again.
+- Android trims leading/trailing spaces of `<string>` values: wrap a value that needs them in straight double quotes (annotated strings built from several pieces).
+- Android 5-10: a Kotlin lambda `LocationListener { }` crashes (AbstractMethodError on `onStatusChanged`; default
+  methods exist only from Android 11): implement all four methods. Ringtone looping/volume exist from 9 (restarted by
+  hand before), notification channels from 8 (priority + defaults before), alarm-over-lockscreen manifest flags from
+  8.1 (window flags before). Lint's NewApi does not catch these; launch and start a trip on the API 21 emulator.
+- Gradle (4 GB) and an emulator together ran out of memory and killed the emulator: `./gradlew.bat --stop` before
+  starting one. The Android 5 emulator's UI dump writes Persian as `?` (tap by coordinates there), and its power key
+  freezes the whole emulator (software GPU): the alarm over the lock screen cannot be tested on it.
+- The 1.1.43 rename also rewrote strings that had to keep the old name (`metroyab.export.v1` in `intake.py`, the
+  device-ID salt): a bulk rename must spare format ids, salts and history text.
+- Codex helper (`codex exec`, model `gpt-6.1-sol`, effort high; rules, plan-first protocol and report format in `AGENTS.md`, ready-made two-phase prompt in `docs/CODEX_PROMPT.md`): phase 1 = plan only (`-s read-only`), review it, phase 2 = `APPROVED` via `resume --last`; then review the diff and run the full Gradle build/tests yourself (Codex's sandbox cannot see the offline Gradle cache); send fixes with `codex exec resume --last` (output path in Windows form `C:/...`, not `/c/...`). A Codex run in a sandbox cannot run Gradle offline.
+- `fetch-osm` rewrites `stations.csv` and `fetch-tracks` / `fill_tracks.py` rewrite `geo_tracks.csv`: both wipe the
+  owner's positions and courses (Nov 2026). Rerun `import-neshan <csv> <geojson> --write` after either, then `update`.
 - Long heredocs break in Git Bash ("unexpected EOF"): write scripts with the Write tool, then run them.
 - Python on this PC prints cp1252: set `PYTHONIOENCODING=utf-8`.
 - Scripted edits: assert each replacement matched exactly once; never `rm` sources in the same `&&` chain as a risky step.
@@ -41,7 +99,7 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
 - Windows temp-file locks can fail one Python test at cleanup; a real failure names an assertion.
 - Scripted edits tend to leave fully-qualified names in code: `python tools/inline_names.py --apply` turns them into imports (then compile).
 
-## Where things are (`android/app/src/main/java/ir/metroyab/`)
+## Where things are (`android/app/src/main/java/ir/metromax/`)
 | Folder | What |
 | --- | --- |
 | `engine/` | Pure Kotlin: `TrackingEngine` (scan in → estimate + events), `BeliefTracker`, `CellKnowledge`/`EvidenceBuilder`, `TripTracker`, `RouteGuards` (wrong platform, overdue), `EngineConfig` (all knobs) |
@@ -53,7 +111,9 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
 | `profile/`, `missions/`, `inbox/`, `kyc/`, `chat/`, `quiz/`, `wallet/` | People features; `AccessPolicy.kt` (`Feature` enum) is the single source of who may do what |
 | `util/Access.kt` | The accesses the app asks for, defined once (settings list, ask-when-needed dialogs and the open-on-settings rule read it) |
 | `update/` | In-app update (manifest, checksum, installer) and `Integrity` (signer pin) |
-| `ui/` | Compose screens by section; `ui/map/` the map; `ui/components/` shared pieces |
+| `ui/` | Compose screens by section; `ui/map/` the map (`ViewportMath.kt` = its pure screen arithmetic); `ui/components/` shared pieces, `components/permissions/` (gate, panel, location switch) and `components/backgroundguide/` (the animated guide, one job per file) |
+| `profile/` ranks | `Ranks.kt` (100 ranks in 10 tiers); each rank has its own medal image `res/drawable-nodpi/medal_NNN.webp` (`Rank.medal`, list in `RankMedals.kt`), both made from the medal SVGs by `python tools/medals_build.py <folder of 001.svg..100.svg>` (headless Chrome, 288x312 WebP); `ui/profile/RankEmblem` draws it |
+| `util/` | `Access`, `Permissions`, `PermissionOffers`, `ContextExt.kt` (`openSafely`: every "open a system screen" goes through it), `DeviceReport` |
 | `res/values/` | `strings.xml` (shared) + `strings_ride`, `_settings`, `_people`, `_commerce` |
 
 `tools/metro_tools/`: `seed` (load-seed also fits each hop's drawn course to its stations: `course.py`), `intake`, `labeling`, `promote`, `app_export`, `timetable`/`official`, `schematic`,

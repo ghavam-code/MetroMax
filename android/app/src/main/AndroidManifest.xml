@@ -44,7 +44,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MetroYab"
+        android:theme="@style/Theme.MetroMax"
         tools:targetApi="36">
 
         <activity
@@ -53,12 +53,12 @@
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize">
-            <!-- Invite links: metroyab://invite/CODE -->
+            <!-- Invite links: metromax://invite/CODE -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="metroyab" android:host="invite" />
+                <data android:scheme="metromax" android:host="invite" />
             </intent-filter>
             <!-- Places from map apps: geo: links, the links of Google Maps, Neshan, Balad and Waze, and
                  "share" of a place or a link as text. -->

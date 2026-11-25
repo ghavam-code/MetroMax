@@ -57,7 +57,7 @@ def main():
     if "--yes" not in sys.argv:
         print(";\n".join(statements) + ";\n" + APP_TABLES_SQL)
         return
-    from pg_inventory import connect
+    from online_db import connect
     src = sqlite3.connect(MASTER)
     counts = {}
     with connect() as conn:

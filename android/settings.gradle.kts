@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MetroYab"
+rootProject.name = "MetroMax"
 include(":app")

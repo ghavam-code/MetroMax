@@ -59,8 +59,8 @@ CUR["device"] = dict(
 CUR["import_batch"] = dict(
     group="raw", title="فایل واردشده", what="هر فایل JSON که از گوشی آمده یک ردیف.", why="جلوی وارد شدن دوبارهٔ همان فایل را می‌گیرد (با هش فایل).",
     who="نوشتن/خواندن: import.",
-    cols=[("id", "INTEGER", "PK", "شماره", "3"), ("file_name", "TEXT", "", "نام فایل", "metroyab-c36805bd-20261106.json"), ("sha256", "TEXT", "UQ", "هش محتوای فایل", ""),
-          ("imported_at", "INTEGER", "", "زمان وارد شدن", ""), ("device_hash", "TEXT", "FK→device", "از کدام گوشی", ""), ("app_version, format", "TEXT", "", "نسخهٔ برنامه و قالب فایل", "1.1.5 / metroyab.export.v1")])
+    cols=[("id", "INTEGER", "PK", "شماره", "3"), ("file_name", "TEXT", "", "نام فایل", "metromax-c36805bd-20261106.json"), ("sha256", "TEXT", "UQ", "هش محتوای فایل", ""),
+          ("imported_at", "INTEGER", "", "زمان وارد شدن", ""), ("device_hash", "TEXT", "FK→device", "از کدام گوشی", ""), ("app_version, format", "TEXT", "", "نسخهٔ برنامه و قالب فایل", "1.1.5 / metromax.export.v1")])
 CUR["session"] = dict(
     group="raw", title="جلسه", what="از زدن «شروع» تا «توقف»؛ یا یک جلسهٔ جستجو (trip) یا ثبت داده (survey).", why="همهٔ اسکن‌ها و علامت‌ها به یک جلسه وصل‌اند تا بدانیم کدام در یک سفر بودند.",
     who="نوشتن: import. خواندن: label، review.",

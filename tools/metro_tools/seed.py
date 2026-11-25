@@ -117,7 +117,8 @@ def write_seed_from_osm(parsed: ParsedOsm, seed_dir: Path = paths.SEED) -> dict[
 BORROW_M = 1500.0
 
 
-def fitted_courses(rows: list[dict], stations: list[dict], route_hops: set[tuple[str, int, int]]) -> list[tuple]:
+def fitted_courses(rows: list[dict], stations: list[dict], route_hops: set[tuple[str, int, int]],
+                   skips: dict[tuple, list[int]] | None = None) -> list[tuple]:
     """geo_tracks.csv as rows for the DB: one course per hop the routes really have, fitted to its two
     stations (see course.py) so the drawn line passes through the station dots, not past them.
 
@@ -145,6 +146,19 @@ def fitted_courses(rows: list[dict], stations: list[dict], route_hops: set[tuple
                     if related(l, line) and distance_m(place[a], c) <= BORROW_M and distance_m(place[b], c) <= BORROW_M
                     and span_m(place[a], place[b], c) >= 0.7 * apart_m(*place[a], *place[b])]
             course = min(near, key=lambda n: n[0])[1] if near else None
+        if course is None and skips and (line, a, b) in skips:
+            # A hop over unopened stations: the parts' courses joined through them (a .. skipped .. b).
+            chain = skips[(line, a, b)]
+            joined = []
+            for x, y in zip(chain, chain[1:]):
+                part = courses.get((line, min(x, y), max(x, y)))
+                if part is None or x not in place or y not in place:
+                    joined = None
+                    break
+                if distance_m(place[x], [part[0], part[0]]) > distance_m(place[x], [part[-1], part[-1]]):
+                    part = part[::-1]
+                joined += [place[x]] + part
+            course = joined + [place[b]] if joined else None
         if course is None:
             continue
         out.extend((line, a, b, n, round(la, 6), round(lo, 6)) for n, (la, lo) in enumerate(fit(place[a], place[b], course)))
@@ -217,6 +231,15 @@ def _line_times(rows: list[dict], stops: list[dict], routes: list[dict]) -> list
     return out
 
 
+def _with_overlay(tracks: list[dict], overlay_csv) -> list[dict]:
+    """geo_tracks rows with the hops of geo_tracks_osm.csv (osm-course: lines the owner's file draws wrong) replaced."""
+    if not overlay_csv.exists():
+        return tracks
+    over = read_csv(overlay_csv)
+    hops = {(r["line_id"], r["station_a"], r["station_b"]) for r in over}
+    return [r for r in tracks if (r["line_id"], r["station_a"], r["station_b"]) not in hops] + over
+
+
 def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str, int]:
     """Replace reference tables with the CSV content (stations are upserted, never deleted)."""
     lines = read_csv(seed_dir / LINES_CSV)
@@ -235,6 +258,15 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
     lines += read_csv(karaj_dir / LINES_CSV)
     stations += read_csv(karaj_dir / STATIONS_CSV)
     routes += read_csv(karaj_dir / ROUTES_CSV)
+    # Other cities (import-neshan): one folder each, their own id range, no cells yet.
+    city_stops: list[dict] = []
+    city_tracks: list[dict] = []
+    for city_dir in sorted((seed_dir / "cities").glob("*")) if (seed_dir / "cities").is_dir() else []:
+        lines += read_csv(city_dir / LINES_CSV)
+        stations += read_csv(city_dir / STATIONS_CSV)
+        routes += read_csv(city_dir / ROUTES_CSV)
+        city_stops += read_csv(city_dir / ROUTE_STOPS_CSV)
+        city_tracks += read_csv(city_dir / "geo_tracks.csv")
     if not stations:
         raise FileNotFoundError(f"no stations in {seed_dir}; run `fetch-osm` first")
     schematic = {int(r["station_id"]): (float(r["map_x"]), float(r["map_y"]))
@@ -282,7 +314,7 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
                          _apply_overrides(stops, routes, stations, read_csv(seed_dir / SERVICE_OVERRIDES_CSV)))
         # Every BRT bus stops at every station (no overrides).
         conn.executemany("INSERT INTO route_stop (route_id, seq, station_id, service) VALUES (?, ?, ?, ?)",
-                         [(r["route_id"], int(r["seq"]), int(r["station_id"]), int(r.get("service") or 1)) for r in brt_stops + karaj_stops])
+                         [(r["route_id"], int(r["seq"]), int(r["station_id"]), int(r.get("service") or 1)) for r in brt_stops + karaj_stops + city_stops])
         conn.executemany("INSERT INTO line_time (line_id, hop_s, headway_day_s, headway_night_s, first_s, last_s) "
                          "VALUES (?, ?, ?, ?, ?, ?)", _line_times(read_csv(brt_dir / "line_times.csv"), brt_stops, routes))
         # A platform is on the ground when its station is, except where a line's platform is underground.
@@ -295,6 +327,23 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
                 """SELECT r.line_id, x.station_id, y.station_id FROM route_stop x JOIN route_stop y
                    ON y.route_id = x.route_id AND y.seq = x.seq + 1 JOIN route r ON r.id = x.route_id"""):
             hops.add((line_id, min(a, b), max(a, b)))
+        # The app leaves unopened stations out (Vavan between Shahr-e Aftab and the airport), so it draws the hop over
+        # them: those hops get a course too, their own or the parts' joined through the skipped stations.
+        active = {sid for (sid,) in conn.execute("SELECT id FROM station WHERE active = 1")}
+        seqs: dict[str, list[int]] = {}
+        line_of = dict(conn.execute("SELECT id, line_id FROM route"))
+        for rid, sid in conn.execute("SELECT route_id, station_id FROM route_stop ORDER BY route_id, seq"):
+            seqs.setdefault(rid, []).append(sid)
+        skips: dict[tuple, list[int]] = {}
+        for rid, ids in seqs.items():
+            shown = [i for i, sid in enumerate(ids) if sid in active]
+            for i, j in zip(shown, shown[1:]):
+                if j > i + 1:
+                    a, b = ids[i], ids[j]
+                    key = (line_of[rid], min(a, b), max(a, b))
+                    hops.add(key)
+                    skips[key] = ids[i:j + 1] if a < b else ids[i:j + 1][::-1]
         conn.executemany("INSERT OR IGNORE INTO geo_track (line_id, station_a, station_b, seq, lat, lon) VALUES (?, ?, ?, ?, ?, ?)",
-                         fitted_courses(read_csv(seed_dir / "geo_tracks.csv"), stations, hops))
+                         fitted_courses(_with_overlay(read_csv(seed_dir / "geo_tracks.csv") + city_tracks, seed_dir / "geo_tracks_osm.csv"),
+                                        stations, hops, skips))
     return {"lines": len(lines), "stations": len(stations), "routes": len(routes), "route_stops": len(stops) + len(brt_stops)}

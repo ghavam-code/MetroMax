@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- Exported journal files: Android/data/ir.metroyab/files/exports -->
-    <external-files-path name="exports" path="exports/" />
+    <!-- Recorded rides and surveys kept on the phone as JSON, shared by the person on purpose -->
+    <files-path name="recordings" path="recordings/" />
     <!-- Photos attached to a suggestion, until it is sent -->
     <external-files-path name="feedback" path="feedback/" />
     <!-- A downloaded newer version, handed to the installer -->

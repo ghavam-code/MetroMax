@@ -62,12 +62,12 @@
     <string name="rank_people">نفرات</string>
     <string name="rank_you">شما</string>
     <string name="lottery_title">قرعه‌کشی سالانه قهرمانان</string>
-    <string name="lottery_text">پایان سال %1$s، بین نفرات هر رتبه قرعه‌کشی می‌شود و برندگان از اسپانسر هدیه می‌گیرند. هرچه رتبه بالاتر، هدیه بزرگ‌تر.</string>
+    <string name="lottery_text">پایان سال %1$s، بین نفرات هر رتبه قرعه‌کشی می‌شود. فعلاً اسپانسری نداریم؛ هدیه‌ها بعداً اعلام می‌شوند. هرچه رتبه بالاتر، هدیه بزرگ‌تر.</string>
     <string name="invite_title">معرفی به دوستان</string>
     <string name="invite_desc">دوستتان با لینک یا کد شما ثبت‌نام کند و اشتراک پرو بخرد؛ برای شما %1$s روز تخفیف در خرید اشتراک و %2$s امتیاز ثبت می‌شود و در بخش اعلان‌ها خبر می‌گیرید.</string>
     <string name="invite_your_code">کد معرف شما</string>
     <string name="invite_share">ارسال دعوت</string>
-    <string name="invite_share_text">با مترومکس در مترو تهران هیچ‌وقت ایستگاهت را گم نمی‌کنی! با لینک من ثبت‌نام کن: %2$s (کد معرف: %1$s)</string>
+    <string name="invite_share_text">با مترومکس در مترو هیچ‌وقت ایستگاهت را گم نمی‌کنی! با لینک من ثبت‌نام کن: %2$s (کد معرف: %1$s)</string>
     <string name="invite_friend_code">کد معرف دوستتان</string>
     <string name="invite_redeem">ثبت</string>
     <string name="invite_pending_server">کد معرف ثبت شد؛ پس از راه‌اندازی سرور و تأیید ثبت‌نام فعال می‌شود.</string>
@@ -111,6 +111,7 @@
     <string name="pro_live_trains_locked">نمایش زنده حرکت همه قطارها ویژه اشتراک Pro است.</string>
     <string name="pro_renew_title">تمدید زودتر از موعد با %1$s٪ تخفیف (به انتهای اشتراک فعلی اضافه می‌شود):</string>
     <string name="pro_plan_was">به‌جای %1$s تومان</string>
+    <string name="pro_visually_impaired">برای روشن‌دل‌ها (نابینایان و کم‌بینایان): اشتراک با ۹۹٪ تخفیف است. برای فعال شدن، مدارک خود را در بخش پروفایل بارگذاری کنید؛ پس از تأیید، پروفایل‌تان برای همیشه ۹۹٪ تخفیف دارد.</string>
     <string name="pro_needs_verify">برای خرید یا تمدید اشتراک، ابتدا احراز هویت (موبایل و کد ملی) را کامل کنید.</string>
     <string name="invite_needs_verify">کد معرف پس از احراز هویت (تأیید موبایل و کد ملی) فعال می‌شود: هر نفر واقعی، یک کد.</string>
     <string name="game_title">بازی گروهی</string>
@@ -140,7 +141,7 @@
     <string name="level_yours">نقش شما: %1$s</string>
     <string name="level_locked_title">این بخش هنوز برای شما باز نیست</string>
     <string name="level_locked_open_profile">رفتن به پروفایل</string>
-    <string name="missions_title">ماموریت‌ها</string>
+    <string name="missions_title">ماموریت‌ها و اکتشافات</string>
     <string name="missions_hint">با کارهای ساده در برنامه امتیاز بگیرید. هر ماموریت پس از تکمیل، یک بار در هر دوره قابل دریافت است.</string>
     <string name="missions_points_total">امتیاز دریافت‌شده از ماموریت‌ها: %1$s</string>
     <string name="missions_period_daily">روزانه</string>
@@ -165,6 +166,9 @@
     <string name="mission_invite_seller">دعوت فروشنده</string>
     <string name="mission_invite_seller_text">فروشنده‌ای را دعوت کنید که فروشگاه یا دست‌فروشی‌اش پس از بازدید ادمین تأیید شود.</string>
     <string name="mission_report_shop">کشف فروشگاه ثبت‌نشده</string>
+    <string name="mission_report_place">کشف جاذبهٔ دیدنی ثبت‌نشده</string>
+    <string name="mission_report_place_text">جاذبه‌ای را که در راهنمای ایستگاه‌ها نیست گزارش کنید؛ اگر مدیریت تأیید کند، امتیاز می‌گیرید.</string>
+    <string name="discover_title">اکتشافات</string>
     <string name="mission_report_shop_text">فروشگاهی را که در برنامه نیست گزارش کنید؛ اگر ادمین تأیید کند، امتیاز می‌گیرید.</string>
     <string name="kyc_title">احراز هویت مرحله ۲ و ۳ (فروشندگان)</string>
     <string name="kyc_needs_level1">اول مرحلهٔ ۱ (تأیید موبایل و شاهکار) را کامل کنید.</string>

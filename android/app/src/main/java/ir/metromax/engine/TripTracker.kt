@@ -1,0 +1,138 @@
+package ir.metromax.engine
+
+import ir.metromax.model.MetroNetwork
+import ir.metromax.model.PlannedStop
+
+/** What the user asked for: where to go and how early to be warned. */
+data class Trip(
+    val destinationId: Int,
+    /** Warn this many stops before the destination (0 = only at the destination). */
+    val alarmStopsBefore: Int = 1,
+    /** Where the user says the trip starts; only steers the estimate, never recorded as data. */
+    val originId: Int? = null,
+)
+
+data class TripProgress(
+    val trip: Trip,
+    /** Remaining plan, starting at the current station (or origin if not started). */
+    val plan: List<PlannedStop>,
+    /** Stops left until the destination (0 = arrived). Null until we know where we are. */
+    val stopsLeft: Int?,
+    /** Stops of the whole plan, from where it was (re)planned. */
+    val totalStops: Int?,
+    val nextStationId: Int?,
+    /** Next line change on the way, if any. */
+    val nextTransferStationId: Int?,
+)
+
+sealed interface TripEvent {
+    data class PreAlarm(val destinationId: Int, val stopsLeft: Int) : TripEvent
+    data class DestinationReached(val destinationId: Int) : TripEvent
+    /**
+     * Arrived somewhere the plan did not expect. [wrongDirection] = the train is going the
+     * opposite way (a neighbour of where we were that is not the planned next stop).
+     */
+    data class OffRoute(val stationId: Int, val expectedNextId: Int?, val wrongDirection: Boolean) : TripEvent
+}
+
+/** Follows the user along the planned journey; replans when they leave it. */
+class TripTracker(private val network: MetroNetwork) {
+    var trip: Trip? = null
+        private set
+    private var plan: List<PlannedStop>? = null
+    private var position: Int? = null
+    private var preAlarmFired = false
+    private var destinationFired = false
+
+    fun start(trip: Trip, currentStationId: Int?) {
+        this.trip = trip
+        preAlarmFired = false
+        destinationFired = false
+        replan(currentStationId)
+    }
+
+    fun clear() {
+        trip = null
+        plan = null
+        position = null
+    }
+
+    /** Stations on the planned path (used to bias the belief). */
+    fun pathStations(): Set<Int> = plan?.mapTo(HashSet()) { it.stationId }.orEmpty()
+
+    fun onArrived(stationId: Int): List<TripEvent> {
+        val trip = trip ?: return emptyList()
+        val events = mutableListOf<TripEvent>()
+        val oldPlan = plan
+        val oldPos = position
+        val idx = oldPlan?.indexOfFirst { it.stationId == stationId }?.takeIf { it >= 0 }
+        val goingBack = idx != null && oldPos != null && idx < oldPos
+        // With an origin chosen the very first station is judged too (alarm-scenarios A2): a station one stop
+        // short of the origin cannot be told from the wrong way out of it (A5) - the person answers "no" if meant.
+        if (idx == null || goingBack) {
+            if (oldPlan != null && oldPos != null && stationId != oldPlan[oldPos].stationId) {
+                val from = oldPlan[oldPos].stationId
+                val wrongWay = goingBack || stationId in network.neighbors[from].orEmpty()
+                events += TripEvent.OffRoute(stationId, nextStopAfter(oldPlan, oldPos), wrongWay)
+            }
+            replan(stationId)
+        } else {
+            position = idx
+        }
+
+        val left = stopsLeft() ?: return events
+        if (left == 0 && !destinationFired) {
+            destinationFired = true
+            events += TripEvent.DestinationReached(trip.destinationId)
+        } else if (left in 1..trip.alarmStopsBefore && !preAlarmFired) {
+            preAlarmFired = true
+            events += TripEvent.PreAlarm(trip.destinationId, left)
+        }
+        return events
+    }
+
+    fun progress(): TripProgress? {
+        val trip = trip ?: return null
+        val plan = plan
+        val pos = position
+        if (plan == null || pos == null) {
+            return TripProgress(trip, emptyList(), null, null, null, null)
+        }
+        val rest = plan.drop(pos)
+        return TripProgress(
+            trip = trip,
+            plan = rest,
+            stopsLeft = countStops(plan, pos + 1),
+            totalStops = countStops(plan, 1),
+            nextStationId = nextStopAfter(plan, pos),
+            nextTransferStationId = rest.firstOrNull { it.isTransfer }?.stationId,
+        )
+    }
+
+    /** Stops still ahead; stations the train passes without stopping do not count. */
+    private fun stopsLeft(): Int? {
+        val plan = plan ?: return null
+        val pos = position ?: return null
+        return countStops(plan, pos + 1)
+    }
+
+    private fun isStop(stop: PlannedStop) = network.isStop(stop.lineId, stop.stationId)
+
+    private fun countStops(plan: List<PlannedStop>, from: Int) = plan.drop(from).count(::isStop)
+
+    private fun nextStopAfter(plan: List<PlannedStop>, pos: Int): Int? =
+        plan.drop(pos + 1).firstOrNull(::isStop)?.stationId
+
+    private fun replan(fromStationId: Int?) {
+        val trip = trip ?: return
+        if (fromStationId == null) {
+            plan = null
+            position = null
+            return
+        }
+        plan = network.plan(fromStationId, trip.destinationId)
+        position = if (plan != null) 0 else null
+        // A new, longer route (wrong direction, missed transfer) deserves its own warning.
+        plan?.let { if (countStops(it, 1) > trip.alarmStopsBefore) preAlarmFired = false }
+    }
+}

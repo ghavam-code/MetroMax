@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recordings_title">فایل‌های ذخیره‌شده روی گوشی</string>
+    <string name="recordings_none">هنوز فایلی ذخیره نشده است. با «شروع ثبت داده» یا خروجی گرفتن، فایل JSON اینجا می‌آید.</string>
+    <string name="recordings_line">%1$s کیلوبایت · %2$s · %3$s</string>
+    <string name="recordings_sent">به دیتابیس رسیده</string>
+    <string name="recordings_waiting">منتظر ارسال</string>
+    <string name="recordings_share">اشتراک</string>
+    <string name="recordings_delete">حذف</string>
+    <string name="recordings_delete_title">حذف فایل از گوشی؟</string>
+    <string name="recordings_delete_text">«%1$s» هم از همین گوشی و هم از دیتابیس آنلاین (نسخهٔ خام بارگذاری‌شده) پاک می‌شود. این کار برگشت ندارد.</string>
+    <string name="recordings_deleting">در حال حذف…</string>
+    <string name="recordings_delete_failed">حذف انجام نشد (اتصال اینترنت یا دسترسی)؛ فایل هنوز سر جایش است. دوباره تلاش کنید.</string>
+    <string name="recordings_delete_confirm">حذف</string>
+    <string name="recordings_cancel">انصراف</string>
+</resources>

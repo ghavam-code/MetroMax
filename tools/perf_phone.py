@@ -3,7 +3,7 @@ import re, sys, time
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 import adb_ui as ui
 
-PKG = "ir.metroyab"
+PKG = "ir.metromax"
 sh = lambda *a: ui.adb("shell", *a)
 T = lambda s: re.findall(r'text="([^"]+)"', s)
 

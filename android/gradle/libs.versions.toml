@@ -5,21 +5,25 @@ ksp = "2.3.13"
 
 compileSdk = "37"
 targetSdk = "36"
-minSdk = "29"
+# Android 5.0. Newer AndroidX releases need Android 6, so the versions below are the last ones that still run on 5.
+minSdk = "21"
 
-coreKtx = "1.19.1"
-activityCompose = "1.13.0"
-lifecycle = "2.10.0"
-composeBom = "2026.09.00"
-room = "2.8.5"
-datastore = "1.2.1"
+coreKtx = "1.17.0"
+activityCompose = "1.10.1"
+lifecycle = "2.9.4"
+composeBom = "2025.11.01"  # last BOM on Compose 1.9 (Android 5+); 1.10 needs Android 6
+room = "2.7.2"
+datastore = "1.1.7"
 work = "2.10.0"
 coroutines = "1.11.0"
 serializationJson = "1.11.0"
 # Only for the system's one-tap "turn on location" dialog; the app runs without Google services too.
 playServicesLocation = "21.3.0"
 
+desugarJdkLibs = "2.1.5"
 junit = "4.13.2"
+testRunner = "1.6.2"
+testExtJunit = "1.2.1"
 sqliteJdbc = "3.53.4.0"
 
 [libraries]
@@ -47,7 +51,12 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
 
+desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "testRunner" }
+androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "testExtJunit" }
 sqlite-jdbc = { group = "org.xerial", name = "sqlite-jdbc", version.ref = "sqliteJdbc" }
 
 [plugins]

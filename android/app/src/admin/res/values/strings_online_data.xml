@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="online_data_title">مشاهده همه داده‌های دیتابیس آنلاین</string>
+    <string name="online_data_account_not_configured">حساب مدیر در این ساخت تنظیم نشده است.</string>
+    <string name="online_data_retry">تلاش دوباره</string>
+    <string name="online_data_wrong_credentials">ایمیل یا گذرواژه درست نیست</string>
+    <string name="online_data_not_administrator">این حساب مدیر نیست</string>
+    <string name="online_data_no_network">اتصال برقرار نشد</string>
+    <string name="online_data_server_error">خطای سرور (کد %1$s)</string>
+    <string name="online_data_last_refresh">آخرین بارگذاری: %1$s</string>
+    <string name="online_data_reload">بارگذاری مجدد</string>
+    <string name="online_data_loading">در حال دریافت…</string>
+    <string name="online_data_recorded">داده‌های ثبت‌شده (فقط مدیران)</string>
+    <string name="online_data_metro">داده‌های مترو (برای همه)</string>
+    <string name="online_data_count">تعداد ردیف‌ها: %1$s</string>
+    <string name="online_data_previous">قبلی</string>
+    <string name="online_data_next">بعدی</string>
+    <string name="online_data_first">اول</string>
+    <string name="online_data_last">آخر</string>
+    <string name="online_data_page">صفحه %1$s از %2$s</string>
+    <string name="online_data_range">ردیف %1$s تا %2$s از %3$s</string>
+    <string name="online_data_back">بازگشت به فهرست جدول‌ها</string>
+    <string name="online_data_empty">داده‌ای وجود ندارد</string>
+    <string name="online_data_columns_title">ستون‌ها (%1$s)</string>
+    <string name="online_data_columns_expand">نمایش ستون‌ها</string>
+    <string name="online_data_columns_collapse">جمع کردن ستون‌ها</string>
+    <string name="online_data_column_type">" · %1$s"</string>
+    <string name="online_data_column_description">" — %1$s"</string>
+    <string name="online_data_no_description">توضیحی در پایگاه داده ثبت نشده است</string>
+    <string name="online_data_row_number">ردیف</string>
+    <string name="online_data_close">بستن</string>
+    <string name="online_data_yes">بله</string>
+    <string name="online_data_no">خیر</string>
+    <string name="online_data_null">—</string>
+    <string name="online_data_ellipsis">…</string>
+</resources>

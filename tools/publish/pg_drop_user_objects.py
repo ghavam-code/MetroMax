@@ -9,7 +9,7 @@ touched: removing them breaks the platform. One transaction: all of it or nothin
 import os
 import sys
 
-from pg_inventory import connect
+from online_db import connect
 
 DROP = [
     "DROP SCHEMA IF EXISTS metro_reference CASCADE",

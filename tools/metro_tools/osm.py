@@ -41,7 +41,7 @@ MERGE_DISTANCE_M = 700
 LINE_NAMES_FA = {"tehran": "متروی تهران"}
 NAMED_COLORS = {"yellow": "#F8C300", "red": "#E0001B", "green": "#008033", "blue": "#003380"}
 
-USER_AGENT = "MetroYab-tools/0.1 (station seed builder)"
+USER_AGENT = "MetroMax-tools/0.1 (station seed builder)"
 RAW_FILE = paths.OSM_RAW / "tehran_metro.json"
 
 

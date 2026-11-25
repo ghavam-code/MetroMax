@@ -17,6 +17,8 @@ android/.kotlin/
 android/build/
 android/app/build/
 android/local.properties
+# Owner's admin APK sign-in credentials: never commit.
+android/admin-credentials.properties
 android/captures/
 *.apk
 *.aab
@@ -39,3 +41,11 @@ database-connection.txt
 
 # Online database backups (real data): never commit
 backup/supabase-*/
+
+
+website/video
+work/voice-preview
+work
+website
+docs
+*.md

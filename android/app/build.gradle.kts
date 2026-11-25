@@ -1,5 +1,6 @@
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,16 +11,18 @@ plugins {
 }
 
 android {
-    namespace = "ir.metroyab"
+    namespace = "ir.metromax"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "ir.metroyab"
+        applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 28
-        versionName = "1.1.25"
-        // MetroYab's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
+        versionCode = 60
+        versionName = "1.1.57"
+        // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // MetroMax's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
         // the profile says so instead of pretending. Set to the https address once the server is up.
         buildConfigField("String", "ACCOUNT_API_URL", "\"\"")
         // Every published version stops working on this day (Tehran time) until the person installs a newer one.
@@ -54,26 +57,46 @@ android {
         }
     }
 
-    // Two versions from one code base: "dev" (مترو مکس در حال توسعه) records data and has the survey and admin
-    // sections; "publish" (مترومکس) is what people get, without them. Both install side by side.
+    // Two editions from one code base: "admin" (مترومکس مدیریت) records data and has the survey and admin
+    // sections; "user" (مترومکس) is for passengers. Both install side by side.
     flavorDimensions += "edition"
     productFlavors {
-        create("dev") {
+        create("admin") {
             dimension = "edition"
-            applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "مترو مکس در حال توسعه")
-            buildConfigField("boolean", "DATA_COLLECTION", "true")
+            applicationIdSuffix = ".admin"
+            resValue("string", "app_name", "مترومکس مدیریت")
+            buildConfigField("boolean", "ADMIN_EDITION", "true")
+            // This APK contains the owner's account and must never be given to anyone.
+            val adminCredentials = Properties()
+            val credentialsFile = rootProject.projectDir.resolve("admin-credentials.properties")
+            if (credentialsFile.exists()) {
+                credentialsFile.inputStream().use { adminCredentials.load(it) }
+            }
+            /** Escapes local credentials as Java string literals for this edition's BuildConfig only. */
+            fun credentialLiteral(key: String): String {
+                val value = adminCredentials.getProperty(key, "")
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\r", "\\r")
+                    .replace("\n", "\\n")
+                    .replace("\t", "\\t")
+                return "\"$value\""
+            }
+            buildConfigField("String", "ADMIN_EMAIL", credentialLiteral("email"))
+            buildConfigField("String", "ADMIN_PASSWORD", credentialLiteral("password"))
         }
-        create("publish") {
+        create("user") {
             dimension = "edition"
             resValue("string", "app_name", "مترومکس")
-            buildConfigField("boolean", "DATA_COLLECTION", "false")
+            buildConfigField("boolean", "ADMIN_EDITION", "false")
         }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // java.time and friends on Android 5-7.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -90,10 +113,10 @@ android {
 
 tasks.withType<Test>().configureEach {
     // Replay tests find recorded rides and the reference DB relative to the repository.
-    systemProperty("metroyab.repo", rootProject.projectDir.parentFile.absolutePath)
-    // RideReplayTest: -Dmetroyab.ride=<exported ride.json> replays that one file.
-    System.getProperty("metroyab.ride")?.let { systemProperty("metroyab.ride", it) }
-    for (key in listOf("metroyab.db", "metroyab.rides", "metroyab.report")) System.getProperty(key)?.let { systemProperty(key, it) }
+    systemProperty("metromax.repo", rootProject.projectDir.parentFile.absolutePath)
+    // RideReplayTest: -Dmetromax.ride=<exported ride.json> replays that one file.
+    System.getProperty("metromax.ride")?.let { systemProperty("metromax.ride", it) }
+    for (key in listOf("metromax.db", "metromax.rides", "metromax.report", "metromax.flips")) System.getProperty(key)?.let { systemProperty(key, it) }
 }
 
 room {
@@ -127,8 +150,16 @@ dependencies {
     // The one-tap "turn on location" dialog of Google Play services (a phone without them gets the settings screen).
     implementation(libs.play.services.location)
 
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     // Replay tests read the prepackaged reference DB directly.
     testImplementation(libs.sqlite.jdbc)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

@@ -2,24 +2,9 @@
 database-connection.txt (excluded from git) via the environment, never from source code.
 
     set SUPABASE_PASSWORD=...   (or read from the file)
-    python -I tools/publish/pg_inventory.py
+    python tools/publish/pg_inventory.py
 """
-import os
-import sys
-
-import psycopg
-
-HOST = "aws-1-ap-south-1.pooler.supabase.com"
-PORT = 5432
-DB = "postgres"
-USER = "postgres.dhdfumrmiymbyfdnlois"
-
-
-def connect():
-    password = os.environ.get("SUPABASE_PASSWORD")
-    if not password:
-        sys.exit("set SUPABASE_PASSWORD first")
-    return psycopg.connect(host=HOST, port=PORT, dbname=DB, user=USER, password=password, sslmode="require", connect_timeout=15)
+from online_db import connect
 
 
 def main():

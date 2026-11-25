@@ -19,10 +19,12 @@ from pathlib import Path
 from . import osm, paths
 from .brt import _query as overpass
 
-BBOX = (35.55, 51.10, 35.85, 51.65)      # south, west, north, east: Tehran
-LAT0, LON0 = 35.7, 51.4                   # the plane's origin (the app uses the same)
-RAW_DIR = paths.OSM_RAW / "basemap"
-ASSET = paths.ANDROID_APP / "src" / "main" / "assets" / "map" / "tehran.bin"
+from .cities import TEHRAN, City
+
+# Tehran's (the metro tracks below are Tehran's); every other city's map comes from its own [City] (cities.py).
+BBOX = TEHRAN.bbox                        # south, west, north, east
+LAT0, LON0 = TEHRAN.lat0, TEHRAN.lon0     # the plane's origin (the app uses the same)
+RAW_DIR = TEHRAN.raw_dir
 GEO_TRACKS_CSV = paths.SEED / "geo_tracks.csv"
 
 # Layers drawn from the zoomed-out view inward; each lists the OSM highway values it holds.
@@ -37,25 +39,27 @@ PLACES = ("city", "town", "suburb", "neighbourhood", "quarter")
 KX = 110_540.0 * math.cos(math.radians(LAT0))
 
 
-def xy(lat: float, lon: float) -> tuple[float, float]:
-    return (lon - LON0) * KX, -(lat - LAT0) * 110_540.0
+def xy(lat: float, lon: float, city: City = TEHRAN) -> tuple[float, float]:
+    """Metres east / south of [city]'s origin (the app's plane for that city: model/MapPlane.kt)."""
+    kx = KX if city is TEHRAN else 110_540.0 * math.cos(math.radians(city.lat0))
+    return (lon - city.lon0) * kx, -(lat - city.lat0) * 110_540.0
 
 
 # --------------------------------------------------------------------------- fetch
 
-def tiles(rows: int, cols: int):
-    s, w, n, e = BBOX
+def tiles(rows: int, cols: int, city: City = TEHRAN):
+    s, w, n, e = city.bbox
     for r in range(rows):
         for c in range(cols):
             yield (s + (n - s) * r / rows, w + (e - w) * c / cols, s + (n - s) * (r + 1) / rows, w + (e - w) * (c + 1) / cols)
 
 
-def fetch(layer: str, values: tuple[str, ...], rows: int, cols: int, pause: float = 4.0) -> None:
+def fetch(layer: str, values: tuple[str, ...], rows: int, cols: int, pause: float = 4.0, city: City = TEHRAN) -> None:
     """Roads of one layer, tile by tile. A tile already on disk is not asked again."""
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    city.raw_dir.mkdir(parents=True, exist_ok=True)
     pattern = "|".join(values)
-    for i, (s, w, n, e) in enumerate(tiles(rows, cols)):
-        out = RAW_DIR / f"{layer}_{i:02d}.json"
+    for i, (s, w, n, e) in enumerate(tiles(rows, cols, city)):
+        out = city.raw_dir / f"{layer}_{i:02d}.json"
         if out.exists():
             continue
         q = f'[out:json][timeout:180];way["highway"~"^({pattern})$"]({s:.5f},{w:.5f},{n:.5f},{e:.5f});out geom qt;'
@@ -65,12 +69,12 @@ def fetch(layer: str, values: tuple[str, ...], rows: int, cols: int, pause: floa
         time.sleep(pause)
 
 
-def fetch_places() -> None:
-    out = RAW_DIR / "places.json"
+def fetch_places(city: City = TEHRAN) -> None:
+    out = city.raw_dir / "places.json"
     if out.exists():
         return
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
-    s, w, n, e = BBOX
+    city.raw_dir.mkdir(parents=True, exist_ok=True)
+    s, w, n, e = city.bbox
     q = f'[out:json][timeout:120];node["place"~"^({"|".join(PLACES)})$"]["name"]({s},{w},{n},{e});out;'
     out.write_text(json.dumps({"elements": overpass(q, attempts=4, timeout=180)}, ensure_ascii=False), encoding="utf-8")
 
@@ -109,21 +113,21 @@ def _varint(out: bytearray, value: int) -> None:
     out.append(value)
 
 
-def _polylines(layer: str, tolerance: float) -> list[list[tuple[float, float]]]:
+def _polylines(layer: str, tolerance: float, city: City = TEHRAN, raw_dir: Path | None = None) -> list[list[tuple[float, float]]]:
     out = []
-    for f in sorted(RAW_DIR.glob(f"{layer}_*.json")):
+    for f in sorted((raw_dir or city.raw_dir).glob(f"{layer}_*.json")):
         for el in json.loads(f.read_text(encoding="utf-8"))["elements"]:
             geom = el.get("geometry")
             if el.get("type") != "way" or not geom or len(geom) < 2:
                 continue
-            pts = simplify([xy(g["lat"], g["lon"]) for g in geom], tolerance)
+            pts = simplify([xy(g["lat"], g["lon"], city) for g in geom], tolerance)
             if len(pts) >= 2:
                 out.append(pts)
     return out
 
 
-def build() -> dict:
-    """Packs the fetched tiles into assets/map/tehran.bin: zlib( magic, layers, places ).
+def build(city: City = TEHRAN, raw_dir: Path | None = None, out: Path | None = None) -> dict:
+    """Packs the fetched tiles into the city's asset (assets/map/<slug>.bin): zlib( magic, layers, places ).
 
     Points are decimetres on the plane, each polyline a first point then zigzag-varint deltas.
     """
@@ -132,7 +136,7 @@ def build() -> dict:
     seen: set[tuple] = set()
     layers = []
     for name, _values, tol in LAYERS:
-        polys = _polylines(name, tol)
+        polys = _polylines(name, tol, city, raw_dir)
         # The tiles overlap along their edges: one way is asked twice. Drop exact repeats.
         unique = []
         for p in polys:
@@ -154,22 +158,23 @@ def build() -> dict:
                 _varint(body, iy - py)
                 px, py = ix, iy
     places = []
-    pf = RAW_DIR / "places.json"
+    pf = (raw_dir or city.raw_dir) / "places.json"
     if pf.exists():
         for el in json.loads(pf.read_text(encoding="utf-8"))["elements"]:
             name = (el.get("tags") or {}).get("name", "").strip()
             kind = (el.get("tags") or {}).get("place", "")
             if name and kind in PLACES:
-                x, y = xy(el["lat"], el["lon"])
+                x, y = xy(el["lat"], el["lon"], city)
                 places.append((PLACES.index(kind), round(x), round(y), osm.clean_name_fa(name)))
     body += struct.pack("<I", len(places))
     for kind, x, y, name in places:
         raw = name.encode("utf-8")
         body += struct.pack("<Bii", kind, x, y) + struct.pack("<B", len(raw)) + raw
-    ASSET.parent.mkdir(parents=True, exist_ok=True)
-    ASSET.write_bytes(zlib.compress(bytes(body), 9))
+    asset = out or city.roads_path
+    asset.parent.mkdir(parents=True, exist_ok=True)
+    asset.write_bytes(zlib.compress(bytes(body), 9))
     counts["places"] = len(places)
-    counts["bytes"] = ASSET.stat().st_size
+    counts["bytes"] = asset.stat().st_size
     return counts
 
 

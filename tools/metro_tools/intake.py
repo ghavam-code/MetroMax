@@ -1,4 +1,4 @@
-"""Import files exported by the app ("metroyab.export.v1") into the master database.
+"""Import files exported by the app ("metromax.export.v1") into the master database.
 
 Nothing here decides which station a cell belongs to; it only stores raw,
 sanity-checked observations. Interpretation happens in labeling.py/promote.py.
@@ -16,7 +16,9 @@ from pathlib import Path
 from . import paths
 from .db import transaction
 
-FORMAT = "metroyab.export.v1"
+FORMAT = "metromax.export.v1"
+# Exports made before the rename (1.1.42 and older) still carry the old format id; they stay importable.
+ACCEPTED_FORMATS = {FORMAT, "metroyab.export.v1"}
 RATS = {"LTE", "NR", "WCDMA", "GSM"}
 MOTIONS = {"STILL", "MOVING", "UNKNOWN"}
 MARK_KINDS = {"arrived", "confirm_yes", "confirm_no"}
@@ -92,7 +94,7 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
     except (OSError, ValueError) as exc:
         result.skip(f"unreadable: {exc}")
         return result
-    if doc.get("format") != FORMAT:
+    if doc.get("format") not in ACCEPTED_FORMATS:
         result.skip(f"format {doc.get('format')!r}")
         return result
     device = doc.get("device") or {}

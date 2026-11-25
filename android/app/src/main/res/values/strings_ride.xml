@@ -6,7 +6,9 @@
     <string name="warn_expected_next">طبق مسیر، ایستگاه بعدی باید %1$s می‌بود.</string>
     <string name="warn_check_route">مسیر را در اپ و تابلوهای ایستگاه چک کنید؛ مسیر جدید محاسبه شد.</string>
     <string name="warn_location_off_title">موقعیت مکانی گوشی خاموش است</string>
-    <string name="warn_location_off_text">بدون آن اندروید اطلاعات آنتن نمی‌دهد. اپ در حال اجرا می‌ماند و با روشن کردن موقعیت، خودکار ادامه می‌دهد.</string>
+    <string name="warn_airplane_title">حالت پرواز روشن است</string>
+    <string name="warn_airplane_text">در حالت پرواز دقت GPS گوشی کم می‌شود و ایستگاه‌ها ممکن است دیر یا اشتباه اعلام شوند. برای سفر بهتر، حالت پرواز را خاموش کنید.</string>
+    <string name="warn_location_off_text">بدون آن مترومکس ایستگاه‌ها را دنبال نمی‌کند. برنامه در حال اجرا می‌ماند و با روشن کردن موقعیت، خودکار ادامه می‌دهد.</string>
     <string name="warn_stalled_title">سیستم گوشی اسکن را متوقف کرد</string>
     <string name="warn_stalled_text">اسکن %1$s ثانیه متوقف ماند. در تنظیمات اپ، «اجرا در پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</string>
     <string name="live_passing">در حال عبور از %1$s</string>
@@ -28,7 +30,7 @@
     <string name="sched_note">زمان‌ها از برنامه رسمی مترو است و ممکن است کمی جابه‌جا شود.</string>
     <string name="sched_leg">%1$s: حرکت %2$s ← رسیدن %3$s</string>
     <string name="map_toggle_trains">نمایش قطارها طبق برنامه</string>
-    <string name="map_toggle_style">نقشه‌ی جغرافیایی تهران / نقشه‌ی شماتیک</string>
+    <string name="map_toggle_style">نقشه‌ی جغرافیایی شهر / نقشه‌ی شماتیک</string>
     <string name="live_sheet_empty">با شروع جستجو یا انتخاب مقصد، اطلاعات سفر این‌جا نشان داده می‌شود.</string>
     <string name="brt_near">نزدیک ایستگاه BRT «%1$s» • %2$s متر</string>
     <string name="place_my_location">موقعیت من</string>
@@ -37,7 +39,7 @@
     <string name="place_near">نزدیک %1$s</string>
     <string name="place_no_location">موقعیت پیدا نشد؛ جایی با آسمان باز امتحان کنید.</string>
     <string name="place_no_link">در متن کپی‌شده مکانی پیدا نشد؛ لینک مکان (گوگل‌مپ، نشان، بلد، ویز) را کپی کنید.</string>
-    <string name="place_outside">این مکان خارج از محدوده‌ی تهران است.</string>
+    <string name="place_outside">این مکان خارج از محدوده‌ی مترو این شهر است.</string>
     <string name="trip_need_origin">مبدا را مشخص کنید: ایستگاه، موقعیت من یا نقطه‌ای از نقشهٔ تهران.</string>
     <string name="route_title">مسیر پیشنهادی</string>
     <string name="route_minutes">دقیقه تا مقصد</string>
@@ -58,7 +60,7 @@
     <string name="trip_brt_no_tracking">جستجو فقط برای مترو است؛ برای مقصد BRT فقط زمان تقریبی رسیدن نشان داده می‌شود.</string>
     <string name="live_station">ایستگاه %1$s</string>
     <string name="live_searching">در حال تشخیص ایستگاه…</string>
-    <string name="live_no_cell_data">هنوز داده آنتنی ثبت نشده است</string>
+    <string name="live_no_cell_data">اعلام خودکار ایستگاه در این شهر هنوز آماده نیست</string>
     <string name="live_no_permission">دسترسی موقعیت داده نشده است</string>
     <string name="live_next">بعدی: %1$s</string>
     <string name="live_stops_left">%1$s ایستگاه تا %2$s</string>
@@ -80,7 +82,6 @@
     <string name="motion_moving">در حرکت</string>
     <string name="motion_unknown">نامشخص</string>
     <string name="candidates">گزینه‌های محتمل</string>
-    <string name="confirm_question">آیا الان در ایستگاه %1$s هستید؟</string>
     <string name="sim_summary">%1$s: %2$s آنتن، %3$s شناخته‌شده</string>
     <string name="alarm_ringing">آلارم مقصد در حال پخش است</string>
     <string name="trip_to">سفر به %1$s</string>
@@ -100,7 +101,6 @@
     <string name="trip_alarm_before">هشدار قبل از مقصد</string>
     <string name="trip_alarm_at_destination">فقط در مقصد</string>
     <string name="trip_alarm_n_before">%1$s ایستگاه قبل</string>
-    <string name="trip_start">شروع سفر</string>
     <string name="trip_cancel">لغو سفر</string>
     <string name="trip_no_route">مسیری بین این دو ایستگاه پیدا نشد.</string>
     <string name="trip_choose">انتخاب</string>
@@ -117,7 +117,7 @@
     <string name="passed_title">قطار در این ایستگاه‌ها احتمالاً توقف نکرد</string>
     <string name="notes_title">یادداشت زنده</string>
     <string name="notes_hint">هر چیزی در مسیر دیدید یا شنیدید بنویسید؛ با ساعت و ایستگاه ثبت و همراه سفر اکسپورت می‌شود.</string>
-    <string name="notes_placeholder">مثلاً: اپراتور اعلام کرد ایستگاه بعد زمزم است</string>
+    <string name="notes_placeholder">مثلاً: بلندگوی قطار گفت ایستگاه بعد زمزم است</string>
     <string name="notes_send">ثبت</string>
     <string name="notes_count">%1$s یادداشت ثبت شد</string>
     <string name="note_doors_open">قطار ایستاد / درها باز شد</string>
@@ -145,10 +145,8 @@
     <string name="stat_shops">فروشگاه‌های تأییدشده</string>
     <string name="stat_quiz">امتیاز مسابقه‌های قطار</string>
     <string name="jv_to">سفر به %1$s</string>
-    <string name="jv_minutes">دقیقه تا مقصد</string>
     <string name="jv_arrive_label">رسیدن</string>
     <string name="jv_around">حدود %1$s</string>
-    <string name="jv_stops">%1$s ایستگاه</string>
     <string name="jv_transfers">%1$s تعویض خط</string>
     <string name="jv_no_transfer">بدون تعویض خط</string>
     <string name="jv_board">سوار</string>
@@ -167,7 +165,7 @@
     <string name="alert_transfer_next">ایستگاه بعد %1$s: آماده تعویض خط به</string>
     <string name="alert_destination_next">ایستگاه بعد مقصد شماست: %1$s</string>
     <string name="warn_auto_stop_title">سفر تمام شد</string>
-    <string name="warn_auto_stop_text">۲۰ دقیقه است که هیچ آنتن متروی آشنایی دیده نشده؛ جستجو خودکار متوقف شد تا باتری مصرف نشود.</string>
+    <string name="warn_auto_stop_text">۲۰ دقیقه است که سفری در مترو دیده نشده؛ جستجو خودکار متوقف شد تا باتری مصرف نشود.</string>
     <string name="jv_summary">خلاصه مسیر</string>
     <string name="jv_details">توضیح دقیق مسیر</string>
     <string name="jv_sum_towards">به سمت %1$s</string>
@@ -176,7 +174,7 @@
     <string name="alarm_transfer_title">تعویض خط در «%1$s»</string>
     <string name="pins_title">ایستگاه‌های پین‌شده</string>
     <string name="live_toggle_info">باز و بسته کردن اطلاعات</string>
-    <string name="place_on_map">انتخاب از روی نقشه تهران</string>
+    <string name="place_on_map">انتخاب از روی نقشه</string>
     <string name="map_pick_hint">روی نقشه بزنید تا مکان انتخاب شود</string>
     <string name="map_pick_confirm">تأیید مکان</string>
     <string name="trip_start_metro_part">شروع جستجو برای بخش مترو (تا «%1$s»)</string>

@@ -8,7 +8,7 @@ counts.txt. No pg_dump needed.
 import datetime as dt
 from pathlib import Path
 
-from pg_inventory import connect
+from online_db import connect
 
 REPO = Path(__file__).resolve().parents[2]
 
