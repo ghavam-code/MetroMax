@@ -3,6 +3,7 @@
 Line "t-1":  A(1) - B(2) - C(3) - D(4) - E(5) - F(6)   (both directions)
 """
 
+import gzip
 import json
 import sqlite3
 import tempfile
@@ -75,6 +76,56 @@ class PipelineTest(unittest.TestCase):
         path = self.tmp / f"export{self.n}.json"
         path.write_text(json.dumps(doc), encoding="utf-8")
         return intake.import_file(self.conn, path)
+
+    def test_rejects_malformed_records_before_writing(self):
+        valid_scan = {"t": T0, "cells": [cell(1001)]}
+        valid = session("first", T0, [valid_scan])
+        cases = [
+            ([], "export: expected an object"),
+            ({"format": intake.FORMAT, "device": []}, "export.device: expected an object"),
+            (export_doc("device-1", {}), "export.sessions: expected an array"),
+            (export_doc("device-1", [valid, None]), "export.sessions[1]: expected an object"),
+            (export_doc("device-1", [valid | {"scans": [None]}]), ".scans[0]: expected an object"),
+            (export_doc("device-1", [valid | {"scans": [valid_scan | {"cells": [[]]}]}]),
+             ".cells[0]: expected an object"),
+            (export_doc("device-1", [valid | {"scans": [valid_scan | {"gps": []}]}]),
+             ".gps: expected an object"),
+            (export_doc("device-1", [valid | {"marks": [None]}]), ".marks[0]: expected an object"),
+            (export_doc("device-1", [valid | {"marks": [{"kind": {}}]}]), ".kind: expected a string"),
+            (export_doc("device-1", [valid | {"events": "bad"}]), ".events: expected an array"),
+            (export_doc("device-1", [valid | {"events": [{"detail": "\ud800"}]}]),
+             ".detail: expected valid Unicode"),
+            (export_doc("device-1", [valid | {"events": [{"value": 1 << 64}]}]),
+             ".value: expected a finite number"),
+        ]
+        for doc, reason in cases:
+            with self.subTest(reason=reason):
+                result = self.submit(doc)
+                self.assertEqual("rejected", result.status)
+                self.assertIn(reason, next(iter(result.skipped)))
+        for table in ("device", "import_batch", "session", "scan"):
+            self.assertEqual(0, self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+
+    def test_import_continues_after_invalid_recordings(self):
+        incoming, processed = self.tmp / "incoming", self.tmp / "processed"
+        incoming.mkdir()
+        (incoming / "01-invalid.json").write_text("[]", encoding="utf-8")
+        compressed = gzip.compress(b"{}")
+        (incoming / "02-truncated.gz").write_bytes(compressed[:-2])
+        (incoming / "03-bad-deflate.gz").write_bytes(compressed[:10] + b"\xff" + compressed[11:])
+        valid = export_doc("device-1", [session("legacy", T0, [{"t": T0, "cells": None}])])
+        valid["format"] = "metroyab.export.v1"
+        (incoming / "04-legacy.json").write_text(json.dumps(valid), encoding="utf-8")
+
+        results = intake.import_incoming(self.conn, incoming, processed)
+
+        self.assertEqual(["rejected", "rejected", "rejected", "imported"], [r.status for r in results])
+        for unreadable in results[1:3]:
+            self.assertIn("unreadable", next(iter(unreadable.skipped)))
+        self.assertEqual(1, results[3].scans)
+        self.assertTrue((processed / "04-legacy.json").is_file())
+        self.assertEqual(["01-invalid.json", "02-truncated.gz", "03-bad-deflate.gz"],
+                         sorted(f.name for f in incoming.iterdir()))
 
     def process(self, rounds: int = 2):
         for _ in range(rounds):

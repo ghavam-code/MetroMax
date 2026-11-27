@@ -63,9 +63,10 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
     // The map fills the screen; the station sign, the warnings and the transfer guide float over its
     // top, and everything else (trip, timetable, notes, details) slides up from the bottom.
     Box(Modifier.fillMaxSize()) {
-        if (network != null) {
+        reference?.let { ref ->
             LiveMap(
-                state, network, reference?.metro ?: network, reference?.brt, reference?.timetable, advisor, pro = profile.isPro(), closed = reference?.closed,
+                state, ref.network, ref.metro, ref.brt, ref.timetable, advisor, ref.mapPlane,
+                pro = profile.isPro(), closed = ref.closed,
                 onSetDestination = { dest -> gate(PermissionNeed.TRIP) { vm.startTrip(dest, null) } },
                 modifier = Modifier.fillMaxSize(),
             )

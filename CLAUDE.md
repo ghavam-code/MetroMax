@@ -18,7 +18,7 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   + `metro-lines-location.geojson`) via `python -m metro_tools import-neshan <csv> <geojson> --write` (Tehran ids never
   change; other cities in `data/seed/cities/<slug>/`, ids 1001+/2001+/3001+/4001+, no cells yet, surface never guessed).
   Each city's map: `model/City.kt` `CityMap` (twin: `tools/metro_tools/cities.py`, `tests/test_cities.py` checks they agree):
-  its own plane origin (`model/MapPlane`, set by `ReferenceBuilder.build`), street map `basemap-pbf <iran .osm.pbf> --city <slug> --install` (Geofabrik extract, minutes; `work/iran-*.osm.pbf`; `fetch-basemap --city` = Overpass, hours),
+  its own plane origin (immutable `model/MapPlane` on the city's `ReferenceData`), street map `basemap-pbf <iran .osm.pbf> --city <slug> --install` (Geofabrik extract, minutes; `work/iran-*.osm.pbf`; `fetch-basemap --city` = Overpass, hours),
   border `fetch-boundaries --city <slug>`, pan box, opening view. Their trains run on an estimated timetable
   (`city_schedule.py` from `data/seed/cities/<slug>/service.csv`: hours/headway with sources, hop times from course length
   at the published end-to-end time or average speed; source `estimate:<slug>`), apart from Tehran's 71 official patterns.

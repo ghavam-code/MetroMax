@@ -43,6 +43,8 @@ data class ReferenceData(
     /** The city this data was cut to (Settings). */
     val city: City = City.Default,
 ) {
+    /** Coordinates for the routes and map assets of this reference snapshot. */
+    val mapPlane = MapPlane(city)
     val dataVersion: String? get() = meta["data_version"]
 }
 
@@ -66,8 +68,6 @@ class ReferenceRows(
 /** Turns [ReferenceRows] into the in-memory model. Pure - shared by the app and the tests. */
 object ReferenceBuilder {
     fun build(all: ReferenceRows, city: City = City.Default): ReferenceData {
-        // The map's plane follows the city (its streets and borders are packed on it).
-        MapPlane.use(city)
         val rows = forCity(all, city)
         // Only what is open: inactive lines (with their routes) and inactive stations are left out of the app.
         val activeLines = rows.lines.filter { it.active == 1 }.mapTo(HashSet()) { it.id }

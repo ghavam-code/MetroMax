@@ -5,6 +5,7 @@ package ir.metromax.ui.live
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import ir.metromax.tracking.contract.TrackingState
+import ir.metromax.model.MapPlane
 import ir.metromax.ui.map.rememberBaseMap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.heightIn
@@ -49,7 +50,7 @@ import ir.metromax.ui.map.MetroMap
 @Composable
 internal fun LiveMap(
     state: TrackingState, all: MetroNetwork, metro: MetroNetwork, brt: MetroNetwork?, timetable: Timetable?, advisor: ScheduleAdvisor?,
-    pro: Boolean, onSetDestination: (Int) -> Unit, modifier: Modifier = Modifier,
+    plane: MapPlane, pro: Boolean, onSetDestination: (Int) -> Unit, modifier: Modifier = Modifier,
     /** Lines not open yet: drawn greyed with a "closed" sign on the metro map, nothing more. */
     closed: MetroNetwork? = null,
 ) {
@@ -68,7 +69,7 @@ internal fun LiveMap(
     fun settle() { if (!metroOn && !brtOn && !cityOn) metroOn = true }
     // The plain map is gone: it is always the real metro (true bends); the street map is the optional layer.
     val realMap = true
-    val baseMap by rememberBaseMap(enabled = cityOn)
+    val baseMap by rememberBaseMap(plane.city, enabled = cityOn)
     val brtOnly = brt
     val network = when {
         metroOn && brtOn -> all
@@ -78,7 +79,9 @@ internal fun LiveMap(
     // The closed lines join the map (only where the metro shows); the network the rest uses stays the open one.
     val mapNetwork = remember(network, closed, metroOn) { if (closed != null && metroOn) network.withClosed(closed) else network }
     val closedOnly = remember(network, closed) { closed?.stations?.map { it.id }?.filter { network.stationById[it] == null }?.toSet().orEmpty() }
-    val geometry = remember(mapNetwork, realMap) { MapGeometry(mapNetwork, realMap, closed?.lines?.mapTo(HashSet()) { it.id }.orEmpty(), closedOnly) }
+    val geometry = remember(mapNetwork, realMap, plane, closed, closedOnly) {
+        MapGeometry(mapNetwork, plane, realMap, closed?.lines?.mapTo(HashSet()) { it.id }.orEmpty(), closedOnly)
+    }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val trip = state.estimate.trip
     val path = remember(trip) { trip?.plan?.mapTo(HashSet()) { it.stationId }.orEmpty() }
@@ -103,7 +106,7 @@ internal fun LiveMap(
     val gpsPoint: Offset? = when {
         !state.trackingOn -> null
         state.brtStopId != null && geometry.points.containsKey(state.brtStopId) -> state.brtStopId?.let { geometry.points[it] }
-        fix != null && fixFresh -> MapGeometry.project(fix.lat, fix.lon)
+        fix != null && fixFresh -> geometry.project(fix.lat, fix.lon)
         else -> null
     }
 

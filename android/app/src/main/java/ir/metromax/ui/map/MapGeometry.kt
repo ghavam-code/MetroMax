@@ -25,7 +25,10 @@ data class MapSegment(
  * reference DB (1 hop = [UNIT] world units) and falls back to geographic positions
  * (metres) when the DB has none. Pure geometry; no Compose state.
  */
-class MapGeometry(network: MetroNetwork, geographic: Boolean = false, closedLines: Set<String> = emptySet(), val closedStations: Set<Int> = emptySet()) {
+class MapGeometry(
+    network: MetroNetwork, val plane: MapPlane, geographic: Boolean = false,
+    closedLines: Set<String> = emptySet(), val closedStations: Set<Int> = emptySet(),
+) {
     val points: Map<Int, Offset>
     val isSchematic: Boolean
     /** All stations. */
@@ -227,13 +230,13 @@ class MapGeometry(network: MetroNetwork, geographic: Boolean = false, closedLine
         routes.any { ids -> ids.indexOf(a).let { i -> i >= 0 && ids.indexOf(b) > i } }
     }?.key
 
+    /** Puts a geographic point in the same world as this map's tracks and streets. */
+    fun project(lat: Double, lon: Double): Offset = plane.project(lat, lon)
+
+    /** Converts a point picked on this map back to latitude and longitude. */
+    fun unproject(p: Offset): Pair<Double, Double> = plane.lat(p.y.toDouble()) to plane.lon(p.x.toDouble())
+
     companion object {
-        /** Latitude / longitude -> metres east and south of the city's middle: the world of the geographic map ([MapPlane]). */
-        fun project(lat: Double, lon: Double): Offset = Offset(MapPlane.x(lon).toFloat(), MapPlane.y(lat).toFloat())
-
-        /** The other way: a point of the geographic map's world -> latitude / longitude. */
-        fun unproject(p: Offset): Pair<Double, Double> = MapPlane.lat(p.y.toDouble()) to MapPlane.lon(p.x.toDouble())
-
         /**
          * Only what the map shows of [estimate] (see [markerPosition]): two scans that look
          * the same on the map give equal values, so the map - and its full redraw - is
@@ -265,3 +268,6 @@ class MapGeometry(network: MetroNetwork, geographic: Boolean = false, closedLine
         private const val AT_STATION_PROBABILITY = 0.8
     }
 }
+
+/** Adapts metre coordinates to the map UI for both the network and its borders. */
+internal fun MapPlane.project(lat: Double, lon: Double): Offset = Offset(x(lon).toFloat(), y(lat).toFloat())

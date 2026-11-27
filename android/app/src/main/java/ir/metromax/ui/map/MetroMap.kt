@@ -1,7 +1,5 @@
 package ir.metromax.ui.map
 
-import ir.metromax.model.CityMap
-import ir.metromax.model.MapPlane
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Animatable
@@ -111,12 +109,12 @@ fun MetroMap(
     var canvasTop by remember { mutableFloatStateOf(0f) }   // where the map starts below the window's top edge
     val windowHeight = LocalView.current.height
     // Another city (Settings) is another set of stations: the view is fitted afresh.
-    val cityKey = remember(geometry) { geometry.points.keys.minOrNull() }
+    val cityKey = geometry.plane.city
     var scale by remember(cityKey) { mutableFloatStateOf(0f) }        // pixels per metre; 0 = not fitted yet
     var offset by remember(cityKey) { mutableStateOf(Offset.Zero) }   // screen position of world origin
     var follow by remember { mutableStateOf(true) }
     var showNames by rememberSaveable { mutableStateOf(true) }
-    val borders by rememberBorders()
+    val borders by rememberBorders(geometry.plane)
     val showTrains = trainsOn && liveTrainsAllowed
     // Scheduled positions of all trains, refreshed every few seconds while shown and visible,
     // computed off the main thread (a few thousand trips).
@@ -167,7 +165,7 @@ fun MetroMap(
 
     val fitScale = remember(size, geometry) { fitScale(geometry.bounds, size) }
     // The city's own opening view (CityMap): Tehran a square in its centre, the others their whole network.
-    val cityMap = MapPlane.city.map
+    val cityMap = cityKey.map
     val startAt = cityMap.startStationId?.let { geometry.points[it] }
     val startScale = cityMap.startScale
     val coreScale = remember(size, geometry, fitBounds) { fitScale(fitBounds ?: geometry.coreBounds, size) }
@@ -199,7 +197,7 @@ fun MetroMap(
     // How far a pan may go: the network and (city map) the city's own box (CityMap), the same rule for every city.
     // Not the borders: Tehran's include both provinces, and a pan could run far into empty Alborz.
     val panBounds = remember(geometry, cityMap, geographic) {
-        if (geographic) unionOf(geometry.bounds, cityBox(cityMap)) else geometry.bounds
+        if (geographic) unionOf(geometry.bounds, cityBox(geometry)) else geometry.bounds
     }
     val minScale = fitScale
     // The city map zooms down to the streets (a few metres a pixel).
@@ -320,8 +318,9 @@ fun MetroMap(
 }
 
 /** The box a city's streets were fetched for, on the map's plane: the city map pans no further. */
-private fun cityBox(map: CityMap): Rect {
-    val nw = MapGeometry.project(map.north, map.west)
-    val se = MapGeometry.project(map.south, map.east)
+private fun cityBox(geometry: MapGeometry): Rect {
+    val map = geometry.plane.city.map
+    val nw = geometry.project(map.north, map.west)
+    val se = geometry.project(map.south, map.east)
     return Rect(nw.x, nw.y, se.x, se.y)
 }

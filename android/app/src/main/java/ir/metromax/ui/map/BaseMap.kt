@@ -1,6 +1,5 @@
 package ir.metromax.ui.map
 
-import ir.metromax.model.MapPlane
 import ir.metromax.model.CityMap
 import ir.metromax.model.City
 import androidx.compose.ui.graphics.asImageBitmap
@@ -12,6 +11,7 @@ import android.content.Context
 import android.graphics.Paint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
@@ -175,20 +175,23 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
 
 /** The city map, read once off the main thread; null until then (and where the file is absent). */
 @Composable
-fun rememberBaseMap(enabled: Boolean = true, city: City = MapPlane.city): State<BaseMap?> {
+fun rememberBaseMap(city: City, enabled: Boolean = true): State<BaseMap?> {
     val context = LocalContext.current.applicationContext
-    // Read only once the city map is wanted: the plain metro map never pays for it. Another city: its own file.
-    if (cachedCity != city) { cached = null; cachedCity = city }
-    return produceState<BaseMap?>(initialValue = cached, context, enabled, city) {
-        if (enabled && cached == null) cached = withContext(Dispatchers.IO) { BaseMap.load(context, city) }
-        // Switched off: the parsed streets are let go too (read again in a moment if the layer comes back).
-        if (!enabled) cached = null
-        value = if (enabled) cached else null
+    // Recreate the displayed state on city changes while keeping at most one parsed map in the shared cache.
+    return key(city, enabled) {
+        produceState(cachedBaseMap?.takeIf { enabled && it.first == city }?.second, context) {
+            if (enabled) {
+                val map = value ?: withContext(Dispatchers.IO) { BaseMap.load(context, city) }
+                if (map != null) cachedBaseMap = city to map
+                value = map
+            } else if (cachedBaseMap?.first == city) {
+                cachedBaseMap = null
+            }
+        }
     }
 }
 
-private var cached: BaseMap? = null
-private var cachedCity: City? = null
+private var cachedBaseMap: Pair<City, BaseMap>? = null
 
 /** A growing float array (a boxed list of a million segments would cost tens of megabytes). */
 private class FloatList {

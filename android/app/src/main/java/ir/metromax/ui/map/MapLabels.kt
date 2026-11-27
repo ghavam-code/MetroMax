@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -115,14 +116,14 @@ internal fun rememberBaseImage(
 ): State<BaseMap.RenderedBase?> {
     val density = LocalDensity.current
     val roadInk = MaterialTheme.colorScheme.onSurface
-    val image = remember { mutableStateOf<BaseMap.RenderedBase?>(null) }
+    val image = remember { mutableStateOf<Pair<BaseMap, BaseMap.RenderedBase>?>(null) }
     val sizeNow = size()
     LaunchedEffect(baseMap, geographic, sizeNow, roadInk) {
         val base = baseMap
         // Pictures no longer shown are freed two steps late: the newest may still be on its way to the screen.
         var retired: BaseMap.RenderedBase? = null
         if (!geographic || base == null || sizeNow.width <= 0f) {
-            val last = image.value
+            val last = image.value?.second
             image.value = null
             delay(RELEASE_AFTER_MS)
             last?.release()
@@ -136,13 +137,16 @@ internal fun rememberBaseImage(
             .collectLatest { (sc, o) ->
                 if (sc <= 0f) return@collectLatest
                 val fresh = base.render(sc, o, sizeNow, widths, inks)
-                val previous = image.value
-                image.value = fresh
+                val previous = image.value?.second
+                image.value = base to fresh
                 retired?.release()
                 retired = previous
             }
     }
-    return image
+    // A newly selected city's layer can be cached before its first picture is rendered.
+    return remember(baseMap) {
+        derivedStateOf { image.value?.takeIf { it.first === baseMap }?.second }
+    }
 }
 
 /** A street picture taken off the screen is freed this much later (a frame may still be drawing it). */

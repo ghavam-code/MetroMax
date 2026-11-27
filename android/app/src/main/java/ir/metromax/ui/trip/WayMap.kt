@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.engine.Estimate
+import ir.metromax.model.MapPlane
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
 import ir.metromax.planner.Leg
@@ -48,9 +49,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * as A and B, and under it what part of the way is walking, BRT and metro.
  */
 @Composable
-internal fun WayPanel(way: PlannedWay, network: MetroNetwork, from: Place, to: Place) {
-    val geometry = remember(network) { MapGeometry(network, geographic = true) }
-    val baseMap by rememberBaseMap(enabled = true)
+internal fun WayPanel(way: PlannedWay, network: MetroNetwork, plane: MapPlane, from: Place, to: Place) {
+    val geometry = remember(network, plane) { MapGeometry(network, plane, geographic = true) }
+    val baseMap by rememberBaseMap(plane.city)
     val drawn = remember(way, from, to, geometry) { WayOnMap.of(way, geometry, from, to) }
     SectionCard(stringResource(R.string.way_map_title)) {
         Box(Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(14.dp))) {
@@ -84,8 +85,8 @@ private fun LegendItem(icon: ImageVector, color: Color, label: Int, seconds: Int
 internal class WayOnMap(val stations: Set<Int>, val overlay: MapOverlay, val bounds: Rect) {
     companion object {
         fun of(way: PlannedWay, geometry: MapGeometry, from: Place, to: Place): WayOnMap {
-            val start = MapGeometry.project(from.lat, from.lon)
-            val end = MapGeometry.project(to.lat, to.lon)
+            val start = geometry.project(from.lat, from.lon)
+            val end = geometry.project(to.lat, to.lon)
             val stations = linkedSetOf<Int>()
             val labelled = linkedSetOf<Int>()
             val walks = mutableListOf<Pair<Offset, Offset>>()

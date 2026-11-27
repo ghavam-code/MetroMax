@@ -22,7 +22,7 @@ class MapLoadTest {
         assumeTrue(File(repo, "android/app/src/main/assets/database/metro.db").exists())
         val ref = ReplayTest().loadReferenceForTmp()
         val buildStart = System.nanoTime()
-        val geometry = MapGeometry(ref.network, geographic = true)
+        val geometry = MapGeometry(ref.network, ref.mapPlane, geographic = true)
         val buildMs = (System.nanoTime() - buildStart) / 1e6
         val size = Size(1080f, 2400f)
         val bounds = geometry.bounds

@@ -81,7 +81,8 @@ fun TripScreen(vm: MainViewModel) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     // Planning is for everyone; following the ride (the alarm, the station we are at, the start found by itself) is Pro.
     val canTrack = profile.can(Feature.TRIP_TRACKING)
-    val network = reference?.network ?: return
+    val ref = reference ?: return
+    val network = ref.network
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
@@ -142,12 +143,12 @@ fun TripScreen(vm: MainViewModel) {
                 // Where to go and which stations to take, whole way: from the station the train is at (else from the start).
                 val from = state.estimate.stationId?.let { id -> network.stationById[id]?.let(::placeOfStation) } ?: origin
                 if (from != null) {
-                    val planner = remember(network, reference?.lineTimes) { TripPlanner(network, reference?.lineTimes.orEmpty()) }
+                    val planner = remember(network, ref.lineTimes) { TripPlanner(network, ref.lineTimes) }
                     val way = remember(from, destination, nowS / 60) { planner.plan(from, destination, nowS) }
                     if (way != null) {
                         RoutePlanView(way, network, nowS, tracked = way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }?.rides.orEmpty())
                         // The map of a mixed way sits under the suggested route.
-                        WayPanel(way, network, from, destination)
+                        WayPanel(way, network, ref.mapPlane, from, destination)
                     }
                 }
             }
@@ -160,7 +161,7 @@ fun TripScreen(vm: MainViewModel) {
         // planned over metro, BRT and walking together.
         // The origin first, then the destination (owner, Nov 2026: people typed their origin into the first field).
         PlaceField(
-            stringResource(if (canTrack) R.string.trip_origin else R.string.trip_origin_required), origin, network, stringResource(if (canTrack) R.string.trip_origin_auto else R.string.trip_choose),
+            stringResource(if (canTrack) R.string.trip_origin else R.string.trip_origin_required), origin, network, ref.mapPlane, stringResource(if (canTrack) R.string.trip_origin_auto else R.string.trip_choose),
             onPick = { vm.setOrigin(it); originMessage = null },
             onMyLocation = {
                 gate(PermissionNeed.LOCATION) {
@@ -177,7 +178,7 @@ fun TripScreen(vm: MainViewModel) {
             message = originMessage,
         )
         PlaceField(
-            stringResource(R.string.trip_destination), destination, network, stringResource(R.string.trip_choose),
+            stringResource(R.string.trip_destination), destination, network, ref.mapPlane, stringResource(R.string.trip_choose),
             onPick = { vm.setDestination(it); destinationMessage = null },
             pins = settings.pinnedDestinations,
             onPinsChange = { list -> vm.updateSettings { it.copy(pinnedDestinations = list) } },
@@ -193,13 +194,13 @@ fun TripScreen(vm: MainViewModel) {
             if (from == null) {
                 Banner(stringResource(R.string.trip_need_origin))
             } else {
-                val planner = remember(network, reference?.lineTimes) { TripPlanner(network, reference?.lineTimes.orEmpty()) }
+                val planner = remember(network, ref.lineTimes) { TripPlanner(network, ref.lineTimes) }
                 val way = remember(from, destination, nowS / 60) { destination?.let { planner.plan(from, it, nowS) } }
                 if (way == null) Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
                 else {
                     val metroPartOfWay = way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }
                     RoutePlanView(way, network, nowS, tracked = metroPartOfWay?.rides.orEmpty())
-                    WayPanel(way, network, from, destination ?: from)
+                    WayPanel(way, network, ref.mapPlane, from, destination ?: from)
                     // Searching and alerts are for the metro only: start them for the metro part of the way (every metro
                     // ride that follows without a walk or a bus between, so a change of line does not end it early).
                     val metroPart = way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }

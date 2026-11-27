@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Rect
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
@@ -21,7 +22,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.zip.InflaterInputStream
 
-/** One border: a province's or a city's, as a path in the map's world (metres, see [MapGeometry.project]). */
+/** One border: a province's or a city's, as a path in the map's world (metres, see [MapPlane]). */
 class Border(val province: Boolean, val name: String, val path: Path)
 
 /**
@@ -33,7 +34,9 @@ class Borders(val items: List<Border>) {
     val bounds: Rect? = items.map { it.path.getBounds() }.reduceOrNull(::unionOf)
 
     companion object {
-        fun load(context: Context, city: City): Borders? = runCatching {
+        /** Reads and projects the border asset on the same plane as the tracks. */
+        fun load(context: Context, plane: MapPlane): Borders? = runCatching {
+            val city = plane.city
             val shown = city.map.bordersShown
             val text = context.assets.open(city.map.bordersAsset).use { InflaterInputStream(it).readBytes() }.decodeToString()
             val root = Json.parseToJsonElement(text).jsonObject
@@ -44,13 +47,13 @@ class Borders(val items: List<Border>) {
                     val v: JsonArray = way.jsonArray
                     var la = v[0].jsonPrimitive.int
                     var lo = v[1].jsonPrimitive.int
-                    var p = MapGeometry.project(la / 1e5, lo / 1e5)
+                    var p = plane.project(la / 1e5, lo / 1e5)
                     path.moveTo(p.x, p.y)
                     var i = 2
                     while (i + 1 < v.size) {
                         la += v[i].jsonPrimitive.int
                         lo += v[i + 1].jsonPrimitive.int
-                        p = MapGeometry.project(la / 1e5, lo / 1e5)
+                        p = plane.project(la / 1e5, lo / 1e5)
                         path.lineTo(p.x, p.y)
                         i += 2
                     }
@@ -61,15 +64,18 @@ class Borders(val items: List<Border>) {
     }
 }
 
-private var cachedBorders: Borders? = null
-private var bordersCity: City? = null
+private var cachedBorders: Pair<City, Borders>? = null
 
+/** Loads only this plane's borders, starting with an empty layer if the city changes. */
 @Composable
-fun rememberBorders(city: City = MapPlane.city): State<Borders?> {
+fun rememberBorders(plane: MapPlane): State<Borders?> {
     val context = LocalContext.current.applicationContext
-    if (bordersCity != city) { cachedBorders = null; bordersCity = city }
-    return produceState<Borders?>(initialValue = cachedBorders, context, city) {
-        if (cachedBorders == null) cachedBorders = withContext(Dispatchers.IO) { Borders.load(context, city) }
-        value = cachedBorders
+    val city = plane.city
+    return key(city) {
+        produceState(cachedBorders?.takeIf { it.first == city }?.second, context) {
+            val borders = value ?: withContext(Dispatchers.IO) { Borders.load(context, plane) }
+            if (borders != null) cachedBorders = city to borders
+            value = borders
+        }
     }
 }

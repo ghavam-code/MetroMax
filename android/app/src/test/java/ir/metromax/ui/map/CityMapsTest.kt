@@ -14,8 +14,8 @@ import ir.metromax.data.reference.TtPatternEntity
 import ir.metromax.data.reference.TtPatternStopEntity
 import ir.metromax.data.reference.TtTripEntity
 import ir.metromax.model.City
-import ir.metromax.model.MapPlane
 import ir.metromax.schedule.DayType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -35,13 +35,32 @@ class CityMapsTest {
     private val assets = File(repo, "android/app/src/main/assets")
 
     @Test
+    fun two_reference_models_keep_independent_map_planes() {
+        val rows = ReferenceRows(
+            lines = emptyList(), stations = emptyList(), routes = emptyList(), routeStops = emptyList(),
+            cellStations = emptyList(), neighborStations = emptyList(), meta = emptyList(), trackBends = emptyList(),
+        )
+        val tehran = ReferenceBuilder.build(rows, City.TEHRAN)
+        val tehranGeometry = MapGeometry(tehran.network, tehran.mapPlane, geographic = true)
+        val mashhad = ReferenceBuilder.build(rows, City.MASHHAD)
+        val mashhadGeometry = MapGeometry(mashhad.network, mashhad.mapPlane, geographic = true)
+
+        val tehranCenter = tehran.city.map
+        val mashhadCenter = mashhad.city.map
+        assertEquals(tehranCenter.lat0 to tehranCenter.lon0, tehranGeometry.unproject(Offset.Zero))
+        assertEquals(mashhadCenter.lat0 to mashhadCenter.lon0, mashhadGeometry.unproject(Offset.Zero))
+        assertTrue(tehranGeometry.project(tehranCenter.lat0, tehranCenter.lon0).getDistance() < 0.01f)
+        assertTrue(mashhadGeometry.project(mashhadCenter.lat0, mashhadCenter.lon0).getDistance() < 0.01f)
+        assertTrue(mashhadGeometry.project(tehranCenter.lat0, tehranCenter.lon0).getDistance() > 100_000f)
+    }
+
+    @Test
     fun every_city_has_a_working_map() {
         assumeTrue(db.exists())
         val rows = load()
         val size = Size(1080f, 2400f)
         for (city in City.entries) {
             val ref = ReferenceBuilder.build(rows, city)
-            assertTrue("${city.id}: the plane follows the city", MapPlane.city == city)
             val metro = ref.metro
             assertTrue("${city.id}: has stations", metro.stations.isNotEmpty())
 
@@ -57,7 +76,7 @@ class CityMapsTest {
             assertTrue("${city.id}: no border ${m.bordersAsset}", File(assets, m.bordersAsset).length() > 100)
 
             // The map: geometry, a view that fits, every pan stays with its centre inside the city box.
-            val geometry = MapGeometry(ref.network, geographic = true)
+            val geometry = MapGeometry(ref.network, ref.mapPlane, geographic = true)
             assertTrue("${city.id}: no points", geometry.points.isNotEmpty())
             val curved = geometry.segments.count { it.via.isNotEmpty() }
             assertTrue("${city.id}: no hop has a real course ($curved)", curved > 0)
@@ -68,8 +87,8 @@ class CityMapsTest {
             straight.take(5).forEach { (s, m) -> println("  ${city.id} straight: ${s.lineId} ${s.from}-${s.to} ${m.toInt()} m") }
             // Shahr-e Aftab - Imam Khomeini Airport runs over unopened Vavan: it must keep its real course.
             if (city == City.TEHRAN) assertTrue("Parand drawn straight past Vavan", straight.none { (s, _) -> s.from == 124 && s.to == 125 })
-            val nw = MapGeometry.project(m.north, m.west)
-            val se = MapGeometry.project(m.south, m.east)
+            val nw = geometry.project(m.north, m.west)
+            val se = geometry.project(m.south, m.east)
             val box = androidx.compose.ui.geometry.Rect(nw.x, nw.y, se.x, se.y)
             val bounds = unionOf(geometry.bounds, box)
             val scale = fitScale(geometry.bounds, size)
@@ -89,7 +108,6 @@ class CityMapsTest {
             println("${city.id}: ${metro.stations.size} stations, $curved hops with a course, ${trains.size} trains at noon")
             assertTrue("${city.id}: no train at noon", trains.isNotEmpty())
         }
-        MapPlane.use(City.Default)
     }
 
     private fun load(): ReferenceRows = DriverManager.getConnection("jdbc:sqlite:${db.absolutePath}").use { c ->

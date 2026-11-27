@@ -18,8 +18,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 62
-        versionName = "1.1.57"
+        versionCode = 63
+        versionName = "1.1.58"
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // MetroMax's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:

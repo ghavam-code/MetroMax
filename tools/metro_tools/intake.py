@@ -10,11 +10,13 @@ import json
 import shutil
 import sqlite3
 import time
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import paths
 from .db import transaction
+from .intake_validation import validate_document
 
 FORMAT = "metromax.export.v1"
 # Exports made before the rename (1.1.42 and older) still carry the old format id; they stay importable.
@@ -58,7 +60,7 @@ def _clean_gps(gps) -> tuple:
     age = gps.get("age_ms") if isinstance(gps.get("age_ms"), int) else None
     return float(lat), float(lon), float(acc), speed, age
 
-def _read(path: Path) -> tuple[bytes, dict]:
+def _read(path: Path) -> tuple[bytes, object]:
     raw = path.read_bytes()
     text = gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw
     return raw, json.loads(text)
@@ -91,8 +93,13 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
     result = ImportResult(file=path.name, status="rejected")
     try:
         raw, doc = _read(path)
-    except (OSError, ValueError) as exc:
+    except (OSError, EOFError, ValueError, RecursionError, zlib.error) as exc:
         result.skip(f"unreadable: {exc}")
+        return result
+    try:
+        doc = validate_document(doc)
+    except ValueError as exc:
+        result.skip(str(exc))
         return result
     if doc.get("format") not in ACCEPTED_FORMATS:
         result.skip(f"format {doc.get('format')!r}")
@@ -217,7 +224,7 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
 
 def import_incoming(conn: sqlite3.Connection, incoming: Path = paths.INCOMING,
                     processed: Path = paths.PROCESSED) -> list[ImportResult]:
-    """Import every export file in data/incoming and move it to data/processed."""
+    """Import valid exports in order, leaving rejected files in place for review."""
     results = []
     files = sorted(p for p in incoming.glob("*") if p.suffix in (".json", ".gz")) if incoming.exists() else []
     for path in files:

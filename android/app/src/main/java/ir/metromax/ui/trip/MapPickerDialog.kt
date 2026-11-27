@@ -25,6 +25,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ir.metromax.R
 import ir.metromax.engine.Estimate
+import ir.metromax.model.MapPlane
 import ir.metromax.model.MetroNetwork
 import ir.metromax.ui.map.MapGeometry
 import ir.metromax.ui.map.MetroMap
@@ -32,9 +33,9 @@ import ir.metromax.ui.map.rememberBaseMap
 
 /** Pick a place on the Tehran map: tap it (a station or any spot), then confirm. */
 @Composable
-fun MapPickerDialog(network: MetroNetwork, onDismiss: () -> Unit, onPicked: (lat: Double, lon: Double) -> Unit) {
-    val geometry = remember(network) { MapGeometry(network, geographic = true) }
-    val baseMap by rememberBaseMap(enabled = true)
+fun MapPickerDialog(network: MetroNetwork, plane: MapPlane, onDismiss: () -> Unit, onPicked: (lat: Double, lon: Double) -> Unit) {
+    val geometry = remember(network, plane) { MapGeometry(network, plane, geographic = true) }
+    val baseMap by rememberBaseMap(plane.city)
     var picked by remember { mutableStateOf<Offset?>(null) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -57,7 +58,7 @@ fun MapPickerDialog(network: MetroNetwork, onDismiss: () -> Unit, onPicked: (lat
                 ) {
                     OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_cancel)) }
                     Button(
-                        onClick = { picked?.let { MapGeometry.unproject(it).let { (la, lo) -> onPicked(la, lo) } } },
+                        onClick = { picked?.let { geometry.unproject(it).let { (la, lo) -> onPicked(la, lo) } } },
                         enabled = picked != null, modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.map_pick_confirm)) }
                 }

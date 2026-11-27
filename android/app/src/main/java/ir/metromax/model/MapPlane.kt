@@ -7,27 +7,22 @@ import kotlin.math.cos
  * ([CityMap.lat0]/[CityMap.lon0]), so distances are true in that city (one plane for all of Iran would squeeze Shiraz
  * by 7 %). The street map files are packed on the same plane (tools/metro_tools/basemap.py `xy`).
  *
- * One city at a time: [use] is called when the reference data of a city is built, before any of its map is drawn.
+ * Each reference snapshot keeps its own plane so maps of different cities can coexist.
  */
-object MapPlane {
-    @Volatile
-    private var origin = Origin(City.Default)
+class MapPlane(val city: City) {
+    private val lat0 = city.map.lat0
+    private val lon0 = city.map.lon0
+    private val metresPerDegreeLon = METERS_PER_DEGREE_LAT * cos(Math.toRadians(lat0))
 
-    val city: City get() = origin.city
+    /** Projects longitude onto the eastward axis, in metres. */
+    fun x(lon: Double): Double = (lon - lon0) * metresPerDegreeLon
 
-    fun use(city: City) {
-        if (origin.city != city) origin = Origin(city)
-    }
+    /** Projects latitude onto the southward axis, in metres. */
+    fun y(lat: Double): Double = -(lat - lat0) * METERS_PER_DEGREE_LAT
 
-    /** Latitude / longitude -> (x, y) metres on the current city's plane. */
-    fun x(lon: Double): Double = origin.let { (lon - it.lon0) * it.kx }
-    fun y(lat: Double): Double = origin.let { -(lat - it.lat0) * METERS_PER_DEGREE_LAT }
-    fun lat(y: Double): Double = origin.lat0 - y / METERS_PER_DEGREE_LAT
-    fun lon(x: Double): Double = origin.let { it.lon0 + x / it.kx }
+    /** Recovers latitude from a distance south of this city's origin. */
+    fun lat(y: Double): Double = lat0 - y / METERS_PER_DEGREE_LAT
 
-    private class Origin(val city: City) {
-        val lat0 = city.map.lat0
-        val lon0 = city.map.lon0
-        val kx = METERS_PER_DEGREE_LAT * cos(Math.toRadians(lat0))
-    }
+    /** Recovers longitude from a distance east of this city's origin. */
+    fun lon(x: Double): Double = lon0 + x / metresPerDegreeLon
 }

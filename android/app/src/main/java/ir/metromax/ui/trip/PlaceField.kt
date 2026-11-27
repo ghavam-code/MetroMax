@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
+import ir.metromax.model.MapPlane
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.Station
 import ir.metromax.model.distanceM
@@ -55,6 +56,7 @@ fun PlaceField(
     label: String,
     place: Place?,
     network: MetroNetwork,
+    plane: MapPlane,
     emptyText: String,
     onPick: (Place?) -> Unit,
     /** Up to [MAX_PINS] stations kept for this end only (the origin's and the destination's differ). */
@@ -91,7 +93,7 @@ fun PlaceField(
     }
     if (onMap) {
         MapPickerDialog(
-            network, onDismiss = { onMap = false },
+            network, plane, onDismiss = { onMap = false },
             onPicked = { lat, lon ->
                 onMap = false
                 onPick(pointPlace(network, LinkResult.Found(lat, lon), pointName, nearText))
