@@ -17,27 +17,32 @@ Before publishing (all marked in index.html with "BEFORE PUBLISHING")
 1. canonical + og:image tags: they need the real https address; they are commented out now.
    Put a 1200x630 picture at assets/img/og.png if you want link previews.
 2. The "به‌زودی" download buttons (hero and the last section) are disabled placeholders: put the real links in.
-3. Contact line in the footer ("— (به‌زودی)").
-4. Statements that must stay true when the app changes: the numbers in the strip (146 stations, 10 BRT lines,
-   81 places, 100 ranks) and the "light" section (measured on version 1.1.16, one phone).
+3. Check city and timetable coverage against the passenger app. The embedded map shows a sample of the
+   Tehran network, with illustrative train movement. Keep the home page and the 404 fallback in sync.
 
 Preview offline
 - Double-click index.html (works from file://). Chrome, Edge and Firefox are fine.
+- The initial theme follows the device setting. The header toggle remembers a choice in browser storage when available.
+- The trip example goes from Karaj (Shahid Soltani) to Tajrish via lines 5, 2 and 1.
 
 Rebuilding the map (only if the metro data changes)
 - From the project root:  python website/tools/gen_map.py
   It reads the project's seed CSVs (OpenStreetMap positions) and rewrites assets/js/mapdata.js.
 
-Credits that must stay in the footer
-- OpenStreetMap contributors (ODbL) - station positions.
+Attribution and licenses
+- OpenStreetMap contributors (ODbL) - the linked credit appears beside the map.
 - Vazirmatn font, SIL OFL 1.1 - assets/fonts/OFL-NOTICE.txt
 - Microsoft Fluent Emoji (3D icons and avatars), MIT - assets/img/FLUENT_EMOJI_LICENSE.txt
 
 Files
 - index.html            the whole page (Persian, right-to-left, mobile first)
 - assets/css/style.css  styles
-- assets/js/main.js     animations (reveal on scroll, live station board, sticky phone story, real map with moving trains, fireworks)
+- assets/js/main.js     animations (reveal on scroll, sample station board, sticky phone story, Tehran map with illustrative train movement)
+- assets/js/preview.js  plays the chat and quiz examples once while in view. Their complete results are in the HTML.
+- Shop, wallet, station and rank previews are static HTML. The footer contains the contact email.
 - assets/js/mapdata.js  generated map data
+- assets/img/poi_*.webp and medal_011.webp are selected copies of passenger app artwork
+- Check city coverage, station examples, access levels and service status against the passenger app as they change.
 - assets/fonts, assets/img
 The animations only run while their part of the page is on screen and stop completely for visitors who ask their
 device for reduced motion.

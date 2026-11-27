@@ -8,6 +8,23 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var fa = function (n) { return String(n).replace(/\d/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹"[d]; }); };
 
+  var themeToggle = $("#theme-toggle");
+  if (themeToggle) {
+    var root = document.documentElement;
+    var themeColor = $('meta[name="theme-color"]');
+    var light = root.dataset.theme === "light";
+    themeToggle.setAttribute("aria-pressed", String(light));
+    themeToggle.hidden = false;
+    themeToggle.addEventListener("click", function () {
+      light = !light;
+      var theme = light ? "light" : "dark";
+      root.dataset.theme = theme;
+      themeColor.content = light ? "#FAF8F2" : "#0B0B0C";
+      themeToggle.setAttribute("aria-pressed", String(light));
+      try { localStorage.setItem("metromax-theme", theme); } catch (error) { console.warn("MetroMax theme preference:", error); }
+    });
+  }
+
   /* ---- one observer for reveals, "live" sections (animations run only on screen), counters, bars ---- */
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
@@ -39,31 +56,39 @@
   function onScroll() { bar.classList.toggle("solid", window.scrollY > 40); }
   window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
-  /* ---- hero: the live station board rides line 3 ---- */
-  var L3 = ["آزادگان", "نعمت‌آباد", "عبدل‌آباد", "شهرک شریعتی", "زمزم", "جوادیه", "راه‌آهن", "مهدیه", "منیریه", "تئاترشهر"];
+  /* ---- hero: sample line 5 segment from Karaj to Sadeghiyeh ---- */
+  var stations = ["کرج (شهید سلطانی)", "اتمسفر", "گرمدره", "وردآورد", "ایران خودرو", "چیتگر", "ورزشگاه آزادی", "ارم سبز", "صادقیه"];
   var board = $("#hero-board");
   if (board) {
     var nameEl = $(".name", board), nextEl = $(".nx", board), fillEl = $(".mini-line i", board), trainEl = $(".mini-line .train", board);
     var dotsEl = $(".mini-line", board), leftEl = $(".left", board);
-    L3.forEach(function (n, i) {
-      var d = document.createElement("em"); d.style.right = (i / (L3.length - 1) * 100) + "%"; dotsEl.insertBefore(d, trainEl);
+    stations.forEach(function (n, i) {
+      var d = document.createElement("em"); d.style.right = (i / (stations.length - 1) * 100) + "%"; dotsEl.insertBefore(d, trainEl);
     });
     var dots = $$("em", dotsEl), at = 0;
     var show = function (i) {
       nameEl.classList.add("swap");
       setTimeout(function () {
-        nameEl.textContent = L3[i]; nextEl.textContent = L3[i + 1] || L3[0]; leftEl.textContent = fa(L3.length - 1 - i);
+        nameEl.textContent = stations[i];
+        nextEl.textContent = stations[i + 1] || "—";
+        leftEl.textContent = stations[i + 1] ? fa(stations.length - 1 - i) + " ایستگاه" : "همین ایستگاه";
         nameEl.classList.remove("swap");
       }, 280);
-      var pos = i / (L3.length - 1) * 100;
+      var pos = i / (stations.length - 1) * 100;
       fillEl.style.width = pos + "%"; trainEl.style.right = pos + "%";
       dots.forEach(function (d, k) { d.classList.toggle("done", k <= i); });
     };
-    show(0);
+    dots[0].classList.add("done");
     var timer = null;
     watch(board, function (vis) {
       clearInterval(timer);
-      if (vis && !reduce) timer = setInterval(function () { at = (at + 1) % L3.length; show(at); }, 3200);
+      if (vis && !reduce && at < stations.length - 1) {
+        timer = setInterval(function () {
+          at += 1;
+          show(at);
+          if (at === stations.length - 1) clearInterval(timer);
+        }, 3200);
+      }
     });
   }
 
@@ -141,7 +166,7 @@
     // trains: two per line, only while the map is on screen
     var trains = [];
     data.lines.forEach(function (l) {
-      var p = paths[l.id]; if (!p._len) return;
+      var p = paths[l.id]; if (reduce || !p._len) return;
       for (var k = 0; k < 2; k++) {
         var el = mk("circle", { r: 7, fill: l.color, "class": "tr" }, gTr); el.style.display = "none";
         trains.push({ line: l.id, el: el, p: p, t: (k * .5 + Math.random() * .2) % 1, v: (0.016 + Math.random() * .01) * (k ? -1 : 1) });
@@ -162,43 +187,12 @@
         drawn = true;
         $$(".ln", svg).forEach(function (p) { p.style.strokeDashoffset = 0; });
         svg.classList.add("ready");
-        setTimeout(function () { trains.forEach(function (t) { if (!t.el._hidden) t.el.style.display = ""; }); }, reduce ? 0 : 1800);
+        setTimeout(function () { trains.forEach(function (t) { if (!t.p.classList.contains("dim")) t.el.style.display = ""; }); }, reduce ? 0 : 1800);
       }
       cancelAnimationFrame(raf);
       if (vis && !reduce) { last = performance.now(); raf = requestAnimationFrame(frame); }
     });
     $("#map-count").textContent = fa(data.stationsShown);
-  }
-
-  /* ---- the fireworks of a new rank (a few seconds, then the canvas goes quiet) ---- */
-  var fwBtn = $("#fw-btn"), cv = $("#fw"), toast = $("#toast");
-  if (fwBtn && cv) {
-    var ctx = cv.getContext("2d"), parts = [], fwRaf = 0, until = 0;
-    var size = function () { cv.width = innerWidth; cv.height = innerHeight; };
-    size(); addEventListener("resize", size);
-    var palette = ["#F5B800", "#FFD54A", "#FF4A3D", "#35A7FF", "#36C46B", "#fff", "#B45CFF"];
-    var burst = function () {
-      var x = innerWidth * (0.15 + Math.random() * 0.7), y = innerHeight * (0.12 + Math.random() * 0.4), c = palette[(Math.random() * palette.length) | 0];
-      for (var i = 0; i < 46; i++) {
-        var a = Math.random() * 6.283, s = 1.5 + Math.random() * 4.2;
-        parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: c });
-      }
-    };
-    var step = function (t) {
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      if (t < until && Math.random() < 0.09) burst();
-      parts = parts.filter(function (p) { return p.life > 0.02; });
-      parts.forEach(function (p) {
-        p.x += p.vx; p.y += p.vy; p.vx *= .985; p.vy = p.vy * .985 + .05; p.life *= .968;
-        ctx.globalAlpha = p.life; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 2.6 * p.life + .6, 0, 6.283); ctx.fill();
-      });
-      if (parts.length || t < until) fwRaf = requestAnimationFrame(step); else ctx.clearRect(0, 0, cv.width, cv.height);
-    };
-    fwBtn.addEventListener("click", function () {
-      if (reduce) { toast.classList.add("show"); setTimeout(function () { toast.classList.remove("show"); }, 3200); return; }
-      cancelAnimationFrame(fwRaf); until = performance.now() + 3000; burst(); burst(); fwRaf = requestAnimationFrame(step);
-      toast.classList.add("show"); setTimeout(function () { toast.classList.remove("show"); }, 3200);
-    });
   }
 
   /* ---- marquee: the row is written twice so it loops without a jump ---- */

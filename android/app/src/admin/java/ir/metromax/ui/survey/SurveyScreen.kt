@@ -184,6 +184,7 @@ fun SurveyScreen(vm: MainViewModel) {
                 }
             }
         }
+        SurveyClock()
         Button(
             // The station stays: the user moves to the next one with the arrow, when the train gets there.
             onClick = { stationId?.let { vm.mark(it, lineId = lineId) } },

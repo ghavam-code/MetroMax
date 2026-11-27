@@ -70,6 +70,7 @@
     <string name="survey_line">خط</string>
     <string name="survey_direction">جهت</string>
     <string name="survey_mark">الان در %1$s هستم</string>
+    <string name="survey_clock_tehran">زمان تهران: %1$s</string>
     <string name="survey_pick_line">اول خط را انتخاب کنید؛ بعد جهت و ایستگاه.</string>
     <string name="survey_previous">قبلی</string>
     <string name="survey_next">بعدی</string>
