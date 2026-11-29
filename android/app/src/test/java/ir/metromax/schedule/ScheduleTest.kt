@@ -60,11 +60,15 @@ class ScheduleTest {
 
     @Test
     fun positionsInterpolateBetweenStations() {
-        // Trip 0 of l1a left A at 06:00; at 06:03 it is half way from B to C.
+        // Trip 0 of l1a: published at B 06:02, at C 06:04. On the map it stands at B 06:02:15-06:02:30 (TrainMovement)
+        // and reaches C at 06:04:15, so at 06:03 it is 30 of the 105 seconds from B to C.
         val pos = timetable.positions(day, h6 + 180).single { it.train.routeId == "l1a" && it.train.index == 0 }
         assertEquals(2, pos.fromStation)
         assertEquals(3, pos.toStation)
-        assertEquals(0.5, pos.fraction, 1e-9)
+        assertEquals(30.0 / 105, pos.fraction, 1e-9)
+        val standing = timetable.positions(day, h6 + 140).single { it.train.routeId == "l1a" && it.train.index == 0 }
+        assertEquals(2, standing.fromStation)
+        assertEquals(0.0, standing.fraction, 1e-9)
     }
 
     @Test

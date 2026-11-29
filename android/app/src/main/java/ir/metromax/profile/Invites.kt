@@ -2,7 +2,7 @@ package ir.metromax.profile
 
 /**
  * Invites: everyone has a short code from their install id and a personal link. When someone signs up with it
- * and buys Pro, the inviter gets a discount of [InviteRewards.DISCOUNT_DAYS] days on their next subscription, points and
+ * and buys Pro, the inviter gets [InviteRewards.GIFT_DAYS] days of Pro, [InviteRewards.POINTS] points and
  * a notification (see [InviteRewards]; the server tells who signed up and who bought). The link opens the app on
  * `metromax://invite/CODE`.
  */

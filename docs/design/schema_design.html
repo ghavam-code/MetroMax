@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طراحی دیتابیس مترومکس</title>
+<style>
+  :root { --ink:#1d2430; --muted:#6b7585; --line:#d7dce5; --bg:#f6f7fa; --card:#fff; --accent:#2563eb; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink:#e8ecf3; --muted:#9aa4b5; --line:#2e3644; --bg:#14171d; --card:#1c212b; --accent:#7aa7ff; } }
+  :root[data-theme="dark"] { --ink:#e8ecf3; --muted:#9aa4b5; --line:#2e3644; --bg:#14171d; --card:#1c212b; --accent:#7aa7ff; }
+  body { margin:0; font-family: Tahoma, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px 20px; border-bottom:1px solid var(--line); background:var(--card); }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .meta { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns: 260px 1fr; gap:16px; padding:16px; align-items:start; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  nav, section.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  nav a { display:block; padding:8px 10px; border-radius:8px; color:var(--ink); text-decoration:none; }
+  nav a:hover, nav a.on { background:var(--bg); color:var(--accent); }
+  .tag { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); margin-inline-start:6px; }
+  .tag.proposed { color:#b45309; border-color:#f59e0b; } .tag.agreed { color:#166534; border-color:#22c55e; } .tag.built { color:#1d4ed8; border-color:#3b82f6; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:right; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  code { font-family: Consolas, monospace; direction:ltr; unicode-bidi:isolate; }
+  .pk { color:#b45309; font-weight:700; } .fk { color:var(--accent); }
+  .diagram { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  .box { border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-width:170px; background:var(--bg); }
+  .box b { display:block; margin-bottom:4px; }
+  ul { padding-inline-start:20px; line-height:1.9; }
+  .note { color:var(--muted); font-size:13px; margin-top:10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>طراحی دیتابیس مترومکس</h1>
+  <div class="meta" id="meta"></div>
+</header>
+<main>
+  <nav id="nav"></nav>
+  <section class="card" id="view"></section>
+</main>
+<script src="schema_design.js"></script>
+<script>
+(function () {
+  const D = window.SCHEMA_DESIGN;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const statusLabel = { proposed: "پیشنهاد", agreed: "تأیید شده", built: "ساخته شده" };
+  const tables = D.tables;
+
+  document.getElementById("meta").textContent = "به‌روزرسانی: " + D.updated + " · " + D.naming;
+
+  function nav(current) {
+    const items = tables.map(t => `<a href="#${esc(t.name)}" class="${t.name === current ? "on" : ""}">${esc(t.name)}<span class="tag ${t.status}">${statusLabel[t.status] || t.status}</span></a>`);
+    items.push(`<a href="#next">جدول‌های بعدی (${D.next.length})</a>`);
+    document.getElementById("nav").innerHTML = items.join("");
+  }
+
+  function diagram(t) {
+    const refs = t.columns.filter(c => c.fk).map(c => {
+      const target = c.fk.split(".").slice(0, -1).join(".");
+      return `<div class="box"><b>${esc(t.name)}</b><code>${esc(c.name)}</code> → <code>${esc(c.fk)}</code></div>`;
+    });
+    const self = `<div class="box"><b>${esc(t.name)}</b>${esc(t.purpose.slice(0, 60))}…</div>`;
+    return `<div class="diagram">${self}${refs.join("")}</div>`;
+  }
+
+  function table(t) {
+    const rows = t.columns.map(c => `
+      <tr>
+        <td><code class="${c.pk ? "pk" : ""}">${esc(c.name)}</code>${c.pk ? " 🔑" : ""}</td>
+        <td><code>${esc(c.type)}</code></td>
+        <td>${c.nn ? "لازم" : "اختیاری"}${c.unique ? "، یکتا" : ""}</td>
+        <td>${c.fk ? `<span class="fk"><code>${esc(c.fk)}</code></span>` : ""}</td>
+        <td>${esc(c.note)}</td>
+      </tr>`).join("");
+    const questions = (t.open_questions || []).map(q => `<li>${esc(q)}</li>`).join("");
+    return `
+      <h2 style="font-size:18px;margin:0 0 4px">${esc(t.name)}<span class="tag ${t.status}">${statusLabel[t.status] || t.status}</span></h2>
+      <div class="meta">${esc(t.group)} · ${esc(t.purpose)}</div>
+      <table style="margin-top:12px">
+        <thead><tr><th>ستون</th><th>نوع</th><th>الزامی</th><th>ارجاع</th><th>معنی</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <h3 style="font-size:15px;margin:18px 0 6px">ارتباط با بقیه</h3>
+      ${diagram(t)}
+      ${questions ? `<h3 style="font-size:15px;margin:18px 0 6px">پرسش‌های باز برای شما</h3><ul>${questions}</ul>` : ""}
+      <p class="note">هر بار که فایل schema_design.js را ویرایش کنید و صفحه را رفرش کنید، این بخش تازه می‌شود.</p>`;
+  }
+
+  function nextList() {
+    return `<h2 style="font-size:18px;margin:0 0 8px">جدول‌های بعدی که لازم است طراحی شوند</h2>
+      <p class="meta">به ترتیب پیشنهادی. کدام را بخواهید، همان را طراحی می‌کنیم.</p>
+      <ul>${D.next.map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
+  }
+
+  function render() {
+    const hash = decodeURIComponent(location.hash.slice(1));
+    const current = tables.find(t => t.name === hash) ? hash : (tables[0] && tables[0].name);
+    nav(hash === "next" ? "next" : current);
+    const view = document.getElementById("view");
+    if (hash === "next") { view.innerHTML = nextList(); return; }
+    const t = tables.find(x => x.name === current);
+    view.innerHTML = t ? table(t) : "<p>هنوز جدولی طراحی نشده است.</p>";
+  }
+
+  window.addEventListener("hashchange", render);
+  render();
+})();
+</script>
+</body>
+</html>

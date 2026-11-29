@@ -18,7 +18,7 @@ OUT = Path(__file__).resolve().parent.parent / "site" / "assets" / "js" / "mapda
 
 # the part of the city drawn: Sadeghieh .. Farhangsara, Tajrish .. the south of line 1 / Mehrabad
 BOX = dict(lat0=35.585, lat1=35.815, lon0=51.255, lon1=51.565)
-LINES = ["tehran-1", "tehran-2", "tehran-3", "tehran-4", "tehran-5", "tehran-6", "tehran-7", "tehran-4m"]
+LINES = ["tehran-1", "tehran-2", "tehran-3", "tehran-4", "tehran-5", "tehran-6", "tehran-7", "tehran-4m", "tehran-5g"]
 NAMES = {  # a few names to label the picture (interchanges and ends), looked up by station name
     "تجریش": "t", "امام خمینی": "t", "میدان آزادی": "t", "ایران‌خودرو": "t", "ارم سبز": "t", "صادقیه": "t", "فرهنگسرا": "t", "بسیج": "t", "علامه جعفری": "t", "شهید نواب صفوی": "b",
     "دکتر شریعتی": "t", "میدان محمدیه": "b", "دروازه دولت": "t", "ورزشگاه آزادی": "t", "کهریزک": "b", "میدان انقلاب": "t",

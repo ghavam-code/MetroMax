@@ -1,5 +1,6 @@
 package ir.metromax.engine
 
+import ir.metromax.model.MotionState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,7 +15,11 @@ class WrongWayScenarioTest : EngineFixture() {
     private fun ride(origin: Int?, vararg stations: Int): List<EngineEvent> {
         val engine = TrackingEngine(network, knowledge, relaxed)
         val events = engine.startTrip(Trip(destinationId = 5, alarmStopsBefore = 0, originId = origin)).toMutableList()
-        stations.forEach { events += visit(engine, it) }
+        // With one witness the confirmed wrong-way scenario needs a full stationary window.
+        stations.forEach { station ->
+            repeat(8) { events += scan(engine, MotionState.STILL, cell(100L + station)).events }
+            repeat(10) { events += scan(engine, MotionState.MOVING).events }
+        }
         return events
     }
 
@@ -40,6 +45,23 @@ class WrongWayScenarioTest : EngineFixture() {
     @Test fun a5_one_stop_short_of_the_origin_is_judged_like_any_station_off_the_plan() {
         // It cannot be told apart from riding the wrong way out of the origin: it rings, "no" keeps the trip as it is.
         assertEquals(1, offRoute(ride(2, 1)).single().stationId)
+    }
+
+    @Test fun movingPastAnUnexpectedStationWithOneWitnessKeepsThePlan() {
+        val engine = TrackingEngine(network, knowledge, relaxed)
+        engine.startTrip(Trip(5, 0, 3))
+        visit(engine, 3)
+        repeat(5) {
+            val scan = scan(engine, MotionState.MOVING, cell(102), cell(102, slot = 1))
+            assertTrue(offRoute(scan.events).isEmpty())
+            assertEquals(3, scan.estimate.stationId)
+            assertEquals(4, scan.estimate.nextStationId)
+        }
+        repeat(8) {
+            val scan = scan(engine, MotionState.MOVING, cell(104))
+            assertTrue(offRoute(scan.events).isEmpty())
+        }
+        assertEquals(4, engine.currentEstimate().stationId)
     }
 
     @Test fun a7_off_the_plan_later_in_the_ride() {

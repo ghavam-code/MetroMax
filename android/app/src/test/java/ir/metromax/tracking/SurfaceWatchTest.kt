@@ -2,7 +2,9 @@ package ir.metromax.tracking
 
 import ir.metromax.engine.Estimate
 import ir.metromax.model.GpsFix
+import ir.metromax.model.MotionState
 import ir.metromax.model.Line
+import ir.metromax.model.METERS_PER_DEGREE_LAT
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.Route
 import ir.metromax.model.Station
@@ -11,7 +13,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SurfaceWatchTest {
-    // 0.0045 deg of latitude is about 500 m.
     private val network = MetroNetwork(
         lines = listOf(Line("l", "1", "خط", "L", 0xFF0000FF, "متروی تهران")),
         stations = listOf(
@@ -19,24 +20,25 @@ class SurfaceWatchTest {
         ),
         routes = listOf(Route("r", "l", "r", "r", listOf(1, 2, 3))),
             )
-    private fun est(next: Int?) = Estimate(timeMillis = 0, stationId = 1, probability = 1.0, previousStationId = null, nextStationId = next, candidates = emptyList(), motion = ir.metromax.model.MotionState.UNKNOWN, knownServing = 0, unknownServing = 0, trip = null, confirmStationId = null)
-    private fun fix(dLat: Double, acc: Float = 10f, at: Long = 0) = GpsFix(at, 35.1 - dLat, 51.0, acc, null)
+    private fun est(next: Int?) = Estimate(timeMillis = 0, stationId = 1, probability = 1.0, previousStationId = null, nextStationId = next, candidates = emptyList(), motion = MotionState.UNKNOWN, knownServing = 0, unknownServing = 0, trip = null, confirmStationId = null)
+    @Test fun staysSilentAt500AndNotifiesAt400WhileMoving() {
+        val watch = SurfaceWatch()
+        val moving = est(2).copy(motion = MotionState.MOVING)
+        fun fix(metres: Double, at: Long = 1_000, accuracy: Float = 10f) =
+            GpsFix(at, 35.1 - metres / METERS_PER_DEGREE_LAT, 51.0, accuracy)
 
-    @Test fun says_near_once_at_500m_and_again_only_after_moving_away() {
-        val w = SurfaceWatch()
-        assertNull(w.check(network, est(2), fix(0.0060), 0))
-        assertEquals(2, w.check(network, est(2), fix(0.0040), 0))
-        assertNull(w.check(network, est(2), fix(0.0020), 0))
-        assertNull(w.check(network, est(2), fix(0.0100), 0)) // away: re-armed
-        assertEquals(2, w.check(network, est(2), fix(0.0040), 0))
-    }
-
-    @Test fun ignores_stale_or_rough_fix_and_underground_stations() {
-        val w = SurfaceWatch()
-        assertNull(w.check(network, est(2), fix(0.0020, acc = 200f), 0))
-        assertNull(w.check(network, est(2), fix(0.0020, at = 0), 60_000))
-        assertNull(w.check(network, est(3), fix(0.0020), 0))
-        assertNull(w.check(network, est(null), fix(0.0020), 0))
+        assertNull(watch.check(network, moving, fix(499.0), 1_000))
+        assertNull(watch.check(network, moving, fix(401.0), 1_000))
+        assertNull(watch.check(network, moving, fix(399.0, accuracy = 51f), 1_000))
+        assertNull(watch.check(network, moving, fix(399.0, at = 0), 11_000))
+        assertNull(watch.check(network, moving, fix(399.0), 999))
+        assertNull(watch.check(network, est(3), fix(399.0), 1_000))
+        assertEquals(2, watch.check(network, moving, fix(399.0), 1_000))
+        assertNull(watch.check(network, moving, fix(390.0), 1_001))
+        assertNull(watch.check(network, moving, fix(499.0), 1_002))
+        assertNull(watch.check(network, moving, fix(399.0), 1_003))
+        assertNull(watch.check(network, moving, fix(801.0), 1_004))
+        assertEquals(2, watch.check(network, moving, fix(399.0), 1_005))
     }
 
     @Test fun the_receiver_is_wanted_at_and_before_a_ground_level_station_only() {

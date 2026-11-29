@@ -43,6 +43,8 @@ data class Estimate(
     val departedAtMillis: Long = 0,
     /** GPS (BRT, sky in view) or the cells (metro, or GPS lost). */
     val source: PositionSource = PositionSource.CELLS,
+    /** Silent proximity score for the expected ground-level stop; separate from arrival confidence. */
+    val surfaceApproach: Candidate? = null,
 ) {
     companion object {
         val Empty = Estimate(0, null, 0.0, null, null, emptyList(), MotionState.UNKNOWN, 0, 0, null, null)
@@ -83,9 +85,11 @@ class TrackingEngine(
     private val trips = TripTracker(network)
     private val guards = RouteGuards(network, config)
     private val surfaceGps = SurfaceGps(network, config)
+    private val surfaceStopHold = SurfaceStopHold()
     /** The station the cells were stuck on when the GPS placed the user at the next one (see onScan). */
     private var staleCells: Int? = null
     private var staleSince = 0L
+    private var gpsConfirmedStop: Int? = null
 
     private var current: Int? = null
     private var previous: Int? = null
@@ -151,10 +155,19 @@ class TrackingEngine(
         belief.update(evidence, trips.pathStations())
         // Ground-level platforms: the GPS's opinion mixed with the cells' (SurfaceGps); null elsewhere.
         val gpsView = if (located == null) surfaceGps.view(surfaceFix, now, currentLine) else null
+        val surfacePositionHeld = surfaceStopHold.update(
+            current, motion, now, surfaceFix?.takeIf { surfaceGps.usable(it, now) }?.timeMillis,
+            current?.let { gpsView?.atPlatform(it) } == true,
+        )
+        val expected = nextStation()
+        val platformArrival = expected?.takeIf {
+            current != null && it != current && motion == MotionState.STILL && gpsView?.atPlatform(it) == true
+        }
         // The cells' station the GPS overruled stays muted until the cells move on past both (or a minute passes).
         val cellsTop = belief.top(1).firstOrNull()?.first
         staleCells?.let { if ((cellsTop != it && cellsTop != current) || now - staleSince > STALE_CELLS_MS) staleCells = null }
-        val top = mixedTop(gpsView).filter { it.first != staleCells }
+        val top = if (platformArrival == null) mixedTop(gpsView).filter { it.first != staleCells }
+            else listOf(platformArrival to 1.0)
         val (topId, topP) = top.firstOrNull() ?: (null to 0.0)
         val events = mutableListOf<EngineEvent>()
 
@@ -171,7 +184,8 @@ class TrackingEngine(
                 candidate = topId
                 candidateScore = step
             }
-            if (candidateScore >= scansNeeded(first, topId, evidence) && topId != current) {
+            if (candidateScore >= scansNeeded(first, topId, evidence) && topId != current &&
+                canAcceptArrival(topId, motion, evidence, surfacePositionHeld)) {
                 // Placed by the GPS against the cells (still on the previous station): seat their belief here too, or
                 // once the fix is out of reach the cells' stale station would be announced again, backwards.
                 if (gpsView != null && cellsTop != null && cellsTop != topId) {
@@ -180,6 +194,7 @@ class TrackingEngine(
                     belief.pin(topId)
                 }
                 events += arrive(topId)
+                gpsConfirmedStop = topId.takeIf { topId == platformArrival }
             }
         } else {
             // "Consecutive" means consecutive: an unsure or empty scan breaks the streak.
@@ -208,7 +223,10 @@ class TrackingEngine(
         last = Estimate(
             timeMillis = now,
             stationId = current,
-            probability = current?.let { id -> gpsView?.mix(id, belief.probabilityOf(id)) ?: belief.probabilityOf(id) } ?: topP,
+            probability = current?.let { id ->
+                if (id == platformArrival || id == gpsConfirmedStop && gpsView?.atPlatform(id) == true) 1.0
+                else gpsView?.mix(id, belief.probabilityOf(id)) ?: belief.probabilityOf(id)
+            } ?: topP,
             previousStationId = previous,
             nextStationId = nextStation(),
             candidates = top.map { (id, p) -> Candidate(id, p) },
@@ -225,8 +243,44 @@ class TrackingEngine(
             stoppedHere = stoppedHere,
             departedAtMillis = departedAt,
             source = if (located != null) PositionSource.GPS else PositionSource.CELLS,
+            surfaceApproach = nextStation()?.let { gpsView?.approach(it) },
         )
         return EngineUpdate(last, events)
+    }
+
+    /** Keep a confirmed platform during a brief signal gap and independently verify off-route arrivals. */
+    private fun canAcceptArrival(
+        stationId: Int, motion: MotionState, evidence: Evidence, surfacePositionHeld: Boolean,
+    ): Boolean {
+        if (surfacePositionHeld && stationId != nextStation()) return false
+        if (gps != null) return true
+        val witnesses = evidence.support[stationId] ?: 0
+        // A station no known cell names, far from where the user is: neighbour codes repeat across the city (the
+        // Parand branch's tunnel once "arrived" at line 2's Shahid Madani, 20 stations away).
+        val here = current
+        if (witnesses == 0 && here != null && hops(here, stationId, MAX_UNWITNESSED_HOPS) > MAX_UNWITNESSED_HOPS) return false
+        // Not the station the direction of travel leads to (with a trip: off its plan): the one just behind, the other
+        // line's platform at an interchange (Navvab -> Meydan-e Hor, Mahdiyeh -> Helal Ahmar) needs its own cells.
+        val expected = nextStation()
+        val deviates = trips.unexpectedArrival(stationId) || expected != null && stationId != expected &&
+            here != null && stationId in network.neighbors[here].orEmpty()
+        if (!deviates) return true
+        return witnesses >= OFF_ROUTE_WITNESSES || witnesses > 0 && motion == MotionState.STILL
+    }
+
+    /** Stations between [a] and [b] on the network, counted up to [limit] + 1 (more is "far"). */
+    private fun hops(a: Int, b: Int, limit: Int): Int {
+        if (a == b) return 0
+        var frontier = setOf(a)
+        val seen = HashSet<Int>().apply { add(a) }
+        for (d in 1..limit + 1) {
+            val next = HashSet<Int>()
+            for (s in frontier) for (n in network.neighbors[s].orEmpty()) if (seen.add(n)) next += n
+            if (b in next) return d
+            if (next.isEmpty()) break
+            frontier = next
+        }
+        return limit + 1
     }
 
     /** The three most likely stations: the cells' belief, mixed with the GPS's opinion at a ground-level platform. */
@@ -260,6 +314,7 @@ class TrackingEngine(
         candidateScore = config.arrivalConfirmScans
         if (stationId == current) return emptyList()
         val events = arrive(stationId)
+        gpsConfirmedStop = null
         last = last.copy(stationId = current, probability = belief.probabilityOf(stationId),
             previousStationId = previous, nextStationId = nextStation(), trip = trips.progress(), confirmStationId = null,
             travelRouteId = travelRoute(), arrivedAtMillis = arrivedAt, stoppedHere = stoppedHere,
@@ -298,7 +353,7 @@ class TrackingEngine(
         val origin = trip.originId?.takeIf { it != current && !keepsPositionAgainst(it) }
         origin?.let(belief::hint)
         trips.start(trip, origin ?: current)
-        last = last.copy(trip = trips.progress(), nextStationId = nextStation())
+        last = last.copy(trip = trips.progress(), nextStationId = nextStation(), surfaceApproach = null)
         return emptyList()
     }
 
@@ -310,7 +365,7 @@ class TrackingEngine(
 
     fun clearTrip() {
         trips.clear()
-        last = last.copy(trip = null, nextStationId = nextStation())
+        last = last.copy(trip = null, nextStationId = nextStation(), surfaceApproach = null)
     }
 
     fun currentEstimate(): Estimate = last
@@ -372,6 +427,8 @@ class TrackingEngine(
     }
 
     private companion object {
+        const val OFF_ROUTE_WITNESSES = 2
+        const val MAX_UNWITNESSED_HOPS = 2
         /** Moving this long after "arrived" without ever standing: the train runs through. */
         const val PASS_THROUGH_MS = 90_000L
         /** How long the cells' station the GPS overruled stays muted at most. */

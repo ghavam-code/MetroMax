@@ -15,7 +15,6 @@
     <string name="chat_send">ارسال</string>
     <string name="chat_pending">فقط روی گوشی</string>
     <string name="profile_guest">مسافر مترو</string>
-    <string name="profile_competition">رقابت و رتبه من</string>
     <string name="profile_personal">اطلاعات شخصی</string>
     <string name="profile_first">نام</string>
     <string name="profile_last">نام خانوادگی</string>
@@ -64,7 +63,14 @@
     <string name="lottery_title">قرعه‌کشی سالانه قهرمانان</string>
     <string name="lottery_text">پایان سال %1$s، بین نفرات هر رتبه قرعه‌کشی می‌شود. فعلاً اسپانسری نداریم؛ هدیه‌ها بعداً اعلام می‌شوند. هرچه رتبه بالاتر، هدیه بزرگ‌تر.</string>
     <string name="invite_title">معرفی به دوستان</string>
-    <string name="invite_desc">دوستتان با لینک یا کد شما ثبت‌نام کند و اشتراک پرو بخرد؛ برای شما %1$s روز تخفیف در خرید اشتراک و %2$s امتیاز ثبت می‌شود و در بخش اعلان‌ها خبر می‌گیرید.</string>
+    <string name="profile_change_avatar">تغییر آواتار</string>
+    <string name="profile_wallet_hint">موجودی، پرداخت و تراکنش‌ها</string>
+    <string name="exchange_title">تبدیل امتیاز به اشتراک</string>
+    <string name="exchange_rate">هر %1$s امتیاز = ۱ روز اشتراک پرو. رتبهٔ شما با تبدیل امتیاز کم نمی‌شود.</string>
+    <string name="exchange_balance">امتیاز قابل تبدیل: %1$s</string>
+    <string name="exchange_action">تبدیل %1$s امتیاز به ۱ روز اشتراک</string>
+    <string name="exchange_short">%1$s امتیاز دیگر تا ۱ روز اشتراک</string>
+    <string name="invite_desc">دوستانتان را معرفی کنید: وقتی دوستتان با لینک یا کد شما ثبت‌نام کند و اشتراک پرو بخرد، %1$s امتیاز به همراه %2$s روز اشتراک پرو هدیه می‌گیرید و در بخش اعلان‌ها خبرش را می‌بینید.</string>
     <string name="invite_your_code">کد معرف شما</string>
     <string name="invite_share">ارسال دعوت</string>
     <string name="invite_share_text">با مترومکس در مترو هیچ‌وقت ایستگاهت را گم نمی‌کنی! با لینک من ثبت‌نام کن: %2$s (کد معرف: %1$s)</string>
@@ -191,7 +197,7 @@
     <string name="inbox_joined_title">یک نفر با لینک شما ثبت‌نام کرد</string>
     <string name="inbox_joined_text">%1$s با لینک دعوت شما به مترومکس پیوست. اگر اشتراک پرو بخرد، تخفیف و امتیاز می‌گیرید.</string>
     <string name="inbox_bought_title">دوست دعوت‌شده اشتراک گرفت</string>
-    <string name="inbox_bought_text">%1$s که با لینک شما آمده بود اشتراک پرو خرید. برای شما %2$s روز تخفیف در خرید اشتراک بعدی و %3$s امتیاز ثبت شد.</string>
+    <string name="inbox_bought_text">%1$s که با لینک شما آمده بود اشتراک پرو خرید. %2$s روز اشتراک پرو و %3$s امتیاز به شما هدیه داده شد.</string>
     <string name="pro_invite_credit">تخفیف دعوت: %1$s روز، روی خرید بعدی اعمال می‌شود</string>
     <string name="level_gives_prefix">امکانات: %1$s</string>
     <string name="level_gives_normal">مسیریابی، دیدن فروشگاه‌ها و دست‌فروش‌ها، دیدن گفتگو و بازی، ماموریت‌ها، اعلان‌ها.</string>

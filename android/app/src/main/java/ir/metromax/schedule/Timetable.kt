@@ -53,6 +53,8 @@ class SchedulePattern(
     val stops: List<PatternStop>,
     val tripNos: IntArray,
     val starts: IntArray,
+    /** An express train (EXP in the timetable): it calls only at [stops] and runs through the stations between. */
+    val express: Boolean = false,
 ) {
     private val indexOf: Map<Int, Int> = stops.withIndex().associate { (i, s) -> s.stationId to i }
 
@@ -125,12 +127,12 @@ class Timetable(val patterns: List<SchedulePattern>) {
         return if (out.size > limit) out.subList(0, limit) else out
     }
 
-    /** Where every scheduled train is at [nowS] (trains at a station have fraction 0). */
+    /** Where every scheduled train is at [nowS], each standing [TrainMovement.DWELL_S] s at its stops. */
     fun positions(day: DayType, nowS: Int): List<TrainPosition> {
         val out = ArrayList<TrainPosition>()
         for (p in patternsFor(day)) {
-            val dur = p.durationS
-            // trips running now: start in [now - duration, now]
+            val dur = TrainMovement.visibleFor(p.stops)
+            // trips on the map now: started in [now - visible time, now]
             var k = p.firstAtOrAfter(0, nowS - dur)
             while (k < p.starts.size && p.starts[k] <= nowS) {
                 positionOf(ScheduledTrain(p, k), nowS)?.let(out::add)
@@ -140,18 +142,11 @@ class Timetable(val patterns: List<SchedulePattern>) {
         return out
     }
 
-    /** Where [train] is at [timeS] (null before its start or after its end). */
+    /** Where [train] is at [timeS] on the map (null before its start or once it has left its last stop). */
     fun positionOf(train: ScheduledTrain, timeS: Int): TrainPosition? {
-        val t = timeS - train.startS
         val stops = train.pattern.stops
-        if (t < 0) return null
-        var seg = 0
-        while (seg < stops.lastIndex && stops[seg + 1].offsetS <= t) seg++
-        if (seg >= stops.lastIndex) return null
-        val a = stops[seg]
-        val b = stops[seg + 1]
-        val span = (b.offsetS - a.offsetS).coerceAtLeast(1)
-        return TrainPosition(train, a.stationId, b.stationId, (t - a.offsetS).toDouble() / span)
+        val at = TrainMovement.locate(stops, timeS - train.startS) ?: return null
+        return TrainPosition(train, stops[at.segment].stationId, stops[at.segment + 1].stationId, at.fraction)
     }
 
     /** Scheduled time from [a] to the next stop [b] on [routeId] (dwell at [a] included). */

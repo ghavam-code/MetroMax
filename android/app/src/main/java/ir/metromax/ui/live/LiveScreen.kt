@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AlarmOff
-import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -32,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +44,7 @@ import ir.metromax.engine.TransferGuide
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.Banner
 import ir.metromax.ui.components.rememberConfirm
+import ir.metromax.ui.map.StationFocus
 
 @Composable
 fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
@@ -59,6 +60,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     // The station sign and the line-change guide at the top can be folded away to see more of the map.
     var infoOpen by rememberSaveable { mutableStateOf(true) }
+    var focus by remember { mutableStateOf<StationFocus?>(null) }
 
     // The map fills the screen; the station sign, the warnings and the transfer guide float over its
     // top, and everything else (trip, timetable, notes, details) slides up from the bottom.
@@ -69,13 +71,14 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                 pro = profile.isPro(), closed = ref.closed,
                 onSetDestination = { dest -> gate(PermissionNeed.TRIP) { vm.startTrip(dest, null) } },
                 modifier = Modifier.fillMaxSize(),
+                focus = focus,
             )
         }
         Column(
             // Scrolls when the sign, the warnings and the transfer guide are taller than the screen (a large font on a
             // small phone); otherwise it only covers its own height and the map stays free to pan.
             Modifier.align(Alignment.TopCenter).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (reference?.knowledge?.isEmpty == true) {
@@ -97,15 +100,17 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                     }
                 }
             }
-            if (network != null) {
+            // Folded: only a small button to open the board again (open, its fold arrow is on the board itself).
+            if (network != null && !infoOpen) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    SmallFloatingActionButton(onClick = { infoOpen = !infoOpen }) {
-                        Icon(if (infoOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, stringResource(R.string.live_toggle_info))
+                    SmallFloatingActionButton(onClick = { infoOpen = true }) {
+                        Icon(Icons.Default.ExpandMore, stringResource(R.string.live_toggle_info))
                     }
                 }
             }
             if (network != null && infoOpen) {
-                StationBoard(state, network, onStart = onOpenTrip, onStop = { confirmStop(vm::stopTracking) }, compact = true)
+                StationBoard(state, network, onStart = onOpenTrip, onStop = { confirmStop(vm::stopTracking) }, compact = true,
+                    onFindStation = { id -> focus = StationFocus(id, System.nanoTime()) }, onCollapse = { infoOpen = false })
                 // No questions while tracking: the station is shown here and notified, never asked.
                 state.estimate.trip?.takeIf { state.trackingOn }?.let { trip ->
                     TransferGuide.next(network, trip.plan)?.let { t ->

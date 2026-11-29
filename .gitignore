@@ -46,5 +46,6 @@ backup/supabase-*/
 website/video
 work/voice-preview
 work
-docs
-*.md
+# JVM crash dumps
+hs_err_pid*.log
+replay_pid*.log

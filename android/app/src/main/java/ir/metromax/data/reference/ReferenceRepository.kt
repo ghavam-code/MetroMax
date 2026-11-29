@@ -168,7 +168,7 @@ object ReferenceBuilder {
             val ts = trips[p.id].orEmpty().sortedBy { it.startS }
             if (ps.size < 2 || ts.isEmpty()) return@mapNotNull null
             SchedulePattern(p.id, p.routeId, line, p.dayType, ps,
-                ts.map { it.tripNo }.toIntArray(), ts.map { it.startS }.toIntArray())
+                ts.map { it.tripNo }.toIntArray(), ts.map { it.startS }.toIntArray(), express = p.express == 1)
         })
     }
 

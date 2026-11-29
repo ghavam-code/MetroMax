@@ -7,9 +7,8 @@ import android.content.Context
 import ir.metromax.util.format.persianDigits
 
 /**
- * What the person who invited gets. Someone signs up with their personal link and buys Pro: the inviter gets a
- * discount worth [DISCOUNT_DAYS] days of Pro on their next subscription, [POINTS] points, and a message in the
- * notification section. A person who only signed up (no Pro yet) is announced, with no reward.
+ * What the person who invited gets (owner, Nov 2026). Someone signs up with their personal link and buys Pro: the
+ * inviter gets [GIFT_DAYS] days of Pro, [POINTS] points, and a message in the notification section. A person who only signed up (no Pro yet) is announced, with no reward.
  *
  * The events come from the server (who signed up, who bought). Until it exists they are fed in by hand, on an admin
  * phone (the development tool of the admin screen), through the same two functions the server will call.
@@ -33,14 +32,16 @@ class InviteRewards(
         val first = inbox.add(
             "buy:$eventId", InboxKind.INVITE_PURCHASED,
             context.getString(R.string.inbox_bought_title),
-            context.getString(R.string.inbox_bought_text, inviteeLabel, persianDigits(DISCOUNT_DAYS), persianDigits(POINTS)),
+            context.getString(R.string.inbox_bought_text, inviteeLabel, persianDigits(GIFT_DAYS), persianDigits(POINTS)),
         )
         // The reward is given only the first time this event is seen (a repeated push changes nothing).
-        if (first) profiles.update { it.copy(inviteCreditDays = it.inviteCreditDays + DISCOUNT_DAYS, missionPoints = it.missionPoints + POINTS) }
+        if (first) profiles.update {
+            PointsExchange.withProDays(it, GIFT_DAYS, System.currentTimeMillis()).copy(missionPoints = it.missionPoints + POINTS)
+        }
     }
 
     companion object {
-        const val DISCOUNT_DAYS = 10
-        const val POINTS = 150
+        const val GIFT_DAYS = 7
+        const val POINTS = 500
     }
 }

@@ -1,17 +1,14 @@
 package ir.metromax.tracking
 
+import ir.metromax.engine.EngineConfig
 import ir.metromax.engine.Estimate
+import ir.metromax.engine.SURFACE_APPROACH_ALERT_M
 import ir.metromax.model.GpsFix
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.distanceM
 
-/**
- * Ground-level stations: the sky is open there, so the phone's GPS tells how near the next stop is.
- * The receiver is on only while the next station is such a station; it says "near" once, at
- * [NEAR_M] metres, and is re-armed when the person is [REARM_M] away again. The cells still
- * decide which station the person is at - the GPS only adds this early notice.
- */
-class SurfaceWatch {
+/** Keeps the receiver available and warns once per approach to the next ground-level station. */
+class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
     private var announced: Int? = null
 
     /** The next station, when it is on the ground (the receiver is worth its battery). */
@@ -28,27 +25,28 @@ class SurfaceWatch {
     fun wanted(network: MetroNetwork?, estimate: Estimate?): Boolean =
         target(network, estimate) != null || estimate?.stationId?.let { network?.isSurface(it, estimate.lineId) } == true
 
-    /** The station to announce now (within [NEAR_M] m, fix precise enough), or null. */
+    /** Reports the first valid fix within the warning radius, regardless of motion. */
     fun check(network: MetroNetwork?, estimate: Estimate?, fix: GpsFix?, now: Long): Int? {
-        val id = target(network, estimate)
-        val station = id?.let { network?.stationById?.get(it) }
-        val lat = station?.lat
-        val lon = station?.lon
-        if (id == null || lat == null || lon == null || fix == null) return null
-        if (now - fix.timeMillis > MAX_AGE_MS || fix.accuracyM > MAX_ACCURACY_M) return null
-        val d = distanceM(fix.lat, fix.lon, lat, lon)
-        if (announced != id) {
-            if (d <= NEAR_M) { announced = id; return id }
-        } else if (d > REARM_M) announced = null
-        return null
+        val id = target(network, estimate) ?: return null
+        val station = network?.stationById?.get(id) ?: return null
+        val lat = station.lat ?: return null
+        val lon = station.lon ?: return null
+        if (fix == null || now - fix.timeMillis !in 0..config.gpsMaxAgeMillis ||
+            fix.accuracyM !in 0f..config.gpsMaxAccuracyM) return null
+        val distance = distanceM(fix.lat, fix.lon, lat, lon)
+        if (announced == id) {
+            if (distance > REARM_M) announced = null
+            return null
+        }
+        if (distance > SURFACE_APPROACH_ALERT_M || !distance.isFinite()) return null
+        announced = id
+        return id
     }
 
+    /** A new trip may approach the same station again. */
     fun reset() { announced = null }
 
-    companion object {
-        const val NEAR_M = 500.0
+    private companion object {
         const val REARM_M = 800.0
-        const val MAX_AGE_MS = 10_000L
-        const val MAX_ACCURACY_M = 80f
     }
 }

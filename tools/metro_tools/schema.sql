@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS tt_pattern (
     id        INTEGER PRIMARY KEY,
     route_id  TEXT NOT NULL REFERENCES route(id),
     day_type  TEXT NOT NULL,               -- weekday | thursday | friday | any
+    express   INTEGER NOT NULL DEFAULT 0,  -- 1: an express train (EXP), calling at some stations only
     source    TEXT,
     sheet     TEXT
 );

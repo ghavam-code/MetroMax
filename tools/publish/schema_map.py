@@ -72,6 +72,7 @@ TABLES = [
         ("id", "pattern_id", "integer", "شناسه الگو"),
         ("route_id", "direction_id", "text", "جهت"),
         ("day_type", "day_type", "text", "نوع روز: weekday, thursday, friday, any"),
+        ("express", "is_express", "integer", "۱: قطار سریع‌السیر (EXP) که فقط در بعضی ایستگاه‌ها می‌ایستد"),
         ("source", "source", "text", "منبع"),
         ("sheet", "source_sheet", "text", "برگه منبع"),
     ]),

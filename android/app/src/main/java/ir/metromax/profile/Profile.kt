@@ -26,8 +26,10 @@ data class Profile(
     val quizCorrect: Int = 0,
     /** Points claimed from finished missions. */
     val missionPoints: Int = 0,
-    /** Days of Pro (as a discount at the next purchase) earned by friends who signed up with this person's link and bought Pro. */
+    /** Days of Pro (as a discount at the next purchase) earned by friends invited before Nov 2026 (since then: days of Pro). */
     val inviteCreditDays: Int = 0,
+    /** Points exchanged for days of Pro ([PointsExchange]); the rank still counts them. */
+    val pointsSpent: Int = 0,
     /** Development only: an admin phone behaves as this role ([AccessLevel] name; "" = its real one), to try what each role sees. */
     val devLevel: String = "",
     /** Invite code of the friend who introduced this user (both get 30 days Pro once confirmed). */

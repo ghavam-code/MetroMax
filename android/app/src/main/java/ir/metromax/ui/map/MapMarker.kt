@@ -1,6 +1,7 @@
 package ir.metromax.ui.map
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.foundation.layout.size
@@ -72,13 +73,14 @@ internal fun BoxScope.MarkerLayer(
                 .drawBehind { drawCircle(halo) },
         )
     }
+    val outline = trainOutline(MaterialTheme.colorScheme.surface)
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         val o = offsetNow()
         val toScreen = { p: Offset -> p * scale + o }
         val m = marker()
         val together = hasMarker && ownPosition != null && (ownPosition.position - m).getDistance() <= OWN_TRAIN_SNAP
         if (ownPosition != null && ownColor != null && !together) {
-            drawTrain(toScreen(ownPosition.position), ownPosition.direction, 10.dp.toPx(), ownColor, own = true)
+            drawTrain(toScreen(ownPosition.position), ownPosition.direction, 10.dp.toPx(), ownColor, own = true, outline = outline)
         }
         gpsPoint?.let { g ->
             val gc = toScreen(g)
@@ -89,7 +91,7 @@ internal fun BoxScope.MarkerLayer(
         val c = toScreen(m)
         val base = MARKER_DOT.toPx()
         if (together && ownColor != null) {
-            drawTrain(c, heading.takeIf { it != Offset.Zero } ?: ownPosition.direction, 14.dp.toPx(), ownColor, own = true)
+            drawTrain(c, heading.takeIf { it != Offset.Zero } ?: ownPosition.direction, 14.dp.toPx(), ownColor, own = true, outline = outline)
             drawCircle(Color.White, 5.dp.toPx(), c)
             drawCircle(dot, 4.dp.toPx(), c)
         } else {

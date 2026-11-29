@@ -11,8 +11,10 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   `EngineConfig.gpsSharePlatform`/`gpsShareReach`; its opinion itself fades steeply with distance, so a train held 300 m
   out is not announced; it adds no witness, so a station only the GPS names waits for the train to stand; the cells'
   stale station it overruled is muted until they move on); underground share 0. Announced at 60 % for 2 scans (STILL
-  counts double). Surveys record the fix with every scan (GPS on all survey long), replay tests feed it back. Also the "near" notice 500 m before
-  ground-level stations, and the BRT dot (200 m or less from a stop). BRT is not tracked.
+  counts double). For the expected ground-level stop, proximity is silent at 500 m (70%) and warns on the first
+  valid fix within 400 m while moving or stopped. Only a stop on the platform confirms a GPS arrival. Brief GPS gaps
+  can hold a stationary platform; unexpected arrivals need independent confirmation before they change the trip.
+  Surveys record fixes for replay. The BRT dot is shown within 200 m of a stop. BRT is not tracked.
 - Cities (Settings «شهر مترو», `model/City.kt`): Tehran+Karaj, Mashhad, Isfahan, Shiraz, Tabriz; `ReferenceBuilder.forCity`
   cuts the reference data by `line.network`. Positions and courses come from the owner's file (`work/metro-stations-location.csv`
   + `metro-lines-location.geojson`) via `python -m metro_tools import-neshan <csv> <geojson> --write` (Tehran ids never
@@ -27,6 +29,19 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   off-rail (> 50 m) hops of every city: `pbf-courses <iran .osm.pbf> [--write]` (the lines' OSM relations, else the metro
   tracks along the hop; report `work/course_check.md`; hops OSM itself draws straight stay straight).
 - User-facing text never mentions antennas/cells or how detection works, not even as the reason for an access (owner, Nov 2026). No questions to the user while tracking. Airplane mode is warned about (banner + one notice: GPS loses accuracy); no signal (tunnel) shows nothing (`ScanJournal.problem`).
+- Line 5 ends at Golshahr; Golshahr - Mamut - Hashtgerd is the Hashtgerd line `tehran-5g` («5G», #A93A33, routes
+  `tehran-5g:golshahr`/`:hashtgerd`, own timetable from the workbook), a branch like Parand's; stations 1/2 are «هشتگرد
+  (شهید قاسم سلیمانی)» / «ماموت (شهید فخری زاده)» (`station_names.csv`). Express trains (EXP, line 5, weekdays):
+  `tt_pattern.express` (Room v12), drawn as a red forked arrow. Live trains stand 15 s at every stop (published minute +15 s
+  arrival, +30 s departure: `schedule/TrainMovement`, drawing only); each terminus (every station a direction's trains start from: line 1's Kahrizak and
+  Shahr-e Rey, line 4's first-train Azadi until that train left) shows a countdown signpost in its line's colour, off the
+  line and pointing the way out (`schedule/TerminalDepartures`, `ui/map/TerminalSign` + `TerminalClockLayer`). Colours:
+  1P orange #FF8A00, 4M lemon #C6D52B, 5G #A93A33. Signs and badges write in `ui/theme/lineInk` (dark on light lines);
+  per-station sign placements in `CityMap.signPlacements` (each sign takes the first of `TerminalSign.candidates`
+  (its own place, then level ones in 8 directions) that covers no name, no other sign and no track); an express next train reads "EXP" in red. Names, trains and signs are drawn at the map's
+  scale (`mapScaleFactor`): zooming out shrinks them, never hides them. Unopened stations/lines are not in the data at all
+  (Vavan, Karaj 3-6 removed Nov 2026). Live, not tracking: a station search on the board; the phone's own GPS dot
+  (`ui/live/rememberPhoneFix`, only while visible).
 - Scan interval fixed at 3 s. The app must stay light: no endless animations (use `Ticker.kt`), no work on the main thread.
 - Runs on Android 5.0 (minSdk 21) to the latest. AndroidX is pinned to the last releases that still run on Android 5
   (Compose BOM `2025.11.01` = Compose 1.9, core 1.17, activity 1.10, lifecycle 2.9, Room 2.7, DataStore 1.1) plus core
@@ -39,6 +54,7 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   Names of stations are never cut to one line. Check with the layout audit (below).
 - First start: welcome -> city -> each missing access on its own page -> ready (`ui/intro/IntroScreen.kt`, setting `introDone`; skipped on an update when every essential access is already given).
 - While any access is missing the app opens on Settings; granted rows leave the list (the OEM-background row stays).
+  Exception: only the location switch off -> the home section with the system's one-tap dialog (`AppShell`).
 - `data/` (recorded rides, master DB) never goes to external tools or services, except the owner's own Supabase (`tools/publish/`).
 - Never screenshot the phone unless MetroMax is the top activity. Phone: Honor X7c over adb.
 - Two editions: `user` («مترومکس», id `ir.metromax`, for passengers, `ADMIN_EDITION=false`) and `admin` («مترومکس مدیریت», id `ir.metromax.admin`, survey + management, `ADMIN_EDITION=true`). The admin edition also has the online-data viewer (table list with record counts; tapping a table shows its columns with Persian meanings and a full grid, 100 rows per page, Tehran/Jalali times; it reloads ONLY when the reload button is pressed, never by itself) («مشاهده همه داده‌های دیتابیس آنلاین»: automatic Supabase Auth sign-in with the owner's own admin account, baked into the admin build only from `android/admin-credentials.properties` (git-ignored, written by `tools/publish/create_admin_account.py --yes`; the admin APK must never be given to anyone), `administrators` table + `is_administrator()` + RPC `admin_table_overview`, SQL in `tools/publish/admin_access.sql`; other accounts: `tools/publish/grant_admin.py --email`; session kept in memory only). Keep edition screens in `src/user` and `src/admin`; neither `src/main` nor `src/user` may reference a class exclusive to `src/admin`.
@@ -108,7 +124,7 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
 | `notify/` | Alarm, arrival/near/reminder notices, warnings, overlay banner, volume; every message is built by `Notifications.builder`/`post` |
 | `data/` | Room: `reference` (shipped metro DB, v10), `journal` (rides), `shops`; `settings` DataStore |
 | `planner/`, `schedule/` | Route planning (walk + BRT + metro), official timetable and train matching |
-| `profile/`, `missions/`, `inbox/`, `kyc/`, `chat/`, `quiz/`, `wallet/` | People features; `AccessPolicy.kt` (`Feature` enum) is the single source of who may do what |
+| `profile/`, `missions/`, `inbox/`, `kyc/`, `chat/`, `quiz/`, `wallet/` | People features; `AccessPolicy.kt` (`Feature` enum) is the single source of who may do what. Menu: notifications = the bell in its header; competition and wallet open from the profile (`Section.inMenu`/`parent`). Points -> Pro days: `profile/PointsExchange` (1000 = 1 day, rank keeps all points); invite reward 500 points + 7 days of Pro |
 | `util/Access.kt` | The accesses the app asks for, defined once (settings list, ask-when-needed dialogs and the open-on-settings rule read it) |
 | `update/` | In-app update (manifest, checksum, installer) and `Integrity` (signer pin) |
 | `ui/` | Compose screens by section; `ui/map/` the map (`ViewportMath.kt` = its pure screen arithmetic); `ui/components/` shared pieces, `components/permissions/` (gate, panel, location switch) and `components/backgroundguide/` (the animated guide, one job per file) |

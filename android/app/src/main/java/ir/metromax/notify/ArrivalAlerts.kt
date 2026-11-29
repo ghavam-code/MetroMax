@@ -57,10 +57,12 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
         }
     }
 
-    /** "About 500 m to the next station" - a ground-level station seen by the GPS before the cells hear it. */
+    /** Warns before the train stops so the passenger can prepare to get off. */
     fun onNear(network: MetroNetwork, stationId: Int, settings: AppSettings) {
         val station = network.stationById[stationId] ?: return
-        notice(network, stationId, context.getString(R.string.near_title, station.nameFa), context.getString(R.string.near_text), settings, Notifications.ID_NEAR)
+        notice(network, stationId, context.getString(R.string.near_title, station.nameFa),
+            context.getString(R.string.near_text), settings, Notifications.ID_NEAR,
+            sound = settings.alarmSound, volumePercent = settings.alarmVolume)
     }
 
     /** Still at the line change after a few minutes: which platform to take, once more. */
@@ -68,13 +70,16 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
         notice(network, stationId, context.getString(R.string.transfer_reminder_title), text, settings, Notifications.ID_REMINDER)
 
     /** A short word about the ride (not an arrival): notification, vibration, sound and the banner. */
-    private fun notice(network: MetroNetwork, stationId: Int, title: String, text: String, settings: AppSettings, id: Int) {
+    private fun notice(
+        network: MetroNetwork, stationId: Int, title: String, text: String, settings: AppSettings, id: Int,
+        sound: Boolean = settings.arrivalSound, volumePercent: Int = settings.arrivalVolume,
+    ) {
         if (settings.arrivalHeadsUp && canNotify()) {
             Notifications.post(context, id,
                 Notifications.builder(context, Notifications.CHANNEL_ARRIVAL, title, text, timeoutMs = HEADS_UP_TIMEOUT_MS, silent = true))
         }
         if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
-        if (settings.arrivalSound) chime(settings.arrivalSoundUri, settings.arrivalVolume)
+        if (sound) chime(settings.arrivalSoundUri, volumePercent)
         if (settings.arrivalHeadsUp) overlay.show(title, text, network.linesOf(stationId).firstOrNull()?.color?.toInt())
     }
 

@@ -218,14 +218,24 @@ class ReplayTest {
                 db.createStatement().use { st -> st.executeQuery(sql).use { rs -> buildList { while (rs.next()) add(map(rs)) } } }
             fun ResultSet.intOrNull(c: String) = getInt(c).takeUnless { wasNull() }
             fun ResultSet.doubleOrNull(c: String) = getDouble(c).takeUnless { wasNull() }
+            // Old database overrides predate the per-platform flags used by GPS.
+            fun ResultSet.hasColumn(name: String): Boolean = (1..metaData.columnCount).any { metaData.getColumnLabel(it) == name }
             ReferenceBuilder.build(ReferenceRows(
-                lines = rows("SELECT * FROM line") { LineEntity(it.getString("id"), it.getString("ref"), it.getString("name_fa"), it.getString("name_en"), it.getString("color")) },
+                lines = rows("SELECT * FROM line") {
+                    LineEntity(it.getString("id"), it.getString("ref"), it.getString("name_fa"), it.getString("name_en"),
+                        it.getString("color"), if (it.hasColumn("network")) it.getString("network") else "",
+                        if (it.hasColumn("active")) it.getInt("active") else 1)
+                },
                 stations = rows("SELECT * FROM station") {
                     StationEntity(it.getInt("id"), it.getString("name_fa"), it.getString("name_en"), it.doubleOrNull("lat"),
-                        it.doubleOrNull("lon"), it.intOrNull("underground"), it.doubleOrNull("map_x"), it.doubleOrNull("map_y"))
+                        it.doubleOrNull("lon"), it.intOrNull("underground"), it.doubleOrNull("map_x"), it.doubleOrNull("map_y"),
+                        if (it.hasColumn("surface")) it.getInt("surface") else 0, if (it.hasColumn("active")) it.getInt("active") else 1)
                 },
                 routes = rows("SELECT * FROM route") { RouteEntity(it.getString("id"), it.getString("line_id"), it.getString("name_fa"), it.getString("name_en")) },
-                routeStops = rows("SELECT * FROM route_stop") { RouteStopEntity(it.getString("route_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("service")) },
+                routeStops = rows("SELECT * FROM route_stop") {
+                    RouteStopEntity(it.getString("route_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("service"),
+                        if (it.hasColumn("surface")) it.getInt("surface") else 0)
+                },
                 cellStations = rows("SELECT * FROM cell_station") {
                     CellStationEntity(it.getString("mcc"), it.getString("mnc"), it.getString("rat"), it.getLong("cid"),
                         it.getInt("station_id"), it.getDouble("p"), it.getInt("samples"), it.getString("line_id"),
@@ -240,7 +250,7 @@ class ReplayTest {
                     TrackBendEntity(it.getString("line_id"), it.getInt("station_a"), it.getInt("station_b"), it.getInt("seq"),
                         it.getDouble("x"), it.getDouble("y"))
                 },
-                ttPatterns = rows("SELECT * FROM tt_pattern") { TtPatternEntity(it.getInt("id"), it.getString("route_id"), it.getString("day_type")) },
+                ttPatterns = rows("SELECT * FROM tt_pattern") { TtPatternEntity(it.getInt("id"), it.getString("route_id"), it.getString("day_type"), it.getInt("express")) },
                 ttPatternStops = rows("SELECT * FROM tt_pattern_stop") {
                     TtPatternStopEntity(it.getInt("pattern_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("offset_s"))
                 },

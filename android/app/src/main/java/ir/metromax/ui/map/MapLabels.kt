@@ -34,6 +34,9 @@ import kotlinx.coroutines.withContext
 import ir.metromax.ui.theme.Vazirmatn
 import ir.metromax.model.MetroNetwork
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.geometry.Rect
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.runtime.State
 
 /** The station names of the map, measured once, and where each goes (see [LabelPlacer]). */
@@ -46,7 +49,26 @@ internal class MapLabels(
     val worldPerTextPx: Float,
     val placements: Map<Int, LabelPlacement>,
     val placeStyle: TextStyle,
-)
+) {
+    /**
+     * The box a station's name covers on the map (world units, the turned name's outer box), as drawn: the metro's
+     * bigger names, the BRT's smaller ones, the city map's smaller still. Null without a placed name.
+     */
+    fun worldBox(id: Int, brt: Boolean, geographic: Boolean): Rect? {
+        val at = placements[id] ?: return null
+        val layout = metroNames[id] ?: names[id] ?: return null
+        val k = (if (metroNames[id] != null) METRO_NAME_BOOST else if (brt) BRT_NAME_SIZE else 1f) * (if (geographic) GEO_NAME_SIZE else 1f)
+        val w = layout.size.width * worldPerTextPx * k
+        val h = layout.size.height * worldPerTextPx * k
+        val a = Math.toRadians(at.rotationDeg.toDouble())
+        val c = cos(a).toFloat()
+        val s = sin(a).toFloat()
+        // The four corners of the turned name (turned about its origin, as drawStations does).
+        val xs = floatArrayOf(0f, w * c, w * c - h * s, -h * s)
+        val ys = floatArrayOf(0f, w * s, w * s + h * c, h * c)
+        return Rect(at.origin.x + xs.min(), at.origin.y + ys.min(), at.origin.x + xs.max(), at.origin.y + ys.max())
+    }
+}
 
 /**
  * Measures the names and places them without overlap (about 400 of them: off the main thread, so the

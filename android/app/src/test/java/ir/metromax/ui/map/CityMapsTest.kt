@@ -110,6 +110,35 @@ class CityMapsTest {
         }
     }
 
+    /**
+     * Line 5 ends at Golshahr; Golshahr - Mamut - Hashtgerd is the Hashtgerd line (owner, Nov 2026) with its own
+     * timetable, and line 5's express trains run on weekdays only.
+     */
+    @Test
+    fun hashtgerd_is_its_own_line_and_line_5_has_express_trains() {
+        assumeTrue(db.exists())
+        val ref = ReferenceBuilder.build(load(), City.TEHRAN)
+        val net = ref.network
+        val branch = net.lineById.getValue("tehran-5g")
+        assertTrue(branch.ref == "5G" && branch.color == 0xFFA93A33)
+        val branchRoutes = net.routes.filter { it.lineId == "tehran-5g" }.map { it.stationIds }.toSet()
+        assertTrue("Hashtgerd line routes: $branchRoutes", branchRoutes == setOf(listOf(1, 2, 3), listOf(3, 2, 1)))
+        net.routes.filter { it.lineId == "tehran-5" }.forEach { r ->
+            assertTrue("line 5 still reaches past Golshahr: ${r.stationIds}", 1 !in r.stationIds && 2 !in r.stationIds && 3 in r.stationIds)
+        }
+        assertTrue(net.stationById.getValue(1).nameFa == "هشتگرد (شهید قاسم سلیمانی)")
+        assertTrue(net.stationById.getValue(2).nameFa == "ماموت (شهید فخری زاده)")
+
+        val branchDays = ref.timetable.patterns.filter { it.lineId == "tehran-5g" }.map { it.dayType }.toSet()
+        assertTrue("Hashtgerd timetable days: $branchDays", branchDays == setOf("weekday", "thursday", "friday"))
+        val express = ref.timetable.patterns.filter { it.express }
+        assertTrue("no express trains", express.isNotEmpty())
+        assertTrue(express.all { it.lineId == "tehran-5" && it.dayType == "weekday" })
+        // An express calls at fewer stations than its line's ordinary trains.
+        val ordinary = ref.timetable.patterns.filter { it.lineId == "tehran-5" && !it.express }.maxOf { it.stops.size }
+        assertTrue(express.all { it.stops.size < ordinary })
+    }
+
     private fun load(): ReferenceRows = DriverManager.getConnection("jdbc:sqlite:${db.absolutePath}").use { c ->
         fun <T> rows(sql: String, map: (ResultSet) -> T): List<T> =
             c.createStatement().use { st -> st.executeQuery(sql).use { rs -> buildList { while (rs.next()) add(map(rs)) } } }
@@ -130,7 +159,7 @@ class CityMapsTest {
             neighborStations = emptyList(),
             meta = rows("SELECT * FROM meta") { MetaEntity(it.getString("key"), it.getString("value")) },
             trackBends = emptyList(),
-            ttPatterns = rows("SELECT * FROM tt_pattern") { TtPatternEntity(it.getInt("id"), it.getString("route_id"), it.getString("day_type")) },
+            ttPatterns = rows("SELECT * FROM tt_pattern") { TtPatternEntity(it.getInt("id"), it.getString("route_id"), it.getString("day_type"), it.getInt("express")) },
             ttPatternStops = rows("SELECT * FROM tt_pattern_stop") { TtPatternStopEntity(it.getInt("pattern_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("offset_s")) },
             ttTrips = rows("SELECT * FROM tt_trip") { TtTripEntity(it.getInt("pattern_id"), it.getInt("trip_no"), it.getInt("start_s")) },
             geoTracks = rows("SELECT * FROM geo_track") {

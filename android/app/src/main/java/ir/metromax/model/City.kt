@@ -10,7 +10,14 @@ enum class City(val id: String, val nameFa: String, val networks: Set<String>, v
     TEHRAN(
         "tehran", "تهران و کرج", setOf("متروی تهران", "متروی کرج", Line.BRT_NETWORK),
         CityMap(35.7, 51.4, 35.38, 50.68, 35.99, 51.65, "map/tehran.bin", "map/boundaries.bin",
-            setOf("استان تهران", "استان البرز", "شهر تهران", "کرج", "پرند"), startStationId = 92, startScale = 0.0263f),
+            setOf("استان تهران", "استان البرز", "شهر تهران", "کرج", "پرند"), startStationId = 92, startScale = 0.0263f,
+            signPlacements = mapOf(
+                16 to SignPlacement(SignPlacement.Mode.BELOW, nudgeDownDp = 6f, nudgeRightDp = -34f),  // Bimeh: below-left, off lines 4 and 4M
+                17 to SignPlacement(SignPlacement.Mode.FLAT_BESIDE),               // Azadi: as it was
+                13 to SignPlacement(SignPlacement.Mode.BELOW),                     // Sadeghiyeh: both below, the name above
+                14 to SignPlacement(SignPlacement.Mode.LEFT),                      // Allameh Ja'fari: left, pointing right
+                3 to SignPlacement(SignPlacement.Mode.BELOW),                      // Golshahr: both below, off the lines
+            )),
     ),
     MASHHAD("mashhad", "مشهد", setOf("متروی مشهد"),
         CityMap(36.30, 59.58, 36.17, 59.38, 36.43, 59.76, "map/mashhad.bin", "map/mashhad_borders.bin")),
@@ -50,4 +57,6 @@ data class CityMap(
     val bordersShown: Set<String> = emptySet(),
     val startStationId: Int? = null,
     val startScale: Float? = null,
+    /** Countdown signs placed by hand at some termini (station id -> placement); the others follow the general rule. */
+    val signPlacements: Map<Int, SignPlacement> = emptyMap(),
 )

@@ -23,7 +23,7 @@ PROVIDERS: dict[str, str] = {
                   WHERE id < 5001 OR id IN (SELECT station_id FROM route_stop) ORDER BY id""",
     "route": "SELECT id, line_id, name_fa, name_en FROM route ORDER BY id",
     "route_stop": "SELECT route_id, seq, station_id, service, surface FROM route_stop ORDER BY route_id, seq",
-    "tt_pattern": "SELECT id, route_id, day_type FROM tt_pattern ORDER BY id",
+    "tt_pattern": "SELECT id, route_id, day_type, express FROM tt_pattern ORDER BY id",
     "tt_pattern_stop": "SELECT pattern_id, seq, station_id, offset_s FROM tt_pattern_stop ORDER BY pattern_id, seq",
     "tt_trip": "SELECT pattern_id, trip_no, start_s FROM tt_trip ORDER BY pattern_id, start_s",
     "line_time": "SELECT line_id, hop_s, headway_day_s, headway_night_s, first_s, last_s FROM line_time ORDER BY line_id",

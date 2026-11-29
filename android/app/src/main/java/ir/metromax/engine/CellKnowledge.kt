@@ -123,6 +123,7 @@ object EvidenceBuilder {
         var known = 0
         var unknown = 0
         val seenNeighbors = HashSet<Any>()
+        val seenWitnesses = HashSet<ServingKey>()
         val support = HashMap<Int, Int>()
         for (cell in snapshot.cells) {
             val serving = cell.servingKey?.let(knowledge::forServing).orEmpty()
@@ -130,7 +131,10 @@ object EvidenceBuilder {
                 if (serving.isNotEmpty()) known++ else unknown++
             }
             if (serving.isNotEmpty()) {
-                serving.filter { it.p >= WITNESS_MIN_P }.forEach { support.merge(it.stationId, 1, Int::plus) }
+                val witness = cell.servingKey
+                if (witness != null && seenWitnesses.add(witness)) {
+                    serving.filter { it.p >= WITNESS_MIN_P }.forEach { support.merge(it.stationId, 1, Int::plus) }
+                }
                 val signal = signalFactor(cell.rsrp, config)
                 serving.forEach { scores.merge(it.stationId, config.servingWeight * it.p * signal, Double::plus) }
                 continue

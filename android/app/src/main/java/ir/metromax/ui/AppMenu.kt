@@ -62,9 +62,12 @@ import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import androidx.compose.material.icons.filled.Notifications
 
 @Composable
-internal fun MenuSheet(current: Section, running: Boolean, profile: Profile, admin: Boolean, unread: Int, inboxUnread: Int, level: AccessLevel, onSelect: (Section) -> Unit) {
+internal fun MenuSheet(current: Section, profile: Profile, admin: Boolean, unread: Int, inboxUnread: Int, level: AccessLevel, onSelect: (Section) -> Unit) {
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             // Brand header, as a station sign.
@@ -72,6 +75,12 @@ internal fun MenuSheet(current: Section, running: Boolean, profile: Profile, adm
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Logo(44)
                     if (profile.isPro()) { Spacer(Modifier.width(8.dp)); ProBadge() }
+                    // The notifications: a bell with the unread count (no row of its own in the list).
+                    IconButton(onClick = { onSelect(sectionOf(SectionKeys.INBOX)) }) {
+                        BadgedBox(badge = { if (inboxUnread > 0) Badge { Text(persianDigits(inboxUnread)) } }) {
+                            Icon(Icons.Default.Notifications, stringResource(R.string.tab_inbox), tint = OnBoard)
+                        }
+                    }
                     Spacer(Modifier.weight(1f))
                     // Me: avatar and name, a tap opens the profile.
                     AvatarView(Avatars.get(profile.avatar), 48.dp, Modifier.clickable { onSelect(sectionOf(SectionKeys.PROFILE)) })
@@ -80,17 +89,17 @@ internal fun MenuSheet(current: Section, running: Boolean, profile: Profile, adm
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = OnBoard)
                 if (profile.displayName.isNotEmpty()) Text(profile.displayName, style = MaterialTheme.typography.titleSmall, color = BoardAccent)
                 Text(
-                    stringResource(if (running) R.string.tracking_on_short else R.string.menu_tagline),
-                    style = MaterialTheme.typography.bodySmall, color = if (running) MetroYellow else OnBoardMuted,
+                    stringResource(R.string.menu_tagline),
+                    style = MaterialTheme.typography.bodySmall, color = OnBoardMuted,
                 )
             }
-            AppSections.filter { !it.adminOnly || admin }.groupBy { it.group }.forEach { (group, sections) ->
+            AppSections.filter { it.inMenu && (!it.adminOnly || admin) }.groupBy { it.group }.forEach { (group, sections) ->
                 Text(
                     stringResource(group.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 28.dp, top = 16.dp, bottom = 6.dp),
                 )
                 sections.forEach { t ->
-                    val count = if (t.key == SectionKeys.CHAT) unread else if (t.key == SectionKeys.INBOX) inboxUnread else 0
+                    val count = if (t.key == SectionKeys.CHAT) unread else 0
                     MenuRow(
                         stringResource(t.label), t.icon, selected = t.key == current.key, onClick = { onSelect(t) },
                         badge = when {

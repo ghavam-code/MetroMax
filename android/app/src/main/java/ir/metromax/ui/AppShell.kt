@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import ir.metromax.profile.AccessLevel
 import ir.metromax.ui.settings.UpdateCard
 import ir.metromax.util.Permissions
+import ir.metromax.ui.components.permissions.rememberLocationSwitch
 import ir.metromax.util.Access
 import ir.metromax.model.City
 import ir.metromax.ui.intro.IntroScreen
@@ -81,8 +82,13 @@ private fun MainUi(vm: MainViewModel) {
     // Until every access is given, the app opens on the settings, where the missing ones are listed
     // (also when one was taken back later).
     val firstContext = LocalContext.current
+    // Only the location switch off (every permission given): no detour to the settings, the system's own one-tap
+    // dialog over the home section (owner, Nov 2026); anything else missing still opens the settings.
+    val turnOnLocation = rememberLocationSwitch()
     LaunchedEffect(Unit) {
-        if (!Permissions.allGranted(firstContext)) nav.go(SectionKeys.SETTINGS)
+        val missing = Access.entries.filter { !it.granted(firstContext) }
+        if (missing == listOf(Access.LOCATION_SWITCH)) turnOnLocation { }
+        else if (missing.isNotEmpty()) nav.go(SectionKeys.SETTINGS)
     }
     LaunchedEffect(invite) { if (invite != null) nav.go(SectionKeys.PROFILE) }
     // Each section keeps its own state (selections, scroll) while another one is shown.
@@ -125,14 +131,14 @@ private fun MainUi(vm: MainViewModel) {
     val section = sectionOf(nav.current).takeIf { !it.adminOnly || admin } ?: AppSections.first()
     // Back from any section goes to the live one first; from there it leaves the app as usual
     // (tracking, its notification and the station banner carry on).
-    BackHandler(enabled = section.key != home && !drawer.isOpen) { nav.go(home) }
+    BackHandler(enabled = section.key != home && !drawer.isOpen) { nav.go(section.parent ?: home) }
     // The menu slides in from the right (the start side in right-to-left). Swiping only
     // closes it: a swipe to open would fight the map's own panning.
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = drawer.isOpen,
         drawerContent = {
-            MenuSheet(section, tracking.trackingOn, profile, admin, unread, inboxUnread, level) { s ->
+            MenuSheet(section, profile, admin, unread, inboxUnread, level) { s ->
                 nav.go(s.key)
                 scope.launch { drawer.close() }
             }

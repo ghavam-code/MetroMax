@@ -17,8 +17,7 @@ internal val UNDER_CONSTRUCTION = Color(0xFF7B2D4E)  // dark ring, as on the off
 internal const val WORLD_NAME_HEIGHT = 300f    // station-name line height in world units (0.3 hop)
 internal const val NAME_GAP = 230f             // station centre -> name, world units
 internal const val DOT_OBSTACLE = 130f         // station dot size the names keep clear of
-internal val MIN_NAME_HEIGHT = 7.dp            // below this the names are unreadable: hide them
-internal val COMFORT_NAME_HEIGHT = 12.dp       // zoom target when the user switches names on
+internal val COMFORT_NAME_HEIGHT = 12.dp       // zoom target when the user switches names on; trains and signs full size here
 internal const val FOLLOW_ZOOM = 5f
 /** While following the person, their marker sits two thirds down the screen (the upper part shows the way ahead). */
 internal const val FOLLOW_ANCHOR_Y = 2f / 3f
@@ -29,11 +28,9 @@ internal const val BUTTONS_FOLD_MS = 30_000L
 internal const val GEO_FOLLOW_SCALE = 0.12f
 internal const val GEO_MAX_SCALE = 8f
 internal const val METRO_NAME_BOOST = 1.15f
-/** City map: name size and the extra zoom they ask for; BRT names smaller still and later. */
+/** City map: names smaller; BRT names smaller still. */
 internal const val GEO_NAME_SIZE = 0.8f
-internal const val GEO_NAME_ZOOM = 1.6f
 internal const val BRT_NAME_SIZE = 0.85f
-internal const val BRT_NAME_ZOOM = 1.8f
 /** Pixels per metre from which a place name shows: city, town, district, neighbourhood, quarter. */
 internal val PLACE_MIN_SCALE = floatArrayOf(0.002f, 0.006f, 0.02f, 0.05f, 0.05f)
 internal const val PULSE_AFTER_ARRIVAL_MS = 15_000L

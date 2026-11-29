@@ -15,7 +15,7 @@ from .db import METRO_STATION
 
 TIMETABLE_CSV = paths.DATA / "official" / "timetable.csv"
 SOURCE_LINE = {"line1": "tehran-1", "line2": "tehran-2", "line3": "tehran-3", "line4": "tehran-4",
-               "line5": "tehran-5", "line6": "tehran-6", "line7": "tehran-7", "mehrabad": "tehran-4", "hashtgerd": "tehran-5"}
+               "line5": "tehran-5", "line6": "tehran-6", "line7": "tehran-7", "mehrabad": "tehran-4", "hashtgerd": "tehran-5g"}
 
 # Official spelling -> our station name, where normalisation alone cannot tell.
 ALIASES = {
@@ -38,9 +38,9 @@ ALIASES = {
     "خواجه عبداله انصاري": "خواجه عبدالله انصاری",
     "آیت اله کاشانی": "آیت الله کاشانی",
     "شهيد آرمان": "آرمان علی وردی",
-    # Line 5 beyond Golshahr: the timetable keeps the old names (owner, Nov 2026).
-    "هشتگرد": "شهید قاسم سلیمانی",
-    "ماموت": "شهید فخری زاده",
+    # The Hashtgerd line (Golshahr - Mamut - Hashtgerd, tehran-5g): the timetable uses the short names (owner, Nov 2026).
+    "هشتگرد": "هشتگرد (شهید قاسم سلیمانی)",
+    "ماموت": "ماموت (شهید فخری زاده)",
     "شهداي 17شهريور": "شهدای هفده شهریور",
     "پايانه 1 و 2 فرودگاه مهرآباد": "فرودگاه مهرآباد ترمینال‌های ۱ و ۲",
     "پايانه 1 و 2 فرودگاه مهرآّباد": "فرودگاه مهرآباد ترمینال‌های ۱ و ۲",

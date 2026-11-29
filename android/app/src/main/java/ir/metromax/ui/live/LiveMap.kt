@@ -46,11 +46,14 @@ import ir.metromax.schedule.TehranClock
 import ir.metromax.schedule.Timetable
 import ir.metromax.ui.map.MapGeometry
 import ir.metromax.ui.map.MetroMap
+import ir.metromax.ui.map.StationFocus
 
 @Composable
 internal fun LiveMap(
     state: TrackingState, all: MetroNetwork, metro: MetroNetwork, brt: MetroNetwork?, timetable: Timetable?, advisor: ScheduleAdvisor?,
     plane: MapPlane, pro: Boolean, onSetDestination: (Int) -> Unit, modifier: Modifier = Modifier,
+    /** A station found with the board's search: centred and opened (its card), like a tap on it. */
+    focus: StationFocus? = null,
     /** Lines not open yet: drawn greyed with a "closed" sign on the metro map, nothing more. */
     closed: MetroNetwork? = null,
 ) {
@@ -103,8 +106,12 @@ internal fun LiveMap(
     // after the last fix), the BRT stop it is at on the schematic one.
     val fix = state.gps
     val fixFresh = fix != null && System.currentTimeMillis() - fix.timeMillis <= GPS_SHOWN_MS && fix.accuracyM <= GPS_MAX_ACCURACY_M
+    // Outside a ride the phone's own receiver shows where the user is (owner, Nov 2026), only while this screen is visible.
+    val phoneFix = rememberPhoneFix(enabled = !state.trackingOn)
+    val phoneFresh = phoneFix != null && System.currentTimeMillis() - phoneFix.timeMillis <= GPS_SHOWN_MS && phoneFix.accuracyM <= GPS_MAX_ACCURACY_M
+    LaunchedEffect(focus) { focus?.let { selected = it.stationId } }
     val gpsPoint: Offset? = when {
-        !state.trackingOn -> null
+        !state.trackingOn -> phoneFix?.takeIf { phoneFresh }?.let { geometry.project(it.lat, it.lon) }
         state.brtStopId != null && geometry.points.containsKey(state.brtStopId) -> state.brtStopId?.let { geometry.points[it] }
         fix != null && fixFresh -> geometry.project(fix.lat, fix.lon)
         else -> null
@@ -138,6 +145,7 @@ internal fun LiveMap(
             onToggleMetro = { metroOn = !metroOn; if (!metroOn) trainsOn = false; settle() },
             trainsOn = trainsOn,
             onTrainsToggle = { trainsOn = !trainsOn; if (trainsOn) metroOn = true },
+            focus = focus,
         )
         if (trainsLocked) {
             Box(Modifier.align(Alignment.TopCenter).padding(top = 120.dp, start = 10.dp, end = 10.dp)) {

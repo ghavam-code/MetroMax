@@ -30,6 +30,7 @@ class ProfileRepository(private val context: Context) {
         val quizCorrect = intPreferencesKey("quiz_correct")
         val missionPoints = intPreferencesKey("mission_points")
         val inviteCredit = intPreferencesKey("invite_credit_days")
+        val pointsSpent = intPreferencesKey("points_spent")
         val devLevel = stringPreferencesKey("dev_level")
         val referredBy = stringPreferencesKey("referred_by")
         val idCard = booleanPreferencesKey("id_card_submitted")
@@ -49,6 +50,7 @@ class ProfileRepository(private val context: Context) {
         quizCorrect = p[Keys.quizCorrect] ?: 0,
         missionPoints = p[Keys.missionPoints] ?: 0,
         inviteCreditDays = p[Keys.inviteCredit] ?: 0,
+        pointsSpent = p[Keys.pointsSpent] ?: 0,
         devLevel = p[Keys.devLevel].orEmpty(),
         referredBy = p[Keys.referredBy].orEmpty(),
         idCardSubmitted = p[Keys.idCard] ?: false,
@@ -79,6 +81,7 @@ class ProfileRepository(private val context: Context) {
             p[Keys.quizCorrect] = new.quizCorrect
             p[Keys.missionPoints] = new.missionPoints
             p[Keys.inviteCredit] = new.inviteCreditDays.coerceAtLeast(0)
+            p[Keys.pointsSpent] = new.pointsSpent.coerceAtLeast(0)
             p[Keys.devLevel] = new.devLevel
             p[Keys.referredBy] = new.referredBy
             p[Keys.idCard] = new.idCardSubmitted

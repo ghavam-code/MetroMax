@@ -96,6 +96,29 @@ class SurfaceGpsTest {
     }
 
     @Test
+    fun approachingAPlatformChangesOnlyTheSilentScore() {
+        val engine = TrackingEngine(net, knowledge, relaxed)
+        repeat(6) { scan(engine, 101, null) }
+        engine.startTrip(Trip(3, originId = 1))
+
+        val at470 = scan(engine, 101, 35.0135 - 470 / 111_000.0)
+        assertEquals(Candidate(2, 0.70), at470.estimate.surfaceApproach)
+        assertEquals(1, at470.estimate.stationId)
+        assertTrue(at470.events.isEmpty())
+
+        repeat(4) {
+            val at300 = scan(engine, 101, 35.0135 - 300 / 111_000.0)
+            assertEquals(Candidate(2, 0.85), at300.estimate.surfaceApproach)
+            assertEquals(1, at300.estimate.stationId)
+            assertTrue(at300.events.isEmpty())
+        }
+        val atPlatform = scan(engine, 101, 35.0135)
+        assertEquals(2, atPlatform.estimate.stationId)
+        assertEquals(1.0, atPlatform.estimate.probability, 0.0)
+        assertEquals(2, atPlatform.events.filterIsInstance<EngineEvent.Arrived>().single().stationId)
+    }
+
+    @Test
     fun theTrainStandingAtTheNextGroundStationIsAnnouncedAlthoughTheCellsAreStuck() {
         assertEquals(2, stuckOnOne(35.0135))
     }

@@ -47,12 +47,12 @@ def build(conn: sqlite3.Connection, rows: list[dict] | None = None) -> dict[str,
 
     trips: dict[tuple, list] = defaultdict(list)
     for r in rows:
-        trips[(r["source"], r["sheet"], r["day_type"], r["trip"])].append(
+        trips[(r["source"], r["sheet"], r["day_type"], r["trip"], r.get("express") == "1")].append(
             (int(r["seq"]), official.match_station(r["station"], ours), sec(r["time"])))
 
     patterns: dict[tuple, int] = {}
     pattern_rows, stop_rows, trip_rows, problems = [], [], [], []
-    for (source, sheet, day_type, trip), stops in trips.items():
+    for (source, sheet, day_type, trip, express), stops in trips.items():
         stops.sort()
         if any(s is None for _, s, _ in stops):
             problems.append(f"{source}/{sheet}: unmatched station")
@@ -63,7 +63,7 @@ def build(conn: sqlite3.Connection, rows: list[dict] | None = None) -> dict[str,
         day = day_type if day_type in DAY_TYPES - {"any"} else "any"
         t0 = stops[0][2]
         offsets = tuple((s, t - t0) for _, s, t in stops)
-        key = (source, sheet, day, offsets)
+        key = (source, sheet, day, offsets, express)
         if key not in patterns:
             route = _route_for(routes, line, [s for s, _ in offsets], line_of)
             if route is None:
@@ -71,7 +71,7 @@ def build(conn: sqlite3.Connection, rows: list[dict] | None = None) -> dict[str,
                 continue
             pid = len(patterns) + 1
             patterns[key] = pid
-            pattern_rows.append((pid, route, day, source, sheet))
+            pattern_rows.append((pid, route, day, int(express), source, sheet))
             stop_rows.extend((pid, i, s, o) for i, (s, o) in enumerate(offsets))
         trip_rows.append((patterns[key], int(trip), t0))
 
@@ -88,7 +88,7 @@ def build(conn: sqlite3.Connection, rows: list[dict] | None = None) -> dict[str,
         conn.execute("DELETE FROM tt_trip")
         conn.execute("DELETE FROM tt_pattern_stop")
         conn.execute("DELETE FROM tt_pattern")
-        conn.executemany("INSERT INTO tt_pattern (id, route_id, day_type, source, sheet) VALUES (?, ?, ?, ?, ?)",
+        conn.executemany("INSERT INTO tt_pattern (id, route_id, day_type, express, source, sheet) VALUES (?, ?, ?, ?, ?, ?)",
                          pattern_rows)
         conn.executemany("INSERT INTO tt_pattern_stop (pattern_id, seq, station_id, offset_s) VALUES (?, ?, ?, ?)",
                          stop_rows)

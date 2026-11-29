@@ -35,6 +35,10 @@ TEHRAN_LINES = {
     "tehran/line-5": "tehran-5", "tehran/line-6": "tehran-6", "tehran/line-7": "tehran-7", "karaj/line-2": "karaj-2",
 }
 
+#: Branches the file draws as part of their main line: their hops are cut from the main line's course (the Hashtgerd
+#: line, Golshahr - Mamut - Hashtgerd, is in the file's line 5).
+BRANCH_OF = {"tehran-1p": "tehran-1", "tehran-5g": "tehran-5"}
+
 _ARABIC = str.maketrans({"ي": "ی", "ك": "ک", "ة": "ه", "أ": "ا", "إ": "ا", "آ": "ا", "ۀ": "ه", "ؤ": "و",
                          "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9"})
 _DROP = re.compile(r"\(.*?\)|\b(شهید|میدان|ایستگاه|مترو|دانشگاه|حضرت|امام|ره|ع)\b|[\s‌\-_،,.]")
@@ -205,7 +209,7 @@ def tehran_tracks(st: dict, feats: list, match: dict) -> tuple[list[dict], list[
             hops.add((routes[rid], min(a, b), max(a, b)))
     rows, report = [], []
     for line, a, b in sorted(hops):
-        g = geoms.get(line) or (geoms.get("tehran-1") if line == "tehran-1p" else None)
+        g = geoms.get(line) or geoms.get(BRANCH_OF.get(line, ""))
         if g is None or a not in pos or b not in pos:
             report.append(f"no course: {line} {a}-{b}")
             continue

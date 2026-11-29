@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -37,26 +38,67 @@ import kotlinx.coroutines.delay
  * with the line colour and outlined so it stays visible on the track of the same colour.
  * Without a direction (unknown track) it falls back to a dot.
  */
-internal fun DrawScope.drawTrain(center: Offset, direction: Offset, length: Float, color: Color, own: Boolean) {
+internal fun DrawScope.drawTrain(center: Offset, direction: Offset, length: Float, color: Color, own: Boolean, outline: Color = Color.White) {
+    drawGlyph(center, direction, length, color, ARROW, own, outline)
+}
+
+/**
+ * How big the trains and the trains' signs are drawn at [scale]: their full size where the names are comfortable to
+ * read, in proportion below that (zoomed out they shrink with the map, as the names do), a little larger zoomed in.
+ */
+internal fun DrawScope.mapScaleFactor(scale: Float): Float =
+    (scale / (COMFORT_NAME_HEIGHT.toPx() / WORLD_NAME_HEIGHT)).coerceAtMost(MAX_MAP_SCALE_FACTOR)
+
+private const val MAX_MAP_SCALE_FACTOR = 1.4f
+
+/** The outline of the trains: white on the dark map, black on the light one (owner, Nov 2026). */
+internal fun trainOutline(surface: Color): Color = if (surface.luminance() < 0.5f) Color.White else Color.Black
+
+/**
+ * An express train (EXP: calls at some stations only, owner Nov 2026): red, as a long arrow with barbs and a forked
+ * tail, the shape the owner sent, bigger than the others so it stands out among them.
+ */
+internal fun DrawScope.drawExpressTrain(center: Offset, direction: Offset, length: Float, outline: Color = Color.White) {
+    drawGlyph(center, direction, length * EXPRESS_SIZE, EXPRESS_RED, EXPRESS_ARROW, own = false, outline)
+}
+
+/**
+ * A glyph given as points (x along [direction], y across it, both in units of [length]) at [center]: filled with
+ * [color], outlined in white so it stays visible on a track of the same colour. Without a direction, a dot.
+ */
+private fun DrawScope.drawGlyph(
+    center: Offset, direction: Offset, length: Float, color: Color, shape: List<Offset>, own: Boolean, outline: Color,
+) {
     if (direction == Offset.Zero) {
-        drawCircle(Color.White, length * 0.55f, center)
+        drawCircle(outline, length * 0.55f, center)
         drawCircle(color, length * 0.4f, center)
         return
     }
     val d = direction * length
     val n = Offset(-direction.y, direction.x) * length
-    val arrow = Path().apply {
-        moveTo(center.x + d.x, center.y + d.y)                                       // tip
-        lineTo(center.x - d.x * 0.7f + n.x * 0.75f, center.y - d.y * 0.7f + n.y * 0.75f)
-        lineTo(center.x - d.x * 0.3f, center.y - d.y * 0.3f)                          // notch
-        lineTo(center.x - d.x * 0.7f - n.x * 0.75f, center.y - d.y * 0.7f - n.y * 0.75f)
+    val glyph = Path().apply {
+        shape.forEachIndexed { i, (x, y) ->
+            val px = center.x + d.x * x + n.x * y
+            val py = center.y + d.y * x + n.y * y
+            if (i == 0) moveTo(px, py) else lineTo(px, py)
+        }
         close()
     }
-    val outline = Stroke(width = length * 0.28f, join = StrokeJoin.Round)
-    drawPath(arrow, Color.White, style = outline)
-    drawPath(arrow, color)
-    if (own) drawPath(arrow, Color(0xFF212121), style = Stroke(width = length * 0.14f, join = StrokeJoin.Round))
+    drawPath(glyph, outline, style = Stroke(width = length * 0.28f, join = StrokeJoin.Round))
+    drawPath(glyph, color)
+    if (own) drawPath(glyph, Color(0xFF212121), style = Stroke(width = length * 0.14f, join = StrokeJoin.Round))
 }
+
+/** The ordinary train: a navigation arrow (tip, wing, notch, wing). */
+private val ARROW = listOf(Offset(1f, 0f), Offset(-0.7f, 0.75f), Offset(-0.3f, 0f), Offset(-0.7f, -0.75f))
+
+/** The express train: tip, barb, shaft, forked tail, shaft, barb (traced from the owner's picture). */
+private val EXPRESS_ARROW = listOf(
+    Offset(1f, 0f), Offset(-0.05f, 0.62f), Offset(0.14f, 0.32f), Offset(-1f, 0.42f),
+    Offset(-0.12f, 0f), Offset(-1f, -0.41f), Offset(0.14f, -0.30f), Offset(-0.05f, -0.62f),
+)
+private val EXPRESS_RED = Color(0xFFE53935)
+private const val EXPRESS_SIZE = 1.3f
 
 /**
  * Station name on a translucent pill beside the dot: left, right, above or below, whichever
@@ -202,20 +244,18 @@ private fun DrawScope.drawTracks(f: MapFrame) = with(f) {
             }
 }
 
-/** Station names (world-scaled, or fixed-size when zoomed out) and the dots, destination and selection rings. */
+/**
+ * Station names and the dots, destination and selection rings. The names are drawn at the map's scale whatever the
+ * zoom (owner, Nov 2026): zooming out shrinks them with the map instead of hiding them, so they keep their place
+ * beside the lines and the trains' signs. Switched off, only the important names show, at a fixed size.
+ */
 private fun DrawScope.drawStations(f: MapFrame) = with(f) {
             val important = setOfNotNull(estimate.stationId, estimate.nextStationId, destinationId, selectedStationId) + (overlay?.labelled ?: emptySet())
-            // City map: names smaller and only when zoomed in further (metro and BRT together crowd it);
-            // the BRT's later than the metro's.
-            val minNamePx = MIN_NAME_HEIGHT.toPx() * (if (geographic) GEO_NAME_ZOOM else 1f)
-            val namesReadable = WORLD_NAME_HEIGHT * scale >= minNamePx
-            val brtNamesReadable = WORLD_NAME_HEIGHT * scale >= minNamePx * BRT_NAME_ZOOM
-            val placedNames = showNames && namesReadable
+            val placedNames = showNames
             if (placedNames) {
                 val textScale = scale * worldPerTextPx
                 for ((id, placement) in placements) {
                     val isBrt = id in geometry.brtStations
-                    if (isBrt && !brtNamesReadable && id !in important) continue
                     val emphasised = id in important
                     val big = metroNames[id]
                     val layout = (if (emphasised) boldWorldLabels[id] else big ?: names[id]) ?: continue
@@ -290,13 +330,17 @@ private fun DrawScope.drawStations(f: MapFrame) = with(f) {
 /** Scheduled trains as arrows pointing where they are heading (ours is drawn on the marker layer). */
 private fun DrawScope.drawTrains(f: MapFrame) = with(f) {
             fun lineColor(lineId: String) = network.lineById[lineId]?.color?.let { Color(it.toInt()) } ?: Color.Gray
+            val outline = trainOutline(colors.surface)
+            // At the map's scale like the names (owner, Nov 2026): smaller when zoomed out, never hidden.
+            val length = 7.dp.toPx() * mapScaleFactor(scale)
             for (pos in trains) {
                 val own = ownTrain != null && pos.train.pattern.id == ownTrain.train.pattern.id && pos.train.index == ownTrain.train.index
                 if (own) continue   // drawn below at its delay-corrected position
                 val point = geometry.pointBetween(pos.train.lineId, pos.fromStation, pos.toStation, pos.fraction) ?: continue
                 val c = toScreen(point.position)
                 if (c.x < -20 || c.y < -20 || c.x > size.width + 20 || c.y > size.height + 20) continue
-                drawTrain(c, point.direction, 7.dp.toPx(), lineColor(pos.train.lineId), own = false)
+                if (pos.train.pattern.express) drawExpressTrain(c, point.direction, length, outline)
+                else drawTrain(c, point.direction, length, lineColor(pos.train.lineId), own = false, outline = outline)
             }
 }
 

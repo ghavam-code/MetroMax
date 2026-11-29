@@ -98,6 +98,8 @@ fun MetroMap(
     /** Live trains on/off: kept by the caller, so it can tie them to the metro switch. */
     trainsOn: Boolean = false,
     onTrainsToggle: () -> Unit = {},
+    /** A station to centre the map on (each new request, even of the same station, moves the map). */
+    focus: StationFocus? = null,
     /** A planned way drawn over the map, and the part of the world to fit when it opens (a trip's way, not the whole city). */
     overlay: MapOverlay? = null,
     fitBounds: Rect? = null,
@@ -115,7 +117,9 @@ fun MetroMap(
     var follow by remember { mutableStateOf(true) }
     var showNames by rememberSaveable { mutableStateOf(true) }
     val borders by rememberBorders(geometry.plane)
-    val showTrains = trainsOn && liveTrainsAllowed
+    // Shown at every zoom, drawn at the map's scale (they shrink when zoomed out, like the names).
+    val trainsWanted = trainsOn && liveTrainsAllowed
+    val showTrains = trainsWanted
     // Scheduled positions of all trains, refreshed every few seconds while shown and visible,
     // computed off the main thread (a few thousand trips).
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -199,6 +203,14 @@ fun MetroMap(
     val panBounds = remember(geometry, cityMap, geographic) {
         if (geographic) unionOf(geometry.bounds, cityBox(geometry)) else geometry.bounds
     }
+    // A station asked for (the live screen's search): centred, zoomed in enough to read its name.
+    LaunchedEffect(focus, scale > 0f) {
+        val target = focus?.let { geometry.points[it.stationId] } ?: return@LaunchedEffect
+        if (scale <= 0f) return@LaunchedEffect
+        follow = false
+        scale = maxOf(scale, with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT)
+        offset = clampView(Offset(size.width / 2, size.height / 2) - target * scale, scale, size, panBounds)
+    }
     val minScale = fitScale
     // The city map zooms down to the streets (a few metres a pixel).
     val maxScale = if (geographic) GEO_MAX_SCALE else fitScale * 90f
@@ -280,6 +292,11 @@ fun MetroMap(
             )
         }
 
+        // The countdown to the next train at every terminus, while the live trains are shown (its own layer: it ticks).
+        if (scale > 0f && showTrains && timetable != null && !hideNetwork) {
+            TerminalClockLayer(timetable, network, geometry, labels.takeIf { showNames }, scale, offsetNow)
+        }
+
         // Layer 2: our train and "you are here". Only this small layer animates every frame.
         if (scale > 0f && (hasMarker || ownPosition != null || gpsPoint != null)) {
             // Pulsing while it means something - on the move or just arrived; still otherwise.
@@ -293,7 +310,7 @@ fun MetroMap(
         }
 
         MapButtons(
-            showNames = showNames, showTrains = showTrains, follow = follow, hasFollow = hasFollow,
+            showNames = showNames, showTrains = trainsWanted, follow = follow, hasFollow = hasFollow,
             hasTimetable = timetable != null && !timetable.isEmpty, liveTrainsAllowed = liveTrainsAllowed,
             metroShown = metroShown, brtShown = brtShown, geographicStyle = geographicStyle,
             onZoom = { k -> zoomBy(k, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = clampView(o, s, size, panBounds) } },
@@ -310,7 +327,16 @@ fun MetroMap(
                     zoomBy(wanted / scale, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = clampView(o, s, size, panBounds) }
                 }
             },
-            onToggleMetro = onToggleMetro, onToggleBrt = onToggleBrt, onTrainsToggle = onTrainsToggle,
+            onToggleMetro = onToggleMetro, onToggleBrt = onToggleBrt,
+            onTrainsToggle = {
+                val turningOn = !trainsOn
+                onTrainsToggle()
+                // As the names button: switched on while zoomed far out, the map zooms in until they can be seen.
+                val wanted = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
+                if (turningOn && liveTrainsAllowed && scale < wanted) {
+                    zoomBy(wanted / scale, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = clampView(o, s, size, panBounds) }
+                }
+            },
             onTrainsLocked = onTrainsLocked, onToggleStyle = onToggleStyle,
             onFollow = { follow = true; scale = scale.coerceAtLeast(followScale) },
         )

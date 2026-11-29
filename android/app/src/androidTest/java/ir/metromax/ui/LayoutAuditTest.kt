@@ -171,7 +171,7 @@ class LayoutAuditTest {
             Screen("live_riding", true) { Riding(); val nav = remember { AppNav(SectionKeys.LIVE) }; sectionOf(SectionKeys.LIVE).content(nav) },
             Screen("trip_riding", true) { Riding(); val nav = remember { AppNav(SectionKeys.TRIP) }; sectionOf(SectionKeys.TRIP).content(nav) },
             Screen("_menu", false) {
-                MenuSheet(AppSections.first(), running = true, Profile(firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد"), admin = true,
+                MenuSheet(AppSections.first(), Profile(firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد"), admin = true,
                     unread = 12, inboxUnread = 3, level = AccessLevel.NORMAL) {}
             },
             Screen("_locked", true) { LockedSection(AccessLevel.PRO_KYC1, AccessLevel.NORMAL) {} },

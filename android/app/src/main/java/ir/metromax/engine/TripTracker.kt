@@ -60,6 +60,13 @@ class TripTracker(private val network: MetroNetwork) {
     /** Stations on the planned path (used to bias the belief). */
     fun pathStations(): Set<Int> = plan?.mapTo(HashSet()) { it.stationId }.orEmpty()
 
+    /** Predicts the off-route event before a suspect position can change the route. */
+    fun unexpectedArrival(stationId: Int): Boolean {
+        val currentPlan = plan ?: return false
+        val pos = position ?: return false
+        return currentPlan.indexOfFirst { it.stationId == stationId } < pos
+    }
+
     fun onArrived(stationId: Int): List<TripEvent> {
         val trip = trip ?: return emptyList()
         val events = mutableListOf<TripEvent>()

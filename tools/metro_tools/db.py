@@ -23,6 +23,7 @@ _ADDED_COLUMNS = [
     ("scan", "est_line_id", "TEXT"),
     ("label", "route_id", "TEXT"),
     ("cell_station", "route_id", "TEXT"),
+    ("tt_pattern", "express", "INTEGER NOT NULL DEFAULT 0"),
     # GPS fix of the scan (BRT, Nov 2026).
     ("scan", "gps_lat", "REAL"),
     ("scan", "gps_lon", "REAL"),

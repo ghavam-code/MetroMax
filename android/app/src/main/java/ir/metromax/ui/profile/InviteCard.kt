@@ -59,7 +59,7 @@ internal fun InviteCard(vm: ProfileViewModel) {
     val invalid = stringResource(R.string.invite_invalid)
     val shareText = code?.let { stringResource(R.string.invite_share_text, it, Invites.link(it)) }
     SectionCard(stringResource(R.string.invite_title)) {
-        Text(stringResource(R.string.invite_desc, persianDigits(InviteRewards.DISCOUNT_DAYS), persianDigits(InviteRewards.POINTS)), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.invite_desc, persianDigits(InviteRewards.POINTS), persianDigits(InviteRewards.GIFT_DAYS)), style = MaterialTheme.typography.bodyMedium)
         // Codes only for verified people: one real person, one code (no invite farms).
         if (!profile.verified) {
             Spacer(Modifier.height(8.dp))

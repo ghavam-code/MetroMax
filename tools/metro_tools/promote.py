@@ -173,9 +173,20 @@ def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteSt
             for route in acc.routes:
                 station_routes[(station, line_of_route.get(route))].add(route)
 
+    # A line recorded with old labels may no longer serve the station (Hashtgerd and Mamut left line 5 for the
+    # Hashtgerd line, Nov 2026): such a platform line says nothing.
+    lines_at: dict[int, set] = defaultdict(set)
+    for sid, line in conn.execute("SELECT rs.station_id, r.line_id FROM route_stop rs JOIN route r ON r.id = rs.route_id"):
+        lines_at[sid].add(line)
+
+    def platform_line(station: int, acc: Acc) -> str | None:
+        return acc.platform_line if acc.platform_line in lines_at[station] else None
+
     def direction(station: int, acc: Acc) -> str | None:
         route = acc.platform_route
-        return route if route and len(station_routes[(station, line_of_route.get(route))]) >= 2 else None
+        if not route or line_of_route.get(route) not in lines_at[station]:
+            return None
+        return route if len(station_routes[(station, line_of_route.get(route))]) >= 2 else None
 
     now = int(time.time() * 1000)
     stats = PromoteStats()
@@ -187,7 +198,7 @@ def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteSt
         for station, (status, share) in decided.items():
             a = per_station[station]
             cell_rows.append((*key, station, status, round(a.weight, 3), round(share, 4), a.samples,
-                              len(a.devices), len(a.days), a.rsrp_avg, a.platform_line,
+                              len(a.devices), len(a.days), a.rsrp_avg, platform_line(station, a),
                               direction(station, a),
                               a.extra.get("area_code"),
                               a.extra.get("pci"), a.extra.get("arfcn"), now))

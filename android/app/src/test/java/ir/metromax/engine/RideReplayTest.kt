@@ -3,8 +3,10 @@ package ir.metromax.engine
 import ir.metromax.data.journal.ExportDoc
 import ir.metromax.data.journal.ExportSession
 import ir.metromax.model.CellObservation
+import ir.metromax.model.GpsFix
 import ir.metromax.model.RadioSnapshot
 import ir.metromax.model.Rat
+import ir.metromax.tracking.SurfaceWatch
 import kotlinx.serialization.json.Json
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -52,6 +54,7 @@ class RideReplayTest {
 
     private fun replay(session: ExportSession, network: ir.metromax.model.MetroNetwork, knowledge: CellKnowledge, out: StringBuilder, name: (Int?) -> String) {
         val engine = TrackingEngine(network, knowledge)
+        val surface = SurfaceWatch()
         val trips = session.events.filter { (it.type == "trip_set" && it.stationId != null) || it.type == "trip_cleared" }.sortedBy { it.t }.toMutableList()
         var unknownFrom = 0L
         // -Dmetromax.flips=1: also print every change of the engine's station next to the station the person marked, to see short wrong jumps.
@@ -62,6 +65,7 @@ class RideReplayTest {
         for (scan in session.scans) {
             while (trips.isNotEmpty() && trips.first().t <= scan.t) {
                 val t = trips.removeAt(0)
+                surface.reset()
                 if (t.type == "trip_cleared") {
                     engine.clearTrip()
                     out.appendLine("  ${clock.format(scan.t)}  trip cleared")
@@ -69,7 +73,9 @@ class RideReplayTest {
                 }
                 // A destination outside the metro (a BRT stop) is not this engine's trip.
                 if (network.stationById.containsKey(t.stationId)) {
-                    engine.startTrip(Trip(t.stationId!!, alarmStopsBefore = 0))
+                    val options = t.detail.orEmpty().split(' ').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+                    engine.startTrip(Trip(t.stationId!!, alarmStopsBefore = options["alarm"]?.toIntOrNull() ?: 0,
+                        originId = options["origin"]?.toIntOrNull()))
                     out.appendLine("  ${clock.format(scan.t)}  trip to ${name(t.stationId)}")
                 }
             }
@@ -78,8 +84,13 @@ class RideReplayTest {
                 CellObservation(c.slot, c.mcc, c.mnc, rat, c.reg, c.area, c.cid, c.pci, c.arfcn, c.rsrp, c.rsrq)
             })
             // The recorded fix (surveys record one with every scan), given its share as in the app.
-            val update = engine.onScan(snapshot, surfaceFix = scan.gps?.let { g ->
-                ir.metromax.model.GpsFix(scan.t - (g.ageMs ?: 0L), g.lat, g.lon, g.acc, g.speed) })
+            val fix = scan.gps?.let { g -> GpsFix(scan.t - (g.ageMs ?: 0L), g.lat, g.lon, g.acc, g.speed) }
+            val update = engine.onScan(snapshot, surfaceFix = fix)
+            if (update.estimate.trip != null) {
+                surface.check(network, update.estimate, fix, scan.t)?.let { station ->
+                    out.appendLine("  ${clock.format(scan.t)}  NEAR ${name(station)} motion=${update.estimate.motion}")
+                }
+            }
             if (showFlips) {
                 while (truth.isNotEmpty() && truth.first().t <= scan.t) {
                     val mark = truth.removeAt(0)

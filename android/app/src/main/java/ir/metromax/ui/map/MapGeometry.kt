@@ -12,6 +12,9 @@ import ir.metromax.model.TransitMode
 /** A point on a track and the unit direction of travel there (zero when unknown). */
 data class TrackPoint(val position: Offset, val direction: Offset)
 
+/** A request to centre the map on [stationId]; [request] tells two requests for the same station apart. */
+data class StationFocus(val stationId: Int, val request: Long)
+
 data class MapSegment(
     val lineId: String, val color: Long, val from: Int, val to: Int, val via: List<Offset> = emptyList(),
     /** A BRT corridor (drawn thinner and dashed, under the metro). */
@@ -83,25 +86,28 @@ class MapGeometry(
                 } else null
             }
         }
-        points = onTrack(placed, closedStations)
+        points = onTrack(placed, closedStations, network)
     }
 
     /**
-     * City map: an unopened station (its "no entry" dot) sits on the nearest point of the drawn rails when it is within
-     * [SNAP_M] of them. Its known position is only approximate (Vavan: from the official map), and a dot beside the line
-     * reads as another place. Only the drawing moves; the station's data keeps its position.
+     * City map: an unopened station (its "no entry" dot) on an open line sits on the nearest point of that line's drawn
+     * rails when it is within [SNAP_M] of them. Its known position is only approximate (Vavan: from the official map),
+     * and a dot beside the line reads as another place. Only the station's own lines: an unopened line's stations
+     * (Karaj line 2 north of Golshahr) were pulled onto the Hashtgerd line a kilometre away. Only the drawing moves;
+     * the station's data keeps its position.
      */
-    private fun onTrack(placed: Map<Int, Offset>, ids: Set<Int>): Map<Int, Offset> {
+    private fun onTrack(placed: Map<Int, Offset>, ids: Set<Int>, network: MetroNetwork): Map<Int, Offset> {
         if (isSchematic || ids.isEmpty()) return placed
         val out = HashMap(placed)
         // Map units per metre: the geographic plane is in metres (MapPlane).
         val scale = 1f
         for (id in ids) {
             val p = placed[id] ?: continue
+            val own = network.linesOf(id).mapTo(HashSet()) { it.id }
             var best: Offset? = null
             var bestD = Float.MAX_VALUE
             for (s in segments) {
-                if (s.closed || s.brt) continue
+                if (s.closed || s.brt || s.lineId !in own) continue
                 val path = listOf(placed[s.from] ?: continue) + s.via + listOf(placed[s.to] ?: continue)
                 for ((u, v) in path.zipWithNext()) {
                     val d = v - u

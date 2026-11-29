@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import android.net.Uri
 import ir.metromax.kyc.KycDoc
+import ir.metromax.profile.Points
+import ir.metromax.profile.PointsExchange
 
 /** The profile, identity, Pro, invites and the competition. */
 class ProfileViewModel(application: Application) : MetroViewModel(application) {
@@ -100,6 +102,14 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
         if (!Invites.isCode(c) || c == inviteCode.value) return onResult(AccountResult.Failed("invalid"))
         updateProfile { it.copy(referredBy = c) }
         account({ redeemInvite(c) }, onResult)
+    }
+
+    /** Exchanges [PointsExchange.POINTS_PER_DAY] points for one day of Pro; false when the balance is short. */
+    fun exchangePointsForDay(): Boolean {
+        val earned = Points.of(stats.value)
+        val after = PointsExchange.exchangeDay(profile.value, earned, System.currentTimeMillis()) ?: return false
+        updateProfile { after }
+        return true
     }
 
     /** Buys or renews Pro (renewing while Pro is 10 % off); needs a verified identity. */

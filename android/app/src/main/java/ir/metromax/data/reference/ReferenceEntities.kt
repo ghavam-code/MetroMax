@@ -111,6 +111,8 @@ data class TtPatternEntity(
     @ColumnInfo(name = "route_id") val routeId: String,
     /** weekday | thursday | friday | any */
     @ColumnInfo(name = "day_type") val dayType: String,
+    /** 1: an express train (EXP), calling at some stations only. */
+    @ColumnInfo(defaultValue = "0") val express: Int = 0,
 )
 
 @Entity(tableName = "tt_pattern_stop", primaryKeys = ["pattern_id", "seq"])

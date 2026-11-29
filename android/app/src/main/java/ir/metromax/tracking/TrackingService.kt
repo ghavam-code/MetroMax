@@ -257,14 +257,13 @@ class TrackingService : LifecycleService(), RideHost {
 
     /** The trip was set or cleared (by the user, or by the end of it): the engine follows. */
     private fun onTripChanged(trip: Trip?, eng: TrackingEngine, ref: ReferenceData) {
+        gps.resetTrip()
         if (trip == null) {
             if (active().currentEstimate().trip != null) rideLog.log(EventType.TRIP_CLEARED)
             eng.clearTrip()
             brtEngine?.clearTrip()
-            gps.resetTrip()
             ring.reset()
         } else {
-            gps.resetTrip()
             // A new trip (also "plan again"): no alarm of the old one, and the wrong-way mute is lifted.
             if (!alarm.isRinging) ring.reset()
             rideLog.log(EventType.TRIP_SET, trip.destinationId, detail = "origin=${trip.originId} alarm=${trip.alarmStopsBefore}")

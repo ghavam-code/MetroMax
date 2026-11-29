@@ -211,7 +211,7 @@
     <string name="way_metro">مترو %1$s دقیقه</string>
     <string name="route_tracked">ردیابی می‌شود</string>
     <string name="near_title">نزدیک ایستگاه %1$s</string>
-    <string name="near_text">حدود ۵۰۰ متر تا ایستگاه</string>
+    <string name="near_text">حدود ۴۰۰ متر تا ایستگاه. برای پیاده شدن آماده شوید.</string>
     <string name="transfer_reminder_title">در تعویض خط دقت کنید</string>
     <string name="transfer_reminder_towards">باید سوار %1$s شوید، سکوی «به سمت %2$s». تابلوی سکو را نگاه کنید.</string>
     <string name="transfer_reminder">باید سوار %1$s شوید. تابلوی سکو را نگاه کنید.</string>

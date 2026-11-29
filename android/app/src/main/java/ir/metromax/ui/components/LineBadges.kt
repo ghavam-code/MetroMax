@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import ir.metromax.model.Line
 import ir.metromax.util.format.persianDigits
 import ir.metromax.ui.theme.lineColor
+import ir.metromax.ui.theme.lineInk
 
 /** Round coloured badge with the line number, as on metro maps. */
 @Composable
@@ -37,7 +38,7 @@ fun LineBadge(line: Line, size: Int = 26) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            persianDigits(if (brt) line.ref.filter(Char::isDigit) else line.ref), color = Color.White, fontWeight = FontWeight.Bold,
+            persianDigits(if (brt) line.ref.filter(Char::isDigit) else line.ref), color = lineInk(lineColor(line.color)), fontWeight = FontWeight.Bold,
             fontSize = (size * 0.5).sp, maxLines = 1,
         )
     }

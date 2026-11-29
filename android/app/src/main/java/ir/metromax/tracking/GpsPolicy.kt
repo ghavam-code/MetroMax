@@ -20,25 +20,20 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     /** The latest fix while the receiver is on (an old one of a receiver switched off says nothing). */
     val fix: GpsFix? get() = tracker.latest?.takeIf { tracker.isOn }
 
-    /**
-     * After every scan: switches the receiver as needed and returns the ground-level station that has
-     * just come within reach (to be announced once), or null.
-     */
+    /** Switches the receiver and returns a station when its approach warning is due. */
     fun afterScan(
         metro: MetroNetwork?, estimate: Estimate, now: Long, tripOn: Boolean, surveyOn: Boolean, surveyOnBrtLine: Boolean,
     ): Int? {
-        // At or before a ground-level station the receiver is on whenever stations are tracked (it helps place the
-        // user there, not only the "near" notice of a trip).
         val atSurface = tripOn && surface.wanted(metro, estimate)
         // Survey (admin): the fix is recorded with every scan for the whole ride, to replay and tune the GPS's share later.
         tracker.setWanted(surveyOn || atSurface || brt.gpsWanted(now, tracking = tripOn, surveying = surveyOn, surveyOnBrtLine = surveyOnBrtLine))
         return if (tripOn) surface.check(metro, estimate, fix, now) else null
     }
 
-    /** The trip was set, changed or ended. */
+    /** Rearms the approach warning for the next trip. */
     fun resetTrip() = surface.reset()
 
-    fun stop() { surface.reset(); tracker.stop() }
+    fun stop() { resetTrip(); tracker.stop() }
 
     fun release() = tracker.release()
 }

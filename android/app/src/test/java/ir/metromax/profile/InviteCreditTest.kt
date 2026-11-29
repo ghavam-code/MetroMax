@@ -35,8 +35,9 @@ class InviteCreditTest {
     }
 
     @Test
-    fun the_reward_is_ten_days_and_points() {
-        assertEquals(10, InviteRewards.DISCOUNT_DAYS)
+    fun the_reward_is_seven_days_of_pro_and_500_points() {
+        assertEquals(7, InviteRewards.GIFT_DAYS)
+        assertEquals(500, InviteRewards.POINTS)
         assertTrue(InviteRewards.POINTS > 0)
     }
 }

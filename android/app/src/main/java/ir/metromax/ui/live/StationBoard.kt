@@ -38,6 +38,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Search
+import ir.metromax.ui.components.StationSearchDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,7 +81,14 @@ fun StationBoard(
     state: TrackingState, network: MetroNetwork, onStart: () -> Unit, onStop: () -> Unit,
     /** Over the full-screen map: smaller type, no status pills, a little see-through. */
     compact: Boolean = false,
+    /** Not tracking: a station found with the search box (null: no search box, the old "tracking off" line). */
+    onFindStation: ((Int) -> Unit)? = null,
+    /** Folds the board away (the arrow sits on the board itself, next to the search or the station's line). */
+    onCollapse: (() -> Unit)? = null,
 ) {
+    // Not tracking, with the search: only the search (and the fold arrow) and the start button - no "current station"
+    // heading over an empty board (owner, Nov 2026).
+    val searching = !state.trackingOn && onFindStation != null
     val estimate = state.estimate
     val station = estimate.stationId?.let { network.stationById[it] }
     val lines = station?.let { network.linesOf(it.id) }.orEmpty()
@@ -86,7 +102,10 @@ fun StationBoard(
         Box(Modifier.fillMaxWidth().height(if (compact) 5.dp else 8.dp).background(stripe))
         Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 8.dp else 14.dp)) {
             // Wraps to a second row when the font is large or the screen narrow, instead of squeezing the label.
-            FlowRow(
+            if (searching) Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { BoardSearch(network, onFindStation!!) }
+                onCollapse?.let { FoldButton(it) }
+            } else FlowRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -94,6 +113,7 @@ fun StationBoard(
             ) {
                 Text(stringResource(R.string.current_station), style = MaterialTheme.typography.labelLarge,
                     color = OnBoardMuted, modifier = Modifier.weight(1f))
+                onCollapse?.let { FoldButton(it) }
                 if (lines.isNotEmpty()) LineBadges(lines, 26)
                 if (state.trackingOn) {
                     // Red in every theme: stopping must never be mistaken for anything else.
@@ -110,8 +130,8 @@ fun StationBoard(
                 }
             }
             if (state.trackingOn) BrtStopLine(state, network)
-            Spacer(Modifier.height(4.dp))
-            Text(
+            if (!searching) Spacer(Modifier.height(4.dp))
+            if (!searching) Text(
                 text = when {
                     !state.trackingOn -> stringResource(R.string.tracking_off)
                     station != null -> station.nameFa
@@ -232,5 +252,29 @@ private fun BrtStopLine(state: TrackingState, network: MetroNetwork) {
             stringResource(R.string.brt_near, name, persianDigits(state.brtStopDistanceM ?: 0)),
             style = MaterialTheme.typography.labelMedium, color = OnBoardMuted, modifier = Modifier.weight(1f),
         )
+    }
+}
+
+/** Not tracking: a search box on the board (owner, Nov 2026); the station found is shown on the map. */
+@Composable
+private fun BoardSearch(network: MetroNetwork, onFind: (Int) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(OnBoard.copy(alpha = 0.10f))
+            .clickable { open = true }.padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.Search, null, tint = OnBoardMuted)
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.search_station), style = MaterialTheme.typography.titleMedium, color = OnBoardMuted)
+    }
+    if (open) StationSearchDialog(network, onDismiss = { open = false }, onSelect = { open = false; onFind(it.id) }, modeFilter = true)
+}
+
+/** The arrow that folds the board away (it opens again from the small button left in its place). */
+@Composable
+private fun FoldButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Default.ExpandLess, stringResource(R.string.live_toggle_info), tint = OnBoardMuted)
     }
 }

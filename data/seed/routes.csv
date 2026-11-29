@@ -12,7 +12,9 @@ tehran-4:7683584,tehran-4m,7683584,به سمت فرودگاه مهرآباد ت�
 tehran-4:7705668,tehran-4,7705668,به سمت علامه جعفری,towards Allameh Ja'fari
 tehran-4:7726963,tehran-4m,7726963,به سمت بیمه,towards Bimeh
 tehran-5:443301,tehran-5,443301,به سمت صادقیه,towards Sadeghiyeh
-tehran-5:7735261,tehran-5,7735261,به سمت شهید قاسم سلیمانی,towards Shahid Qasem Soleimani
+tehran-5:7735261,tehran-5,7735261,به سمت گلشهر,towards Golshahr
+tehran-5g:golshahr,tehran-5g,,به سمت گلشهر,towards Golshahr
+tehran-5g:hashtgerd,tehran-5g,,به سمت هشتگرد,towards Hashtgerd
 tehran-6:5697303,tehran-6,5697303,به سمت شهدای دولت آباد,towards Shohadaye Dowlat Abad
 tehran-6:9468295,tehran-6,9468295,به سمت آرمان علی وردی,towards Arman Aliverdi
 tehran-7:7429356,tehran-7,7429356,به سمت ورزشگاه تختی,towards Varzeshgah-e Takhti

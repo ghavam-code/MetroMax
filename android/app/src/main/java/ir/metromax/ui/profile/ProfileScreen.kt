@@ -17,8 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -39,30 +37,52 @@ import ir.metromax.profile.Points
 import ir.metromax.profile.Profile
 import ir.metromax.profile.Ranks
 import ir.metromax.util.format.persianDigits
-import ir.metromax.ui.theme.BoardInk
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardTrack
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.ui.window.Dialog
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 
 /** Profile: who I am, identity checks, the Pro subscription, my avatar and my rank. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ProfileScreen(vm: ProfileViewModel, onCompetition: () -> Unit, onOpenShop: (Long) -> Unit = {}) {
+fun ProfileScreen(vm: ProfileViewModel, onCompetition: () -> Unit, onWallet: () -> Unit = {}, onOpenShop: (Long) -> Unit = {}) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val stats by vm.stats.collectAsStateWithLifecycle()
     val admin by vm.isAdmin.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshStats() }
     val progress = Ranks.progress(Points.of(stats))
     val pro = profile.isPro()
+    var choosingAvatar by rememberSaveable { mutableStateOf(false) }
+    if (choosingAvatar) AvatarDialog(profile.avatar, pro, onDismiss = { choosingAvatar = false }) { n ->
+        vm.updateProfile { it.copy(avatar = n) }
+        choosingAvatar = false
+    }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Header: avatar, name, Pro, rank.
         Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(BoardBg).padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AvatarView(Avatars.get(profile.avatar), 88.dp)
+            Row(verticalAlignment = Alignment.Top) {
+                // The picture, and under it the button that changes it.
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    AvatarView(Avatars.get(profile.avatar), 88.dp, Modifier.clickable { choosingAvatar = true })
+                    TextButton(onClick = { choosingAvatar = true }) {
+                        Text(stringResource(R.string.profile_change_avatar), color = BoardAccent, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     // A long name wraps; the Pro mark keeps its room (it was squeezed to nothing at a large font).
@@ -79,16 +99,17 @@ fun ProfileScreen(vm: ProfileViewModel, onCompetition: () -> Unit, onOpenShop: (
                     Text(stringResource(R.string.rank_level_points, persianDigits(progress.rank.level), persianDigits(progress.points)),
                         style = MaterialTheme.typography.bodySmall, color = OnBoardMuted)
                 }
+                // The competition, on the far side of the header (its own section; back returns here).
+                IconButton(onClick = onCompetition, modifier = Modifier.size(52.dp)) {
+                    Icon(Icons.Default.EmojiEvents, stringResource(R.string.tab_competition), tint = MetroYellow, modifier = Modifier.size(34.dp))
+                }
             }
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(progress = { progress.fraction }, color = BoardAccent, trackColor = BoardTrack,
                 gapSize = 0.dp, drawStopIndicator = {},
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape))
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = onCompetition, colors = ButtonDefaults.buttonColors(containerColor = MetroYellow, contentColor = BoardInk)) {
-                Icon(Icons.Default.EmojiEvents, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.profile_competition))
-            }
         }
+        WalletRow(onWallet)
 
         PersonalCard(profile, onSave = { f, l, n, m ->
             // A new mobile must be confirmed again, and a new code or mobile matched again (Shahkar).
@@ -103,6 +124,35 @@ fun ProfileScreen(vm: ProfileViewModel, onCompetition: () -> Unit, onOpenShop: (
         MyBusinessCard(viewModel(), onOpenShop)
         InviteCard(vm)
         ProCard(vm, profile, admin)
-        AvatarCard(profile.avatar, pro) { n -> vm.updateProfile { it.copy(avatar = n) } }
+    }
+}
+
+/** The wallet, opened from the profile (its own section; back returns here). */
+@Composable
+private fun WalletRow(onClick: () -> Unit) {
+    OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.AccountBalanceWallet, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.tab_wallet), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.profile_wallet_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The avatars in a dialog, opened from under the profile picture; a pick closes it. */
+@Composable
+private fun AvatarDialog(selected: Int, pro: Boolean, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(8.dp)) {
+                AvatarCard(selected, pro, onPick)
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.common_cancel)) }
+            }
+        }
     }
 }

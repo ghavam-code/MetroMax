@@ -60,6 +60,10 @@ class Section(
     val adminOnly: Boolean = false,
     /** The lowest role that may open it (the menu shows it locked below that). */
     val minLevel: AccessLevel = AccessLevel.NORMAL,
+    /** Listed in the menu; false: opened from elsewhere (the profile, the bell in the menu's header). */
+    val inMenu: Boolean = true,
+    /** Back goes here (the section it was opened from) instead of the home section. */
+    val parent: String? = null,
     val content: @Composable (AppNav) -> Unit,
 )
 
@@ -120,13 +124,18 @@ private val CoreSections: List<Section> = with(SectionKeys) {
             ShopsScreen(viewModel(), nav.shopsStation, nav.openShopId, onPay = { nav.payTo = it; nav.go(WALLET) })
         },
         Section(PROFILE, R.string.tab_profile, Icons.Default.AccountCircle, MenuGroup.PEOPLE) { nav ->
-            ProfileScreen(viewModel(), onCompetition = { nav.go(COMPETITION) }, onOpenShop = { nav.openShopId = it; nav.go(SHOPS) })
+            ProfileScreen(viewModel(), onCompetition = { nav.go(COMPETITION) }, onWallet = { nav.go(WALLET) },
+                onOpenShop = { nav.openShopId = it; nav.go(SHOPS) })
         },
-        Section(INBOX, R.string.tab_inbox, Icons.Default.Notifications, MenuGroup.PEOPLE) { InboxScreen(viewModel()) },
-        Section(COMPETITION, R.string.tab_competition, Icons.Default.EmojiEvents, MenuGroup.PEOPLE) { CompetitionScreen(viewModel()) },
+        // The bell in the menu's header opens the notifications; the profile opens the competition and the wallet.
+        Section(INBOX, R.string.tab_inbox, Icons.Default.Notifications, MenuGroup.PEOPLE, inMenu = false) { InboxScreen(viewModel()) },
+        Section(COMPETITION, R.string.tab_competition, Icons.Default.EmojiEvents, MenuGroup.PEOPLE, inMenu = false, parent = PROFILE) {
+            CompetitionScreen(viewModel())
+        },
         Section(MISSIONS, R.string.tab_missions, Icons.Default.Flag, MenuGroup.PEOPLE) { MissionsScreen(viewModel()) },
         Section(CHAT, R.string.tab_chat, Icons.Default.Forum, MenuGroup.PEOPLE) { ChatScreen(viewModel()) },
-        Section(WALLET, R.string.tab_wallet, Icons.Default.AccountBalanceWallet, MenuGroup.PEOPLE, minLevel = AccessLevel.PRO_KYC1) { nav ->
+        Section(WALLET, R.string.tab_wallet, Icons.Default.AccountBalanceWallet, MenuGroup.PEOPLE, minLevel = AccessLevel.PRO_KYC1,
+            inMenu = false, parent = PROFILE) { nav ->
             WalletScreen(viewModel(), nav.payTo, onPayToUsed = { nav.payTo = null }, onVerify = { nav.go(PROFILE) })
         },
         Section(FEEDBACK, R.string.tab_feedback, Icons.Default.RateReview, MenuGroup.APP) { FeedbackScreen(viewModel()) },

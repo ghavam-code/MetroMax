@@ -52,6 +52,8 @@ import ir.metromax.ui.theme.BoardTrack
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
+import ir.metromax.profile.PointsExchange
+import androidx.compose.material3.Button
 
 /**
  * The champions' competition: 100 ranks earned by riding and helping, the people at each
@@ -130,6 +132,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 StatLine(R.string.stat_missions, stats.missionPoints, 1)
             }
         }
+        item { ExchangeCard(points, profile.pointsSpent, onExchange = vm::exchangePointsForDay) }
         item { Banner(stringResource(R.string.rank_leaderboard_offline)) }
         Tier.entries.forEach { tier ->
             item(key = "t" + tier.name) { SectionTitle(stringResource(R.string.rank_tier_header, tier.title)) }
@@ -169,5 +172,28 @@ private fun StatLine(label: Int, count: Int, each: Int) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(persianDigits(count), style = MaterialTheme.typography.titleSmall)
         Text("  × " + persianDigits(each), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Points for days of Pro: every [PointsExchange.POINTS_PER_DAY] points buy one day (owner, Nov 2026). The rank keeps
+ * every point; only those not exchanged yet can be spent.
+ */
+@Composable
+private fun ExchangeCard(earned: Int, spent: Int, onExchange: () -> Boolean) {
+    val balance = PointsExchange.balance(earned, spent)
+    SectionCard(stringResource(R.string.exchange_title)) {
+        Text(stringResource(R.string.exchange_rate, persianDigits(PointsExchange.POINTS_PER_DAY)), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.exchange_balance, persianDigits(balance)), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 6.dp))
+        Button(onClick = { onExchange() }, enabled = balance >= PointsExchange.POINTS_PER_DAY,
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+            Text(stringResource(R.string.exchange_action, persianDigits(PointsExchange.POINTS_PER_DAY)), textAlign = TextAlign.Center)
+        }
+        if (balance < PointsExchange.POINTS_PER_DAY) Text(
+            stringResource(R.string.exchange_short, persianDigits(PointsExchange.POINTS_PER_DAY - balance)),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
