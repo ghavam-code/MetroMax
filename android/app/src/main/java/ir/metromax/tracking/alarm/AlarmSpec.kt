@@ -1,5 +1,7 @@
 package ir.metromax.tracking.alarm
 
+import ir.metromax.engine.TransferInstruction
+
 /** Why an alarm rings. The screen and the questions afterwards follow it. */
 enum class AlarmKind {
     /** At the trip's destination. */
@@ -38,6 +40,8 @@ data class AlarmSpec(
     /** What the screen and the notification say. */
     val title: String = "",
     val text: String = "",
+    /** At a line change: the line to board and which way, for the screen. */
+    val change: TransferInstruction? = null,
 )
 
 /** The only place that decides what each kind of alarm does (the table in alarm-scenarios.md). */
@@ -48,9 +52,13 @@ object AlarmSpecs {
     )
 
     /** [ahead]: the stations of the plan after the line change - reaching one of them means the right train. */
-    fun transfer(stationId: Int, destinationId: Int, ahead: Set<Int>, quiz: Boolean, title: String, text: String) = AlarmSpec(
+    fun transfer(
+        stationId: Int, destinationId: Int, ahead: Set<Int>, quiz: Boolean, title: String, text: String,
+        change: TransferInstruction? = null,
+    ) = AlarmSpec(
         kind = AlarmKind.TRANSFER, stationId = stationId, destinationId = destinationId, quiz = quiz,
         countStops = true, askReroute = AskReroute.IF_PASSED, backOnRoute = ahead - stationId, title = title, text = text,
+        change = change,
     )
 
     /**

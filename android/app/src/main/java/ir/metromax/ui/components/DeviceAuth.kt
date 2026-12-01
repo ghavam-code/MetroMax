@@ -1,8 +1,9 @@
 package ir.metromax.ui.components
 
-import android.os.Build
 import android.app.Activity
 import android.app.KeyguardManager
+import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -29,10 +30,13 @@ fun rememberDeviceAuth(): (String, () -> Unit) -> Unit {
     }
     return remember(launcher) {
         { title, onOk ->
-            val km = ContextCompat.getSystemService(context, KeyguardManager::class.java)
-            @Suppress("DEPRECATION")
-            val intent = km?.takeIf { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) it.isDeviceSecure else it.isKeyguardSecure }?.createConfirmDeviceCredentialIntent(title, null)
+            val intent = deviceCredentialIntent(context, title)
             if (intent == null) onOk() else { pending = onOk; launcher.launch(intent) }
         }
     }
 }
+
+/** The system's own screen-lock check titled [title], or null when the phone has no lock (nothing to ask). */
+fun deviceCredentialIntent(context: Context, title: String): Intent? =
+    ContextCompat.getSystemService(context, KeyguardManager::class.java)?.takeIf { it.isDeviceSecure }
+        ?.createConfirmDeviceCredentialIntent(title, null)

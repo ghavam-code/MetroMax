@@ -4,6 +4,7 @@ import ir.metromax.data.journal.ExportDoc
 import ir.metromax.data.journal.ExportSession
 import ir.metromax.model.CellObservation
 import ir.metromax.model.GpsFix
+import ir.metromax.model.MotionState
 import ir.metromax.model.RadioSnapshot
 import ir.metromax.model.Rat
 import ir.metromax.tracking.SurfaceWatch
@@ -62,6 +63,8 @@ class RideReplayTest {
         val truth = session.marks.sortedBy { it.t }.toMutableList()
         var truthNow: Int? = null
         var estimateNow: Int? = null
+        // When the train last stopped (the scan its motion turned STILL): how long it had stood when each arrival was announced.
+        var stillSince: Long? = null
         for (scan in session.scans) {
             while (trips.isNotEmpty() && trips.first().t <= scan.t) {
                 val t = trips.removeAt(0)
@@ -86,6 +89,7 @@ class RideReplayTest {
             // The recorded fix (surveys record one with every scan), given its share as in the app.
             val fix = scan.gps?.let { g -> GpsFix(scan.t - (g.ageMs ?: 0L), g.lat, g.lon, g.acc, g.speed) }
             val update = engine.onScan(snapshot, surfaceFix = fix)
+            if (update.estimate.motion == MotionState.STILL) { if (stillSince == null) stillSince = scan.t } else stillSince = null
             if (update.estimate.trip != null) {
                 surface.check(network, update.estimate, fix, scan.t)?.let { station ->
                     out.appendLine("  ${clock.format(scan.t)}  NEAR ${name(station)} motion=${update.estimate.motion}")
@@ -113,7 +117,8 @@ class RideReplayTest {
             }
             for (event in update.events) {
                 val text = when (event) {
-                    is EngineEvent.Arrived -> "arrived ${name(event.stationId)}  p=${"%.2f".format(update.estimate.probability)} next=${name(update.estimate.nextStationId)}"
+                    is EngineEvent.Arrived -> "arrived ${name(event.stationId)}  p=${"%.2f".format(update.estimate.probability)} next=${name(update.estimate.nextStationId)}" +
+                        (stillSince?.let { "  (train had stood ${(scan.t - it) / 1000} s)" } ?: "")
                     is EngineEvent.OffRoute -> "OFF ROUTE at ${name(event.stationId)} expected=${name(event.expectedNextId)} wrongDirection=${event.wrongDirection}"
                     is EngineEvent.Overdue -> "OVERDUE after ${name(event.fromStationId)}, ${name(event.expectedNextId)} has not come"
                     is EngineEvent.PreAlarm -> "pre-alarm, ${event.stopsLeft} stops to ${name(event.destinationId)}"

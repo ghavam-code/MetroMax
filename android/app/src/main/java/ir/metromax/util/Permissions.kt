@@ -29,13 +29,8 @@ object Permissions {
     /** Just the position (for "use my location" as a trip's origin). */
     fun locationRuntime(): Array<String> = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
-    /** What station tracking needs (asked when the user starts it): the rest is asked where it matters. */
-    fun trackingRuntime(): Array<String> = buildList {
-        add(Manifest.permission.ACCESS_FINE_LOCATION)
-        add(Manifest.permission.ACCESS_COARSE_LOCATION)
-        add(Manifest.permission.READ_PHONE_STATE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
-    }.toTypedArray()
+    /** What station tracking needs (asked when the user starts it). The same list as [runtime] today; kept apart because the call sites mean different things. */
+    fun trackingRuntime(): Array<String> = runtime()
 
     fun granted(context: Context, permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -57,9 +52,8 @@ object Permissions {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
             ContextCompat.getSystemService(context, NotificationManager::class.java)?.canUseFullScreenIntent() != false
 
-    /** Drawing over other apps needs the user's permission from Android 6 on; before that it is given at install. */
-    fun canDrawOverlays(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+    /** Drawing over other apps needs the user's permission. */
+    fun canDrawOverlays(context: Context): Boolean = Settings.canDrawOverlays(context)
 
     /**
      * Every access the app asks for is in place (the manufacturer's own background screen aside: Android
@@ -68,17 +62,15 @@ object Permissions {
     fun allGranted(context: Context): Boolean = Access.allGranted(context)
 
     /**
-     * Android's own record that the system holds this app back in the background (Android 9+). The manufacturer's
+     * Android's own record that the system holds this app back in the background. The manufacturer's
      * "App launch" switch is not visible to apps, so this is the only check that can be made; false when unknown.
      */
     fun isBackgroundRestricted(context: Context): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-            ContextCompat.getSystemService(context, ActivityManager::class.java)?.isBackgroundRestricted == true
+        ContextCompat.getSystemService(context, ActivityManager::class.java)?.isBackgroundRestricted == true
 
-    /** Battery optimisation (Doze) exists from Android 6; before it nothing holds the app back. */
+    /** Whether battery optimisation (Doze) leaves the app alone. */
     fun isIgnoringBatteryOptimizations(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-            ContextCompat.getSystemService(context, PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) != false
+        ContextCompat.getSystemService(context, PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) != false
 
     /** Android only reports cells while the system location switch is on. */
     fun isLocationEnabled(context: Context): Boolean =
@@ -104,13 +96,9 @@ object Permissions {
             appSettingsIntent(context)
         }
 
-    /** The app's notification settings (Android 8+); older versions have them on the app's info screen. */
+    /** The app's notification settings. */
     fun notificationSettingsIntent(context: Context): Intent =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        } else {
-            appSettingsIntent(context)
-        }
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
     @Suppress("BatteryLife")
     fun batteryOptimizationIntent(context: Context) =

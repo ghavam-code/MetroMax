@@ -1,20 +1,12 @@
 package ir.metromax.admin
 
-import androidx.annotation.Keep
 import ir.metromax.ui.Section
 
-/** Optional sections supplied by the active edition of the app. */
+/**
+ * Optional sections supplied by the active edition of the app. Each edition defines [createAdminFeatures] itself
+ * (src/user: none, src/admin: survey, management, online data), so shared code reaches an edition only through this
+ * interface and that one function, with no lookup by name.
+ */
 interface AdminFeatures {
     fun sections(): List<Section> = emptyList()
 }
-
-/** Creates the edition's implementation without linking shared code to any edition's screens. */
-fun createAdminFeatures(): AdminFeatures = runCatching {
-    @Suppress("UNCHECKED_CAST")
-    Class.forName("ir.metromax.admin.EditionAdminFeatures")
-        .getDeclaredConstructor()
-        .newInstance() as AdminFeatures
-}.getOrDefault(EmptyAdminFeatures)
-
-@Keep
-private object EmptyAdminFeatures : AdminFeatures

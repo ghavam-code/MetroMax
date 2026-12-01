@@ -28,13 +28,11 @@ import kotlin.coroutines.resume
 /**
  * Reads the cells around the phone, separately for every active SIM.
  * On Android 10+ requestCellInfoUpdate() asks the modem for fresh data instead of the cached list of
- * getAllCellInfo(). Before Android 7 there is no per-SIM reader, so one list is read for the whole phone
- * (slot 0); before Android 5.1 there is no SIM list either.
+ * getAllCellInfo().
  */
 class CellScanner(private val context: Context) {
     private val telephony = ContextCompat.getSystemService(context, TelephonyManager::class.java)
-    private val subscriptions =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) ContextCompat.getSystemService(context, SubscriptionManager::class.java) else null
+    private val subscriptions = ContextCompat.getSystemService(context, SubscriptionManager::class.java)
     private val executor = Executors.newSingleThreadExecutor()
 
     fun hasLocationPermission(): Boolean = granted(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -53,7 +51,7 @@ class CellScanner(private val context: Context) {
             cachedSims = sims
             cachedTargets = when {
                 tm == null -> emptyList()
-                sims.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.N -> listOf(sims.singleOrNull() to tm)
+                sims.isEmpty() -> listOf(null to tm)
                 else -> sims.map { it to tm.createForSubscriptionId(it.subscriptionId) }
             }
             cachedAt = now
@@ -116,7 +114,7 @@ class CellScanner(private val context: Context) {
 
     @SuppressLint("MissingPermission")
     fun activeSims(): List<SimInfo> {
-        if (!granted(Manifest.permission.READ_PHONE_STATE) || Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP_MR1) return emptyList()
+        if (!granted(Manifest.permission.READ_PHONE_STATE)) return emptyList()
         val manager = subscriptions ?: return emptyList()
         return try {
             manager.activeSubscriptionInfoList.orEmpty().map {

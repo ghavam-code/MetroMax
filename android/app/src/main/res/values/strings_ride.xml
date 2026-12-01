@@ -72,6 +72,17 @@
     <string name="alarm_title">به %1$s رسیدید</string>
     <string name="alarm_text">ایستگاه مقصد شماست؛ پیاده شوید.</string>
     <string name="alarm_dismiss">متوجه شدم</string>
+    <string name="ring_kind_destination">به مقصد رسیدید</string>
+    <string name="ring_kind_transfer">تعویض خط</string>
+    <string name="ring_kind_passed">از مقصد گذشتید</string>
+    <string name="ring_kind_wrong_way">مسیر اشتباه</string>
+    <string name="ring_station">ایستگاه</string>
+    <string name="ring_you_are_here">الان اینجا هستید</string>
+    <string name="ring_get_off">پیاده شوید</string>
+    <string name="ring_change_line">پیاده شوید و خط عوض کنید</string>
+    <string name="ring_destination_detail">اینجا ایستگاه مقصد شماست.</string>
+    <string name="ring_board">سوار %1$s شوید</string>
+    <string name="ring_towards">به سمت %1$s</string>
     <string name="start_tracking">شروع سفر</string>
     <string name="tracking_off">جستجو خاموش است</string>
     <string name="current_station">ایستگاه فعلی</string>
@@ -217,7 +228,6 @@
     <string name="transfer_reminder">باید سوار %1$s شوید. تابلوی سکو را نگاه کنید.</string>
     <string name="warn_overdue_title">شاید جهت را اشتباه رفته‌اید</string>
     <string name="warn_overdue_text">چند دقیقه گذشته و هنوز به ایستگاه %1$s نرسیده‌ایم. تابلوی ایستگاه را نگاه کنید؛ شاید سوار قطار جهت مخالف شده‌اید.</string>
-    <string name="alarm_passed_title">الان در ایستگاه «%1$s» هستید؛ پیاده شوید</string>
     <string name="alarm_passed_text">مقصد شما «%1$s» بود و %2$s ایستگاه از آن دور شده‌اید.</string>
     <string name="alarm_wrong_way_title">مسیر را اشتباه رفته‌اید</string>
     <string name="alarm_wrong_way_text">الان در «%1$s» هستید؛ این ایستگاه در مسیر شما نیست.</string>

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import ir.metromax.BuildConfig
@@ -77,7 +76,7 @@ class AppUpdater(private val context: Context) {
             val digest = MessageDigest.getInstance("SHA-256")
             val conn = open(info.url)
             try {
-                val total = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) conn.contentLengthLong else conn.contentLength.toLong()
+                val total = conn.contentLengthLong
                 var done = 0L
                 conn.inputStream.use { input ->
                     file.outputStream().use { out ->
@@ -103,14 +102,13 @@ class AppUpdater(private val context: Context) {
     /** The file is this app (same package) and newer than the installed one. */
     private fun isThisAppNewer(file: File): Boolean {
         val archive = context.packageManager.getPackageArchiveInfo(file.path, 0) ?: return false
-        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) archive.longVersionCode else @Suppress("DEPRECATION") archive.versionCode.toLong()
+        val code = archive.longVersionCode
         return archive.packageName == context.packageName && code > BuildConfig.VERSION_CODE
     }
 
     /** Android asks once whether this app may install apps; false = that screen was opened instead. */
     fun install(file: File): Boolean {
-        // Before Android 8 installing from an app is one switch ("unknown sources") the installer itself asks about.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+        if (!context.packageManager.canRequestPackageInstalls()) {
             runCatching {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -155,13 +153,8 @@ object Integrity {
 
     fun signerSha256(context: Context): String? = runCatching {
         val pm = context.packageManager
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo ?: return null
-            if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
-        } else {
-            @Suppress("DEPRECATION", "PackageManagerGetSignatures")
-            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures
-        }
+        val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo ?: return null
+        val signatures = if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
         val first = signatures?.firstOrNull() ?: return null
         MessageDigest.getInstance("SHA-256").digest(first.toByteArray()).joinToString("") { "%02x".format(it) }
     }.getOrNull()

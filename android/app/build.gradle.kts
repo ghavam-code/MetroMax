@@ -18,8 +18,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 79
-        versionName = "1.1.73"
+        versionCode = 82
+        versionName = "1.1.76"
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // MetroMax's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
@@ -66,6 +66,11 @@ android {
             applicationIdSuffix = ".admin"
             resValue("string", "app_name", "مترومکس مدیریت")
             buildConfigField("boolean", "ADMIN_EDITION", "true")
+            // The admin edition never refuses a device (security/IntegrityPolicy), whatever these say.
+            buildConfigField("boolean", "BLOCK_ROOT", "false")
+            buildConfigField("boolean", "BLOCK_DEBUGGER", "false")
+            buildConfigField("boolean", "BLOCK_EMULATOR", "false")
+            buildConfigField("boolean", "BLOCK_DEVELOPER_MODE", "false")
             // This APK contains the owner's account and must never be given to anyone.
             val adminCredentials = Properties()
             val credentialsFile = rootProject.projectDir.resolve("admin-credentials.properties")
@@ -89,13 +94,20 @@ android {
             dimension = "edition"
             resValue("string", "app_name", "مترومکس")
             buildConfigField("boolean", "ADMIN_EDITION", "false")
+            // Devices this edition refuses to run on (security/DeviceIntegrity). All false while testing: turn them
+            // to true for the published release. Each is one check: root, debugger and hooking tools, emulator,
+            // developer options / USB debugging on. While one is false nothing is read from the phone for it.
+            buildConfigField("boolean", "BLOCK_ROOT", "false")
+            buildConfigField("boolean", "BLOCK_DEBUGGER", "false")
+            buildConfigField("boolean", "BLOCK_EMULATOR", "false")
+            buildConfigField("boolean", "BLOCK_DEVELOPER_MODE", "false")
         }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        // java.time and friends on Android 5-7.
+        // Newer java.* APIs on older phones.
         isCoreLibraryDesugaringEnabled = true
     }
 

@@ -19,9 +19,20 @@ import ir.metromax.profile.Invites
 import ir.metromax.ui.theme.MetroTheme
 import ir.metromax.ui.components.ProvideReducedMotion
 import ir.metromax.update.Integrity
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.lifecycleScope
+import ir.metromax.security.DeviceIntegrity
+import ir.metromax.security.Risk
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
+
+    /** Counts every return to the app, so the device is checked again (developer options may have been switched off). */
+    private var resumes by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -29,6 +40,7 @@ class MainActivity : ComponentActivity() {
         // A ride still being tracked when the trial ends is stopped.
         val genuine = Integrity.genuine(this)
         if (BuildExpiry.expired(this) || !genuine) vm.stopTracking()
+        lifecycleScope.launch { DeviceIntegrity.logVerdict(applicationContext) }
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
             val mode = runCatching { ThemeMode.valueOf(settings.themeMode) }.getOrDefault(ThemeMode.SYSTEM)
@@ -46,8 +58,18 @@ class MainActivity : ComponentActivity() {
             }
             // Trial over: nothing but the update notice (checked at every start).
             val expired = remember { BuildExpiry.expired(this@MainActivity) }
+            // null = still being checked (only when a switch is on): nothing of the app shows until the answer.
+            val refused by produceState<Set<Risk>?>(if (DeviceIntegrity.policy.active) null else emptySet(), resumes) {
+                value = DeviceIntegrity.refusing(applicationContext)
+            }
             MetroTheme(mode) {
-                if (!genuine) ExpiredScreen(tampered = true) else if (expired) ExpiredScreen() else ProvideReducedMotion(settings.lowPower) { MetroAppUi(vm) }
+                when {
+                    !genuine -> ExpiredScreen(tampered = true)
+                    expired -> ExpiredScreen()
+                    refused == null -> UnsafeDeviceScreen(checking = true)
+                    refused!!.isNotEmpty() -> UnsafeDeviceScreen(checking = false)
+                    else -> ProvideReducedMotion(settings.lowPower) { MetroAppUi(vm) }
+                }
             }
         }
         readInvite(intent)
@@ -77,6 +99,11 @@ class MainActivity : ComponentActivity() {
         if (uri.scheme == "metromax" && uri.host == "invite") {
             uri.lastPathSegment?.takeIf(Invites::isCode)?.let { vm.pendingInvite.value = it.uppercase() }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumes++
     }
 
     override fun onStop() {

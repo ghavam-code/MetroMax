@@ -109,6 +109,8 @@
     <string name="expired_title">این نسخه منقضی شده است</string>
     <string name="expired_text">مهلت این نسخه تمام شده است. برای ادامه، نسخهٔ جدید مترومکس را نصب کنید.</string>
     <string name="expired_update">آپدیت لازم است</string>
+    <string name="unsafe_title">اجرای امن ممکن نیست</string>
+    <string name="unsafe_text">برای حفاظت از اطلاعات شما، مترومکس روی این دستگاه یا در این حالت اجرا نمی‌شود. اگر «گزینه‌های توسعه‌دهنده» روشن است، آن را خاموش کنید و برنامه را دوباره باز کنید.</string>
     <string name="share_export">ارسال فایل داده مترومکس</string>
     <string name="settings_theme">ظاهر برنامه</string>
     <string name="settings_theme_system">مثل گوشی</string>

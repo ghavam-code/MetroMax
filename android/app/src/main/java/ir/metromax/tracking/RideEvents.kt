@@ -134,7 +134,8 @@ class RideEvents(
             val at = plan.indexOfFirst { it.stationId == event.stationId }
             val ahead = if (at >= 0) plan.drop(at + 1).mapTo(HashSet()) { it.stationId } else emptySet()
             ring(AlarmSpecs.transfer(event.stationId, estimate?.trip?.trip?.destinationId ?: event.stationId, ahead, host.settings.alarmQuiz,
-                host.context.getString(R.string.alarm_transfer_title, network.stationById[event.stationId]?.nameFa.orEmpty()), transfer))
+                host.context.getString(R.string.alarm_transfer_title, network.stationById[event.stationId]?.nameFa.orEmpty()), transfer,
+                TransferGuide.next(network, plan)))
         } else if (transfer == null) {
             arrivals.onArrived(network, event.stationId, host.settings, false, line, null)
         }
@@ -144,7 +145,9 @@ class RideEvents(
     private fun ring(spec: AlarmSpec) {
         ring.start(spec)
         alarm.ring(spec, host.settings)
-        controller.publish { it.copy(alarmRinging = true, alarmKind = spec.kind, overshoot = emptyList()) }
+        controller.publish {
+            it.copy(alarmRinging = true, alarmKind = spec.kind, alarmStationId = spec.stationId, alarmChange = spec.change, overshoot = emptyList())
+        }
     }
 
     /** Off the plan: the wrong-way alarm, with the way back as the stations that stop it by themselves. */

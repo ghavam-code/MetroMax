@@ -1,6 +1,7 @@
 package ir.metromax.ui.wallet
 
-import android.os.Build
+import ir.metromax.ui.components.deviceCredentialIntent
+
 import ir.metromax.ui.components.Banner
 import ir.metromax.util.format.toman
 import android.app.Activity
@@ -124,9 +125,7 @@ internal fun PayForm(vm: WalletViewModel, prefill: String, needsServer: String) 
             confirmButton = {
                 TextButton(onClick = {
                     confirm = false
-                    val km = ContextCompat.getSystemService(context, KeyguardManager::class.java)
-                    @Suppress("DEPRECATION")
-                    val intent = km?.takeIf { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) it.isDeviceSecure else it.isKeyguardSecure }?.createConfirmDeviceCredentialIntent(title, null)
+                    val intent = deviceCredentialIntent(context, title)
                     if (intent != null) lock.launch(intent) else pay()
                 }) { Text(stringResource(R.string.wallet_pay)) }
             },

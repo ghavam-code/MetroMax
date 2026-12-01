@@ -1,6 +1,5 @@
 package ir.metromax.notify
 
-import android.os.Build
 import ir.metromax.tracking.contract.TrackingActions
 
 import android.app.PendingIntent
@@ -100,8 +99,7 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             RingtoneManager.getRingtone(context, chosen)?.apply {
                 audioAttributes = Notifications.alarmAudio
-                // Its own volume exists from Android 9; before that the stream volume set above decides.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) volume = AppVolume.gain(percent)
+                volume = AppVolume.gain(percent)
                 play()
             }
         }

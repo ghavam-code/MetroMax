@@ -165,6 +165,22 @@ private fun MainUi(vm: MainViewModel) {
     }
 }
 
+/**
+ * Shown instead of the app on a device the build refuses (root, debugger, emulator, developer options: see
+ * security/DeviceIntegrity); only a blank board while the check is still running. It never says what was found.
+ */
+@Composable
+internal fun UnsafeDeviceScreen(checking: Boolean) {
+    CenteredPage(Modifier.background(BoardBg)) {
+        if (checking) return@CenteredPage
+        Logo(88)
+        Spacer(Modifier.height(24.dp))
+        Text(stringResource(R.string.unsafe_title), style = MaterialTheme.typography.headlineSmall, color = OnBoard, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.unsafe_text), style = MaterialTheme.typography.bodyLarge, color = OnBoardMuted, textAlign = TextAlign.Center)
+    }
+}
+
 /** Shown instead of the app once this trial build has expired. */
 @Composable
 internal fun ExpiredScreen(tampered: Boolean = false) {

@@ -6,9 +6,7 @@ import androidx.compose.runtime.setValue
 import ir.metromax.notify.AlarmScreenArgs
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -33,17 +31,10 @@ class AlarmActivity : ComponentActivity() {
     private var quiz by mutableStateOf(false)
     /** Opened from the settings to try the screen: nothing rings and nothing is asked afterwards. */
     private var test by mutableStateOf(false)
+    private var testStationId: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The manifest's showWhenLocked/turnScreenOn work from Android 8.1; older phones need the window flags.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
-            @Suppress("DEPRECATION")
-            window.addFlags(
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                    WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
-            )
-        }
         read(intent)
         setContent {
             MetroTheme {
@@ -78,7 +69,10 @@ class AlarmActivity : ComponentActivity() {
                     // A second alarm starts from a clean screen (a solved sum is not kept).
                     androidx.compose.runtime.key(title, text) {
                         RingScreen(title, text, quiz, tracking.overshoot, network, onDismiss = if (test) ::finish else vm::stopAlarm,
-                            destinationId = tracking.estimate.trip?.trip?.destinationId, kind = tracking.alarmKind)
+                            destinationId = tracking.estimate.trip?.trip?.destinationId,
+                            kind = tracking.alarmKind.takeUnless { test },
+                            stationId = if (test) testStationId else tracking.alarmStationId,
+                            transfer = tracking.alarmChange.takeUnless { test })
                     }
                 }
             }
@@ -96,6 +90,7 @@ class AlarmActivity : ComponentActivity() {
         text = intent.getStringExtra(AlarmScreenArgs.TEXT).orEmpty()
         quiz = intent.getBooleanExtra(AlarmScreenArgs.QUIZ, false)
         test = intent.getBooleanExtra(AlarmScreenArgs.TEST, false)
+        testStationId = intent.getIntExtra(AlarmScreenArgs.STATION, 0).takeIf { it > 0 }
     }
 
 }

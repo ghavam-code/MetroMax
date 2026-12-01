@@ -8,7 +8,6 @@ import android.content.Intent
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.net.Uri
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
@@ -106,7 +105,6 @@ class DestinationAlarm(
         sayAgain = null
         runCatching { ringtone?.stop() }
         ringtone = null
-        handler.removeCallbacks(replay)
         handler.removeCallbacks(giveUp)
         speaker?.stop()
         volume.restore()
@@ -147,27 +145,11 @@ class DestinationAlarm(
             (chosen?.let { RingtoneManager.getRingtone(context, it) } ?: RingtoneManager.getRingtone(context, Notifications.defaultAlarmUri()))
                 ?.apply {
                     audioAttributes = Notifications.alarmAudio
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        isLooping = true
-                        volume = AppVolume.gain(settings.alarmVolume)
-                    }
+                    isLooping = true
+                    volume = AppVolume.gain(settings.alarmVolume)
                     play()
                 }
         }.getOrNull()
-        // Before Android 9 a ringtone plays once: it is started again whenever it ends, while the alarm rings.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            handler.removeCallbacks(replay)
-            handler.postDelayed(replay, REPLAY_CHECK_MS)
-        }
-    }
-
-    private val replay: Runnable = object : Runnable {
-        override fun run() {
-            val tone = ringtone ?: return
-            if (!isRinging) return
-            if (!tone.isPlaying) runCatching { tone.play() }
-            handler.postDelayed(this, REPLAY_CHECK_MS)
-        }
     }
 
     private fun notify(title: String, text: String, fullScreen: Boolean) {
@@ -193,8 +175,6 @@ class DestinationAlarm(
     }
 
     private companion object {
-        /** How often the alarm sound is checked and restarted on Android 5-8 (no looping ringtones there). */
-        private const val REPLAY_CHECK_MS = 1_000L
         const val SAY_EVERY_MS = 20_000L
 
         /** The longest an alarm rings without an answer. */

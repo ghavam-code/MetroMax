@@ -1,9 +1,4 @@
 package ir.metromax.admin
 
-import androidx.annotation.Keep
-import ir.metromax.ui.Section
-
-@Keep
-class EditionAdminFeatures : AdminFeatures {
-    override fun sections(): List<Section> = emptyList()
-}
+/** The passengers' edition has no extra sections. */
+fun createAdminFeatures(): AdminFeatures = object : AdminFeatures {}

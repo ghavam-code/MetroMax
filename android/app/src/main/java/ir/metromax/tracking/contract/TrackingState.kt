@@ -1,6 +1,7 @@
 package ir.metromax.tracking.contract
 
 import ir.metromax.engine.Estimate
+import ir.metromax.engine.TransferInstruction
 import ir.metromax.model.GpsFix
 import ir.metromax.model.MotionReading
 import ir.metromax.model.RadioSnapshot
@@ -36,6 +37,9 @@ data class TrackingState(
     val alarmRinging: Boolean = false,
     /** The kind of the ringing alarm (the screen's words follow it); null when none rings. */
     val alarmKind: AlarmKind? = null,
+    /** The station the ringing alarm rang at, and at a line change what to board there. */
+    val alarmStationId: Int? = null,
+    val alarmChange: TransferInstruction? = null,
     /** Stations the train stopped at while the alarm rang unanswered (the user was asleep), in order. */
     val overshoot: List<Int> = emptyList(),
     /** The alarm was stopped after the train had gone on: asks whether to plan the way again. */

@@ -115,14 +115,18 @@ internal fun AlarmSettings(settings: AppSettings, vm: MainViewModel) {
                     .putExtra(AlarmScreenArgs.TITLE, resources.getString(R.string.alarm_title, "—"))
                     .putExtra(AlarmScreenArgs.TEXT, resources.getString(R.string.alarm_text))
                     .putExtra(AlarmScreenArgs.QUIZ, settings.alarmQuiz)
-                    .putExtra(AlarmScreenArgs.TEST, true),
+                    .putExtra(AlarmScreenArgs.TEST, true)
+                    .putExtra(AlarmScreenArgs.STATION, TEST_STATION_ID),
             )
         }) { Text(stringResource(R.string.settings_alarm_screen_test)) }
-        OutlinedButton(onClick = { speaker.say(60, Speaker.Phrase.DESTINATION, volumePercent = settings.alarmVolume) }) {
+        OutlinedButton(onClick = { speaker.say(TEST_STATION_ID, Speaker.Phrase.DESTINATION, volumePercent = settings.alarmVolume) }) {
             Text(stringResource(R.string.settings_voice_test))
         }
     }
 }
+
+/** The station the alarm's tests show and say. */
+private const val TEST_STATION_ID = 60
 
 /** The station chime's sound: a ringtone or a music file; shown only while the chime is on. */
 @Composable

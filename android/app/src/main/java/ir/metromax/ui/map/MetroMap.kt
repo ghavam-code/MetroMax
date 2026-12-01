@@ -121,19 +121,7 @@ fun MetroMap(
     // Shown at every zoom, drawn at the map's scale (they shrink when zoomed out, like the names).
     val trainsWanted = trainsOn && liveTrainsAllowed
     val showTrains = trainsWanted
-    // Scheduled positions of all trains, refreshed every few seconds while shown and visible,
-    // computed off the main thread (a few thousand trips).
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val trains by produceState(emptyList<TrainPosition>(), showTrains, timetable, lifecycle) {
-        if (showTrains && timetable != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                val now = System.currentTimeMillis()
-                value = withContext(Dispatchers.Default) { timetable.positions(ServiceDays.at(now)) }
-                delay(3_000)
-            }
-        }
-        value = emptyList()
-    }
+    val trains = rememberTrainPositions(timetable, showTrains)
 
     // The marker moves with time only on a train (or with our train known): only then a clock,
     // once a second and only while visible. Otherwise nothing on the map changes by itself.
@@ -350,4 +338,24 @@ private fun cityBox(geometry: MapGeometry): Rect {
     val nw = geometry.project(map.north, map.west)
     val se = geometry.project(map.south, map.east)
     return Rect(nw.x, nw.y, se.x, se.y)
+}
+
+/**
+ * The scheduled position of every train, refreshed every few seconds while [enabled] and the screen is visible,
+ * computed off the main thread (a few thousand trips).
+ */
+@Composable
+private fun rememberTrainPositions(timetable: Timetable?, enabled: Boolean): List<TrainPosition> {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val trains by produceState(emptyList<TrainPosition>(), enabled, timetable, lifecycle) {
+        if (enabled && timetable != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                value = withContext(Dispatchers.Default) { timetable.positions(ServiceDays.at(now)) }
+                delay(3_000)
+            }
+        }
+        value = emptyList()
+    }
+    return trains
 }

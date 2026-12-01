@@ -50,6 +50,8 @@ import ir.metromax.MetroApp
 import ir.metromax.data.settings.ThemeMode
 import ir.metromax.engine.Candidate
 import ir.metromax.engine.Estimate
+import ir.metromax.engine.TransferInstruction
+import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.model.MotionState
 import ir.metromax.profile.AccessLevel
 import ir.metromax.profile.Profile
@@ -74,7 +76,7 @@ import java.io.File
  * - OFFSCREEN: past the side of the screen; BELOW: below a screen that cannot scroll; CUT: hidden by a too small parent.
  *
  * The report is `files/audit/report.txt` of the app (adb shell run-as ir.metromax cat files/audit/report.txt),
- * written after every screen; on Android 8+ a picture of each screen goes to the app's external files/audit.
+ * written after every screen; a picture of each screen goes to the app's external files/audit.
  *
  * Instrumentation arguments: `strict=true` fails the test when anything except TRUNC is found;
  * `sections=live,trip` limits the screens; `shots=false` skips the pictures; `cases=2,6` runs some sizes only.
@@ -113,7 +115,7 @@ class LayoutAuditTest {
         val caseFilter = args.getString("cases")?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.toSet()
         val runCases = cases.filterIndexed { i, _ -> caseFilter == null || i in caseFilter }
         val screens = allScreens().filter { only == null || it.key in only }
-        val shots = args.getString("shots") != "false" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+        val shots = args.getString("shots") != "false"
         var case by mutableStateOf(runCases.first())
         var current by mutableStateOf(screens.first())
         rule.setContent {
@@ -164,6 +166,18 @@ class LayoutAuditTest {
         if (args.getString("strict") == "true") assertTrue("layout problems: $serious (see files/audit/report.txt)", serious == 0)
     }
 
+    /** The alarm with a real network: the station sign, and the line card or the passed station. */
+    @Composable
+    private fun LongRing(kind: AlarmKind, quiz: Boolean) {
+        val network = remember { runBlocking { app.container.reference.get().network } }
+        val long = remember(network) { network.stationById.values.sortedByDescending { it.nameFa.length } }
+        val line = network.linesOf(long[0].id).first()
+        RingScreen("تعویض خط", "متن هشدار", quiz = quiz,
+            overshoot = if (kind == AlarmKind.DESTINATION) listOf(long[1].id) else emptyList(),
+            network = network, onDismiss = {}, destinationId = long[0].id, kind = kind, stationId = long[0].id,
+            transfer = if (kind == AlarmKind.TRANSFER) TransferInstruction(long[0].id, null, line.id, null, long[2].id, null) else null)
+    }
+
     private fun allScreens(): List<Screen> {
         val longText = "مترومکس برای این کار باید در پس‌زمینه کار کند؛ اگر گوشی آن را ببندد، رسیدن به ایستگاه مقصد را خبر نمی‌دهد."
         return AppSections.map { s -> Screen(s.key, true) { val nav = remember { AppNav(s.key) }; s.content(nav) } } + listOf(
@@ -177,12 +191,15 @@ class LayoutAuditTest {
             Screen("_locked", true) { LockedSection(AccessLevel.PRO_KYC1, AccessLevel.NORMAL) {} },
             Screen("_ring", false) { RingScreen("رسیدید: تجریش", "پیاده شوید؛ مقصد شما همین ایستگاه است.", quiz = false, overshoot = emptyList(), network = null, onDismiss = {}) },
             Screen("_ring_quiz", false) { RingScreen("رسیدید: تجریش", "پیاده شوید؛ مقصد شما همین ایستگاه است.", quiz = true, overshoot = emptyList(), network = null, onDismiss = {}) },
+            Screen("_ring_transfer", false) { LongRing(AlarmKind.TRANSFER, quiz = false) },
+            Screen("_ring_passed_quiz", false) { LongRing(AlarmKind.DESTINATION, quiz = true) },
             Screen("_expired", false) { ExpiredScreen() },
             Screen("_intro_welcome", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 0) },
             Screen("_intro_city", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 1) },
             Screen("_intro_access", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 2) },
             Screen("_intro_ready", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 3) },
             Screen("_tampered", false) { ExpiredScreen(tampered = true) },
+            Screen("_unsafe", false) { UnsafeDeviceScreen(checking = false) },
             // Dialogs: their own window, measured against it.
             Screen("_dialog_confirm", false) {
                 AlertDialog(

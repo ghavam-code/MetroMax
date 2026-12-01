@@ -24,11 +24,6 @@ object Haptics {
     /** @param repeatFrom index to loop from, or -1 to play once. */
     fun vibrate(context: Context, pattern: LongArray, repeatFrom: Int = -1, alarm: Boolean = false) {
         val vibrator = vibrator(context)?.takeIf { it.hasVibrator() } ?: return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(pattern, repeatFrom)
-            return
-        }
         val effect = VibrationEffect.createWaveform(pattern, repeatFrom)
         if (alarm && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
