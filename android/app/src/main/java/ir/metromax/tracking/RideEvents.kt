@@ -117,7 +117,7 @@ class RideEvents(
         val estimate = host.activeEngine()?.currentEstimate()
         val line = estimate?.lineId
         rideLog.log(EventType.ARRIVED, event.stationId, line, estimate?.probability,
-            "stops=${event.stops} next=${event.nextStationId} route=${estimate?.routeId} travel=${estimate?.travelRouteId}")
+            "stops=${event.stops} next=${event.nextStationId} route=${estimate?.routeId} travel=${estimate?.travelRouteId} by_user=${event.byUser}")
         detectPassed(event.stationId, event.previousStopped, estimate)
         val transit = controller.state.value.transit
         if (transit == TransitMode.BRT) brt.measureHop(event.stationId)

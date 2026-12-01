@@ -64,4 +64,15 @@ class ViewportMathTest {
         assertEquals(screen.height * 2f / 3f, onScreen.y, 1e-3f)
         assertTrue(onScreen.y > screen.height / 2)
     }
+
+    @Test fun a_city_map_zooms_out_over_its_whole_street_box_when_that_is_wider_than_the_network() {
+        // Shiraz: the network fills the screen at 0.20; its street box needs 0.05.
+        assertEquals(0.05f, minZoom(geographic = true, fitScale = 0.20f, panBoxScale = 0.05f), 0f)
+        // A network wider than its box (Tehran with Karaj and Parand) keeps its own limit.
+        assertEquals(0.02f, minZoom(geographic = true, fitScale = 0.02f, panBoxScale = 0.05f), 0f)
+        // The schematic map and a screen without a size keep the network's.
+        assertEquals(0.20f, minZoom(geographic = false, fitScale = 0.20f, panBoxScale = 0.05f), 0f)
+        assertEquals(0.20f, minZoom(geographic = true, fitScale = 0.20f, panBoxScale = 0f), 0f)
+    }
 }
+

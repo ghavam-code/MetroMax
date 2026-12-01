@@ -98,6 +98,18 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
   Never run `connected*AndroidTest` with the phone plugged in (it installs on every device). Known non-problems it
   still lists (about 17 per edition): the guide's line chips `'خط ۱'` as CLIP(width) (a Material chip measuring quirk;
   their pictures are fine). Anything else is real.
+- Map pictures (`src/androidTest/.../ui/map/MapVisualTest.kt`, goldens in `src/androidTest/assets/golden`): four fixed frames of
+  the real map (city map opening, a station in focus, the schematic map, a way with its destination) compared pixel by pixel
+  (8/255 per channel, 0.2 % of the pixels). Valid only for the emulator `MetroMax_API36` (`-gpu swiftshader_indirect`, 400x700 dp)
+  and for the data they were recorded with: **record them again after `update` / `import-neshan`**. A missing picture fails and
+  writes the new one to `files/mapvisual`. Verify: `gradlew --stop`, `assembleUserDebug assembleUserDebugAndroidTest`, boot the
+  emulator (`-memory 2048`), install both with `-s emulator-5554 -r -t`, `am instrument -w -e class ir.metromax.ui.map.MapVisualTest
+  ir.metromax.test/androidx.test.runner.AndroidJUnitRunner`; record with `-e update true`, then `adb pull
+  /sdcard/Android/data/ir.metromax/files/mapvisual` and copy the PNGs to the assets folder. It does not cover gestures
+  (`MapViewStateTest` does, on the JVM).
+- A mark ("I am at station X", `confirmStation`) pins the engine on X and, when it had not announced X yet, announces it at that moment:
+  the ride log's `arrived` events carry `by_user=true|false` (since 1.1.78) to tell the engine's own announcements from marks'. To judge
+  the engine, replay the scans without marks (`RideReplayTest`) **before** importing the ride with `update` (afterwards it is in-sample).
 - Replay a ride (add `-Dmetromax.flips=1` to also print every change of the engine's station next to the stations marked): `ReplayTest` (all rides in `data/processed`, must report 0 wrong arrivals) and `RideReplayTest`
   (one export file with its trip: `-Dmetromax.ride=<file.json>`; report in `android/app/build/reports/ride.txt`).
 
@@ -132,7 +144,7 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
 | `profile/`, `missions/`, `inbox/`, `kyc/`, `chat/`, `quiz/`, `wallet/` | People features; `AccessPolicy.kt` (`Feature` enum) is the single source of who may do what. Menu: notifications = the bell in its header; competition and wallet open from the profile (`Section.inMenu`/`parent`). Points -> Pro days: `profile/PointsExchange` (1000 = 1 day, rank keeps all points); invite reward 500 points + 7 days of Pro |
 | `util/Access.kt` | The accesses the app asks for, defined once (settings list, ask-when-needed dialogs and the open-on-settings rule read it) |
 | `update/` | In-app update (manifest, checksum, installer) and `Integrity` (signer pin) |
-| `ui/` | Compose screens by section; `ui/map/` the map (`ViewportMath.kt` = its pure screen arithmetic); `ui/components/` shared pieces, `components/permissions/` (gate, panel, location switch) and `components/backgroundguide/` (the animated guide, one job per file) |
+| `ui/` | Compose screens by section; `ui/map/` the map (`MapViewState` = what is seen and every gesture/button transition, `ViewportMath.kt` = its pure screen arithmetic); `ui/components/` shared pieces, `components/permissions/` (gate, panel, location switch) and `components/backgroundguide/` (the animated guide, one job per file) |
 | `profile/` ranks | `Ranks.kt` (100 ranks in 10 tiers); each rank has its own medal image `res/drawable-nodpi/medal_NNN.webp` (`Rank.medal`, list in `RankMedals.kt`), both made from the medal SVGs by `python tools/medals_build.py <folder of 001.svg..100.svg>` (headless Chrome, 288x312 WebP); `ui/profile/RankEmblem` draws it |
 | `util/` | `Access`, `Permissions`, `PermissionOffers`, `ContextExt.kt` (`openSafely`: every "open a system screen" goes through it), `DeviceReport` |
 | `res/values/` | `strings.xml` (shared) + `strings_ride`, `_settings`, `_people`, `_commerce` |

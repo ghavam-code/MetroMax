@@ -47,3 +47,42 @@ internal inline fun zoomBy(
 /** The offset that puts the world point [target] at the follow anchor: centred sideways, two thirds down the screen. */
 internal fun followOffset(target: Offset, scale: Float, size: Size): Offset =
     Offset(size.width / 2, size.height * FOLLOW_ANCHOR_Y) - target * scale
+
+/**
+ * The smallest zoom: the whole network, or on the city map the whole box the city's streets cover ([panBoxScale]) when
+ * that is wider, so a small network (Shiraz, Isfahan, Tabriz) can be seen in its city.
+ */
+internal fun minZoom(geographic: Boolean, fitScale: Float, panBoxScale: Float): Float =
+    if (geographic && panBoxScale > 0f) minOf(fitScale, panBoxScale) else fitScale
+
+/** How far the view may zoom ([min], [max]) and pan ([panBounds]). */
+data class ViewLimits(val min: Float, val max: Float, val panBounds: Rect)
+
+/** A zoom and where the world's origin is on screen. */
+data class ViewPlacement(val scale: Float, val offset: Offset)
+
+/**
+ * The first view of a map, once it has a size. [fitBounds] (a trip's way) is shown whole; otherwise the city map opens
+ * on the city's own start ([startAt] at [startScale]: Tehran's centre square) or, without one, on the whole network;
+ * the schematic map on its core, zoomed in until names can be read ([readableScale]) when they are on. The start
+ * point goes to the middle of the phone's screen, not of the map area (which starts under the title bar).
+ */
+internal fun openingView(
+    size: Size, windowHeight: Int, canvasTop: Float, geographic: Boolean, namesOn: Boolean,
+    fitBounds: Rect?, bounds: Rect, coreBounds: Rect, startAt: Offset?, startScale: Float?,
+    fitScale: Float, coreScale: Float, readableScale: Float,
+): ViewPlacement {
+    val scale = when {
+        fitBounds != null -> coreScale
+        geographic && startAt != null && startScale != null -> startScale
+        geographic -> fitScale
+        namesOn -> maxOf(coreScale, readableScale)
+        else -> coreScale
+    }
+    val openAt = if (fitBounds == null && geographic) startAt else null
+    val middle = if (openAt != null && windowHeight > 0) Offset(size.width / 2, windowHeight / 2f - canvasTop) else Offset(size.width / 2, size.height / 2)
+    // A city without a start square (Mashhad, ...): its whole network in the middle.
+    val whole = if (geographic && startAt == null) bounds else coreBounds
+    return ViewPlacement(scale, middle - (openAt ?: (fitBounds ?: whole).center) * scale)
+}
+

@@ -57,6 +57,8 @@ sealed interface EngineEvent {
     data class Arrived(
         val stationId: Int, val nextStationId: Int?, val trip: TripProgress?, val stops: Boolean = true,
         val previousStopped: Boolean? = null,
+        /** The person said "I am at this station" (a mark): not the engine's own detection. */
+        val byUser: Boolean = false,
     ) : EngineEvent
     /** [boarded] = false: still on the platform of the opposite direction (a warning, before boarding). */
     data class OffRoute(val stationId: Int, val expectedNextId: Int?, val wrongDirection: Boolean, val boarded: Boolean = true) : EngineEvent
@@ -321,7 +323,7 @@ class TrackingEngine(
         candidate = stationId
         candidateScore = config.arrivalConfirmScans
         if (stationId == current) return emptyList()
-        val events = arrive(stationId)
+        val events = arrive(stationId, byUser = true)
         gpsConfirmedStop = null
         last = last.copy(stationId = current, probability = belief.probabilityOf(stationId),
             previousStationId = previous, nextStationId = nextStation(), trip = trips.progress(), confirmStationId = null,
@@ -393,7 +395,7 @@ class TrackingEngine(
         }
     }
 
-    private fun arrive(stationId: Int): List<EngineEvent> {
+    private fun arrive(stationId: Int, byUser: Boolean = false): List<EngineEvent> {
         val previousStopped = current?.takeIf { it != stationId }?.let { stoppedHere }
         stoppedHere = motionNow == MotionState.STILL
         departedAt = 0L
@@ -410,7 +412,7 @@ class TrackingEngine(
         tripEvents.filterIsInstance<TripEvent.OffRoute>().forEach {
             events += EngineEvent.OffRoute(it.stationId, it.expectedNextId, it.wrongDirection)
         }
-        events += EngineEvent.Arrived(stationId, nextStation(), trips.progress(), stopsHere(stationId), previousStopped)
+        events += EngineEvent.Arrived(stationId, nextStation(), trips.progress(), stopsHere(stationId), previousStopped, byUser)
         tripEvents.forEach {
             when (it) {
                 is TripEvent.PreAlarm -> events += EngineEvent.PreAlarm(it.destinationId, it.stopsLeft)

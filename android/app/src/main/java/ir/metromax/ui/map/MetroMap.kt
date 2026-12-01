@@ -104,19 +104,17 @@ fun MetroMap(
     /** A planned way drawn over the map, and the part of the world to fit when it opens (a trip's way, not the whole city). */
     overlay: MapOverlay? = null,
     fitBounds: Rect? = null,
+    /** What the person sees (zoom, position, following, names) and how gestures change it. */
+    viewState: MapViewState = rememberMapViewState(),
 ) {
     val geographic = !geometry.isSchematic
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
-    var size by remember { mutableStateOf(Size.Zero) }
-    var canvasTop by remember { mutableFloatStateOf(0f) }   // where the map starts below the window's top edge
+    val view = viewState
     val windowHeight = LocalView.current.height
     // Another city (Settings) is another set of stations: the view is fitted afresh.
     val cityKey = geometry.plane.city
-    var scale by remember(cityKey) { mutableFloatStateOf(0f) }        // pixels per metre; 0 = not fitted yet
-    var offset by remember(cityKey) { mutableStateOf(Offset.Zero) }   // screen position of world origin
-    var follow by remember { mutableStateOf(true) }
-    var showNames by rememberSaveable { mutableStateOf(true) }
+    view.showCity(cityKey)
     val borders by rememberBorders(geometry.plane)
     // Shown at every zoom, drawn at the map's scale (they shrink when zoomed out, like the names).
     val trainsWanted = trainsOn && liveTrainsAllowed
@@ -156,34 +154,27 @@ fun MetroMap(
     }
     // markerAnim.value is read only while drawing: a gliding marker redraws, it never recomposes.
 
-    val fitScale = remember(size, geometry) { fitScale(geometry.bounds, size) }
+    val fitScale = remember(view.size, geometry) { fitScale(geometry.bounds, view.size) }
     // The city's own opening view (CityMap): Tehran a square in its centre, the others their whole network.
     val cityMap = cityKey.map
     val startAt = cityMap.startStationId?.let { geometry.points[it] }
     val startScale = cityMap.startScale
-    val coreScale = remember(size, geometry, fitBounds) { fitScale(fitBounds ?: geometry.coreBounds, size) }
-    if (scale == 0f && coreScale > 0f) {
-        // Start where the names can be read (they are on by default), centred on the core; the city
-        // map opens nearer: the centre of Tehran, not Karaj to Parand.
-        val readable = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
-        scale = if (fitBounds != null) coreScale
-        // Tehran opens on its centre square; a smaller city's whole network fits.
-        else if (geographic && startAt != null && startScale != null) startScale
-        else if (geographic) fitScale
-        else if (showNames) maxOf(coreScale, readable) else coreScale
-        // The city map opens centred on Hazrat Vali-e Asr Square (lines 3 and 4 cross there), zoomed so lines 2, 3, 4, 6 and 7 fit.
-        val openAt = if (fitBounds == null && geographic) startAt else null
-        // The square goes to the middle of the phone's screen, not of the map area (which starts under the title bar).
-        val middle = if (openAt != null && windowHeight > 0) Offset(size.width / 2, windowHeight / 2f - canvasTop) else Offset(size.width / 2, size.height / 2)
-        // A city without that square (Mashhad, ...): its whole network in the middle.
-        val whole = if (geographic && startAt == null) geometry.bounds else geometry.coreBounds
-        offset = middle - (openAt ?: (fitBounds ?: whole).center) * scale
+    val coreScale = remember(view.size, geometry, fitBounds) { fitScale(fitBounds ?: geometry.coreBounds, view.size) }
+    // The scale at which names can be read.
+    val readableScale = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
+    if (view.scale == 0f && coreScale > 0f) {
+        view.open(
+            openingView(
+                view.size, windowHeight, view.canvasTop, geographic, view.showNames, fitBounds, geometry.bounds, geometry.coreBounds,
+                startAt, startScale, fitScale, coreScale, readableScale,
+            ),
+        )
     }
     // In follow mode the marker is kept in the centre; otherwise the user's pan applies.
     // A function, called while drawing and in gestures, so it reads the latest values.
     val markerVisible by rememberUpdatedState(hasFollow)
     val offsetNow: () -> Offset = {
-        if (follow && markerVisible && scale > 0f) followOffset(markerAnim.value, scale, size) else offset
+        if (view.follow && markerVisible && view.scale > 0f) followOffset(markerAnim.value, view.scale, view.size) else view.offset
     }
 
     // Zooming out stops at the whole network: nothing beyond it is drawn.
@@ -193,37 +184,34 @@ fun MetroMap(
         if (geographic) unionOf(geometry.bounds, cityBox(geometry)) else geometry.bounds
     }
     // A station asked for (the live screen's search): centred, zoomed in enough to read its name.
-    LaunchedEffect(focus, scale > 0f) {
+    LaunchedEffect(focus, view.scale > 0f) {
         val target = focus?.let { geometry.points[it.stationId] } ?: return@LaunchedEffect
-        if (scale <= 0f) return@LaunchedEffect
-        follow = false
-        scale = maxOf(scale, with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT)
-        offset = clampView(Offset(size.width / 2, size.height / 2) - target * scale, scale, size, panBounds)
+        view.focusOn(target, readableScale, panBounds)
     }
-    val minScale = fitScale
     // The city map zooms down to the streets (a few metres a pixel).
     val maxScale = if (geographic) GEO_MAX_SCALE else fitScale * 90f
     val followScale = if (geographic) GEO_FOLLOW_SCALE else fitScale * FOLLOW_ZOOM
-    // Gesture handlers are installed once; read the latest values through these.
-    val currentScale by rememberUpdatedState(scale)
-    val currentMin by rememberUpdatedState(minScale)
-    val currentMax by rememberUpdatedState(maxScale)
+    // The city map zooms out over the whole box of its streets, not just the network (a small one would fill the screen).
+    val panBoxScale = remember(view.size, panBounds) { fitScale(panBounds, view.size) }
+    val limits = ViewLimits(minZoom(geographic, fitScale, panBoxScale), maxScale, panBounds)
+    // Gesture handlers are installed once; read the latest limits through this.
+    val currentLimits by rememberUpdatedState(limits)
 
     // Switching between the maps: refit the new one and keep the user's position on screen.
     var shownStyle by remember { mutableStateOf(geographic) }
     LaunchedEffect(geographic) {
-        if (shownStyle != geographic) { shownStyle = geographic; scale = 0f; follow = true }
+        if (shownStyle != geographic) { shownStyle = geographic; view.refit() }
     }
 
     // First fix of the position: zoom in on it.
     LaunchedEffect(hasFollow, fitScale) {
-        if (hasFollow && follow && fitScale > 0f) scale = scale.coerceAtLeast(followScale)
+        if (hasFollow && view.follow && fitScale > 0f) view.zoomInTo(followScale)
     }
 
     // Names measured once and placed off the main thread; the roads drawn into a picture once the view settles.
-    val emphasiseMetro = brtShown == true && showNames
+    val emphasiseMetro = brtShown == true && view.showNames
     val labels = rememberMapLabels(network, geometry, emphasiseMetro)
-    val baseImage by rememberBaseImage(baseMap, geographic, { size }, { scale }, offsetNow)
+    val baseImage by rememberBaseImage(baseMap, geographic, { view.size }, { view.scale }, offsetNow)
     // Pulse only while the map is on screen (the live screen scrolls it out of view).
     var onScreen by remember { mutableStateOf(true) }
     Box(modifier.onGloballyPositioned { c -> onScreen = c.boundsInWindow().let { it.width > 0f && it.height > 0f } }) {
@@ -234,64 +222,47 @@ fun MetroMap(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .onSizeChanged { size = Size(it.width.toFloat(), it.height.toFloat()) }
-                .onGloballyPositioned { canvasTop = it.positionInWindow().y }
-                .pointerInput(geometry) {
-                    detectTransformGestures { centroid, pan, zoom, _ ->
-                        val old = currentScale
-                        if (old <= 0f) return@detectTransformGestures
-                        val newScale = (old * zoom).coerceIn(currentMin, currentMax)
-                        // Zoom around the fingers, then apply the pan.
-                        offset = clampView(centroid - (centroid - offsetNow()) * (newScale / old) + pan, newScale, size, panBounds)
-                        scale = newScale
-                        if (pan != Offset.Zero || zoom != 1f) follow = false
-                    }
+                .onSizeChanged { view.size = Size(it.width.toFloat(), it.height.toFloat()) }
+                .onGloballyPositioned { view.canvasTop = it.positionInWindow().y }
+                .pointerInput(geometry, view) {
+                    detectTransformGestures { centroid, pan, zoom, _ -> view.panZoom(centroid, pan, zoom, offsetNow(), currentLimits) }
                 }
-                .pointerInput(geometry) {
-                    detectTapGestures(onDoubleTap = { tap ->
-                        // Double tap: zoom in twice as far around the finger.
-                        val old = currentScale
-                        if (old > 0f) {
-                            val newScale = (old * 2f).coerceIn(currentMin, currentMax)
-                            offset = clampView(tap - (tap - offsetNow()) * (newScale / old), newScale, size, panBounds)
-                            scale = newScale
-                            follow = false
-                        }
-                    }) { tap ->
+                .pointerInput(geometry, view) {
+                    detectTapGestures(onDoubleTap = { tap -> view.doubleTap(tap, offsetNow(), currentLimits) }) { tap ->
                         val radius = with(density) { 28.dp.toPx() }
                         val hit = geometry.points.minByOrNull { (_, p) ->
-                            (p * currentScale + offsetNow() - tap).getDistance()
-                        }?.takeIf { (_, p) -> (p * currentScale + offsetNow() - tap).getDistance() <= radius }
-                        if (hit == null) onWorldTap?.invoke((tap - offsetNow()) / currentScale)
+                            (p * view.scale + offsetNow() - tap).getDistance()
+                        }?.takeIf { (_, p) -> (p * view.scale + offsetNow() - tap).getDistance() <= radius }
+                        if (hit == null) onWorldTap?.invoke((tap - offsetNow()) / view.scale)
                         onStationTap(hit?.key)
                     }
                 },
         ) {
-            if (scale <= 0f) return@Canvas
+            if (view.scale <= 0f) return@Canvas
             val o0 = offsetNow()
-            val detail = (scale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
+            val detail = (view.scale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
             val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
             val brtDash = PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
             drawMap(
                 MapFrame(
-                    network, geometry, colors, scale, o0, size, geographic, hideNetwork, pathStations, estimate, destinationId,
-                    selectedStationId, passedStations, hasMarker, ownTrain, trains, baseMap, baseImage, borders, labels, showNames,
+                    network, geometry, colors, view.scale, o0, view.size, geographic, hideNetwork, pathStations, estimate, destinationId,
+                    selectedStationId, passedStations, hasMarker, ownTrain, trains, baseMap, baseImage, borders, labels, view.showNames,
                     detail, lineWidth, brtDash, overlay,
                 ),
             )
         }
 
         // The countdown to the next train at every terminus, while the live trains are shown (its own layer: it ticks).
-        if (scale > 0f && showTrains && timetable != null && !hideNetwork) {
-            TerminalClockLayer(timetable, network, geometry, labels.takeIf { showNames }, scale, offsetNow)
+        if (view.scale > 0f && showTrains && timetable != null && !hideNetwork) {
+            TerminalClockLayer(timetable, network, geometry, labels.takeIf { view.showNames }, view.scale, offsetNow)
         }
 
         // Layer 2: our train and "you are here". Only this small layer animates every frame.
-        if (scale > 0f && (hasMarker || ownPosition != null || gpsPoint != null)) {
+        if (view.scale > 0f && (hasMarker || ownPosition != null || gpsPoint != null)) {
             // Pulsing while it means something - on the move or just arrived; still otherwise.
             val pulsing = riding || (estimate.arrivedAtMillis > 0 && System.currentTimeMillis() - estimate.arrivedAtMillis < PULSE_AFTER_ARRIVAL_MS)
             MarkerLayer(
-                scale = scale, offsetNow = offsetNow, marker = { markerAnim.value }, hasMarker = hasMarker, pulsing = pulsing && onScreen,
+                scale = view.scale, offsetNow = offsetNow, marker = { markerAnim.value }, hasMarker = hasMarker, pulsing = pulsing && onScreen,
                 heading = markerPoint?.direction ?: Offset.Zero, ownPosition = ownPosition,
                 ownColor = ownTrain?.let { network.lineById[it.train.lineId]?.color?.let { c -> Color(c.toInt()) } },
                 dot = colors.primary, gpsPoint = gpsPoint,
@@ -299,35 +270,22 @@ fun MetroMap(
         }
 
         MapButtons(
-            showNames = showNames, showTrains = trainsWanted, follow = follow, hasFollow = hasFollow,
+            showNames = view.showNames, showTrains = trainsWanted, follow = view.follow, hasFollow = hasFollow,
             hasTimetable = timetable != null && !timetable.isEmpty, liveTrainsAllowed = liveTrainsAllowed,
             metroShown = metroShown, brtShown = brtShown, geographicStyle = geographicStyle,
-            onZoom = { k -> zoomBy(k, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = clampView(o, s, size, panBounds) } },
-            onFit = {
-                follow = false
-                scale = fitScale
-                offset = Offset(size.width / 2, size.height / 2) - geometry.bounds.center * fitScale
-            },
-            onToggleNames = {
-                showNames = !showNames
-                // Turning names on while zoomed far out: zoom in until they can be read.
-                val wanted = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
-                if (showNames && scale < wanted) {
-                    zoomBy(wanted / scale, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = clampView(o, s, size, panBounds) }
-                }
-            },
+            onZoom = { k -> view.zoom(k, offsetNow(), limits) },
+            onFit = { view.fitAll(fitScale, geometry.bounds) },
+            // Turning names on while zoomed far out: zoom in until they can be read.
+            onToggleNames = { view.toggleNames(readableScale, offsetNow(), limits) },
             onToggleMetro = onToggleMetro, onToggleBrt = onToggleBrt,
             onTrainsToggle = {
                 val turningOn = !trainsOn
                 onTrainsToggle()
                 // As the names button: switched on while zoomed far out, the map zooms in until they can be seen.
-                val wanted = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
-                if (turningOn && liveTrainsAllowed && scale < wanted) {
-                    zoomBy(wanted / scale, size, minScale, maxScale, scale, offsetNow()) { s, o -> scale = s; offset = clampView(o, s, size, panBounds) }
-                }
+                if (turningOn && liveTrainsAllowed) view.zoomToReadable(readableScale, offsetNow(), limits)
             },
             onTrainsLocked = onTrainsLocked, onToggleStyle = onToggleStyle,
-            onFollow = { follow = true; scale = scale.coerceAtLeast(followScale) },
+            onFollow = { view.follow = true; view.zoomInTo(followScale) },
         )
     }
 }
