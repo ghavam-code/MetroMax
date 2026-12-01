@@ -185,7 +185,7 @@ class TrackingEngine(
                 candidateScore = step
             }
             if (candidateScore >= scansNeeded(first, topId, evidence) && topId != current &&
-                canAcceptArrival(topId, motion, evidence, surfacePositionHeld)) {
+                canAcceptArrival(topId, motion, evidence, surfacePositionHeld, gpsView)) {
                 // Placed by the GPS against the cells (still on the previous station): seat their belief here too, or
                 // once the fix is out of reach the cells' stale station would be announced again, backwards.
                 if (gpsView != null && cellsTop != null && cellsTop != topId) {
@@ -248,12 +248,20 @@ class TrackingEngine(
         return EngineUpdate(last, events)
     }
 
-    /** Keep a confirmed platform during a brief signal gap and independently verify off-route arrivals. */
+    /**
+     * Keep a confirmed platform during a brief signal gap and independently verify off-route arrivals.
+     *
+     * While a stationary platform is held ([SurfaceStopHold]: standing still, the GPS briefly gone) no change is taken:
+     * the train has not moved, so cells drifting to another station's sector are wrong. Standing on a ground-level
+     * platform the GPS confirms ([SurfaceGps.GpsView.atPlatform]) is independent confirmation of its own: it places a
+     * station no known cell names (a city without cells yet, a cell not learnt) and an off-plan one alike.
+     */
     private fun canAcceptArrival(
-        stationId: Int, motion: MotionState, evidence: Evidence, surfacePositionHeld: Boolean,
+        stationId: Int, motion: MotionState, evidence: Evidence, surfacePositionHeld: Boolean, gpsView: SurfaceGps.GpsView?,
     ): Boolean {
-        if (surfacePositionHeld && stationId != nextStation()) return false
+        if (surfacePositionHeld) return false
         if (gps != null) return true
+        if (motion == MotionState.STILL && gpsView?.atPlatform(stationId) == true) return true
         val witnesses = evidence.support[stationId] ?: 0
         // A station no known cell names, far from where the user is: neighbour codes repeat across the city (the
         // Parand branch's tunnel once "arrived" at line 2's Shahid Madani, 20 stations away).

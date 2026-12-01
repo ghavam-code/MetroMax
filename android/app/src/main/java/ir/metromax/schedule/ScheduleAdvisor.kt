@@ -249,8 +249,19 @@ class ScheduleAdvisor(
 
     /** Next [perRoute] trains in every direction calling at [stationId]. */
     fun departuresAt(stationId: Int, nowS: Int, day: DayType, perRoute: Int = 2): List<RouteDepartures> =
-        timetable.departures(stationId, day, nowS, nowS + 2 * 3600)
-            .groupBy { it.train.routeId }
+        group(timetable.departures(stationId, day, nowS, nowS + 2 * 3600), perRoute)
+
+    /** The same for [days]' moment, yesterday's trains still running past midnight included ([ServiceDays]). */
+    fun departuresAt(stationId: Int, days: ServiceDays, perRoute: Int = 2): List<RouteDepartures> {
+        val day = ServiceDays.DAY_S
+        val late = timetable.departures(stationId, days.yesterday, days.nowS + day, days.nowS + day + 2 * 3600)
+            .map { it.copy(timeS = it.timeS - day) }
+        val today = timetable.departures(stationId, days.today, days.nowS, days.nowS + 2 * 3600)
+        return group((late + today).sortedBy { it.timeS }, perRoute)
+    }
+
+    private fun group(departures: List<Departure>, perRoute: Int): List<RouteDepartures> =
+        departures.groupBy { it.train.routeId }
             .map { (route, deps) -> RouteDepartures(route, deps.first().train.lineId, deps.take(perRoute).map { it.timeS }) }
             .sortedWith(compareBy({ it.lineId }, { it.timesS.firstOrNull() ?: Int.MAX_VALUE }))
 

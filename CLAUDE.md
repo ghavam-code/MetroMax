@@ -12,8 +12,10 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   out is not announced; it adds no witness, so a station only the GPS names waits for the train to stand; the cells'
   stale station it overruled is muted until they move on); underground share 0. Announced at 60 % for 2 scans (STILL
   counts double). For the expected ground-level stop, proximity is silent at 500 m (70%) and warns on the first
-  valid fix within 400 m while moving or stopped. Only a stop on the platform confirms a GPS arrival. Brief GPS gaps
-  can hold a stationary platform; unexpected arrivals need independent confirmation before they change the trip.
+  valid fix within 400 m while moving or stopped ("get ready to get off" with the alarm's sound only at the destination
+  or a line change, else a plain station notice: `SurfaceWatch.getsOffAt`). Only a stop on the platform confirms a GPS
+  arrival. Brief GPS gaps hold a stationary platform (no change at all while held); unexpected arrivals need
+  independent confirmation before they change the trip (own cells, or standing on a platform the GPS confirms).
   Surveys record fixes for replay. The BRT dot is shown within 200 m of a stop. BRT is not tracked.
 - Cities (Settings «شهر مترو», `model/City.kt`): Tehran+Karaj, Mashhad, Isfahan, Shiraz, Tabriz; `ReferenceBuilder.forCity`
   cuts the reference data by `line.network`. Positions and courses come from the owner's file (`work/metro-stations-location.csv`
@@ -33,7 +35,8 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   `tehran-5g:golshahr`/`:hashtgerd`, own timetable from the workbook), a branch like Parand's; stations 1/2 are «هشتگرد
   (شهید قاسم سلیمانی)» / «ماموت (شهید فخری زاده)» (`station_names.csv`). Express trains (EXP, line 5, weekdays):
   `tt_pattern.express` (Room v12), drawn as a red forked arrow. Live trains stand 15 s at every stop (published minute +15 s
-  arrival, +30 s departure: `schedule/TrainMovement`, drawing only); each terminus (every station a direction's trains start from: line 1's Kahrizak and
+  arrival, +30 s departure: `schedule/TrainMovement`, drawing only; trips stored past 24:00 run after midnight and a
+  terminus with no train left counts down to the next morning's first: `schedule/ServiceDays`); each terminus (every station a direction's trains start from: line 1's Kahrizak and
   Shahr-e Rey, line 4's first-train Azadi until that train left) shows a countdown signpost in its line's colour, off the
   line and pointing the way out (`schedule/TerminalDepartures`, `ui/map/TerminalSign` + `TerminalClockLayer`). Colours:
   1P orange #FF8A00, 4M lemon #C6D52B, 5G #A93A33. Signs and badges write in `ui/theme/lineInk` (dark on light lines);

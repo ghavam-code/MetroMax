@@ -297,7 +297,7 @@ class TrackingService : LifecycleService(), RideHost {
         val brtStop = brt.nearStop(fix, now)
         val transit = TransitMode.METRO
         gps.afterScan(reference?.metro, update.estimate, now, tripOn, surveyOn, surveyOnBrtLine)?.let { id ->
-            reference?.metro?.let { arrivals.onNear(it, id, settings) }
+            reference?.metro?.let { arrivals.onNear(it, id, settings, getOff = SurfaceWatch.getsOffAt(update.estimate, id)) }
         }
         brt.learnCells(fix, snapshot, now)
         val steps = WalkReading.None

@@ -79,16 +79,30 @@ class AppNav(current: String) {
     /** The user's own shop, opened from the profile to manage its products. */
     var openShopId by mutableStateOf<Long?>(null)
 
-    fun go(key: String) { current = key }
+    /** The section opened before this one: where Back from a sub-section returns (the wallet from a shop or the profile). */
+    var previous by mutableStateOf<String?>(null)
+        private set
+
+    fun go(key: String) {
+        if (key != current) previous = current
+        current = key
+    }
+
+    /** Back from [section]: a sub-section returns where it was opened from (else its [Section.parent]), the rest home. */
+    fun back(section: Section, home: String) {
+        val to = section.parent?.let { parent -> previous?.takeIf { it != section.key } ?: parent } ?: home
+        go(to)
+    }
 
     companion object {
         val Saver: Saver<AppNav, Any> = listSaver(
-            save = { listOf(it.current, it.shopsStation, it.payTo, it.openShopId) },
+            save = { listOf(it.current, it.shopsStation, it.payTo, it.openShopId, it.previous) },
             restore = {
                 AppNav(it[0] as String).apply {
                     shopsStation = it[1] as Int?
                     payTo = it[2] as String?
                     openShopId = it[3] as Long?
+                    previous = it.getOrNull(4) as String?
                 }
             },
         )

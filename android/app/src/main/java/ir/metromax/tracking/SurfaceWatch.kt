@@ -12,6 +12,20 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
     private var announced: Int? = null
 
     /** The next station, when it is on the ground (the receiver is worth its battery). */
+    /**
+     * Whether the passenger gets off at [stationId] on this trip (its destination or a line change): only there does
+     * the approach say "get ready to get off" with the alarm's sound; any other ground-level stop is announced like an
+     * underground one (owner, Nov 2026).
+     */
+    companion object {
+        private const val REARM_M = 800.0
+
+        fun getsOffAt(estimate: Estimate?, stationId: Int): Boolean {
+            val trip = estimate?.trip ?: return false
+            return trip.trip.destinationId == stationId || trip.plan.any { it.stationId == stationId && it.isTransfer }
+        }
+    }
+
     fun target(network: MetroNetwork?, estimate: Estimate?): Int? {
         val next = estimate?.nextStationId ?: return null
         // The platform of the line the person rides: at Eram-e Sabz line 5 is on the ground, line 4 underground.
@@ -46,7 +60,5 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
     /** A new trip may approach the same station again. */
     fun reset() { announced = null }
 
-    private companion object {
-        const val REARM_M = 800.0
-    }
+
 }

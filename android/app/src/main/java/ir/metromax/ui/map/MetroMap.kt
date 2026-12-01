@@ -46,6 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ir.metromax.engine.Estimate
 import ir.metromax.schedule.TrainMatch
+import ir.metromax.schedule.ServiceDays
 import ir.metromax.schedule.TehranClock
 import ir.metromax.schedule.Timetable
 import ir.metromax.schedule.TrainPosition
@@ -127,7 +128,7 @@ fun MetroMap(
         if (showTrains && timetable != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 val now = System.currentTimeMillis()
-                value = withContext(Dispatchers.Default) { timetable.positions(TehranClock.dayType(now), TehranClock.secondOfDay(now)) }
+                value = withContext(Dispatchers.Default) { timetable.positions(ServiceDays.at(now)) }
                 delay(3_000)
             }
         }

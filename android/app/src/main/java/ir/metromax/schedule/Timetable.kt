@@ -127,7 +127,14 @@ class Timetable(val patterns: List<SchedulePattern>) {
         return if (out.size > limit) out.subList(0, limit) else out
     }
 
-    /** Where every scheduled train is at [nowS], each standing [TrainMovement.DWELL_S] s at its stops. */
+    /**
+     * Every train on the map at [days]' moment: today's, and yesterday's still running past midnight (stored past
+     * 24:00, [ServiceDays]).
+     */
+    fun positions(days: ServiceDays): List<TrainPosition> =
+        positions(days.today, days.nowS) + positions(days.yesterday, days.nowS + ServiceDays.DAY_S)
+
+    /** Where every scheduled train of [day] is at [nowS], each standing [TrainMovement.DWELL_S] s at its stops. */
     fun positions(day: DayType, nowS: Int): List<TrainPosition> {
         val out = ArrayList<TrainPosition>()
         for (p in patternsFor(day)) {

@@ -131,7 +131,7 @@ private fun MainUi(vm: MainViewModel) {
     val section = sectionOf(nav.current).takeIf { !it.adminOnly || admin } ?: AppSections.first()
     // Back from any section goes to the live one first; from there it leaves the app as usual
     // (tracking, its notification and the station banner carry on).
-    BackHandler(enabled = section.key != home && !drawer.isOpen) { nav.go(section.parent ?: home) }
+    BackHandler(enabled = section.key != home && !drawer.isOpen) { nav.back(section, home) }
     // The menu slides in from the right (the start side in right-to-left). Swiping only
     // closes it: a swipe to open would fight the map's own panning.
     ModalNavigationDrawer(

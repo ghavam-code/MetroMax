@@ -50,6 +50,8 @@ class GpsTracker(private val context: Context) {
         try {
             manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, INTERVAL_MS, 0f, listener, t.looper)
             isOn = true
+            // A restarted receiver may take long for its first fix: start from the last one it had (callers check its age).
+            if (latest == null) manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { latest = it.toFix() }
         } catch (e: RuntimeException) {
             Log.w(TAG, "GPS unavailable", e)
         }

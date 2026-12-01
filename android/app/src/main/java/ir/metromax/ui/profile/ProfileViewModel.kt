@@ -107,8 +107,10 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
     /** Exchanges [PointsExchange.POINTS_PER_DAY] points for one day of Pro; false when the balance is short. */
     fun exchangePointsForDay(): Boolean {
         val earned = Points.of(stats.value)
-        val after = PointsExchange.exchangeDay(profile.value, earned, System.currentTimeMillis()) ?: return false
-        updateProfile { after }
+        val now = System.currentTimeMillis()
+        if (PointsExchange.exchangeDay(profile.value, earned, now) == null) return false
+        // Applied to the stored profile, not this snapshot: an update in between (a reward, a mission) is kept.
+        updateProfile { p -> PointsExchange.exchangeDay(p, earned, now) ?: p }
         return true
     }
 

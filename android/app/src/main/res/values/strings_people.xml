@@ -195,7 +195,7 @@
     <string name="chat_view_only">دیدن گفتگو و بازی برای همه باز است؛ شرکت در آن‌ها نیازمند اشتراک پرو و احراز مرحلهٔ ۱ است.</string>
     <string name="inbox_empty">هنوز اعلانی ندارید. وقتی دوستتان با لینک شما ثبت‌نام کند یا اشتراک بخرد، اینجا خبر می‌گیرید.</string>
     <string name="inbox_joined_title">یک نفر با لینک شما ثبت‌نام کرد</string>
-    <string name="inbox_joined_text">%1$s با لینک دعوت شما به مترومکس پیوست. اگر اشتراک پرو بخرد، تخفیف و امتیاز می‌گیرید.</string>
+    <string name="inbox_joined_text">%1$s با لینک دعوت شما به مترومکس پیوست. اگر اشتراک پرو بخرد، امتیاز و روزهای اشتراک پرو هدیه می‌گیرید.</string>
     <string name="inbox_bought_title">دوست دعوت‌شده اشتراک گرفت</string>
     <string name="inbox_bought_text">%1$s که با لینک شما آمده بود اشتراک پرو خرید. %2$s روز اشتراک پرو و %3$s امتیاز به شما هدیه داده شد.</string>
     <string name="pro_invite_credit">تخفیف دعوت: %1$s روز، روی خرید بعدی اعمال می‌شود</string>
@@ -212,4 +212,8 @@
     <string name="rank_up_ok">ممنون</string>
     <string name="profile_avatars_show">انتخاب آواتار</string>
     <string name="profile_avatars_hide">بستن فهرست آواتارها</string>
+    <string name="profile_competitions_label">رقابت‌ها</string>
+    <string name="blind_title">روشن‌دلان</string>
+    <string name="blind_inquiry">استعلام</string>
+    <string name="blind_inquiry_unavailable">هنوز مسیر استعلامی فراهم نشده است.</string>
 </resources>

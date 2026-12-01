@@ -250,7 +250,8 @@ class ReplayTest {
                     TrackBendEntity(it.getString("line_id"), it.getInt("station_a"), it.getInt("station_b"), it.getInt("seq"),
                         it.getDouble("x"), it.getDouble("y"))
                 },
-                ttPatterns = rows("SELECT * FROM tt_pattern") { TtPatternEntity(it.getInt("id"), it.getString("route_id"), it.getString("day_type"), it.getInt("express")) },
+                ttPatterns = rows("SELECT * FROM tt_pattern") { TtPatternEntity(it.getInt("id"), it.getString("route_id"), it.getString("day_type"),
+                    if (it.hasColumn("express")) it.getInt("express") else 0) },
                 ttPatternStops = rows("SELECT * FROM tt_pattern_stop") {
                     TtPatternStopEntity(it.getInt("pattern_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("offset_s"))
                 },

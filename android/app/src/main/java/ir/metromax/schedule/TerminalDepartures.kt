@@ -5,7 +5,8 @@ package ir.metromax.schedule
  * shown). A terminus is a station trains of a direction start from: both ends of a line, a branch's end (Parand,
  * Mehrabad, Hashtgerd), and the stations some trains start from midway - line 1 towards Tajrish starts at Kahrizak and
  * at Shahr-e Rey; line 4's first train of some days starts at Azadi. Such a terminus has a clock only while a train is
- * still to leave it today, so Azadi's goes once its one train has left.
+ * still to leave it today, so Azadi's goes once its one train has left. After the last train a line's end counts down
+ * to the next morning's first; trains running past midnight are counted ([ServiceDays]).
  *
  * Times are those of the live map ([TrainMovement]): a train leaves its first stop at the published time plus two
  * dwells, as it is drawn.
@@ -23,22 +24,45 @@ object TerminalDepartures {
     )
 
     /**
-     * For every (direction, start station) that still has a train today, its next departure at or after [nowS]. A train
-     * standing at its first stop (published time passed, not yet left) is the next one.
+     * For every (direction, start station) its next departure at or after [ServiceDays.nowS], in seconds after today's
+     * midnight. A train standing at its first stop (published time passed, not yet left) is the next one. Past
+     * midnight yesterday's late trains count (stored past 24:00); once a terminus has nothing left until the morning
+     * its clock counts down to tomorrow's first train, at the line's ends only: a station only some trains start from
+     * midway (line 4's Azadi) has a clock only while such a train is still to come today.
      */
-    fun next(timetable: Timetable, day: DayType, nowS: Int): List<Next> {
+    fun next(timetable: Timetable, days: ServiceDays): List<Next> {
         val best = HashMap<Pair<String, Int>, Next>()
-        for (p in timetable.patternsFor(day)) {
+        fun offer(n: Next) {
+            val key = n.routeId to n.stationId
+            val known = best[key]
+            if (known == null || n.departS < known.departS) best[key] = n
+        }
+        val day = ServiceDays.DAY_S
+        // Yesterday's trains after midnight, then today's.
+        departures(timetable, days.yesterday, days.nowS + day, -day).forEach(::offer)
+        departures(timetable, days.today, days.nowS, 0).forEach(::offer)
+        // Nothing more tonight: tomorrow's first train, at the ends of the lines.
+        val midway = midwayStarts(timetable)
+        departures(timetable, days.tomorrow, 0, day)
+            .filter { (it.routeId to it.stationId) !in best && (it.routeId to it.stationId) !in midway }
+            .forEach(::offer)
+        return best.values.sortedWith(compareBy({ it.routeId }, { it.stationId }))
+    }
+
+    /** Each pattern of [day]'s first train at or after [fromS] from its first stop; times shifted by [shiftS]. */
+    private fun departures(timetable: Timetable, day: DayType, fromS: Int, shiftS: Int): List<Next> =
+        timetable.patternsFor(day).mapNotNull { p ->
             val first = p.stops.first()
             val leave = TrainMovement.departureOffset(first.offsetS)
-            val k = p.firstAtOrAfter(leave, nowS)
-            if (k >= p.starts.size) continue
-            val at = p.starts[k] + leave
-            val key = p.routeId to first.stationId
-            val known = best[key]
-            if (known == null || at < known.departS) best[key] = Next(p.routeId, p.lineId, first.stationId, p.stops[1].stationId, at, p.express)
+            val k = p.firstAtOrAfter(leave, fromS)
+            if (k >= p.starts.size) null
+            else Next(p.routeId, p.lineId, first.stationId, p.stops[1].stationId, p.starts[k] + leave + shiftS, p.express)
         }
-        return best.values.sortedWith(compareBy({ it.routeId }, { it.stationId }))
+
+    /** (direction, station) pairs where some trains start but others of the direction pass through (Azadi on line 4). */
+    private fun midwayStarts(timetable: Timetable): Set<Pair<String, Int>> {
+        val passed = timetable.patterns.flatMapTo(HashSet()) { p -> p.stops.drop(1).map { p.routeId to it.stationId } }
+        return timetable.patterns.mapTo(HashSet()) { it.routeId to it.stops.first().stationId }.filterTo(HashSet()) { it in passed }
     }
 
     /**

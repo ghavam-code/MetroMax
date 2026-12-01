@@ -57,12 +57,20 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
         }
     }
 
-    /** Warns before the train stops so the passenger can prepare to get off. */
-    fun onNear(network: MetroNetwork, stationId: Int, settings: AppSettings) {
+    /**
+     * A ground-level station about 400 m ahead. Where the passenger gets off ([getOff]: the destination or a line
+     * change) it says to get ready, with the alarm's sound and volume; anywhere else it is a plain station notice
+     * following the "stations" switches, like the underground ones.
+     */
+    fun onNear(network: MetroNetwork, stationId: Int, settings: AppSettings, getOff: Boolean) {
         val station = network.stationById[stationId] ?: return
-        notice(network, stationId, context.getString(R.string.near_title, station.nameFa),
-            context.getString(R.string.near_text), settings, Notifications.ID_NEAR,
-            sound = settings.alarmSound, volumePercent = settings.alarmVolume)
+        val title = context.getString(R.string.near_title, station.nameFa)
+        if (getOff) {
+            notice(network, stationId, title, context.getString(R.string.near_text), settings, Notifications.ID_NEAR,
+                sound = settings.alarmSound, volumePercent = settings.alarmVolume)
+        } else {
+            notice(network, stationId, title, "", settings, Notifications.ID_NEAR)
+        }
     }
 
     /** Still at the line change after a few minutes: which platform to take, once more. */

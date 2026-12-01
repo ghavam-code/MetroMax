@@ -24,7 +24,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.metromax.model.MetroNetwork
-import ir.metromax.schedule.TehranClock
+import ir.metromax.schedule.ServiceDays
 import ir.metromax.schedule.TerminalDepartures
 import ir.metromax.schedule.Timetable
 import ir.metromax.ui.components.rememberNow
@@ -49,11 +49,11 @@ internal fun TerminalClockLayer(
     timetable: Timetable, network: MetroNetwork, geometry: MapGeometry, labels: MapLabels?, scale: Float, offsetNow: () -> Offset,
 ) {
     val now by rememberNow(1_000)
-    val nowS = TehranClock.secondOfDay(now)
-    val day = TehranClock.dayType(now)
+    val days = ServiceDays.at(now)
+    val nowS = days.nowS
     // Recomputed when a train has left (its clock reached zero) or every minute, not every second.
-    val firstDeparture = remember(timetable, day, nowS / 60) { TerminalDepartures.next(timetable, day, nowS) }
-    val next = if (firstDeparture.any { it.departS < nowS }) TerminalDepartures.next(timetable, day, nowS) else firstDeparture
+    val firstDeparture = remember(timetable, days.today, nowS / 60) { TerminalDepartures.next(timetable, days) }
+    val next = if (firstDeparture.any { it.departS < nowS }) TerminalDepartures.next(timetable, days) else firstDeparture
     // A station that ends its line alone gets the sign beyond the end; any other beside the line.
     val endsAlone = remember(network) {
         network.routes.mapNotNullTo(HashSet()) { r -> r.stationIds.firstOrNull()?.takeIf { network.linesOf(it).size == 1 }?.let { r.lineId to it } }

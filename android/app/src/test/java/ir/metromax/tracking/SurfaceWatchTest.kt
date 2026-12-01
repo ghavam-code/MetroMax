@@ -10,6 +10,11 @@ import ir.metromax.model.Route
 import ir.metromax.model.Station
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import ir.metromax.engine.Trip
+import ir.metromax.engine.TripProgress
+import ir.metromax.model.PlannedStop
 import org.junit.Test
 
 class SurfaceWatchTest {
@@ -64,5 +69,16 @@ class SurfaceWatchTest {
         assertEquals(null, w.target(two, est(2).copy(lineId = "l4")))
         assertEquals(2, w.target(two, est(2).copy(lineId = "l5")))
         assertEquals(2, w.target(two, est(2)))              // line unknown: the station's own flag
+    }
+
+    @Test fun getReadyIsSaidOnlyWhereThePassengerGetsOff() {
+        // A trip to 3 changing line at 2: 2 and 3 are "get off" stops, 1 is not; without a trip none is.
+        val plan = listOf(PlannedStop(1, "l", false), PlannedStop(2, "l", true), PlannedStop(3, "m", false))
+        val trip = TripProgress(Trip(3), plan, stopsLeft = 2, totalStops = 2, nextStationId = 2, nextTransferStationId = 2)
+        val onTrip = est(2).copy(trip = trip)
+        assertTrue(SurfaceWatch.getsOffAt(onTrip, 3))
+        assertTrue(SurfaceWatch.getsOffAt(onTrip, 2))
+        assertFalse(SurfaceWatch.getsOffAt(onTrip, 1))
+        assertFalse(SurfaceWatch.getsOffAt(est(2), 2))
     }
 }

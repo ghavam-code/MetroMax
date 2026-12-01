@@ -53,8 +53,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Button
+import ir.metromax.ui.components.SectionCard
 
 /** Profile: who I am, identity checks, the Pro subscription, my avatar and my rank. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -100,8 +105,12 @@ fun ProfileScreen(vm: ProfileViewModel, onCompetition: () -> Unit, onWallet: () 
                         style = MaterialTheme.typography.bodySmall, color = OnBoardMuted)
                 }
                 // The competition, on the far side of the header (its own section; back returns here).
-                IconButton(onClick = onCompetition, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.Default.EmojiEvents, stringResource(R.string.tab_competition), tint = MetroYellow, modifier = Modifier.size(34.dp))
+                // Icon with its name under it (owner, Nov 2026); the name may wrap at a large font.
+                Column(Modifier.widthIn(max = 76.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onCompetition).padding(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.EmojiEvents, null, tint = MetroYellow, modifier = Modifier.size(34.dp))
+                    Text(stringResource(R.string.profile_competitions_label), style = MaterialTheme.typography.labelSmall,
+                        color = MetroYellow, textAlign = TextAlign.Center)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -123,6 +132,7 @@ fun ProfileScreen(vm: ProfileViewModel, onCompetition: () -> Unit, onWallet: () 
         KycCard(vm, profile)
         MyBusinessCard(viewModel(), onOpenShop)
         InviteCard(vm)
+        BlindAccessCard()
         ProCard(vm, profile, admin)
     }
 }
@@ -154,5 +164,18 @@ private fun AvatarDialog(selected: Int, pro: Boolean, onDismiss: () -> Unit, onP
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.common_cancel)) }
             }
         }
+    }
+}
+
+/** For blind passengers (owner, Nov 2026): an eligibility inquiry, not yet available. */
+@Composable
+private fun BlindAccessCard() {
+    SectionCard(stringResource(R.string.blind_title)) {
+        Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.blind_inquiry), textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.blind_inquiry_unavailable), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

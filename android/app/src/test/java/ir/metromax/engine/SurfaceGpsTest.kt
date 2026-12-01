@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ir.metromax.model.MotionState
 
 class SurfaceGpsTest {
     // 1 and 2 on the ground about 1.5 km apart, 3 underground; line B stops at 2 underground (an Eram-e Sabz).
@@ -150,6 +151,39 @@ class SurfaceGpsTest {
         assertEquals(2, engine.currentEstimate().stationId)
         // Then the cells catch up with 2.
         repeat(4) { scan(engine, 102, null) }
+        assertEquals(2, engine.currentEstimate().stationId)
+    }
+
+    @Test
+    fun standingOnAPlatformTheGpsConfirmsPlacesAStationNoKnownCellNames() {
+        // A city without cells (or a cell not learnt): at 2 by the GPS on a trip towards 3, then the train stands at 1
+        // (the wrong way, off the plan) on an unknown cell. The confirmed platform is enough on its own.
+        val engine = TrackingEngine(net, knowledge, relaxed)
+        repeat(6) { scan(engine, 101, null) }
+        repeat(8) { scan(engine, 102, 35.0135) }
+        assertEquals(2, engine.currentEstimate().stationId)
+        engine.startTrip(Trip(3, originId = 2))
+        repeat(12) { scan(engine, 999, 35.0000) }
+        assertEquals(1, engine.currentEstimate().stationId)
+    }
+
+    @Test
+    fun aHeldPlatformTakesNoChangeWhileTheTrainStands() {
+        // Standing at 2 on one cell that also reaches 3 (and leans to 3); the GPS holds the platform. The fix then goes
+        // for a short while, the train still standing on the same cell: 3 is not announced.
+        val shared = CellKnowledge(
+            serving = listOf(1, 2, 3).associate { ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(StationLikelihood(it, 1.0)) } +
+                (ServingKey("432", "11", Rat.LTE, 105L) to listOf(StationLikelihood(2, 0.3), StationLikelihood(3, 0.7))),
+            neighbor = emptyMap(),
+        )
+        val engine = TrackingEngine(net, shared, relaxed)
+        repeat(6) { scan(engine, 102, null) }
+        engine.startTrip(Trip(3, originId = 2))
+        repeat(12) { scan(engine, 105, 35.0135) }
+        assertEquals(MotionState.STILL, engine.currentEstimate().motion)
+        assertEquals(2, engine.currentEstimate().stationId)
+        val held = (1..6).map { scan(engine, 105, null) }
+        assertTrue(held.all { it.estimate.motion == MotionState.STILL })
         assertEquals(2, engine.currentEstimate().stationId)
     }
 }

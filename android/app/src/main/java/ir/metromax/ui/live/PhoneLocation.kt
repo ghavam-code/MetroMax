@@ -1,7 +1,7 @@
 package ir.metromax.ui.live
 
+import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -20,20 +20,22 @@ import kotlinx.coroutines.delay
  * the permission or with location off it simply yields nothing.
  */
 @Composable
-internal fun rememberPhoneFix(enabled: Boolean, periodMs: Long = PERIOD_MS): GpsFix? {
+internal fun rememberPhoneFix(enabled: Boolean, maxAgeMs: Long, periodMs: Long = PERIOD_MS): GpsFix? {
     val context = LocalContext.current.applicationContext
-    val tracker = remember(context) { GpsTracker(context) }
-    DisposableEffect(tracker) { onDispose { tracker.release() } }
+    // One receiver for the whole process: leaving the live page only stops it, so coming back keeps its last fix
+    // instead of starting over without a dot (owner, Nov 2026).
+    val tracker = remember(context) { PhoneGps.get(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val fix by produceState<GpsFix?>(null, enabled, tracker, lifecycle) {
+    val fix by produceState<GpsFix?>(null, enabled, tracker, lifecycle, maxAgeMs) {
         if (!enabled) { tracker.stop(); value = null; return@produceState }
         try {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 try {
                     while (true) {
                         tracker.setWanted(true)
-                        // The same fix object means nothing changed: no recomposition.
-                        value = tracker.latest
+                        // The same fix object means nothing changed: no recomposition. A fix grown too old (no new
+                        // ones: indoors, location switched off) turns to null, so the dot goes instead of staying.
+                        value = tracker.latest?.takeIf { System.currentTimeMillis() - it.timeMillis <= maxAgeMs }
                         delay(periodMs)
                     }
                 } finally {
@@ -48,3 +50,10 @@ internal fun rememberPhoneFix(enabled: Boolean, periodMs: Long = PERIOD_MS): Gps
 }
 
 private const val PERIOD_MS = 3_000L
+
+/** The live page's receiver, kept for the process (stopped, never released, while the page is away). */
+private object PhoneGps {
+    @Volatile private var tracker: GpsTracker? = null
+    fun get(context: Context): GpsTracker =
+        tracker ?: synchronized(this) { tracker ?: GpsTracker(context.applicationContext).also { tracker = it } }
+}

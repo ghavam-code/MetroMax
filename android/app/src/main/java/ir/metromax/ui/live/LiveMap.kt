@@ -42,6 +42,7 @@ import ir.metromax.ui.components.Banner
 import ir.metromax.ui.components.LineBadges
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.schedule.ScheduleAdvisor
+import ir.metromax.schedule.ServiceDays
 import ir.metromax.schedule.TehranClock
 import ir.metromax.schedule.Timetable
 import ir.metromax.ui.map.MapGeometry
@@ -107,7 +108,7 @@ internal fun LiveMap(
     val fix = state.gps
     val fixFresh = fix != null && System.currentTimeMillis() - fix.timeMillis <= GPS_SHOWN_MS && fix.accuracyM <= GPS_MAX_ACCURACY_M
     // Outside a ride the phone's own receiver shows where the user is (owner, Nov 2026), only while this screen is visible.
-    val phoneFix = rememberPhoneFix(enabled = !state.trackingOn)
+    val phoneFix = rememberPhoneFix(enabled = !state.trackingOn, maxAgeMs = GPS_SHOWN_MS)
     val phoneFresh = phoneFix != null && System.currentTimeMillis() - phoneFix.timeMillis <= GPS_SHOWN_MS && phoneFix.accuracyM <= GPS_MAX_ACCURACY_M
     LaunchedEffect(focus) { focus?.let { selected = it.stationId } }
     val gpsPoint: Offset? = when {
@@ -184,7 +185,7 @@ internal fun LiveMap(
                 if (advisor != null && !network.isBrtStation(station.id)) {
                     val now by rememberNow(5_000)
                     val nowS = TehranClock.secondOfDay(now)
-                    val departures = remember(station.id, nowS / 15) { advisor.departuresAt(station.id, nowS, TehranClock.dayType(now)) }
+                    val departures = remember(station.id, nowS / 15) { advisor.departuresAt(station.id, ServiceDays.at(now)) }
                     DeparturesCard(departures, nowS, network, stringResource(R.string.sched_departures))
                 }
             }
