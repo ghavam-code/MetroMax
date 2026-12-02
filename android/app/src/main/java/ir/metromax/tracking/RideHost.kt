@@ -3,6 +3,7 @@ package ir.metromax.tracking
 import android.content.Context
 import ir.metromax.data.reference.ReferenceData
 import ir.metromax.data.settings.AppSettings
+import ir.metromax.engine.Estimate
 import ir.metromax.engine.TrackingEngine
 
 /**
@@ -20,10 +21,13 @@ interface RideHost {
     /** Data is being collected on a bus line (set by the user's line choice). */
     var surveyOnBrtLine: Boolean
 
-    /** The engine whose mode is active (metro, or BRT while the arbiter says so). */
+    /** The metro's engine (a BRT trip is followed apart, by GPS: see [currentEstimate]). */
     fun activeEngine(): TrackingEngine?
 
-    /** The engine whose network has the station (metro or BRT). */
+    /** Where the person is: the BRT trip's follower while one runs, else the metro's engine. */
+    fun currentEstimate(): Estimate?
+
+    /** The engine whose network has the station (null for a BRT stop). */
     fun engineOf(stationId: Int): TrackingEngine?
 
     /** Re-posts the live notification if what it shows changed. */

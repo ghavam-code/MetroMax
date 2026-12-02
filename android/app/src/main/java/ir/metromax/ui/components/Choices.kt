@@ -1,5 +1,9 @@
 package ir.metromax.ui.components
 
+import ir.metromax.ui.theme.MetroYellow
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,3 +77,14 @@ fun ChoiceRow(
         }
     }
 }
+
+/** One of a few options as a chip; the chosen one is ringed in yellow so it is seen at once. */
+@Composable
+fun ChoiceChip(selected: Boolean, onClick: () -> Unit, label: String) {
+    FilterChip(
+        selected = selected, onClick = onClick, label = { Text(label) },
+        border = if (selected) BorderStroke(2.dp, MetroYellow)
+        else FilterChipDefaults.filterChipBorder(enabled = true, selected = false),
+    )
+}
+

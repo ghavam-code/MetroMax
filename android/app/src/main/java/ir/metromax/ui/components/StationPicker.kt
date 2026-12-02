@@ -2,6 +2,8 @@
 
 package ir.metromax.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.widthIn
@@ -88,6 +90,13 @@ fun StationSearchDialog(
     pins: List<Int> = emptyList(), onPinsChange: ((List<Int>) -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    val list = rememberLazyListState()
+    // A newly pinned station goes to the top: the list follows it there.
+    var pinnedCount by remember { mutableStateOf(pins.size) }
+    LaunchedEffect(pins) {
+        if (pins.size > pinnedCount) list.animateScrollToItem(0)
+        pinnedCount = pins.size
+    }
     // With the filter: two ticks, metro on and BRT off to start with; each station says which it is.
     var metroOn by rememberSaveable { mutableStateOf(true) }
     var brtOn by rememberSaveable { mutableStateOf(false) }
@@ -123,7 +132,7 @@ fun StationSearchDialog(
             }
         },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            LazyColumn(Modifier.heightIn(max = 420.dp), state = list) {
                 items(results, key = { it.id }) { station ->
                     Row(
                         Modifier.fillMaxWidth().clickable { onSelect(station) }.padding(vertical = 10.dp),

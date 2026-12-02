@@ -1,4 +1,4 @@
-package ir.metromax.ui.live
+package ir.metromax.ui.components
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -14,7 +14,7 @@ import ir.metromax.sensors.GpsTracker
 import kotlinx.coroutines.delay
 
 /**
- * The phone's own position while the live map is on screen and nothing is tracked (owner, Nov 2026: outside the metro,
+ * The phone's own position while a page that needs it is on screen and nothing is tracked (owner, Nov 2026: outside the metro,
  * with GPS on, show where the user is). The receiver runs only while the screen is visible and [enabled]; it is asked
  * again every [periodMs] (so switching location on later is picked up) and stopped when the screen goes away. Without
  * the permission or with location off it simply yields nothing.

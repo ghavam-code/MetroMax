@@ -75,6 +75,8 @@ internal fun RingScreen(
     stationId: Int? = null,
     /** At a line change: the line to board and which way. */
     transfer: TransferInstruction? = null,
+    /** The stop is still ahead (a BRT stop is announced 300 m before it): "get ready", not "you have arrived". */
+    approaching: Boolean = false,
 ) = MetroTheme(ThemeMode.DARK) {
     fun station(id: Int?) = id?.let { network?.stationById?.get(it) }
     val here = station(overshoot.lastOrNull())
@@ -91,8 +93,10 @@ internal fun RingScreen(
     val shown = here ?: station(stationId)
     val toLine = transfer?.takeIf { look == RingLook.TRANSFER }?.let { network?.lineById?.get(it.toLineId) }
 
+    val ahead = approaching && look == RingLook.DESTINATION
     val headline = when {
         shown == null -> title
+        ahead -> stringResource(R.string.ring_get_ready)
         look == RingLook.TRANSFER -> stringResource(R.string.ring_change_line)
         look == RingLook.WRONG_WAY && here == null -> title
         else -> stringResource(R.string.ring_get_off)
@@ -100,6 +104,7 @@ internal fun RingScreen(
     val detail = when {
         passedIt -> stringResource(R.string.alarm_passed_text, destination?.nameFa.orEmpty(), persianDigits(overshoot.size))
         away -> stringResource(R.string.alarm_away_text, persianDigits(overshoot.size))
+        ahead -> text
         shown != null && look == RingLook.DESTINATION -> stringResource(R.string.ring_destination_detail)
         // The line card below says it better than the sentence.
         toLine != null -> null
@@ -108,7 +113,7 @@ internal fun RingScreen(
 
     Surface(Modifier.fillMaxSize(), color = look.background, contentColor = Color.White) {
         CenteredPage(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 28.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            KindChip(look.icon, stringResource(look.chip))
+            KindChip(look.icon, stringResource(if (ahead) R.string.ring_kind_near else look.chip))
 
             Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {

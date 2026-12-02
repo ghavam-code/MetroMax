@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
                     expired -> ExpiredScreen()
                     refused == null -> UnsafeDeviceScreen(checking = true)
                     refused!!.isNotEmpty() -> UnsafeDeviceScreen(checking = false)
-                    else -> ProvideReducedMotion(settings.lowPower) { MetroAppUi(vm) }
+                    else -> ProvideReducedMotion { MetroAppUi(vm) }
                 }
             }
         }

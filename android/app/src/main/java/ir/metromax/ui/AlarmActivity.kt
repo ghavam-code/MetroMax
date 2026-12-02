@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.ui.theme.MetroTheme
+import ir.metromax.model.TransitMode
 import kotlinx.coroutines.delay
 
 /**
@@ -72,7 +73,8 @@ class AlarmActivity : ComponentActivity() {
                             destinationId = tracking.estimate.trip?.trip?.destinationId,
                             kind = tracking.alarmKind.takeUnless { test },
                             stationId = if (test) testStationId else tracking.alarmStationId,
-                            transfer = tracking.alarmChange.takeUnless { test })
+                            transfer = tracking.alarmChange.takeUnless { test },
+                            approaching = !test && tracking.transit == TransitMode.BRT)
                     }
                 }
             }

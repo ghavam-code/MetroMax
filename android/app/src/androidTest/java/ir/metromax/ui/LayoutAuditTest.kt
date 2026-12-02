@@ -50,6 +50,24 @@ import ir.metromax.MetroApp
 import ir.metromax.data.settings.ThemeMode
 import ir.metromax.engine.Candidate
 import ir.metromax.engine.Estimate
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.padding
+import ir.metromax.history.Ride
+import ir.metromax.history.StationCollection
+import ir.metromax.history.Collections
+import ir.metromax.data.reference.MetroCatalog
+import ir.metromax.planner.FavouriteTrip
+import ir.metromax.planner.SavedPlace
+import ir.metromax.ui.medals.MedalsContent
+import ir.metromax.ui.trip.FavouriteList
+import ir.metromax.history.TravelPage
+import ir.metromax.history.Visit
+import ir.metromax.ui.guide.StoryCard
+import ir.metromax.ui.history.TravelContent
+import ir.metromax.ui.games.DuelGame
+import ir.metromax.ui.games.DuelScreen
+import ir.metromax.ui.games.GamesViewModel
 import ir.metromax.engine.TransferInstruction
 import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.model.MotionState
@@ -178,6 +196,57 @@ class LayoutAuditTest {
             transfer = if (kind == AlarmKind.TRANSFER) TransferInstruction(long[0].id, null, line.id, null, long[2].id, null) else null)
     }
 
+    /** A game for two, the sudoku already made. */
+    @Composable
+    private fun DuelDemo(game: DuelGame) {
+        val vm = remember { GamesViewModel().also { if (game == DuelGame.SUDOKU) it.newSudoku(40) } }
+        DuelScreen(game, vm, onClose = {})
+    }
+
+    /** "My trips" with a year of rides between the longest station names. */
+    @Composable
+    private fun TravelDemo() {
+        val network = remember { runBlocking { app.container.reference.get().network } }
+        val long = remember(network) { network.stationById.values.sortedByDescending { it.nameFa.length }.map { it.id } }
+        val now = remember { System.currentTimeMillis() }
+        val rides = remember(network) {
+            (0 until 40).map { i ->
+                val line = network.lines[i % 4].id
+                Ride((0..3).map { k -> Visit(long[(i + k) % 6], now - i * 3_600_000L * 9 + k * 4_000_000L, line) })
+            }
+        }
+        TravelContent(TravelPage.of(rides, now) { _, _ -> 900.0 }, { network.stationById[it]?.nameFa }, { network.lineById[it] }, onDelete = {})
+    }
+
+    private fun demoCollections(catalog: MetroCatalog): Collections {
+        val first = StationCollection.of(catalog.network, emptySet()).first { catalog.cityOf(it.line.id) == City.TEHRAN }
+        return Collections.of(catalog, first.stationIds.toSet(), setOf(first.line.id, "mashhad-1"), City.TEHRAN)
+    }
+
+    @Composable
+    private fun MedalsDemo() {
+        val catalog = remember { runBlocking { app.container.reference.catalog() } }
+        val collections = remember(catalog) { demoCollections(catalog) }
+        MedalsContent(collections, catalog.network.stationById, openLine = collections.badges.first())
+    }
+
+    /** The saved trips with long names. */
+    @Composable
+    private fun FavouritesDemo() {
+        val place = SavedPlace("فرودگاه مهرآباد ترمینال‌های ۴ و ۶", 35.7, 51.3, 1)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            FavouriteList((1..3).map { FavouriteTrip(it.toLong(), "tehran", "خانهٔ مادرم", place, place) }, full = false, {}, {}, {})
+        }
+    }
+
+    @Composable
+    private fun StoryDemo() {
+        val book = remember { runBlocking { app.container.stories.get() } }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            StoryCard(book.stories.maxByOrNull { it.story.length }!!)
+        }
+    }
+
     private fun allScreens(): List<Screen> {
         val longText = "مترومکس برای این کار باید در پس‌زمینه کار کند؛ اگر گوشی آن را ببندد، رسیدن به ایستگاه مقصد را خبر نمی‌دهد."
         return AppSections.map { s -> Screen(s.key, true) { val nav = remember { AppNav(s.key) }; s.content(nav) } } + listOf(
@@ -193,6 +262,15 @@ class LayoutAuditTest {
             Screen("_ring_quiz", false) { RingScreen("رسیدید: تجریش", "پیاده شوید؛ مقصد شما همین ایستگاه است.", quiz = true, overshoot = emptyList(), network = null, onDismiss = {}) },
             Screen("_ring_transfer", false) { LongRing(AlarmKind.TRANSFER, quiz = false) },
             Screen("_ring_passed_quiz", false) { LongRing(AlarmKind.DESTINATION, quiz = true) },
+            Screen("_travel", false) { TravelDemo() },
+            Screen("_story", false) { StoryDemo() },
+            Screen("_medals", false) { MedalsDemo() },
+            Screen("_favourites", false) { FavouritesDemo() },
+            Screen("_duel_sudoku", false) { DuelDemo(DuelGame.SUDOKU) },
+            Screen("_duel_ttt", false) { DuelDemo(DuelGame.TIC_TAC_TOE) },
+            Screen("_duel_morris", false) { DuelDemo(DuelGame.MORRIS) },
+            Screen("_duel_reversi", false) { DuelDemo(DuelGame.REVERSI) },
+            Screen("_duel_dots", false) { DuelDemo(DuelGame.DOTS) },
             Screen("_expired", false) { ExpiredScreen() },
             Screen("_intro_welcome", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 0) },
             Screen("_intro_city", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 1) },

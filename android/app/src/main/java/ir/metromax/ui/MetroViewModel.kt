@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import ir.metromax.AppContainer
 import ir.metromax.MetroApp
+import ir.metromax.data.reference.MetroCatalog
 import ir.metromax.data.reference.ReferenceData
 import ir.metromax.profile.Profile
 import ir.metromax.session.AppSession
@@ -20,6 +21,7 @@ abstract class MetroViewModel(application: Application) : AndroidViewModel(appli
     protected val session: AppSession = container.session
 
     val reference: StateFlow<ReferenceData?> = session.reference
+    val catalog: StateFlow<MetroCatalog?> = session.catalog
     val tracking: StateFlow<TrackingState> = container.tracking.state
     val profile: StateFlow<Profile> = session.profile
     val isAdmin: StateFlow<Boolean> = session.isAdmin

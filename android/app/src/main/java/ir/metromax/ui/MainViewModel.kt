@@ -1,5 +1,9 @@
 package ir.metromax.ui
 
+import ir.metromax.planner.SavedPlace
+import ir.metromax.planner.FavouriteTrips
+import ir.metromax.planner.FavouriteTrip
+import ir.metromax.planner.GuidedWay
 import ir.metromax.tracking.contract.TrackingMode
 import kotlinx.coroutines.flow.update
 import ir.metromax.planner.LinkResult
@@ -9,6 +13,7 @@ import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metromax.BuildConfig
 import ir.metromax.data.guide.GuideData
+import ir.metromax.data.guide.StoryBook
 import ir.metromax.data.journal.JournalStats
 import ir.metromax.data.journal.RecordingFiles
 import ir.metromax.data.journal.MarkKind
@@ -60,6 +65,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
         container.journal.stats.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val guide: StateFlow<GuideData?> = session.guide
+    val stories: StateFlow<StoryBook?> = session.stories
 
     // --- The trip's two places, and a place shared in from another app ---
     val tripPlaces: StateFlow<TripPlaces> = session.tripPlaces
@@ -94,7 +100,31 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val appVersion: String = BuildConfig.VERSION_NAME
 
     /** Station tracking and data collection are two independent switches. */
-    fun startTracking() = container.tracking.start(TrackingMode.TRIP)
+    fun startTracking() {
+        // Searching without a planned way: an earlier ride's walk must not come back on the map.
+        session.guidedWay.value = null
+        container.tracking.start(TrackingMode.TRIP)
+    }
+
+    val guidedWay: StateFlow<GuidedWay?> = session.guidedWay
+
+    // --- Saved trips ---
+    val favourites: StateFlow<List<FavouriteTrip>> =
+        container.favourites.trips.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun addFavourite(name: String, origin: Place, destination: Place) {
+        val trip = FavouriteTrip(System.currentTimeMillis(), settings.value.city, name, SavedPlace.of(origin), SavedPlace.of(destination))
+        viewModelScope.launch { container.favourites.update { FavouriteTrips.add(it, trip) } }
+    }
+
+    fun removeFavourite(id: Long) {
+        viewModelScope.launch { container.favourites.update { FavouriteTrips.remove(it, id) } }
+    }
+
+    /** A saved trip chosen: both its ends go into the form. */
+    fun useFavourite(trip: FavouriteTrip) {
+        session.tripPlaces.value = TripPlaces(trip.origin.toPlace(), trip.destination.toPlace())
+    }
 
     fun startSurvey() = container.tracking.start(TrackingMode.SURVEY)
 
@@ -102,7 +132,10 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     fun stopSurvey() = container.tracking.stop(TrackingMode.SURVEY)
 
     /** Ends station tracking only; a data collection that is on goes on. */
-    fun stopTracking() = container.tracking.stop(TrackingMode.TRIP)
+    fun stopTracking() {
+        session.guidedWay.value = null
+        container.tracking.stop(TrackingMode.TRIP)
+    }
 
     /** The line data is collected on (a bus line makes the satellite receiver follow it). */
     fun surveyLine(lineId: String?) = container.tracking.surveyLine(lineId)
@@ -113,7 +146,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val inboxUnread: StateFlow<Int> = container.inbox.unread
     fun answerMissed(reroute: Boolean) = container.tracking.answerMissed(reroute)
 
-    fun startTrip(destinationId: Int, originId: Int?) {
+    fun startTrip(destinationId: Int, originId: Int?, guided: GuidedWay? = null) {
+        session.guidedWay.value = guided
         // setTrip also starts the tracking service when it is not running yet. The origin
         // only steers the estimate; it is not recorded as survey data (often picked at home).
         container.tracking.setTrip(Trip(destinationId, settings.value.alarmStopsBefore, originId))
@@ -126,6 +160,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     fun setCity(city: City) {
         if (settings.value.city == city.id) return
         session.tripPlaces.value = TripPlaces()
+        session.guidedWay.value = null
         container.tracking.setTrip(null)
         container.tracking.stop()
         viewModelScope.launch {
@@ -200,6 +235,9 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     }
 
     fun deleteExported() {
-        viewModelScope.launch { _events.send(UiEvent.Deleted(container.journal.deleteExported())) }
+        viewModelScope.launch {
+            container.history.ready()
+            _events.send(UiEvent.Deleted(container.journal.deleteExported()))
+        }
     }
 }

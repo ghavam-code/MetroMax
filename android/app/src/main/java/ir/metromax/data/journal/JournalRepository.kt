@@ -18,7 +18,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
-import ir.metromax.profile.RideStats
 
 class JournalRepository(private val dao: JournalDao) {
 
@@ -153,11 +152,10 @@ class JournalRepository(private val dao: JournalDao) {
         const val EXPORT_KEEP_MS = 3 * 24 * 3600 * 1000L
     }
 
-    /** Rides, stations and contributions recorded on this phone. */
-    suspend fun rideStats(): RideStats = RideStats(
-        trips = dao.tripCount(),
-        stations = dao.arrivalCount(),
-        distinctStations = dao.distinctStationCount(),
-        dataPoints = dao.markCount(),
-    )
+    /** Survey marks recorded on this phone (the competition's "data" points). */
+    suspend fun markCount(): Int = dao.markCount()
+
+    /** The trips recorded so far and those among them that reached their destination. */
+    suspend fun recordedRides(): Pair<List<RecordedArrival>, Set<String>> =
+        dao.recordedArrivals() to dao.sessionsThatArrived().toSet()
 }

@@ -29,6 +29,7 @@ class RideEvents(
     private val warnings: WarningAlerts,
     private val brt: BrtWatch,
     private val schedule: ScheduleWatch,
+    private val recorder: RideRecorder,
 ) {
     private val passes = PassDetector()
 
@@ -47,7 +48,7 @@ class RideEvents(
     fun tick(now: Long) {
         if (!host.tripOn || alarm.isRinging) return
         val network = host.reference?.network ?: return
-        val (station, text) = reminder.due(host.activeEngine()?.currentEstimate()?.stationId, now) ?: return
+        val (station, text) = reminder.due(host.currentEstimate()?.stationId, now) ?: return
         if (!host.settings.transferReminder) return
         rideLog.log(EventType.PRE_ALARM, station, detail = "transfer_reminder")
         arrivals.onTransferReminder(network, station, text, host.settings)
@@ -63,7 +64,8 @@ class RideEvents(
         for (event in events) {
             when (event) {
                 is EngineEvent.Arrived -> {
-                    rideLog.reached(event.stationId, host.activeEngine()?.currentEstimate()?.lineId)
+                    rideLog.reached(event.stationId, host.currentEstimate()?.lineId)
+                    remember(event)
                     when (ring.onArrived(event.stationId, event.stops, alarm.isRinging)) {
                         // Nobody has answered the alarm: the stops the train goes on making are counted, nothing else is said.
                         AlarmSession.Arrival.COUNTED -> {
@@ -104,22 +106,33 @@ class RideEvents(
                 }
                 is EngineEvent.DestinationReached -> {
                     rideLog.log(EventType.DESTINATION, event.destinationId)
+                    recorder.onDestination()
                     val dest = network.stationById[event.destinationId]?.nameFa.orEmpty()
                     // Replaces any other alarm that may ring (X2).
+                    val bus = controller.state.value.transit == TransitMode.BRT
                     ring(AlarmSpecs.destination(event.destinationId, host.settings.alarmQuiz,
-                        host.context.getString(R.string.alarm_title, dest), host.context.getString(R.string.alarm_text)))
+                        host.context.getString(if (bus) R.string.near_title else R.string.alarm_title, dest),
+                        host.context.getString(if (bus) R.string.brt_alarm_text else R.string.alarm_text)))
                 }
             }
         }
     }
 
+    /** The station goes into the person's own history (stamps, points, analysis). */
+    private fun remember(event: EngineEvent.Arrived) {
+        val estimate = host.currentEstimate()
+        val planned = estimate?.trip?.trip?.let { PlannedWay(it.originId, it.destinationId) }
+        recorder.onArrived(event, estimate?.lineId, planned, controller.state.value.transit == TransitMode.BRT, System.currentTimeMillis())
+    }
+
     private fun onArrived(event: EngineEvent.Arrived, network: MetroNetwork) {
-        val estimate = host.activeEngine()?.currentEstimate()
+        val estimate = host.currentEstimate()
         val line = estimate?.lineId
         rideLog.log(EventType.ARRIVED, event.stationId, line, estimate?.probability,
             "stops=${event.stops} next=${event.nextStationId} route=${estimate?.routeId} travel=${estimate?.travelRouteId} by_user=${event.byUser}")
-        detectPassed(event.stationId, event.previousStopped, estimate)
         val transit = controller.state.value.transit
+        // The pass detector reads the metro's radio stops; a BRT stop is announced ahead of the bus.
+        if (transit == TransitMode.METRO) detectPassed(event.stationId, event.previousStopped, estimate)
         if (transit == TransitMode.BRT) brt.measureHop(event.stationId)
         if (transit == TransitMode.METRO) schedule.onArrival(event.stationId, estimate)
         if (!event.stops) return
@@ -152,7 +165,7 @@ class RideEvents(
 
     /** Off the plan: the wrong-way alarm, with the way back as the stations that stop it by themselves. */
     private fun ringWrongWay(event: EngineEvent.OffRoute, network: MetroNetwork) {
-        val trip = host.activeEngine()?.currentEstimate()?.trip ?: return
+        val trip = host.currentEstimate()?.trip ?: return
         val here = network.stationById[event.stationId]?.nameFa.orEmpty()
         val expected = event.expectedNextId?.let { network.stationById[it]?.nameFa }
         val context = host.context

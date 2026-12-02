@@ -130,6 +130,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 StatLine(R.string.stat_shops, stats.shops, Points.SHOP)
                 StatLine(R.string.stat_quiz, stats.quizPoints, 1)
                 StatLine(R.string.stat_missions, stats.missionPoints, 1)
+                StatLine(R.string.stat_lines, stats.lines, Points.LINE)
             }
         }
         item { ExchangeCard(points, profile.pointsSpent, onExchange = vm::exchangePointsForDay) }

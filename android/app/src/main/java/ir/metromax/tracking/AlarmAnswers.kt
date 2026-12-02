@@ -24,7 +24,7 @@ class AlarmAnswers(
     /** The user stops the alarm (the screen, or the notification's button). */
     fun stopByUser(trackingRunning: Boolean) {
         val tracking = trackingRunning && host.tripOn
-        val here = host.activeEngine()?.currentEstimate()?.stationId
+        val here = host.currentEstimate()?.stationId
         when (val outcome = ring.onStop(tracking, here)) {
             is AlarmSession.Outcome.Ask -> {
                 // Published first, so the alarm screen never sees a moment with neither the alarm nor the question.
@@ -65,7 +65,7 @@ class AlarmAnswers(
         controller.publish { it.copy(alarmRinging = false, alarmKind = null) }
         if (gaveUp && ring.spec != null) {
             // The 30-minute ceiling: the stations counted are not lost - the question waits, and a notification opens it (X1).
-            val outcome = ring.onStop(tracking = host.tripOn, hereId = host.activeEngine()?.currentEstimate()?.stationId)
+            val outcome = ring.onStop(tracking = host.tripOn, hereId = host.currentEstimate()?.stationId)
             if (outcome is AlarmSession.Outcome.Ask) {
                 controller.publish { it.copy(missed = outcome.missed, overshoot = emptyList()) }
                 val context = host.context

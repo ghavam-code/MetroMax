@@ -37,6 +37,9 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             activeSessionId = container.tracking.state.value.sessionId,
         )
         val files = dir.listFiles { f -> f.extension == "json" }.orEmpty().filterNot { recordings.isSent(it.name) }.sortedBy { it.name }
+        // A file the server refuses (too large) must not keep the later ones on the phone: it is passed over and tried
+        // again next time. Only a failure of the connection itself stops the run.
+        var refused = false
         for (file in files) {
             val sent = runCatching {
                 OnlineDatabase.insert(TABLE) { out ->
@@ -47,11 +50,16 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     w.write("}")
                     w.flush()
                 }
-            }.getOrDefault(false)
-            if (!sent) return Result.retry()
+            }.getOrElse { return Result.retry() }
+            if (!sent) {
+                refused = true
+                continue
+            }
             recordings.markSent(file.name)     // the file stays on the phone for sharing
         }
+        if (refused) return Result.retry()
         // The rows of sent sessions leave the phone's journal; their files stay.
+        container.history.ready()
         container.journal.deleteExported()
         return Result.success()
     }

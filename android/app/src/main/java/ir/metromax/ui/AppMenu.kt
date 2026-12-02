@@ -1,5 +1,6 @@
 package ir.metromax.ui
 
+import ir.metromax.data.settings.ThemeMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,7 +68,10 @@ import androidx.compose.material3.Badge
 import androidx.compose.material.icons.filled.Notifications
 
 @Composable
-internal fun MenuSheet(current: Section, profile: Profile, admin: Boolean, unread: Int, inboxUnread: Int, level: AccessLevel, onSelect: (Section) -> Unit) {
+internal fun MenuSheet(
+    current: Section, profile: Profile, admin: Boolean, unread: Int, inboxUnread: Int, level: AccessLevel,
+    theme: ThemeMode = ThemeMode.SYSTEM, onTheme: (ThemeMode) -> Unit = {}, onSelect: (Section) -> Unit,
+) {
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             // Brand header, as a station sign.
@@ -82,6 +86,7 @@ internal fun MenuSheet(current: Section, profile: Profile, admin: Boolean, unrea
                         }
                     }
                     Spacer(Modifier.weight(1f))
+                    ThemeSwitch(theme, onTheme)
                     // Me: avatar and name, a tap opens the profile.
                     AvatarView(Avatars.get(profile.avatar), 48.dp, Modifier.clickable { onSelect(sectionOf(SectionKeys.PROFILE)) })
                 }

@@ -2,6 +2,9 @@
 
 package ir.metromax.ui.chat
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
+import ir.metromax.model.City
 import ir.metromax.profile.can
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
@@ -68,7 +71,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         val me = profile.value
         val sender = me.displayName.ifBlank { "مسافر " + (deviceId.value?.take(4) ?: "") }
         viewModelScope.launch {
-            val stats = container.journal.rideStats().copy(quizPoints = me.quizPoints, missionPoints = me.missionPoints)
+            val stats = container.rideStats()
             val rank = Ranks.progress(Points.of(stats)).rank.title
             chat.send(room, text.trim(), sender, me.avatar, rank)
         }
@@ -96,11 +99,13 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         if (gameOn.value && leftAt > 0 && now - leftAt > AWAY_STOPS_GAME_MS) gameOn.value = false
     }
 
-    private val quizMaker: StateFlow<QuizMaker?> = combine(reference, session.guide) { ref, g -> ref?.let { QuizMaker(it.network, g) } }
+    private val quizNetwork = catalog.map { it?.cityNetwork(City.Default) }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val quizMaker: StateFlow<QuizMaker?> = combine(quizNetwork, session.guide) { net, g -> net?.let { QuizMaker(it, g) } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The room's game, one frame every quarter second while the chat is on screen (and not when it is not). */
-    val game: StateFlow<GameFrame?> = combine(reference, quizMaker, gameOn) { ref, maker, on -> Triple(ref?.network, maker, on) }
+    val game: StateFlow<GameFrame?> = combine(quizNetwork, quizMaker, gameOn) { net, maker, on -> Triple(net, maker, on) }
         .flatMapLatest { (network, maker, on) ->
             if (network == null || maker == null || !on) flowOf<GameFrame?>(null) else flow<GameFrame?> {
                 val engine = GameEngine(DefaultGameFactory(network, maker), roomId = { chatRoom.value?.id.orEmpty() })

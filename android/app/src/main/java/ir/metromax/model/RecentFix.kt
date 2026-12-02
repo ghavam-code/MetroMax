@@ -1,0 +1,14 @@
+package ir.metromax.model
+
+/** When a position of the phone is good enough to show, or to start a trip from. */
+object RecentFix {
+    const val MAX_AGE_MS = 120_000L
+    const val MAX_ACCURACY_M = 150f
+
+    fun isUsable(fix: GpsFix?, now: Long): Boolean =
+        fix != null && now - fix.timeMillis <= MAX_AGE_MS && fix.accuracyM <= MAX_ACCURACY_M
+
+    /** Usable and inside the chosen city's map: elsewhere it is no start for a trip there. */
+    fun isUsableIn(fix: GpsFix?, map: CityMap, now: Long): Boolean =
+        isUsable(fix, now) && fix!!.lat in map.south..map.north && fix.lon in map.west..map.east
+}

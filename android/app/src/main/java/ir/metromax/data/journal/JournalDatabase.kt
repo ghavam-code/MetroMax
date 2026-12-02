@@ -18,6 +18,8 @@ data class JournalStats(
     val marks: Int,
 )
 
+data class RecordedArrival(val sessionId: String, val t: Long, val stationId: Int, val lineId: String?)
+
 @Dao
 interface JournalDao {
     @Insert suspend fun insertSession(session: SessionEntity)
@@ -26,16 +28,25 @@ interface JournalDao {
     @Insert suspend fun insertMark(mark: MarkEntity)
     @Insert suspend fun insertEvent(event: EventEntity)
 
-    // --- Competition stats (exported sessions deleted from the phone no longer count) ---
-    @Query("SELECT COUNT(*) FROM (SELECT session_id FROM event WHERE type = 'arrived' GROUP BY session_id HAVING COUNT(DISTINCT station_id) >= 2)")
-    suspend fun tripCount(): Int
-    @Query("SELECT COUNT(*) FROM event WHERE type = 'arrived'") suspend fun arrivalCount(): Int
-    @Query("SELECT COUNT(DISTINCT station_id) FROM event WHERE type = 'arrived'") suspend fun distinctStationCount(): Int
+    // --- Competition stats (rides and stations are counted from the history, see data/history) ---
     @Query("SELECT COUNT(*) FROM mark") suspend fun markCount(): Int
     @Query("SELECT COUNT(*) FROM event WHERE type = 'note'") suspend fun noteCount(): Int
 
     @Query("SELECT * FROM event WHERE session_id = :sessionId ORDER BY t, id")
     suspend fun eventsOf(sessionId: String): List<EventEntity>
+
+    /**
+     * The stations the app itself announced while recording (for the history's one-time import). Whatever the session's
+     * mode: arrivals are logged only with tracking on, and a ride with data collection on is a "survey" session.
+     */
+    @Query("""SELECT e.session_id AS sessionId, e.t AS t, e.station_id AS stationId, e.line_id AS lineId FROM event e
+              WHERE e.type = 'arrived' AND e.station_id IS NOT NULL
+                AND COALESCE(e.detail, '') NOT LIKE '%by_user=true%' AND COALESCE(e.detail, '') NOT LIKE '%stops=false%'
+              ORDER BY e.session_id, e.t, e.id""")
+    suspend fun recordedArrivals(): List<RecordedArrival>
+
+    @Query("SELECT DISTINCT session_id FROM event WHERE type = 'destination'")
+    suspend fun sessionsThatArrived(): List<String>
 
     @Transaction
     suspend fun insertScanWithCells(scan: ScanEntity, cells: List<ScanCellEntity>): Long {

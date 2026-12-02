@@ -60,6 +60,11 @@ import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ir.metromax.profile.Avatars
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.metromax.ui.games.DuelGame
+import ir.metromax.ui.games.DuelMenuCard
+import ir.metromax.ui.games.DuelScreen
+import ir.metromax.ui.games.GamesViewModel
 import ir.metromax.profile.Feature
 import ir.metromax.ui.profile.AvatarView
 
@@ -69,13 +74,14 @@ import ir.metromax.ui.profile.AvatarView
  */
 @Composable
 fun ChatScreen(vm: ChatViewModel) {
-    val reference by vm.reference.collectAsStateWithLifecycle()
+    val catalog by vm.catalog.collectAsStateWithLifecycle()
     val room by vm.chatRoom.collectAsStateWithLifecycle()
     val connected by vm.chatConnected.collectAsStateWithLifecycle()
     val detected by vm.detectedRoom.collectAsStateWithLifecycle()
     val tracking by vm.tracking.collectAsStateWithLifecycle()
     val all by vm.chatMessages.collectAsStateWithLifecycle()
-    val network = reference?.network
+    // Names from every city: chat does not change with the city chosen.
+    val network = catalog?.network
     val messages = room?.let { r -> all.filter { it.roomId == r.id } }.orEmpty()
     var text by rememberSaveable { mutableStateOf("") }
     LifecycleResumeEffect(Unit) {
@@ -91,6 +97,14 @@ fun ChatScreen(vm: ChatViewModel) {
     // The newest message: after the three header items (room, notices, game).
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.animateScrollToItem(HEADER_ITEMS + messages.lastIndex) }
 
+    // A game for two on this phone takes the whole section; back returns here.
+    var duel by rememberSaveable { mutableStateOf<String?>(null) }
+    val games: GamesViewModel = viewModel()
+    duel?.let { name ->
+        DuelScreen(DuelGame.valueOf(name), games, onClose = { duel = null })
+        return
+    }
+
     Column(Modifier.fillMaxSize().imePadding()) {
         // Everything but the writing box scrolls together: the room's sign, notices, the game and the messages.
         // (Kept above the list, they left no room for the messages at a large font on a small phone.)
@@ -101,6 +115,7 @@ fun ChatScreen(vm: ChatViewModel) {
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            item(key = "duels") { DuelMenuCard({ duel = it.name }, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
             item(key = "room") {
                 // The room, as a small station sign.
                 Row(
@@ -233,4 +248,4 @@ fun ChatScreen(vm: ChatViewModel) {
 }
 
 /** Items above the messages in the chat list: the room's sign, the notices and the game. */
-private const val HEADER_ITEMS = 3
+private const val HEADER_ITEMS = 4

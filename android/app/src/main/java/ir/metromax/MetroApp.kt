@@ -1,6 +1,7 @@
 package ir.metromax
 
 import android.app.Application
+import kotlinx.coroutines.launch
 import ir.metromax.notify.AppTargets
 import ir.metromax.online.UploadWorker
 import ir.metromax.notify.Notifications
@@ -21,6 +22,8 @@ class MetroApp : Application() {
         AppTargets.service = TrackingService::class.java
         BuildExpiry.now(this)   // loads the latest time ever seen
         container = AppContainer(this)
+        // Rides recorded before the history existed are taken over before any upload can delete them.
+        container.appScope.launch { container.history.ready() }
         // A run that died while the alarm stream was at full leaves the phone's own level to be put back.
         AppVolume.restoreLeftover(this)
         Notifications.createChannels(this)

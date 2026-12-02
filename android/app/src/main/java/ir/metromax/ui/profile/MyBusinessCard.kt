@@ -62,6 +62,7 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val shop by remember { vm.myShop }.collectAsStateWithLifecycle(null)
     val vendor by remember { vm.myVendor }.collectAsStateWithLifecycle(null)
+    val catalog by vm.catalog.collectAsStateWithLifecycle()
     val network = reference?.network ?: return
     var editShop by remember { mutableStateOf<ShopEntity?>(null) }
     var editVendor by remember { mutableStateOf<VendorEntity?>(null) }
@@ -77,7 +78,7 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
 
     if (s != null) SectionCard(stringResource(R.string.mybiz_shop)) {
         SellerTitle(s.name, s.ownerName, s.ownerVerified, s.removed)
-        Text(network.stationById[s.stationId]?.nameFa.orEmpty() + if (s.location.isNotBlank()) " • ${s.location}" else "",
+        Text(catalog?.stationName(s.stationId).orEmpty() + if (s.location.isNotBlank()) " • ${s.location}" else "",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         StatusLine(s.status, s.reviewNote)
         ActiveSwitch(s.active) { on -> toggle(on) { vm.setShopActive(s.id, it) } }

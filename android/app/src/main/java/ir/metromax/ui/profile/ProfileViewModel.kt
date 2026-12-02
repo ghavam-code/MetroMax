@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import android.net.Uri
 import ir.metromax.kyc.KycDoc
+import ir.metromax.history.Collections
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ir.metromax.profile.Points
 import ir.metromax.profile.PointsExchange
 
@@ -29,6 +32,10 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
 
     private val _stats = MutableStateFlow(RideStats())
     val stats: StateFlow<RideStats> = _stats.asStateFlow()
+
+    /** The station stamps and line medals of every city. */
+    private val _collections = MutableStateFlow(Collections())
+    val collections: StateFlow<Collections> = _collections.asStateFlow()
 
     /** A rank gained and not congratulated on the champions screen yet (its level), or null. */
     private val _celebrate = MutableStateFlow<Int?>(null)
@@ -40,6 +47,13 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
         viewModelScope.launch {
             _stats.value = container.checkRank()
             _celebrate.value = container.rankWatch.pendingCelebration()
+            runCatching {
+                val catalog = container.reference.catalog()
+                val visited = container.history.visitedStations()
+                val badges = container.history.badges().keys
+                val city = container.settings.city()
+                _collections.value = withContext(Dispatchers.Default) { Collections.of(catalog, visited, badges, city) }
+            }
         }
     }
 

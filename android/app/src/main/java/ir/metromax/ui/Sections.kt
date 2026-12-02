@@ -9,11 +9,13 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Train
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -29,8 +31,10 @@ import ir.metromax.admin.createAdminFeatures
 import ir.metromax.ui.chat.ChatScreen
 import ir.metromax.ui.feedback.FeedbackScreen
 import ir.metromax.ui.guide.GuideScreen
+import ir.metromax.ui.history.TravelScreen
 import ir.metromax.ui.inbox.InboxScreen
 import ir.metromax.ui.live.LiveScreen
+import ir.metromax.ui.medals.MedalsScreen
 import ir.metromax.ui.missions.MissionsScreen
 import ir.metromax.ui.profile.CompetitionScreen
 import ir.metromax.ui.profile.ProfileScreen
@@ -120,6 +124,8 @@ object SectionKeys {
     const val INBOX = "inbox"
     const val CHAT = "chat"
     const val WALLET = "wallet"
+    const val TRAVEL = "travel"
+    const val MEDALS = "medals"
     const val SURVEY = "survey"
     const val FEEDBACK = "feedback"
     const val SETTINGS = "settings"
@@ -130,7 +136,7 @@ object SectionKeys {
 private val CoreSections: List<Section> = with(SectionKeys) {
     listOf(
         Section(LIVE, R.string.tab_live, Icons.Default.Train, MenuGroup.RIDE, minLevel = AccessLevel.PRO) { nav -> LiveScreen(viewModel(), onOpenTrip = { nav.go(TRIP) }) },
-        Section(TRIP, R.string.tab_trip, Icons.Default.Route, MenuGroup.RIDE) { TripScreen(viewModel()) },
+        Section(TRIP, R.string.tab_trip, Icons.Default.Route, MenuGroup.RIDE) { nav -> TripScreen(viewModel(), onOpenLive = { nav.go(LIVE) }) },
         Section(GUIDE, R.string.tab_guide, Icons.Default.Explore, MenuGroup.CITY, minLevel = AccessLevel.PRO) { nav ->
             GuideScreen(viewModel(), onOpenShops = { nav.shopsStation = it; nav.go(SHOPS) }, onRoute = { nav.go(LIVE) })
         },
@@ -139,7 +145,15 @@ private val CoreSections: List<Section> = with(SectionKeys) {
         },
         Section(PROFILE, R.string.tab_profile, Icons.Default.AccountCircle, MenuGroup.PEOPLE) { nav ->
             ProfileScreen(viewModel(), onCompetition = { nav.go(COMPETITION) }, onWallet = { nav.go(WALLET) },
-                onOpenShop = { nav.openShopId = it; nav.go(SHOPS) })
+                onOpenShop = { nav.openShopId = it; nav.go(SHOPS) }, onTravel = { nav.go(TRAVEL) },
+                onMedals = { nav.go(MEDALS) })
+        },
+        Section(MEDALS, R.string.tab_medals, Icons.Default.WorkspacePremium, MenuGroup.PEOPLE, inMenu = false, parent = PROFILE) {
+            MedalsScreen(viewModel())
+        },
+        // The person's own rides, opened from the profile.
+        Section(TRAVEL, R.string.tab_travel, Icons.Default.Insights, MenuGroup.PEOPLE, inMenu = false, parent = PROFILE) {
+            TravelScreen(viewModel())
         },
         // The bell in the menu's header opens the notifications; the profile opens the competition and the wallet.
         Section(INBOX, R.string.tab_inbox, Icons.Default.Notifications, MenuGroup.PEOPLE, inMenu = false) { InboxScreen(viewModel()) },

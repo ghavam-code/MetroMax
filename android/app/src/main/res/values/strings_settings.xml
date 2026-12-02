@@ -112,12 +112,6 @@
     <string name="unsafe_title">اجرای امن ممکن نیست</string>
     <string name="unsafe_text">برای حفاظت از اطلاعات شما، مترومکس روی این دستگاه یا در این حالت اجرا نمی‌شود. اگر «گزینه‌های توسعه‌دهنده» روشن است، آن را خاموش کنید و برنامه را دوباره باز کنید.</string>
     <string name="share_export">ارسال فایل داده مترومکس</string>
-    <string name="settings_theme">ظاهر برنامه</string>
-    <string name="settings_theme_system">مثل گوشی</string>
-    <string name="settings_theme_light">روشن</string>
-    <string name="settings_theme_dark">تاریک</string>
-    <string name="settings_low_power">حالت کم‌مصرف (بدون انیمیشن)</string>
-    <string name="settings_low_power_hint">نشانگرها ثابت می‌مانند. با روشن بودن «صرفه‌جویی باتری» گوشی، خاموش بودن انیمیشن‌های گوشی، یا باتری زیر ۲۰٪ (بدون شارژ) هم خودکار همین‌طور است. فاصلهٔ اسکن‌ها هیچ‌وقت عوض نمی‌شود.</string>
     <string name="settings_alarm">مقصد / تعویض خط</string>
     <string name="settings_alarm_current">صدا: %1$s</string>
     <string name="settings_alarm_default">آلارم پیش‌فرض گوشی</string>
@@ -186,4 +180,8 @@
     <string name="intro_ready_text">حالا مقصدتان را انتخاب کنید و سفر را شروع کنید.</string>
     <string name="intro_ready_missing">%1$s دسترسی داده نشد؛ هر وقت خواستید از تنظیمات می‌توانید بدهید.</string>
     <string name="intro_enter">ورود به مترومکس</string>
+    <string name="theme_auto">خودکار (مثل گوشی)</string>
+    <string name="theme_dark">تاریک</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_choose">ظاهر برنامه: %1$s</string>
 </resources>

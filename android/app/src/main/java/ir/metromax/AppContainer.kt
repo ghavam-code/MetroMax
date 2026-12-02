@@ -7,6 +7,10 @@ import ir.metromax.chat.ChatRoomStore
 import ir.metromax.chat.ChatTransport
 import ir.metromax.chat.LocalChatTransport
 import ir.metromax.data.guide.GuideRepository
+import ir.metromax.data.guide.StoryRepository
+import ir.metromax.planner.FavouriteTripStore
+import ir.metromax.data.history.HistoryDatabase
+import ir.metromax.data.history.HistoryRepository
 import ir.metromax.data.shops.LocalShopRepository
 import ir.metromax.data.shops.ShopDatabase
 import ir.metromax.data.shops.ShopRepository
@@ -63,6 +67,9 @@ class AppContainer(context: Context) {
 
     val reference = ReferenceRepository({ referenceDb }, { settings.city() })
     val journal by lazy { JournalRepository(journalDb.dao()) }
+    private val historyDb by lazy { HistoryDatabase.open(app) }
+    /** The person's own rides: kept on the phone in both editions. */
+    val history by lazy { HistoryRepository(app, { historyDb.dao() }) { journal.recordedRides() } }
     val settings = SettingsRepository(app)
     val scanner = CellScanner(app)
     val tracking = TrackingController(app)
@@ -71,6 +78,9 @@ class AppContainer(context: Context) {
     /** Shops in the stations; local until a shared server exists. */
     val shops: ShopRepository = LocalShopRepository { shopDb.dao() }
     val guide = GuideRepository(app)
+    val stories = StoryRepository(app)
+    /** The trips the person saved under a name. */
+    val favourites = FavouriteTripStore(app)
     val feedback by lazy { shopDb.feedback() }
     val vendors by lazy { shopDb.vendors() }
     /** Shops users saw in a station that are not in the app yet (an admin checks them in person). */
@@ -93,8 +103,13 @@ class AppContainer(context: Context) {
     suspend fun rideStats(): RideStats {
         val me = session.deviceIdOrEmpty()
         val p = profile.profile.first()
-        return journal.rideStats().copy(
-            reviews = shops.reviewsBy(me), shops = shops.approvedShopsOf(me), quizPoints = p.quizPoints, missionPoints = p.missionPoints,
+        val (trips, stations, distinct) = history.totals()
+        // Without the metro data the badges already held still count.
+        val badges = runCatching { history.awardLines(reference.catalog().network) }.getOrElse { history.badges() }
+        return RideStats(
+            trips = trips, stations = stations, distinctStations = distinct, dataPoints = journal.markCount(),
+            reviews = shops.reviewsBy(me), shops = shops.approvedShopsOf(me), quizPoints = p.quizPoints,
+            missionPoints = p.missionPoints, lines = badges.size,
         )
     }
 

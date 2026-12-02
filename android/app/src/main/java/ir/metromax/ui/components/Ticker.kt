@@ -1,28 +1,18 @@
 package ir.metromax.ui.components
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
-import android.os.BatteryManager
 
 /**
  * The current time, refreshed every [periodMs] - but only while the screen is visible.
@@ -46,48 +36,17 @@ fun rememberNow(periodMs: Long): State<Long> {
 /** True when nothing should move; computed once at the root by [ProvideReducedMotion]. */
 val LocalReducedMotion = compositionLocalOf { false }
 
-/**
- * Provides [LocalReducedMotion]: the app's [lowPower] setting, the phone's battery saver,
- * or animations switched off in the phone's settings.
- */
+/** Provides [LocalReducedMotion]: animations switched off in the phone's settings. */
 @Composable
-fun ProvideReducedMotion(lowPower: Boolean, content: @Composable () -> Unit) {
+fun ProvideReducedMotion(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val power = remember(context) { ContextCompat.getSystemService(context, PowerManager::class.java) }
-    var saver by remember { mutableStateOf(power?.isPowerSaveMode == true) }
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, intent: Intent) { saver = power?.isPowerSaveMode == true }
-        }
-        ContextCompat.registerReceiver(context, receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-            ContextCompat.RECEIVER_NOT_EXPORTED)
-        onDispose { context.unregisterReceiver(receiver) }
-    }
     // Re-read each time the screen comes back (the user may have changed it meanwhile).
     val animationsOff by produceState(animationsOff(context), lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { value = animationsOff(context) }
     }
-    // Battery under 20 % (and not charging): no motion either. Only the motion - never the scans.
-    var lowBattery by remember { mutableStateOf(false) }
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, intent: Intent) {
-                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-                val charging = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
-                lowBattery = level >= 0 && !charging && level * 100 / scale < LOW_BATTERY_PERCENT
-            }
-        }
-        // The sticky answer gives the current level at once.
-        ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
-            ?.let { receiver.onReceive(context, it) }
-        onDispose { context.unregisterReceiver(receiver) }
-    }
-    CompositionLocalProvider(LocalReducedMotion provides (lowPower || saver || animationsOff || lowBattery), content = content)
+    CompositionLocalProvider(LocalReducedMotion provides animationsOff, content = content)
 }
-
-private const val LOW_BATTERY_PERCENT = 20
 
 private fun animationsOff(context: Context): Boolean =
     runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }

@@ -1,5 +1,9 @@
 package ir.metromax.ui.live
 
+import ir.metromax.ui.trip.pointPlace
+import ir.metromax.ui.trip.placeOfStation
+import ir.metromax.planner.LinkResult
+import ir.metromax.model.RecentFix
 import ir.metromax.tracking.contract.TrackingProblem
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,6 +56,9 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
     val state by vm.tracking.collectAsStateWithLifecycle()
     val advisor by vm.advisor.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
+    val guided by vm.guidedWay.collectAsStateWithLifecycle()
+    val here = stringResource(R.string.place_here)
+    val near = stringResource(R.string.place_near)
     val network = reference?.network
     val gate = rememberPermissionGate()
     // A stray touch must not end the ride: stopping and cancelling ask first.
@@ -69,7 +76,16 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
             LiveMap(
                 state, ref.network, ref.metro, ref.brt, ref.timetable, advisor, ref.mapPlane,
                 pro = profile.isPro(), closed = ref.closed,
-                onSetDestination = { dest -> gate(PermissionNeed.TRIP) { vm.startTrip(dest, null) } },
+                // With a position of the phone's own the way is shown first (from here, walk included), in the trip section.
+                onSetDestination = { dest, fix ->
+                    val station = ref.network.stationById[dest]
+                    if (station != null && RecentFix.isUsableIn(fix, ref.city.map, System.currentTimeMillis())) {
+                        vm.setDestination(placeOfStation(station))
+                        vm.setOrigin(pointPlace(ref.network, LinkResult.Found(fix!!.lat, fix.lon, here), here, near))
+                        onOpenTrip()
+                    } else gate(PermissionNeed.TRIP) { vm.startTrip(dest, null) }
+                },
+                guided = guided,
                 modifier = Modifier.fillMaxSize(),
                 focus = focus,
             )

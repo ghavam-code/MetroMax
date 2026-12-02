@@ -135,6 +135,24 @@ object ReferenceBuilder {
         )
     }
 
+    /** Every city's open metro lines with their routes and stations; nothing to track with (see [MetroCatalog]). */
+    fun catalog(rows: ReferenceRows): MetroCatalog {
+        val lines = rows.lines.filter { it.active == 1 && it.network != Line.BRT_NETWORK }
+            .map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color), it.network) }
+        val lineIds = lines.mapTo(HashSet()) { it.id }
+        val open = rows.stations.filter { it.active == 1 }.mapTo(HashSet()) { it.id }
+        val stops = rows.routeStops.filter { it.stationId in open }.sortedBy { it.seq }.groupBy { it.routeId }
+        val routes = rows.routes.filter { it.lineId in lineIds }.map { r ->
+            val of = stops[r.id].orEmpty()
+            Route(r.id, r.lineId, r.nameFa, r.nameEn, of.map { it.stationId },
+                passStationIds = of.filter { it.service == 0 }.mapTo(HashSet()) { it.stationId })
+        }
+        val used = routes.flatMapTo(HashSet()) { it.stationIds }
+        val stations = rows.stations.filter { it.id in used }
+            .map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY, it.surface == 1) }
+        return MetroCatalog(MetroNetwork(lines, stations, routes))
+    }
+
     /** Only [city]'s lines, with their routes, stations, cells, courses and timetable. */
     fun forCity(rows: ReferenceRows, city: City): ReferenceRows {
         val lines = rows.lines.filter { city.owns(it.network) }
@@ -189,6 +207,16 @@ class ReferenceRepository(
     private val mutex = Mutex()
     private var rows: ReferenceRows? = null
     private var cached: ReferenceData? = null
+
+    private var everyCity: MetroCatalog? = null
+
+    /** All cities, built once. */
+    suspend fun catalog(): MetroCatalog = mutex.withLock {
+        everyCity ?: withContext(Dispatchers.IO) {
+            val all = rows ?: load(dbProvider().dao()).also { rows = it }
+            ReferenceBuilder.catalog(all)
+        }.also { everyCity = it }
+    }
 
     suspend fun get(): ReferenceData {
         val want = city()

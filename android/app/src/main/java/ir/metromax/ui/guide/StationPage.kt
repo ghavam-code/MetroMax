@@ -62,6 +62,7 @@ internal fun StationPage(
     val lines = network.linesOf(stationId)
     val places = data.byStation[stationId].orEmpty()
     val shopCount by viewModel<CommerceViewModel>().shopCounts.collectAsStateWithLifecycle()
+    val stories by vm.stories.collectAsStateWithLifecycle()
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -105,6 +106,7 @@ internal fun StationPage(
             }
         }
         data.facilitiesOf[stationId]?.let { f -> item { FacilityCard(f) } }
+        stories?.byStation?.get(stationId)?.let { s -> item { StoryCard(s) } }
         if (places.isEmpty()) {
             item { SectionCard { Text(stringResource(R.string.guide_no_places)) } }
         } else {

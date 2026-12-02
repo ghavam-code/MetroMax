@@ -35,7 +35,7 @@ data class AppSettings(
     val arrivalSoundUri: String? = null,
     /** Floating banner over other apps (needs "display over other apps"). */
     val arrivalOverlay: Boolean = false,
-    val alarmStopsBefore: Int = 0,
+    val alarmStopsBefore: Int = 1,
     val alarmSound: Boolean = true,
     /** Destination and line-change alerts: the notification, and the name said aloud (off). */
     val alarmNotify: Boolean = true,
@@ -58,8 +58,6 @@ data class AppSettings(
     /** Alarm loudness, percent of the alarm stream. */
     val alarmVolume: Int = 40,
     val alarmVibrate: Boolean = true,
-    /** No pulses or other motion (also when the phone's battery saver or "remove animations" is on). */
-    val lowPower: Boolean = false,
     /** Up to three stations kept at hand in the trip section. */
     val pinnedOrigins: List<Int> = emptyList(),
     val pinnedDestinations: List<Int> = emptyList(),
@@ -99,7 +97,6 @@ class SettingsRepository(private val context: Context) {
         val alarmSoundUri = stringPreferencesKey("alarm_sound_uri")
         val alarmVolume = intPreferencesKey("alarm_volume")
         val alarmVibrate = booleanPreferencesKey("alarm_vibrate")
-        val lowPower = booleanPreferencesKey("low_power")
         val pinsOrigin = stringPreferencesKey("pinned_origins")
         val pinsDestination = stringPreferencesKey("pinned_destinations")
         val deviceId = stringPreferencesKey("device_id")
@@ -110,14 +107,13 @@ class SettingsRepository(private val context: Context) {
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
 
     /**
-     * The pre-alarm one stop early was taken for the arrival (Ahang, Nov 2026), so the
-     * default became "only at the destination"; every setting is saved on any change, so
-     * older installs hold the old default and are moved once.
+     * Run once per install: writes the default pre-alarm (one stop before, owner Dec 2026). An install that already
+     * ran it keeps what it has.
      */
     suspend fun migrate() {
         context.dataStore.edit { p ->
             if (p[Keys.alarmDefaultV2] != true) {
-                p[Keys.alarmStopsBefore] = 0
+                p[Keys.alarmStopsBefore] = AppSettings().alarmStopsBefore
                 p[Keys.alarmDefaultV2] = true
             }
         }
@@ -156,7 +152,6 @@ class SettingsRepository(private val context: Context) {
             if (new.alarmSoundUri != null) p[Keys.alarmSoundUri] = new.alarmSoundUri else p.remove(Keys.alarmSoundUri)
             p[Keys.alarmVolume] = new.alarmVolume.coerceIn(10, 100)
             p[Keys.alarmVibrate] = new.alarmVibrate
-            p[Keys.lowPower] = new.lowPower
             p[Keys.pinsOrigin] = new.pinnedOrigins.take(3).joinToString(",")
             p[Keys.pinsDestination] = new.pinnedDestinations.take(3).joinToString(",")
             p[Keys.city] = City.of(new.city).id
@@ -189,7 +184,6 @@ class SettingsRepository(private val context: Context) {
             alarmSoundUri = this[Keys.alarmSoundUri],
             alarmVolume = this[Keys.alarmVolume] ?: d.alarmVolume,
             alarmVibrate = this[Keys.alarmVibrate] ?: d.alarmVibrate,
-            lowPower = this[Keys.lowPower] ?: d.lowPower,
             pinnedOrigins = this[Keys.pinsOrigin].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.take(3),
             pinnedDestinations = this[Keys.pinsDestination].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.take(3),
             city = City.of(this[Keys.city]).id,

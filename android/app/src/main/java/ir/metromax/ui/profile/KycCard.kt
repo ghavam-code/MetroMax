@@ -55,8 +55,6 @@ internal fun KycCard(vm: ProfileViewModel, profile: Profile) {
             onRemove = { vm.removeDoc(KycDoc.LICENSE) },
         )
         message?.let { Banner(it, MaterialTheme.colorScheme.errorContainer) }
-        Text(stringResource(R.string.kyc_privacy), style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

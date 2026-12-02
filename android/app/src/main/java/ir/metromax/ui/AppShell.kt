@@ -1,5 +1,6 @@
 package ir.metromax.ui
 
+import ir.metromax.data.settings.ThemeMode
 import ir.metromax.ui.components.CenteredPage
 import ir.metromax.profile.accessLevel
 import androidx.compose.ui.text.style.TextAlign
@@ -79,6 +80,7 @@ internal fun MetroAppUi(vm: MainViewModel) {
 private fun MainUi(vm: MainViewModel) {
     val nav = rememberSaveable(saver = AppNav.Saver) { AppNav(SectionKeys.LIVE) }
     val invite by vm.pendingInvite.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     // Until every access is given, the app opens on the settings, where the missing ones are listed
     // (also when one was taken back later).
     val firstContext = LocalContext.current
@@ -138,7 +140,8 @@ private fun MainUi(vm: MainViewModel) {
         drawerState = drawer,
         gesturesEnabled = drawer.isOpen,
         drawerContent = {
-            MenuSheet(section, profile, admin, unread, inboxUnread, level) { s ->
+            val theme = ThemeMode.entries.firstOrNull { it.name == settings.themeMode } ?: ThemeMode.SYSTEM
+            MenuSheet(section, profile, admin, unread, inboxUnread, level, theme, { mode -> vm.updateSettings { it.copy(themeMode = mode.name) } }) { s ->
                 nav.go(s.key)
                 scope.launch { drawer.close() }
             }

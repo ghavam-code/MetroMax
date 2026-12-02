@@ -1,5 +1,6 @@
 package ir.metromax.session
 
+import ir.metromax.planner.GuidedWay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import ir.metromax.planner.LinkResult
@@ -7,6 +8,8 @@ import ir.metromax.planner.PlaceLinks
 import ir.metromax.planner.Place
 import ir.metromax.AppContainer
 import ir.metromax.data.guide.GuideData
+import ir.metromax.data.guide.StoryBook
+import ir.metromax.data.reference.MetroCatalog
 import ir.metromax.data.reference.ReferenceData
 import ir.metromax.profile.AdminAccess
 import ir.metromax.profile.Profile
@@ -36,8 +39,15 @@ class AppSession(private val container: AppContainer) {
     private val _reference = MutableStateFlow<ReferenceData?>(null)
     val reference: StateFlow<ReferenceData?> = _reference.asStateFlow()
 
+    private val _catalog = MutableStateFlow<MetroCatalog?>(null)
+    /** Every city's lines and stations, for the sections that do not change with the city. */
+    val catalog: StateFlow<MetroCatalog?> = _catalog.asStateFlow()
+
     private val _guide = MutableStateFlow<GuideData?>(null)
     val guide: StateFlow<GuideData?> = _guide.asStateFlow()
+
+    private val _stories = MutableStateFlow<StoryBook?>(null)
+    val stories: StateFlow<StoryBook?> = _stories.asStateFlow()
 
     val profile: StateFlow<Profile> = container.profile.profile
         .stateIn(scope, SharingStarted.Eagerly, Profile())
@@ -53,6 +63,9 @@ class AppSession(private val container: AppContainer) {
 
     /** The trip's origin and destination: set in the trip section, or from a place shared by another app. */
     val tripPlaces = MutableStateFlow(TripPlaces())
+
+    /** The walk and bus of the ride being followed (the live map draws it). */
+    val guidedWay = MutableStateFlow<GuidedWay?>(null)
 
     /** A place that came in from another app and waits for "origin or destination?". */
     val sharedPlace = MutableStateFlow<LinkResult.Found?>(null)
@@ -71,7 +84,9 @@ class AppSession(private val container: AppContainer) {
         scope.launch { container.settings.migrate() }
         scope.launch { _deviceId.value = container.settings.deviceId() }
         scope.launch { _reference.value = container.reference.get() }
+        scope.launch { _catalog.value = runCatching { container.reference.catalog() }.getOrNull() }
         scope.launch { _guide.value = runCatching { container.guide.get() }.getOrNull() }
+        scope.launch { _stories.value = runCatching { container.stories.get() }.getOrNull() }
     }
 
     /** The city changed in Settings: the data is cut again (the sections follow [reference]). */

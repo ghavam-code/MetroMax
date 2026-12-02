@@ -1,10 +1,10 @@
 package ir.metromax.ui.settings
 
+import ir.metromax.ui.components.ChoiceChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,11 +32,7 @@ internal fun CityPicker(current: City, rideOn: Boolean, onChoose: (City) -> Unit
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             City.entries.forEach { city ->
-                FilterChip(
-                    selected = city == current,
-                    onClick = { if (city != current) asked = city.id },
-                    label = { Text(city.nameFa) },
-                )
+                ChoiceChip(selected = city == current, onClick = { if (city != current) asked = city.id }, label = city.nameFa)
             }
         }
         if (current != City.TEHRAN) {

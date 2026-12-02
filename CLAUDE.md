@@ -16,7 +16,21 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   or a line change, else a plain station notice: `SurfaceWatch.getsOffAt`). Only a stop on the platform confirms a GPS
   arrival. Brief GPS gaps hold a stationary platform (no change at all while held); unexpected arrivals need
   independent confirmation before they change the trip (own cells, or standing on a platform the GPS confirms).
-  Surveys record fixes for replay. The BRT dot is shown within 200 m of a stop. BRT is not tracked.
+  Surveys record fixes for replay. The BRT dot is shown within 200 m of a stop.
+- **Announcements never depend on the timetable** (owner, Dec 2026: trains run late or early, break down, or someone is
+  on the track).
+- BRT (owner, Dec 2026): a trip to a BRT stop is followed by **GPS alone** (`engine/BrtTracker`), cells play no part; only
+  the next planned stop, once the bus has left the current one: 80 % at 400 m rising to 100 % at 300 m, announced then.
+  A jammed receiver (`engine/GpsJamFilter`: a jump or a speed over 200 km/h, until 3 plausible fixes) is ignored
+  everywhere. No automatic BRT detection without a trip; a mixed metro + BRT trip is not followed yet.
+- What the chosen city changes (owner, Dec 2026): only live, trip, station guide, shops and missions. Profile, points,
+  medals, my trips, chat and games, feedback and settings are the same for every city: they read `MetroCatalog`
+  (`ReferenceRepository.catalog()`, all cities), never `reference`.
+- Trip flow (owner, Dec 2026): the pre-alarm resets to one station on every visit; the start button sits under the two
+  ends (no question and no hint before a mixed way) and opens the live page; a recent phone fix in the city fills an
+  empty origin (`ui/trip/GpsOrigin`, `model/RecentFix`); saved trips (10 per city, 10-letter names,
+  `planner/FavouriteTrips`). Live: `ui/live/LiveLayers` - a walk opens the city map, the first station found closes it
+  and starts the trains, once a ride, the person's later switches stay.
 - Cities (Settings «شهر مترو», `model/City.kt`): Tehran+Karaj, Mashhad, Isfahan, Shiraz, Tabriz; `ReferenceBuilder.forCity`
   cuts the reference data by `line.network`. Positions and courses come from the owner's file (`work/metro-stations-location.csv`
   + `metro-lines-location.geojson`) via `python -m metro_tools import-neshan <csv> <geojson> --write` (Tehran ids never
@@ -50,6 +64,7 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   `true` before publishing** (the admin edition never refuses). Only `MainActivity` refuses (never the tracking service or an
   alarm). Non-release builds log what every probe sees: `adb logcat -s MetroSecurity` (check a real phone for false alarms
   before turning one on). Nothing is read from the phone for a switch that is off.
+- No low-power setting (owner, Dec 2026): motion stops only with the phone's own "remove animations". Light/dark/automatic is chosen in the menu's header (`ui/ThemeSwitch`), not in Settings.
 - Scan interval fixed at 3 s. The app must stay light: no endless animations (use `Ticker.kt`), no work on the main thread.
 - Runs on Android 9 (minSdk 28; owner, Dec 2026, for the safer Keystore: was Android 5) to the latest. AndroidX is
   still at the last releases that ran on Android 5 (Compose BOM `2025.11.01` = Compose 1.9, core 1.17, activity 1.10,
@@ -69,6 +84,8 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
 - Two editions: `user` («مترومکس», id `ir.metromax`, for passengers, `ADMIN_EDITION=false`) and `admin` («مترومکس مدیریت», id `ir.metromax.admin`, survey + management, `ADMIN_EDITION=true`). The admin edition also has the online-data viewer (table list with record counts; tapping a table shows its columns with Persian meanings and a full grid, 100 rows per page, Tehran/Jalali times; it reloads ONLY when the reload button is pressed, never by itself) («مشاهده همه داده‌های دیتابیس آنلاین»: automatic Supabase Auth sign-in with the owner's own admin account, baked into the admin build only from `android/admin-credentials.properties` (git-ignored, written by `tools/publish/create_admin_account.py --yes`; the admin APK must never be given to anyone), `administrators` table + `is_administrator()` + RPC `admin_table_overview`, SQL in `tools/publish/admin_access.sql`; other accounts: `tools/publish/grant_admin.py --email`; session kept in memory only). Keep edition screens in `src/user` and `src/admin` (each defines `createAdminFeatures()`: no reflection); neither `src/main` nor `src/user` may reference a class exclusive to `src/admin`.
 - Online DB = Supabase (readable names: `docs/ONLINE_DATABASE.md`, `tools/publish/schema_map.py`). The APK holds only the publishable key; RLS: metro tables read-only, `phone_uploads` insert-only. The DB password lives only in `database-connection.txt` (gitignored). The admin edition uploads finished rides via WorkManager (`online/UploadWorker`) then deletes them. `ACCOUNT_API_URL`/`UPDATE_MANIFEST_URL` still blank.
 - Positions are never invented: a station without a real source stays without one.
+- Station story (`assets/guide/stories.json`, hand-written from the posters in the workbook's sheet «تصاویر گردشگری»;
+  not generated: `guide_workbook.py` does not touch it): only stations with a source have one.
 - Station guide (`assets/guide/attractions.json`): places + facilities (toilets, bike parking) from the owner's workbook via
   `python tools/guide_workbook.py <xlsx> [--write]` (doubtful places -> `work/places_doubtful.md`, added only when the owner says).
   GPS evidence for the surface share: `python -m metro_tools gps-report` -> `work/gps_report.md`.
@@ -97,7 +114,7 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
   report: `adb shell run-as <id> cat files/audit/report.txt`; pictures: `/sdcard/Android/data/<id>/files/audit`.
   Never run `connected*AndroidTest` with the phone plugged in (it installs on every device). Known non-problems it
   still lists (about 17 per edition): the guide's line chips `'خط ۱'` as CLIP(width) (a Material chip measuring quirk;
-  their pictures are fine). Anything else is real.
+  their pictures are fine). Anything else is real. Also: the upright names under the travel charts' columns are reported as CLIP(width) at large fonts (the audit measures them lying down; check the picture).
 - Map pictures (`src/androidTest/.../ui/map/MapVisualTest.kt`, goldens in `src/androidTest/assets/golden`): four fixed frames of
   the real map (city map opening, a station in focus, the schematic map, a way with its destination) compared pixel by pixel
   (8/255 per channel, 0.2 % of the pixels). Valid only for the emulator `MetroMax_API36` (`-gpu swiftshader_indirect`, 400x700 dp)
@@ -141,6 +158,9 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
 | `notify/` | Alarm, arrival/near/reminder notices, warnings, overlay banner, volume; every message is built by `Notifications.builder`/`post` |
 | `data/` | Room: `reference` (shipped metro DB, v10), `journal` (rides), `shops`; `settings` DataStore |
 | `planner/`, `schedule/` | Route planning (walk + BRT + metro), official timetable and train matching |
+| `games/` + `ui/games/` | Games for two on one phone (offline), opened from the chat and games section: sudoku duel, 3x3 dooz, nine-piece dooz, reversi (never named after the trademark), dots and boxes; pure rules in `games/` (`GamesTest`) |
+| `ui/medals/` | Line medals of every city (`LineMedals` line id -> art; made by `python tools/line_medals_build.py` from `work/Metro_Max_Medals`, overridden by `work/medals_codex/out`: recoloured to the line colours and the Hashtgerd one), drawers per city (current city open; `MetroCatalogTest` checks every line has one), medals section from the profile header: each line's large medal, a filling bar and its stations (the station collection lives only here, not on the competition page) |
+| `history/` + `data/history/` + `ui/history/` | The person's own rides, kept on the phone in both editions (`history.db`; never exported or deleted with the recordings): `tracking/RideRecorder` writes them (detected arrivals only, never marks), pure `TravelAnalytics` (Iranian month/year) and `StationCollection` (stamps and line badges, shown in the medals section), section «آنالیز سفرهای من» under the wallet in the profile. Ride and station points come from here |
 | `profile/`, `missions/`, `inbox/`, `kyc/`, `chat/`, `quiz/`, `wallet/` | People features; `AccessPolicy.kt` (`Feature` enum) is the single source of who may do what. Menu: notifications = the bell in its header; competition and wallet open from the profile (`Section.inMenu`/`parent`). Points -> Pro days: `profile/PointsExchange` (1000 = 1 day, rank keeps all points); invite reward 500 points + 7 days of Pro |
 | `util/Access.kt` | The accesses the app asks for, defined once (settings list, ask-when-needed dialogs and the open-on-settings rule read it) |
 | `update/` | In-app update (manifest, checksum, installer) and `Integrity` (signer pin) |

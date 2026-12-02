@@ -10,6 +10,7 @@ data/*.db-journal
 data/osm/raw/
 data/incoming/
 data/processed/
+data/review/
 
 # Android / Gradle
 android/.gradle/

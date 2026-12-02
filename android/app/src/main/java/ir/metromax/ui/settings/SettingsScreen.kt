@@ -1,7 +1,5 @@
 package ir.metromax.ui.settings
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -37,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
-import ir.metromax.data.settings.ThemeMode
 import ir.metromax.model.City
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.permissions.PermissionsPanel
@@ -46,7 +42,6 @@ import ir.metromax.util.format.persianDigits
 import java.io.File
 import androidx.core.content.ContextCompat
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
     val gate = rememberPermissionGate()
@@ -100,30 +95,6 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
 
         CityPicker(City.of(settings.city), rideOn = trip != null || tracking.trackingOn) { city -> vm.setCity(city); onCityChanged() }
 
-        SectionCard(stringResource(R.string.settings_theme)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeMode.entries.forEach { mode ->
-                    FilterChip(
-                        selected = settings.themeMode == mode.name,
-                        onClick = { vm.updateSettings { it.copy(themeMode = mode.name) } },
-                        label = {
-                            Text(stringResource(when (mode) {
-                                ThemeMode.SYSTEM -> R.string.settings_theme_system
-                                ThemeMode.LIGHT -> R.string.settings_theme_light
-                                ThemeMode.DARK -> R.string.settings_theme_dark
-                            }))
-                        },
-                    )
-                }
-            }
-            Toggle(R.string.settings_low_power, settings.lowPower) { v -> vm.updateSettings { it.copy(lowPower = v) } }
-            Text(stringResource(R.string.settings_low_power_hint), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        // Required by the MIT licence of the 3D icons and avatars.
-        Text(stringResource(R.string.guide_icons_credit), style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
         VersionCard(vm.appVersion)
     }
 }

@@ -13,7 +13,6 @@
     <string name="guide_places">جاهای دیدنی نزدیک • %1$s</string>
     <string name="guide_city_soon">معرفی جاهای دیدنی کنار ایستگاه‌های این شهر به‌زودی اضافه می‌شود.</string>
     <string name="guide_no_places">هنوز جای دیدنی برای این ایستگاه ثبت نشده.</string>
-    <string name="guide_icons_credit">آیکون‌ها و آواتارهای سه‌بعدی: Microsoft Fluent Emoji، © Microsoft Corporation، مجوز MIT</string>
     <string name="cat_museum">موزه</string>
     <string name="cat_palace">کاخ و عمارت</string>
     <string name="cat_historic">بنای تاریخی</string>
@@ -220,4 +219,9 @@
     <string name="admin_roles_text">یکی از پنج نقش را انتخاب کنید تا این گوشی مثل همان کاربر رفتار کند و ببینید او چه می‌بیند. فقط تا وقتی آدرس سرور حساب خالی است کار می‌کند.</string>
     <string name="admin_roles_real">نقش واقعی این گوشی: %1$s</string>
     <string name="admin_roles_real_button">برگشت به نقش واقعی</string>
+    <string name="story_title">داستان ایستگاه</string>
+    <string name="story_history">چه خاطره‌ای دارد؟</string>
+    <string name="story_where">اینجا کجاست؟</string>
+    <string name="story_more">ادامهٔ داستان</string>
+    <string name="story_less">بستن</string>
 </resources>

@@ -67,8 +67,8 @@ class RideCommands(
             sid?.let { journal.mark(it, real, MarkKind.CONFIRM_YES, null) }
             events.handle((host.engineOf(real) ?: eng).confirmStation(real))
         }
-        controller.publish { it.copy(pendingFeedback = null, estimate = host.activeEngine()?.currentEstimate() ?: it.estimate) }
-        schedule.publish(host.activeEngine()?.currentEstimate())
+        controller.publish { it.copy(pendingFeedback = null, estimate = host.currentEstimate() ?: it.estimate) }
+        schedule.publish(host.currentEstimate())
         host.refreshNotification()
     }
 
@@ -79,7 +79,7 @@ class RideCommands(
         else events.handle(eng.confirmStation(command.stationId))
         controller.publish {
             it.copy(
-                estimate = host.activeEngine()?.currentEstimate() ?: it.estimate,
+                estimate = host.currentEstimate() ?: it.estimate,
                 marks = it.marks + 1,
                 lastMarkStationId = command.stationId,
             )

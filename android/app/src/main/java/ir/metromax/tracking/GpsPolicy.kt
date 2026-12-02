@@ -1,5 +1,6 @@
 package ir.metromax.tracking
 
+import ir.metromax.engine.GpsJamFilter
 import ir.metromax.engine.Estimate
 import ir.metromax.model.GpsFix
 import ir.metromax.model.MetroNetwork
@@ -13,27 +14,36 @@ import ir.metromax.sensors.GpsTracker
  */
 class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     private val surface = SurfaceWatch()
+    private val jam = GpsJamFilter()
 
     val isOn: Boolean get() = tracker.isOn
     val latest: GpsFix? get() = tracker.latest
 
-    /** The latest fix while the receiver is on (an old one of a receiver switched off says nothing). */
-    val fix: GpsFix? get() = tracker.latest?.takeIf { tracker.isOn }
+    /** The receiver's newest fix while it is on, as it came (what surveys record). */
+    val raw: GpsFix? get() = tracker.latest?.takeIf { tracker.isOn }
+
+    /** The fix the tracking may trust: [raw] unless the receiver is jammed ([GpsJamFilter]); set once per scan by [read]. */
+    var fix: GpsFix? = null
+        private set
+
+    fun read(): GpsFix? = jam.accept(raw).also { fix = it }
 
     /** Switches the receiver and returns a station when its approach warning is due. */
     fun afterScan(
         metro: MetroNetwork?, estimate: Estimate, now: Long, tripOn: Boolean, surveyOn: Boolean, surveyOnBrtLine: Boolean,
+        /** A BRT trip is followed: the receiver stays on all the way, and no metro approach is warned of. */
+        brtRide: Boolean = false,
     ): Int? {
-        val atSurface = tripOn && surface.wanted(metro, estimate)
+        val atSurface = tripOn && !brtRide && surface.wanted(metro, estimate)
         // Survey (admin): the fix is recorded with every scan for the whole ride, to replay and tune the GPS's share later.
-        tracker.setWanted(surveyOn || atSurface || brt.gpsWanted(now, tracking = tripOn, surveying = surveyOn, surveyOnBrtLine = surveyOnBrtLine))
-        return if (tripOn) surface.check(metro, estimate, fix, now) else null
+        tracker.setWanted(surveyOn || atSurface || brtRide || brt.gpsWanted(now, tracking = tripOn, surveying = surveyOn, surveyOnBrtLine = surveyOnBrtLine))
+        return if (tripOn && !brtRide) surface.check(metro, estimate, fix, now) else null
     }
 
     /** Rearms the approach warning for the next trip. */
     fun resetTrip() = surface.reset()
 
-    fun stop() { resetTrip(); tracker.stop() }
+    fun stop() { resetTrip(); jam.reset(); fix = null; tracker.stop() }
 
     fun release() = tracker.release()
 }

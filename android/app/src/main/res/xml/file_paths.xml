@@ -6,4 +6,6 @@
     <external-files-path name="feedback" path="feedback/" />
     <!-- A downloaded newer version, handed to the installer -->
     <cache-path name="updates" path="updates/" />
+    <!-- Pictures the person shares (the year's summary) -->
+    <cache-path name="share" path="share/" />
 </paths>

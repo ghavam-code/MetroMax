@@ -187,7 +187,6 @@
     <string name="kyc_remove">حذف</string>
     <string name="kyc_submitted">ثبت شد</string>
     <string name="kyc_failed">این تصویر خوانده نشد؛ عکس دیگری انتخاب کنید.</string>
-    <string name="kyc_privacy">تصویر فقط روی همین گوشی و در پوشهٔ خصوصی برنامه نگه داشته می‌شود، کوچک می‌شود و اطلاعات مکانی عکس حذف می‌شود. با کسی به‌اشتراک گذاشته یا در خروجی داده‌ها گذاشته نمی‌شود. ادمین هنگام بازدید حضوری مدارک اصل را می‌بیند. هر وقت بخواهید حذفش می‌کنید.</string>
     <string name="kyc_needs_vendor">برای ثبت‌نام دست‌فروش، مرحلهٔ ۲ (تصویر کارت ملی) لازم است: در پروفایل، بخش احراز هویت.</string>
     <string name="kyc_needs_shop">برای ثبت‌نام فروشگاه، مرحلهٔ ۳ (کارت ملی و جواز کسب) لازم است: در پروفایل، بخش احراز هویت.</string>
     <string name="inviter_code">کد دعوت معرف (اختیاری)</string>
@@ -205,7 +204,6 @@
     <string name="level_gives_kyc1">همهٔ امکانات پرو + کیف پول و پرداخت، شرکت در گفتگو و بازی، دعوت دوستان، گزارش فروشگاه جدید و ماموریت‌های آن‌ها.</string>
     <string name="level_gives_kyc2">همهٔ امکانات مرحلهٔ ۱ + ثبت‌نام دست‌فروش و تعیین تخفیف کیف پول دست‌فروش.</string>
     <string name="level_gives_kyc3">همهٔ امکانات مرحلهٔ ۲ + ثبت‌نام فروشگاه و تعیین تخفیف کیف پول فروشگاه.</string>
-    <string name="fb_device_note">برای اینکه بتوانیم مشکل را بازسازی کنیم، مشخصات گوشی (سازنده، مدل، نسخهٔ اندروید)، نسخهٔ برنامه، اپراتور و نوع شبکهٔ سیم‌کارت‌ها و وضعیت دسترسی‌ها همراه پیام فرستاده می‌شود. شماره‌تلفن فرستاده نمی‌شود.</string>
     <string name="rank_up_title">تبریک! یک رتبه بالاتر رفتید</string>
     <string name="rank_up_text">لقب تازهٔ شما: «%1$s» (رتبه %2$s از ۱۰۰، سطح %3$s)</string>
     <string name="rank_up_cheer">تبریک!</string>
@@ -216,4 +214,118 @@
     <string name="blind_title">روشن‌دلان</string>
     <string name="blind_inquiry">استعلام</string>
     <string name="blind_inquiry_unavailable">هنوز مسیر استعلامی فراهم نشده است.</string>
+    <string name="duel_section">دو نفره روی همین گوشی</string>
+    <string name="duel_player">بازیکن %1$s</string>
+    <string name="duel_sudoku">سودوکوی دو نفره</string>
+    <string name="duel_sudoku_hint">به نوبت یک عدد بگذارید؛ هر عدد درست یک امتیاز</string>
+    <string name="duel_ttt">دوز ضربدر و دایره</string>
+    <string name="duel_ttt_hint">سه تا در یک ردیف، ستون یا قطر</string>
+    <string name="duel_morris">دوز ۹ مهره</string>
+    <string name="duel_morris_hint">دوز سنتی روی سه مربع تو در تو</string>
+    <string name="duel_back">برگشت به بازی‌ها</string>
+    <string name="duel_sudoku_rules">دو نفر به نوبت یک خانهٔ خالی را انتخاب می‌کنند و عدد می‌گذارند. عدد درست می‌ماند و یک امتیاز دارد؛ عدد اشتباه یک امتیاز کم می‌کند. در هر دو حالت نوبت عوض می‌شود. وقتی جدول پر شد، امتیاز بیشتر برنده است.</string>
+    <string name="duel_level">سطح جدول</string>
+    <string name="duel_easy">آسان</string>
+    <string name="duel_medium">متوسط</string>
+    <string name="duel_hard">سخت</string>
+    <string name="duel_points">%1$s امتیاز</string>
+    <string name="duel_won">%1$s برنده شد!</string>
+    <string name="duel_draw">مساوی شد</string>
+    <string name="duel_turn">نوبت %1$s</string>
+    <string name="duel_pick_cell">%1$s: یک خانهٔ خالی را بزنید</string>
+    <string name="duel_pick_digit">%1$s: عدد را بزنید</string>
+    <string name="duel_new_game">بازی تازه</string>
+    <string name="duel_next_round">دور بعد</string>
+    <string name="duel_reset">از اول</string>
+    <string name="duel_cross_wins">ضربدر · %1$s برد</string>
+    <string name="duel_circle_wins">دایره · %1$s برد</string>
+    <string name="duel_draws">دورهای مساوی: %1$s</string>
+    <string name="duel_pieces">در دست %1$s · روی صفحه %2$s</string>
+    <string name="duel_place">%1$s: یک مهره بگذارید</string>
+    <string name="duel_move">%1$s: یک مهره را بزنید و جابه‌جا کنید</string>
+    <string name="duel_fly">%1$s: سه مهره دارید؛ به هر خانهٔ خالی بروید</string>
+    <string name="duel_take">%1$s: دوز کردید! یک مهرهٔ حریف را بردارید</string>
+    <string name="duel_morris_rules">هر بازیکن ۹ مهره دارد. اول به نوبت مهره می‌چینید، بعد روی خط‌ها یک خانه جابه‌جا می‌کنید. هر سه مهرهٔ پشت سر هم روی یک خط «دوز» است و یک مهرهٔ حریف را برمی‌دارید. کسی که دو مهره برایش بماند یا نتواند حرکت کند، باخته است.</string>
+    <string name="duel_reversi">ریورسی</string>
+    <string name="duel_reversi_hint">مهره‌های حریف را بین مهره‌های خود گیر بیندازید و برگردانید</string>
+    <string name="duel_dots">نقطه و خط</string>
+    <string name="duel_dots_hint">خط بکشید و مربع‌ها را مال خود کنید</string>
+    <string name="duel_pieces_count">%1$s مهره</string>
+    <string name="duel_boxes_count">%1$s مربع</string>
+    <string name="duel_passed">%1$s حرکتی ندارد؛ نوبت دوبارهٔ %2$s</string>
+    <string name="duel_draw_line">%1$s: یک خط بکشید</string>
+    <string name="duel_size">%1$s خانه‌ای</string>
+    <string name="duel_reversi_rules">مهره را جایی بگذارید که یک ردیف از مهره‌های حریف (افقی، عمودی یا قطری) بین آن و یک مهرهٔ خودتان بماند؛ آن مهره‌ها مال شما می‌شوند. خانه‌های مجاز با حلقه نشان داده می‌شوند. هر که در پایان مهرهٔ بیشتری داشته باشد برنده است.</string>
+    <string name="duel_dots_rules">به نوبت بین دو نقطهٔ کنار هم خط بکشید. هر که ضلع چهارم یک مربع را بکشد، آن مربع مال اوست و دوباره بازی می‌کند. وقتی همهٔ خط‌ها کشیده شد، مربع بیشتر برنده است.</string>
+    <string name="tab_travel">آنالیز سفرهای من</string>
+    <string name="profile_travel_hint">آمار سفرها، ایستگاه‌های پرتکرار و خلاصهٔ سال</string>
+    <string name="travel_month">این ماه</string>
+    <string name="travel_year">امسال</string>
+    <string name="travel_all">همه</string>
+    <string name="travel_trips">سفر</string>
+    <string name="travel_stations">ایستگاه طی‌شده</string>
+    <string name="travel_distinct">ایستگاه متفاوت</string>
+    <string name="travel_time">زمان در راه</string>
+    <string name="travel_longest">ایستگاه در طولانی‌ترین سفر</string>
+    <string name="travel_minutes">%1$s دقیقه</string>
+    <string name="travel_hours">%1$s ساعت و %2$s دقیقه</string>
+    <string name="travel_top_stations">پرتکرارترین ایستگاه‌ها</string>
+    <string name="travel_top_ways">پرتکرارترین مسیرها</string>
+    <string name="travel_way">از %1$s به %2$s</string>
+    <string name="travel_weekdays">سفرها در روزهای هفته</string>
+    <string name="travel_day_parts">سفرها در ساعت‌های روز</string>
+    <string name="travel_trend">روند سفرها</string>
+    <string name="travel_distance">مسافت تقریبی</string>
+    <string name="travel_km">%1$s کیلومتر</string>
+    <string name="travel_average_time">میانگین زمان هر سفر</string>
+    <string name="travel_average_stations">میانگین ایستگاه هر سفر</string>
+    <string name="travel_last_month">ماه قبل: %1$s سفر</string>
+    <string name="travel_last_year">سال قبل: %1$s سفر</string>
+    <string name="travel_lines">سهم هر خط</string>
+    <string name="travel_share">%1$s ایستگاه (%2$s٪)</string>
+    <string name="travel_records">رکوردهای من</string>
+    <string name="travel_longest_time">طولانی‌ترین زمان سفر</string>
+    <string name="travel_active_days">روزهای دارای سفر</string>
+    <string name="travel_streak">بیشترین روزهای پشت سر هم</string>
+    <string name="travel_recent">سفرهای اخیر</string>
+    <string name="travel_recent_detail">%1$s • %2$s ایستگاه • %3$s</string>
+    <string-array name="travel_weekday_names">
+        <item>شنبه</item>
+        <item>یکشنبه</item>
+        <item>دوشنبه</item>
+        <item>سه‌شنبه</item>
+        <item>چهارشنبه</item>
+        <item>پنجشنبه</item>
+        <item>جمعه</item>
+    </string-array>
+    <string-array name="travel_day_part_names">
+        <item>صبح</item>
+        <item>ظهر و بعدازظهر</item>
+        <item>عصر</item>
+        <item>شب</item>
+    </string-array>
+    <string name="travel_empty">هنوز سفری ثبت نشده است. ردیابی سفر را هنگام سوار شدن روشن کنید تا آمارتان اینجا جمع شود.</string>
+    <string name="travel_empty_period">در این بازه سفری ثبت نشده است.</string>
+    <string name="travel_kept_here">سفرهای شما فقط روی همین گوشی نگه داشته می‌شود و با حذف برنامه پاک می‌شود.</string>
+    <string name="travel_delete">پاک کردن سفرهای من</string>
+    <string name="travel_delete_title">پاک کردن سفرها</string>
+    <string name="travel_delete_text">همهٔ سفرها، مهر ایستگاه‌ها و مدال‌های خط پاک می‌شود و امتیاز مربوط به آن‌ها کم می‌شود. برگشت‌پذیر نیست.</string>
+    <string name="travel_delete_confirm">پاک شود</string>
+    <string name="year_card_title">خلاصهٔ سال</string>
+    <string name="year_title">سال %1$s من در مترو</string>
+    <string name="year_favourite">پرترددترین ایستگاه من</string>
+    <string name="year_share">فرستادن تصویر</string>
+    <string name="collection_total">%1$s ایستگاه از %2$s مهر شده</string>
+    <string name="collection_hint">با رفتن به هر ایستگاه مهر آن را می‌گیرید (%1$s امتیاز). با کامل شدن همهٔ ایستگاه‌های یک خط، مدال آن خط و %2$s امتیاز مال شماست.</string>
+    <string name="collection_badge_earned">مدال گرفته شد</string>
+    <string name="collection_stamped">مهر شده</string>
+    <string name="stat_lines">خط‌های کامل‌شده</string>
+    <string name="tab_medals">مدال‌ها</string>
+    <string name="medals_total">%1$s مدال از %2$s</string>
+    <string name="medals_city_count">%1$s مدال از %2$s</string>
+    <string name="medal_earned_of">مدال %1$s</string>
+    <string name="medal_locked_of">مدال قفل %1$s</string>
+    <string name="medal_progress">فتح‌شده: %1$s، مانده: %2$s (%3$s٪)</string>
+    <string name="medal_show_stations">ایستگاه‌ها</string>
+    <string name="medal_hide_stations">بستن ایستگاه‌ها</string>
 </resources>

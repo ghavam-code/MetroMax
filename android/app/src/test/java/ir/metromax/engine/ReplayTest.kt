@@ -212,7 +212,12 @@ class ReplayTest {
     /** The reference data shipped in the APK, for the other replay tools ([RideReplayTest]). */
     internal fun loadReferenceForTmp() = loadReference(dbFile)
 
-    private fun loadReference(file: File): ReferenceData =
+    private fun loadReference(file: File): ReferenceData = ReferenceBuilder.build(loadRows(file))
+
+    /** The raw rows of the shipped database, for tests that cut or read them their own way. */
+    internal fun shippedRows(): ReferenceRows = loadRows(dbFile)
+
+    private fun loadRows(file: File): ReferenceRows =
         DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { db ->
             fun <T> rows(sql: String, map: (ResultSet) -> T): List<T> =
                 db.createStatement().use { st -> st.executeQuery(sql).use { rs -> buildList { while (rs.next()) add(map(rs)) } } }
@@ -220,7 +225,7 @@ class ReplayTest {
             fun ResultSet.doubleOrNull(c: String) = getDouble(c).takeUnless { wasNull() }
             // Old database overrides predate the per-platform flags used by GPS.
             fun ResultSet.hasColumn(name: String): Boolean = (1..metaData.columnCount).any { metaData.getColumnLabel(it) == name }
-            ReferenceBuilder.build(ReferenceRows(
+            ReferenceRows(
                 lines = rows("SELECT * FROM line") {
                     LineEntity(it.getString("id"), it.getString("ref"), it.getString("name_fa"), it.getString("name_en"),
                         it.getString("color"), if (it.hasColumn("network")) it.getString("network") else "",
@@ -256,6 +261,6 @@ class ReplayTest {
                     TtPatternStopEntity(it.getInt("pattern_id"), it.getInt("seq"), it.getInt("station_id"), it.getInt("offset_s"))
                 },
                 ttTrips = rows("SELECT * FROM tt_trip") { TtTripEntity(it.getInt("pattern_id"), it.getInt("trip_no"), it.getInt("start_s")) },
-            ))
+            )
         }
 }

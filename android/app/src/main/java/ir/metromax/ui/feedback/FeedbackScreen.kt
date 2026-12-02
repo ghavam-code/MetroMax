@@ -126,8 +126,6 @@ fun FeedbackScreen(vm: FeedbackViewModel) {
                 }
             }
             photoMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            Text(stringResource(R.string.fb_device_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp))
             Button(
                 onClick = {
                     val body = "[${kindLabels[kind]}]\n${text.trim()}" + if (contact.isNotBlank()) "\n\n${contact.trim()}" else ""
