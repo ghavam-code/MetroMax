@@ -71,7 +71,8 @@ import ir.metromax.ui.games.GamesViewModel
 import ir.metromax.engine.TransferInstruction
 import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.model.MotionState
-import ir.metromax.profile.AccessLevel
+import ir.metromax.profile.Access
+import ir.metromax.profile.Need
 import ir.metromax.profile.Profile
 import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.ui.components.LocalReducedMotion
@@ -255,9 +256,9 @@ class LayoutAuditTest {
             Screen("trip_riding", true) { Riding(); val nav = remember { AppNav(SectionKeys.TRIP) }; sectionOf(SectionKeys.TRIP).content(nav) },
             Screen("_menu", false) {
                 MenuSheet(AppSections.first(), Profile(firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد"), admin = true,
-                    unread = 12, inboxUnread = 3, level = AccessLevel.NORMAL) {}
+                    unread = 12, inboxUnread = 3, access = Access.NONE) {}
             },
-            Screen("_locked", true) { LockedSection(AccessLevel.PRO_KYC1, AccessLevel.NORMAL) {} },
+            Screen("_locked", true) { LockedSection(Need.PRO_KYC1, Access.NONE) {} },
             Screen("_ring", false) { RingScreen("رسیدید: تجریش", "پیاده شوید؛ مقصد شما همین ایستگاه است.", quiz = false, overshoot = emptyList(), network = null, onDismiss = {}) },
             Screen("_ring_quiz", false) { RingScreen("رسیدید: تجریش", "پیاده شوید؛ مقصد شما همین ایستگاه است.", quiz = true, overshoot = emptyList(), network = null, onDismiss = {}) },
             Screen("_ring_transfer", false) { LongRing(AlarmKind.TRANSFER, quiz = false) },
@@ -274,8 +275,9 @@ class LayoutAuditTest {
             Screen("_expired", false) { ExpiredScreen() },
             Screen("_intro_welcome", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 0) },
             Screen("_intro_city", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 1) },
-            Screen("_intro_access", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 2) },
-            Screen("_intro_ready", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 3) },
+            Screen("_intro_tour", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 2) },
+            Screen("_intro_access", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 3) },
+            Screen("_intro_ready", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 4) },
             Screen("_tampered", false) { ExpiredScreen(tampered = true) },
             Screen("_unsafe", false) { UnsafeDeviceScreen(checking = false) },
             // Dialogs: their own window, measured against it.

@@ -88,7 +88,7 @@ private fun MissionCard(v: MissionView, onClaim: () -> Unit) {
         when {
             v.def.needsServer -> Text(stringResource(R.string.mission_soon), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             !v.unlocked -> Text(
-                stringResource(R.string.mission_locked, stringResource(v.def.feature.min.label)),
+                stringResource(R.string.mission_locked, stringResource(v.def.feature.need.unlock)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
             v.claimed -> Text(stringResource(R.string.mission_claimed), color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)

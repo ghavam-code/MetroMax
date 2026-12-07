@@ -27,6 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import ir.metromax.security.DeviceIntegrity
 import ir.metromax.security.Risk
 import kotlinx.coroutines.launch
+import ir.metromax.online.SyncWorker
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -99,6 +100,13 @@ class MainActivity : ComponentActivity() {
         if (uri.scheme == "metromax" && uri.host == "invite") {
             uri.lastPathSegment?.takeIf(Invites::isCode)?.let { vm.pendingInvite.value = it.uppercase() }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // What changed on the server (settings, points, verification, Pro) comes in when the app is opened, even where the
+        // phone kills background work (Honor).
+        SyncWorker.onForeground(this)
     }
 
     override fun onResume() {

@@ -12,11 +12,17 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 private val Context.profileStore: DataStore<Preferences> by preferencesDataStore(name = "profile", corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
 
-class ProfileRepository(private val context: Context) {
+class ProfileRepository(
+    private val context: Context,
+    /** The server's free period (base_setting pro_for_all), laid over the stored profile. */
+    private val openAccess: Flow<Boolean> = flowOf(false),
+) {
     private object Keys {
         val first = stringPreferencesKey("first_name")
         val last = stringPreferencesKey("last_name")
@@ -30,7 +36,6 @@ class ProfileRepository(private val context: Context) {
         val quizCorrect = intPreferencesKey("quiz_correct")
         val missionPoints = intPreferencesKey("mission_points")
         val inviteCredit = intPreferencesKey("invite_credit_days")
-        val pointsSpent = intPreferencesKey("points_spent")
         val devLevel = stringPreferencesKey("dev_level")
         val referredBy = stringPreferencesKey("referred_by")
         val idCard = booleanPreferencesKey("id_card_submitted")
@@ -50,19 +55,23 @@ class ProfileRepository(private val context: Context) {
         quizCorrect = p[Keys.quizCorrect] ?: 0,
         missionPoints = p[Keys.missionPoints] ?: 0,
         inviteCreditDays = p[Keys.inviteCredit] ?: 0,
-        pointsSpent = p[Keys.pointsSpent] ?: 0,
         devLevel = p[Keys.devLevel].orEmpty(),
         referredBy = p[Keys.referredBy].orEmpty(),
         idCardSubmitted = p[Keys.idCard] ?: false,
         licenseSubmitted = p[Keys.license] ?: false,
     )
 
-    val profile: Flow<Profile> = context.profileStore.data.map(::read)
+    val profile: Flow<Profile> = combine(context.profileStore.data.map(::read), openAccess) { p, open -> p.copy(openAccess = open) }
 
     suspend fun update(transform: (Profile) -> Profile) {
         context.profileStore.edit { p ->
             val old = read(p)
             var new = transform(old)
+            // Once verified, the code and the mobile stay as they were for good (owner, Dec 2026).
+            if (old.mobileVerified && old.identityVerified) {
+                if (old.nationalId.isNotEmpty()) new = new.copy(nationalId = old.nationalId)
+                if (old.mobile.isNotEmpty()) new = new.copy(mobile = old.mobile)
+            }
             // A changed number or code is no longer verified.
             if (new.mobile != old.mobile) new = new.copy(mobileVerified = false, identityVerified = false)
             if (new.nationalId != old.nationalId) new = new.copy(identityVerified = false)
@@ -81,7 +90,6 @@ class ProfileRepository(private val context: Context) {
             p[Keys.quizCorrect] = new.quizCorrect
             p[Keys.missionPoints] = new.missionPoints
             p[Keys.inviteCredit] = new.inviteCreditDays.coerceAtLeast(0)
-            p[Keys.pointsSpent] = new.pointsSpent.coerceAtLeast(0)
             p[Keys.devLevel] = new.devLevel
             p[Keys.referredBy] = new.referredBy
             p[Keys.idCard] = new.idCardSubmitted

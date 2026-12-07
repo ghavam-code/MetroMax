@@ -1,0 +1,83 @@
+package ir.metromax.ui.about
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import ir.metromax.BuildConfig
+import ir.metromax.R
+import ir.metromax.ui.Logo
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import ir.metromax.ui.components.CenteredPage
+import ir.metromax.ui.intro.AccessStep
+import ir.metromax.ui.intro.AccessSteps
+import ir.metromax.ui.intro.AppTour
+import ir.metromax.ui.intro.Body
+import ir.metromax.ui.intro.Title
+import ir.metromax.util.format.persianDigits
+
+/**
+ * «درباره ما» (menu, under Settings): the same tour as the first start, then any access still missing, one page each
+ * (owner, Dec 2026: one module in both places), then who we are and the version.
+ */
+@Composable
+fun AboutScreen(onEnter: () -> Unit) {
+    val context = LocalContext.current
+    var stage by rememberSaveable { mutableIntStateOf(TOUR) }
+    var steps by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    CenteredPage {
+        when (stage) {
+            TOUR -> AppTour(R.string.tour_done) {
+                steps = AccessSteps.missing(context)
+                index = 0
+                stage = if (steps.isEmpty()) END else ACCESS
+            }
+            ACCESS -> AccessStep(steps, index) { if (index + 1 < steps.size) index++ else stage = END }
+            else -> {
+                Image(painterResource(R.drawable.scene_all_cities), null, Modifier.widthIn(max = 520.dp).fillMaxWidth().aspectRatio(2f)
+                    .clip(MaterialTheme.shapes.large), contentScale = ContentScale.Crop)
+                Spacer(Modifier.height(16.dp))
+                Logo(72)
+                Spacer(Modifier.height(12.dp))
+                Title(stringResource(R.string.app_name))
+                Body(stringResource(R.string.about_text))
+                Body(stringResource(R.string.about_version, persianDigits(BuildConfig.VERSION_NAME)))
+                val missing = AccessSteps.missing(context).size
+                Body(stringResource(if (missing == 0) R.string.about_access_all else R.string.about_access_missing, persianDigits(missing)))
+                Spacer(Modifier.height(20.dp))
+                if (missing > 0) Button(onClick = {
+                    steps = AccessSteps.missing(context)
+                    index = 0
+                    stage = ACCESS
+                }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.about_give_access)) }
+                // Into the app (owner, Dec 2026); the tour starts again the next time «درباره ما» is opened.
+                val enter = @Composable { m: Modifier -> Text(stringResource(R.string.about_enter_app), modifier = m) }
+                if (missing > 0) OutlinedButton(onClick = { stage = TOUR; onEnter() }, Modifier.fillMaxWidth()) { enter(Modifier) }
+                else Button(onClick = { stage = TOUR; onEnter() }, Modifier.fillMaxWidth()) { enter(Modifier) }
+            }
+        }
+    }
+}
+
+private const val TOUR = 0
+private const val ACCESS = 1
+private const val END = 2

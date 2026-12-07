@@ -1,5 +1,6 @@
 package ir.metromax.ui.live
 
+import ir.metromax.profile.access
 import ir.metromax.ui.trip.pointPlace
 import ir.metromax.ui.trip.placeOfStation
 import ir.metromax.planner.LinkResult
@@ -75,7 +76,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
         reference?.let { ref ->
             LiveMap(
                 state, ref.network, ref.metro, ref.brt, ref.timetable, advisor, ref.mapPlane,
-                pro = profile.isPro(), closed = ref.closed,
+                pro = profile.access().pro, closed = ref.closed,
                 // With a position of the phone's own the way is shown first (from here, walk included), in the trip section.
                 onSetDestination = { dest, fix ->
                     val station = ref.network.stationById[dest]
@@ -102,6 +103,10 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
             }
             if (state.trackingOn && state.problem == TrackingProblem.LOCATION_OFF) {
                 Banner(stringResource(R.string.warn_location_off_text), MaterialTheme.colorScheme.errorContainer)
+            }
+            // A BRT ride follows the GPS alone: a disturbed receiver is said, without a sound.
+            if (state.trackingOn && state.problem == TrackingProblem.GPS_POOR) {
+                Banner(stringResource(R.string.warn_gps_poor))
             }
             // Airplane mode only: no signal in a tunnel is normal and shows nothing.
             if (state.trackingOn && state.problem == TrackingProblem.AIRPLANE) {

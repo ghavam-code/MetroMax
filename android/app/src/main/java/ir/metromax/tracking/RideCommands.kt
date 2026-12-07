@@ -76,7 +76,7 @@ class RideCommands(
         rideLog.sessionId?.let { journal.mark(it, command.stationId, command.kind, command.lineId) }
         if (command.kind != MarkKind.CONFIRM_NO) brt.learnStationPosition(command.stationId, host.reference?.brt, gps.latest)
         if (command.kind == MarkKind.CONFIRM_NO) eng.rejectStation(command.stationId)
-        else events.handle(eng.confirmStation(command.stationId))
+        else events.handle(host.confirmOnBus(command.stationId) ?: eng.confirmStation(command.stationId))
         controller.publish {
             it.copy(
                 estimate = host.currentEstimate() ?: it.estimate,

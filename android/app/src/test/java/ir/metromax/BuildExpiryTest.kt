@@ -2,6 +2,7 @@ package ir.metromax
 
 import ir.metromax.profile.Profile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -16,12 +17,12 @@ class BuildExpiryTest {
     }
 
     @Test
-    fun everyoneIsProDuringTheTrial() {
-        val free = Profile()
-        assertTrue(free.isPro())
-        assertEquals(BuildExpiry.EXPIRES_AT_MS, free.proEnd())
-        // A longer paid subscription still shows its own end.
-        val paid = Profile(proUntil = BuildExpiry.EXPIRES_AT_MS + 1_000)
-        assertEquals(BuildExpiry.EXPIRES_AT_MS + 1_000, paid.proEnd())
+    fun proComesOnlyFromASubscriptionNotFromTheBuild() {
+        // Owner, Dec 2026: no Pro for everybody any more; a first install gets 14 days instead (server and phone).
+        assertFalse(Profile().isPro())
+        val now = System.currentTimeMillis()
+        val trial = Profile(proUntil = now + 14 * 24 * 3600 * 1000L)
+        assertTrue(trial.isPro(now))
+        assertEquals(trial.proUntil, trial.proEnd())
     }
 }

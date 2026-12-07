@@ -83,6 +83,17 @@ class BrtTracker(
         return EngineUpdate(last, events)
     }
 
+    /**
+     * A mark on the bus ("I am at this stop"): the trip is placed there at once, announced when it had not been (the
+     * metro's engine never hears of it: owner, Dec 2026, a bus stop mark once put the metro trip off its route).
+     */
+    fun confirmStation(stationId: Int, now: Long): EngineUpdate {
+        if (stationId !in network.stationById || stationId == current) return EngineUpdate(last, emptyList())
+        val events = arrive(stationId, now).map { if (it is EngineEvent.Arrived) it.copy(byUser = true) else it }
+        last = estimate(now, null, last.motion)
+        return EngineUpdate(last, events)
+    }
+
     /** 0 beyond 400 m, 0.8 there, rising to 1 at 300 m. */
     internal fun probability(distance: Double): Double = when {
         distance > config.approachM -> 0.0

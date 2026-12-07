@@ -1,9 +1,6 @@
 package ir.metromax.chat
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /**
  * A chat room: the people on one train (same line, same scheduled train, same day), or,
@@ -33,12 +30,13 @@ data class ChatMessage(
     /** The sender's avatar number and rank title, shown beside the message. */
     val avatar: Int = 1,
     val rankTitle: String = "",
+    /** The server's number for it (null while it is only on this phone). */
+    val serverId: Long? = null,
 )
 
 /**
- * How messages reach the other passengers. The app has no server yet, so the only
- * implementation keeps messages on the phone; a network transport plugs in here later
- * without changing the screen.
+ * How messages reach the other passengers: online/ServerChatTransport, through the server when its chat_online
+ * switch is on; otherwise messages stay on the phone, marked pending.
  */
 interface ChatTransport {
     /** False while messages cannot reach anybody else. */
@@ -49,6 +47,10 @@ interface ChatTransport {
     fun clearAll()
     /** Deletes the messages of one room (left by the user, or replaced by another). */
     fun clearRoom(roomId: String)
+    /** [room] is joined (null: none), with the chat [onScreen] or not; a network transport reads the room meanwhile. */
+    fun watching(room: ChatRoom?, onScreen: Boolean) {}
+    /** Someone else's message reported as offensive (only a network transport can pass it on). */
+    fun report(message: ChatMessage) {}
 }
 
 /** A room never keeps more than this many recent messages: a new one pushes the oldest out. */
@@ -64,20 +66,4 @@ fun capPerRoom(messages: List<ChatMessage>): List<ChatMessage> {
         keep[i] = n <= CHAT_KEEP_PER_ROOM
     }
     return messages.filterIndexed { i, _ -> keep[i] }
-}
-
-/** No server: messages stay on this phone, marked pending (and are logged with the ride). */
-class LocalChatTransport : ChatTransport {
-    override val connected: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
-    private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
-    override val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
-
-    override fun send(room: ChatRoom, text: String, sender: String, avatar: Int, rankTitle: String) {
-        val message = ChatMessage(room.id, text, System.currentTimeMillis(), mine = true, sender = sender, pending = true, avatar = avatar, rankTitle = rankTitle)
-        _messages.update { capPerRoom(it + message) }
-    }
-
-    override fun clearAll() { _messages.value = emptyList() }
-
-    override fun clearRoom(roomId: String) { _messages.update { list -> list.filter { it.roomId != roomId } } }
 }

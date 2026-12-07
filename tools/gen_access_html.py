@@ -13,21 +13,35 @@ ROOT = Path(__file__).resolve().parents[1]
 POLICY = ROOT / "android/app/src/main/java/ir/metromax/profile/AccessPolicy.kt"
 OUT = ROOT / "docs/proposals/access-roles.html"
 
-LEVELS = ["NORMAL", "PRO", "PRO_KYC1", "PRO_KYC2", "PRO_KYC3"]
+LEVELS = ["NONE", "PRO", "KYC1", "KYC2", "KYC3", "PRO_KYC1"]
 LEVEL_FA = {
-    "NORMAL": "عادی",
-    "PRO": "پرو",
-    "PRO_KYC1": "پرو + احراز ۱",
-    "PRO_KYC2": "پرو + احراز ۲",
-    "PRO_KYC3": "پرو + احراز ۳",
+    "NONE": "رایگان",
+    "PRO": "فقط اشتراک",
+    "KYC1": "احراز ۱",
+    "KYC2": "احراز ۲",
+    "KYC3": "احراز ۳",
+    "PRO_KYC1": "اشتراک + احراز ۱",
 }
 LEVEL_HOW = {
-    "NORMAL": "بدون اشتراک",
-    "PRO": "اشتراک پرو",
-    "PRO_KYC1": "تأیید موبایل با کد پیامکی + تطبیق کد ملی با موبایل (شاهکار)",
-    "PRO_KYC2": "+ آپلود تصویر کارت ملی (دست‌فروش)",
-    "PRO_KYC3": "+ آپلود تصویر جواز کسب (فروشگاه)",
+    "NONE": "بدون اشتراک و بدون احراز هویت",
+    "PRO": "اشتراک پرو (احراز هویت لازم نیست)",
+    "KYC1": "تأیید موبایل با کد پیامکی + تطبیق کد ملی (شاهکار)؛ اشتراک لازم نیست",
+    "KYC2": "احراز ۱ + تصویر کارت ملی (دست‌فروش)",
+    "KYC3": "احراز ۲ + تصویر جواز کسب (فروشگاه)",
+    "PRO_KYC1": "هم اشتراک پرو و هم احراز ۱",
 }
+# (Pro, verification level) of each need: a person meets a need when they have at least both.
+NEED = {"NONE": (False, 0), "PRO": (True, 0), "KYC1": (False, 1), "KYC2": (False, 2), "KYC3": (False, 3), "PRO_KYC1": (True, 1)}
+# The table's columns: what a person has.
+HOLDERS = [("بدون هیچ", False, 0), ("فقط اشتراک", True, 0), ("فقط احراز ۱", False, 1), ("اشتراک + احراز ۱", True, 1),
+           ("احراز ۲", False, 2), ("احراز ۳", False, 3)]
+
+
+def meets(pro: bool, kyc: int, need: str) -> bool:
+    np, nk = NEED[need]
+    return (pro or not np) and kyc >= nk
+
+
 GROUP_FA = {
     "RIDE": "سفر",
     "CITY": "شهر و ایستگاه‌ها",
@@ -38,6 +52,7 @@ GROUP_FA = {
 }
 FEATURE_FA = {
     "LIVE": "زنده (تشخیص ایستگاه و مبدأ)", "TRIP": "مسیریابی", "TRIP_TRACKING": "دنبال‌کردن سفر (هشدار مقصد و تعویض خط)", "LIVE_TRAINS": "حرکت زندهٔ همهٔ قطارها",
+    "FAVOURITE_TRIPS": "سفرهای منتخب", "TRAVEL_ANALYSIS": "آنالیز سفرهای من", "RANKED": "رقابت واقعی، امتیاز و جایزه",
     "GUIDE": "معرفی ایستگاه‌ها", "SHOPS": "دیدن فروشگاه‌ها", "SHOP_DISCOUNT_BADGE": "دیدن تخفیف کیف پول",
     "PROFILE": "پروفایل", "INBOX": "اعلان‌ها", "COMPETITION": "رقابت قهرمانان", "CHAT_VIEW": "دیدن گفتگو", "CHAT_SEND": "شرکت در گفتگو", "GAMES_VIEW": "دیدن بازی", "GAMES_PLAY": "شرکت در بازی",
     "PRO_AVATARS": "آواتارهای ویژه", "WALLET": "کیف پول", "WALLET_PAY": "پرداخت با کیف پول",
@@ -49,7 +64,7 @@ FEATURE_FA = {
     "REGISTER_SHOP": "ثبت‌نام فروشگاه", "SHOP_DISCOUNT": "تخفیف فروشگاه",
     "SURVEY": "ثبت داده", "FEEDBACK": "پیشنهادها", "SETTINGS": "تنظیمات",
 }
-# Not on the ladder: the person who visits and approves.
+# Apart from the needs: the person who visits and approves.
 ADMIN_NODES = [
     ("ADMIN_VENDOR", "تأیید حضوریِ دست‌فروش"),
     ("ADMIN_SHOP", "تأیید حضوریِ فروشگاه"),
@@ -61,9 +76,9 @@ EDGES = [  # (feature, admin node, label)
     ("MISSION_INVITE_SELLER", "ADMIN_SHOP"),
     ("MISSION_REPORT_SHOP", "ADMIN_REPORT"),
 ]
-# sequential ramp (one hue, light -> dark): the roles are ordered, so the colour is ordered too
-RAMP = {"NORMAL": "#cfe3f7", "PRO": "#8ebfe9", "PRO_KYC1": "#4f93d1", "PRO_KYC2": "#2a6bab", "PRO_KYC3": "#14416d"}
-INK_ON = {"NORMAL": "#10243a", "PRO": "#10243a", "PRO_KYC1": "#ffffff", "PRO_KYC2": "#ffffff", "PRO_KYC3": "#ffffff"}
+# one colour per need (they are not one ladder any more)
+RAMP = {"NONE": "#d9ead3", "PRO": "#f6d27a", "KYC1": "#8ebfe9", "KYC2": "#4f93d1", "KYC3": "#14416d", "PRO_KYC1": "#c27ba0"}
+INK_ON = {"NONE": "#10243a", "PRO": "#10243a", "KYC1": "#10243a", "KYC2": "#ffffff", "KYC3": "#ffffff", "PRO_KYC1": "#ffffff"}
 
 FA = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 esc = html.escape
@@ -106,16 +121,15 @@ def svg(feats):
     b = []
     # the ladder
     lw, lg = 178, 18
-    lx0 = (width - (5 * lw + 4 * lg)) / 2
-    b.append(f'<text x="{width/2}" y="22" class="t h" text-anchor="middle">نردبان نقش‌ها: هر نقش همهٔ امکانات نقش پایین‌تر را دارد</text>')
+    lw = (width - 40 - 5 * lg) / 6
+    lx0 = 20
+    b.append(f'<text x="{width/2}" y="22" class="t h" text-anchor="middle">شرط‌ها: اشتراک و احراز هویت از هم جدا هستند</text>')
     for i, lv in enumerate(LEVELS):
         x = lx0 + i * (lw + lg)
         b.append(f'<rect x="{x}" y="36" width="{lw}" height="52" rx="12" style="fill:{RAMP[lv]}"/>')
         b.append(f'<text x="{x + lw/2}" y="68" class="t b" text-anchor="middle" style="fill:{INK_ON[lv]}">{esc(LEVEL_FA[lv])}</text>')
-        if i < 4:
-            b.append(f'<path d="M{x + lw + 2} 62 L{x + lw + lg - 2} 62" class="arrow" marker-end="url(#ah)"/>')
     b.append(f'<text x="{width/2}" y="112" class="t s" text-anchor="middle">مرحلهٔ ۱ = موبایل و شاهکار · مرحلهٔ ۲ = + کارت ملی (دست‌فروش) · مرحلهٔ ۳ = + جواز کسب (فروشگاه)</text>')
-    b.append(f'<text x="{width/2}" y="134" class="t xs" text-anchor="middle">«ثبت‌نام» با نقش باز می‌شود، ولی نمایش و پرداخت فروشگاه یا دست‌فروش فقط پس از تأیید حضوری ادمین است (خارج از نردبان).</text>')
+    b.append(f'<text x="{width/2}" y="134" class="t xs" text-anchor="middle">«ثبت‌نام» با نقش باز می‌شود، ولی نمایش و پرداخت فروشگاه یا دست‌فروش فقط پس از تأیید حضوری ادمین است (جدا از این شرط‌ها).</text>')
     for g, x, y, w, h in boxes:
         admin = g == "ADMIN"
         b.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" class="cluster{" admin" if admin else ""}"/>')
@@ -148,15 +162,13 @@ def svg(feats):
 def table(feats):
     rows = []
     for g in GROUP_FA:
-        rows.append(f'<tr class="grp"><td colspan="6">{esc(GROUP_FA[g])}</td></tr>')
+        rows.append(f'<tr class="grp"><td colspan="{len(HOLDERS) + 1}">{esc(GROUP_FA[g])}</td></tr>')
         for n, gg, lv in feats:
             if gg != g:
                 continue
-            cells = "".join(
-                f'<td class="c">{"✓" if LEVELS.index(l) >= LEVELS.index(lv) else "—"}</td>' for l in LEVELS
-            )
+            cells = "".join(f'<td class="c">{"✓" if meets(p, k, lv) else "—"}</td>' for _, p, k in HOLDERS)
             rows.append(f'<tr><td>{esc(FEATURE_FA[n])}</td>{cells}</tr>')
-    head = "".join(f'<th>{esc(LEVEL_FA[l])}</th>' for l in LEVELS)
+    head = "".join(f'<th>{esc(name)}</th>' for name, _, _ in HOLDERS)
     return f'<table><thead><tr><th>بخش یا امکان</th>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
 
 

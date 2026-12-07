@@ -31,7 +31,4 @@ object BuildExpiry {
     }
 
     fun expired(context: Context? = null): Boolean = now(context) >= EXPIRES_AT_MS
-
-    /** During the trial everybody has Pro. */
-    fun trialPro(): Boolean = (maxOf(System.currentTimeMillis(), lastSeen)) < EXPIRES_AT_MS
 }

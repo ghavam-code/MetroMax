@@ -1,20 +1,17 @@
 package ir.metromax.tracking
 
-import android.util.Log
 import ir.metromax.data.journal.EventType
 import ir.metromax.data.journal.JournalRepository
 import ir.metromax.engine.GpsPositioning
 import ir.metromax.model.GpsFix
 import ir.metromax.model.MetroNetwork
-import ir.metromax.model.RadioSnapshot
-import ir.metromax.model.ServingKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
  * Everything the tracking knows about the BRT: where its stops are (from the data and learned on
- * rides), the GPS dot near a stop, the cells heard at each stop, and when the satellite receiver
- * is worth switching on. The BRT itself is not tracked; this is the map's pulsing dot and learning.
+ * rides), the GPS dot near a stop, and when the satellite receiver is worth switching on. No cell
+ * heard on the street is ever kept (owner, Dec 2026: it would spoil the metro's cell knowledge).
  */
 class BrtWatch(
     private val journal: JournalRepository,
@@ -24,10 +21,6 @@ class BrtWatch(
     /** Stop positions; null when the data has no BRT line. */
     var gps: GpsPositioning? = null
         private set
-    private val learner = StationLearner()
-
-    /** Cells learned at BRT stations (cell -> station -> samples), mirrored from the journal. */
-    private val learned = HashMap<ServingKey, MutableMap<Int, Int>>()
 
     /** BRT hop durations measured on this ride (s), and the last BRT arrival (station, time). */
     val hopsS = ArrayDeque<Int>()
@@ -43,17 +36,14 @@ class BrtWatch(
             // The data's position wins; a learned one fills stations the data does not place.
             (if (s.lat != null && s.lon != null) s.lat to s.lon else learnedPositions[s.id])?.let { s.id to it }
         }.toMap()
-        runCatching { journal.learnedCells() }.getOrDefault(emptyMap())
-            .forEach { (key, byStation) -> learned[key] = byStation.toMutableMap() }
+        // Cells learned at BRT stops by older versions are dropped (never used, never to be).
+        runCatching { journal.forgetLearnedCells() }
         gps = GpsPositioning(positions)
-        // The BRT is not tracked: only its stops' positions are kept (for the map's GPS dot and for
-        // learning which cells are heard at each stop - stored in learned_cell, not used yet).
-        rideLog.log(EventType.BRT_READY, detail = "stations=${brt.stations.size} located=${positions.size} learned_cells=${learned.size}")
+        rideLog.log(EventType.BRT_READY, detail = "stations=${brt.stations.size} located=${positions.size}")
     }
 
     fun reset() {
         gps = null
-        learned.clear()
         metroHeardAt = 0L
         hopsS.clear()
         lastArrival = null
@@ -93,16 +83,6 @@ class BrtWatch(
         // twenty seconds in every forty from the start (long enough for a first fix; the dot appears within ~40 s). It used to stay on for the first three minutes; the
         // ground-level stations, where it must be on, are [SurfaceWatch]'s business and not limited here.
         return silent >= GPS_AFTER_METRO_SILENT_MS && (now / 1000) % GPS_BURST_PERIOD_S < GPS_BURST_ON_S
-    }
-
-    /** Standing at a BRT station with a precise fix: the cells heard are that station's (see [StationLearner]). */
-    fun learnCells(fix: GpsFix?, snapshot: RadioSnapshot, now: Long) {
-        val positioning = gps ?: return
-        val (station, cells) = learner.observe(positioning, fix, snapshot, now) ?: return
-        cells.forEach { key -> learned.getOrPut(key) { HashMap() }.merge(station, 1, Int::plus) }
-        scope.launch {
-            runCatching { journal.learnCells(station, cells, now) }.onFailure { Log.e(TAG, "learning failed", it) }
-        }
     }
 
     /** The user marked a BRT station: its position from a precise fix (stations the data lacks get placed). */

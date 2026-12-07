@@ -1,5 +1,6 @@
 package ir.metromax.data.shops
 
+import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.Dao
@@ -107,6 +108,6 @@ abstract class ShopDatabase : RoomDatabase() {
 
     companion object {
         fun open(context: Context): ShopDatabase =
-            Room.databaseBuilder(context, ShopDatabase::class.java, "shops.db").build()
+            Room.databaseBuilder(context, ShopDatabase::class.java, "shops.db").encrypted(context).build()
     }
 }

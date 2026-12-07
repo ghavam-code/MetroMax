@@ -3,6 +3,12 @@ package ir.metromax.history
 /** A station reached on a ride, as it was announced. */
 data class Visit(val stationId: Int, val t: Long, val lineId: String? = null)
 
+/** A ride with its id and plan, as it is sent to the server. */
+data class RideRecord(
+    val id: String, val startedAt: Long, val originId: Int?, val destinationId: Int?, val reached: Boolean, val byBus: Boolean,
+    val visits: List<Visit>,
+)
+
 /** One ride kept on this phone. */
 data class Ride(
     val visits: List<Visit>,

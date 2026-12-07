@@ -2,6 +2,8 @@ package ir.metromax.ui.chat
 
 import ir.metromax.profile.can
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import ir.metromax.ui.components.rememberConfirm
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,7 +93,10 @@ fun ChatScreen(vm: ChatViewModel) {
     val list = rememberLazyListState()
     val profile by vm.profile.collectAsStateWithLifecycle()
     // Everyone may read the room; writing and playing need Pro and the first verification step.
-    val canSend = profile.can(Feature.CHAT_SEND)
+    val server by vm.serverSettings.collectAsStateWithLifecycle()
+    // Turned off on the server: everybody only reads.
+    val canSend = profile.can(Feature.CHAT_SEND) && server.chatEnabled
+    val askReport = rememberConfirm(R.string.chat_report_title, R.string.chat_report_text, R.string.chat_report_action)
     var wait by remember { mutableStateOf(0) }
     LaunchedEffect(wait > 0) { while (wait > 0) { delay(1_000); wait = vm.chatWaitSeconds() } }
     // The newest message: after the three header items (room, notices, game).
@@ -175,8 +180,9 @@ fun ChatScreen(vm: ChatViewModel) {
             item(key = "games") {
                 Column {
                     // Chat and games belong to a room (a train, or a station): without one they are off.
-                    if (room != null) GameCard(vm, profile.quizPoints, canPlay = profile.can(Feature.GAMES_PLAY))
-                    if (!canSend) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Banner(stringResource(R.string.chat_view_only)) }
+                    if (room != null) GameCard(vm, profile.quizPoints, canPlay = profile.can(Feature.GAMES_PLAY) && server.gamesEnabled)
+                    if (!server.chatEnabled) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Banner(stringResource(R.string.server_chat_off)) }
+                    else if (!canSend) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Banner(stringResource(R.string.chat_view_only)) }
                 }
             }
             if (messages.isEmpty()) {
@@ -188,11 +194,16 @@ fun ChatScreen(vm: ChatViewModel) {
                     )
                 }
             }
-            items(messages, key = { it.sentAt.toString() + it.text.hashCode() }) { m ->
+            items(messages, key = { m -> m.serverId?.let { "s$it" } ?: "p${m.sentAt}:${m.text.hashCode()}" }) { m ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = if (m.mine) Arrangement.Start else Arrangement.End) {
+                    // Someone else's message that reached the server: a long press reports it.
+                    val reportable = canSend && !m.mine && m.serverId != null
+                    val reportLabel = stringResource(R.string.chat_report_label)
                     Column(
                         Modifier.widthIn(max = 300.dp)
                             .clip(RoundedCornerShape(18.dp))
+                            .then(if (reportable) Modifier.combinedClickable(onClick = {}, onLongClickLabel = reportLabel,
+                                onLongClick = { askReport { vm.reportMessage(m) } }) else Modifier)
                             .background(if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {

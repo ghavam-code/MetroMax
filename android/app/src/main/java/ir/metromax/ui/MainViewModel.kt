@@ -1,5 +1,6 @@
 package ir.metromax.ui
 
+import ir.metromax.engine.TripLeg
 import ir.metromax.planner.SavedPlace
 import ir.metromax.planner.FavouriteTrips
 import ir.metromax.planner.FavouriteTrip
@@ -146,11 +147,11 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val inboxUnread: StateFlow<Int> = container.inbox.unread
     fun answerMissed(reroute: Boolean) = container.tracking.answerMissed(reroute)
 
-    fun startTrip(destinationId: Int, originId: Int?, guided: GuidedWay? = null) {
+    fun startTrip(destinationId: Int, originId: Int?, guided: GuidedWay? = null, legs: List<TripLeg> = emptyList()) {
         session.guidedWay.value = guided
         // setTrip also starts the tracking service when it is not running yet. The origin
         // only steers the estimate; it is not recorded as survey data (often picked at home).
-        container.tracking.setTrip(Trip(destinationId, settings.value.alarmStopsBefore, originId))
+        container.tracking.setTrip(Trip(destinationId, settings.value.alarmStopsBefore, originId, legs))
     }
 
     /**

@@ -2,8 +2,6 @@ package ir.metromax.tracking
 
 import ir.metromax.engine.GpsPositioning
 import ir.metromax.model.GpsFix
-import ir.metromax.model.RadioSnapshot
-import ir.metromax.model.ServingKey
 import ir.metromax.model.TransitMode
 
 /**
@@ -38,31 +36,5 @@ class ModeArbiter(private val confirmScans: Int = 2) {
             if (gps == null || fix == null || !gps.usable(fix, now) || fix.accuracyM > PRECISE_M) return false
             return (gps.nearest(fix)?.second ?: Double.MAX_VALUE) <= NEAR_BRT_M
         }
-    }
-}
-
-/**
- * Learns which cells cover which BRT station while the GPS is sure where the bus is, so the
- * cells can stand in when the sky is lost (tall buildings, tunnels, a receiver that fails).
- * Only standing at a station with a precise fix teaches: a driving bus is between stations.
- */
-class StationLearner(
-    private val maxDistanceM: Double = 30.0,
-    private val maxAccuracyM: Float = 20f,
-    private val maxSpeedMps: Float = 1.5f,
-) {
-    /** The station the fix places us at and the serving cells heard there; null when unsure. */
-    fun observe(gps: GpsPositioning, fix: GpsFix?, snapshot: RadioSnapshot, now: Long): Pair<Int, List<ServingKey>>? {
-        if (fix == null || !gps.usable(fix, now) || fix.accuracyM > maxAccuracyM) return null
-        if ((fix.speedMps ?: 0f) > maxSpeedMps) return null
-        val (station, d) = gps.nearest(fix) ?: return null
-        if (d > maxDistanceM) return null
-        val cells = snapshot.cells.filter { it.registered }.mapNotNull { it.servingKey }.distinct()
-        return if (cells.isEmpty()) null else station to cells
-    }
-
-    companion object {
-        /** A learned cell counts once it was heard at its station this often. */
-        const val MIN_SAMPLES = 3
     }
 }

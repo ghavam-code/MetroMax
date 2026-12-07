@@ -1,5 +1,7 @@
 package ir.metromax.ui
 
+import ir.metromax.online.Standing
+import ir.metromax.online.BaseSettings
 import ir.metromax.tracking.contract.TrackingState
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -22,6 +24,10 @@ abstract class MetroViewModel(application: Application) : AndroidViewModel(appli
 
     val reference: StateFlow<ReferenceData?> = session.reference
     val catalog: StateFlow<MetroCatalog?> = session.catalog
+    /** The server's settings (switches, minimum version), from the last copy until refreshed. */
+    val serverSettings: StateFlow<BaseSettings> = container.baseSettings.settings
+    /** The server's confirmed points and medals; null until the first answer. */
+    val standing: StateFlow<Standing?> = container.serverStanding.standing
     val tracking: StateFlow<TrackingState> = container.tracking.state
     val profile: StateFlow<Profile> = session.profile
     val isAdmin: StateFlow<Boolean> = session.isAdmin

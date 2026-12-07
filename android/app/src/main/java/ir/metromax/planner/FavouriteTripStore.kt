@@ -8,27 +8,61 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.withTransaction
+import ir.metromax.data.history.FavouriteTripEntity
+import ir.metromax.data.history.HistoryDatabase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-private val Context.favouriteStore: DataStore<Preferences> by preferencesDataStore(
+/** The DataStore the saved trips lived in before the user database (read once, then emptied). */
+private val Context.oldFavouriteStore: DataStore<Preferences> by preferencesDataStore(
     name = "favourite_trips", corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
 
-/** The saved trips on this phone, as one small JSON value; a damaged value is read as none. */
-class FavouriteTripStore(private val context: Context) {
-    private val key = stringPreferencesKey("trips")
-    private val json = Json { ignoreUnknownKeys = true }
-    private val list = ListSerializer(FavouriteTrip.serializer())
+/** The saved trips, in the person's (encrypted) user database. */
+class FavouriteTripStore(private val context: Context, private val db: () -> HistoryDatabase) {
+    private val dao get() = db().userState()
+    private val importing = Mutex()
+    @Volatile private var imported = false
 
-    val trips: Flow<List<FavouriteTrip>> = context.favouriteStore.data.map { decode(it[key]) }
+    val trips: Flow<List<FavouriteTrip>> = dao.favourites().map { rows -> rows.map(::tripOf) }.onStart { takeOver() }
 
     suspend fun update(change: (List<FavouriteTrip>) -> List<FavouriteTrip>) {
-        context.favouriteStore.edit { p -> p[key] = json.encodeToString(list, change(decode(p[key]))) }
+        takeOver()
+        db().withTransaction { dao.replaceFavourites(change(dao.favouritesNow().map(::tripOf)).map(::rowOf)) }
     }
 
-    private fun decode(text: String?): List<FavouriteTrip> =
-        text?.let { runCatching { json.decodeFromString(list, it) }.getOrNull() }.orEmpty()
+    /** Moves the old DataStore's trips here once; the old file is emptied only after they are written. */
+    private suspend fun takeOver() {
+        if (imported) return
+        importing.withLock {
+            if (imported) return
+            val key = stringPreferencesKey("trips")
+            val text = context.oldFavouriteStore.data.first()[key]
+            if (text != null) {
+                val old = runCatching { Json { ignoreUnknownKeys = true }.decodeFromString(ListSerializer(FavouriteTrip.serializer()), text) }.getOrNull()
+                if (old != null && dao.favouritesNow().isEmpty()) dao.replaceFavourites(old.map(::rowOf))
+                context.oldFavouriteStore.edit { it.remove(key) }
+            }
+            imported = true
+        }
+    }
+
+    private companion object {
+        fun rowOf(t: FavouriteTrip) = FavouriteTripEntity(
+            t.id, t.city, t.name, t.origin.name, t.origin.lat, t.origin.lon, t.origin.stationId,
+            t.destination.name, t.destination.lat, t.destination.lon, t.destination.stationId,
+        )
+
+        fun tripOf(r: FavouriteTripEntity) = FavouriteTrip(
+            r.id, r.city, r.name, SavedPlace(r.originName, r.originLat, r.originLon, r.originStation),
+            SavedPlace(r.destinationName, r.destinationLat, r.destinationLon, r.destinationStation),
+        )
+    }
 }

@@ -47,7 +47,7 @@ fun OnlineDataScreen(vm: OnlineDataViewModel) {
             }
             when (current) {
                 is OnlineDataState.Tables -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    onlineTables(current, vm::openTable, vm::reload)
+                    onlineTables(current, vm::openTable, vm::reload, vm::decideRide)
                 }
                 is OnlineDataState.Rows -> OnlineRows(current, vm::tables, vm::page, vm::reload)
                 is OnlineDataState.SignedOut -> Unit

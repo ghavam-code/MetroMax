@@ -14,12 +14,17 @@ android {
     namespace = "ir.metromax"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
+    // Native libraries compressed in the APK (SQLCipher's are ~6 MB each uncompressed): a much smaller download.
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     defaultConfig {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 93
-        versionName = "1.1.87"
+        versionCode = 110
+        versionName = "1.1.104"
+        // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // MetroMax's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
@@ -152,6 +157,8 @@ dependencies {
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.sqlcipher.android)
+    implementation(libs.tink.android)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     // Background jobs that are not the 3-second ride loop: uploading the recorded data, refreshing the online data.

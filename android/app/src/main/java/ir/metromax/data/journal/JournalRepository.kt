@@ -70,6 +70,8 @@ class JournalRepository(private val dao: JournalDao) {
         dao.learnStation(stationId, fix.lat, fix.lon, now)
 
     /** cell -> station -> times heard there. */
+    suspend fun forgetLearnedCells() = dao.forgetLearnedCells()
+
     suspend fun learnedCells(): Map<ServingKey, Map<Int, Int>> = dao.learnedCells()
         .mapNotNull { e -> Rat.entries.firstOrNull { it.name == e.rat }?.let { ServingKey(e.mcc, e.mnc, it, e.cid) to e } }
         .groupBy({ it.first }, { it.second })

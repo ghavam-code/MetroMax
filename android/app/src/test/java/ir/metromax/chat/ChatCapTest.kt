@@ -27,7 +27,9 @@ class ChatCapTest {
 
     @Test
     fun clearing_a_room_or_everything() {
-        val t = LocalChatTransport()
+        // Server switched off: everything stays on the phone.
+        val t = ir.metromax.online.ServerChatTransport(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+            canRead = { false }, canSend = { false }, token = { null }, cityId = { "tehran" })
         val a = ChatRoom.station("d", 1)
         val b = ChatRoom.station("d", 2)
         repeat(120) { t.send(a, "x$it", "me") }

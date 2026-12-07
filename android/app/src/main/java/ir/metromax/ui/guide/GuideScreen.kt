@@ -161,7 +161,9 @@ private fun GuideHome(network: MetroNetwork, data: GuideData, here: Int?, onStat
             items(list) { a -> AttractionCard(a, network, showStation = true, onStation = { onStation(a.s) }) }
         } else {
             val withService = service?.let(data::stationsWith)
-            val stations = (withService ?: data.byStation.keys)
+            // Stations with places first (most first), then those with only a toilet or bike parking (owner, Dec 2026:
+            // they were missing from the list unless a service was chosen).
+            val stations = (withService ?: (data.byStation.keys + data.facilitiesOf.keys))
                 .filter { matches(network, it, lineFilter, q) }
                 .sortedWith(compareByDescending<Int> { data.byStation[it]?.size ?: 0 }.thenBy { network.stationById[it]?.nameFa })
             item { SectionTitle(stringResource(R.string.guide_stations, persianDigits(stations.size))) }

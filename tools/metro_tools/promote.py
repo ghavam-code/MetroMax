@@ -128,6 +128,7 @@ def decide(per_station: dict[int, Acc], graph: MetroGraph, cfg: PromotionConfig,
 
 
 def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteStats:
+    from .brt import FIRST_STATION_ID
     graph = MetroGraph.load(conn)
     devices = {r[0]: (r[1], r[2]) for r in conn.execute("SELECT hash, role, trust FROM device")}
 
@@ -143,7 +144,8 @@ def run(conn: sqlite3.Connection, cfg: PromotionConfig = PROMOTION) -> PromoteSt
         JOIN scan s ON s.id = l.scan_id
         JOIN session se ON se.id = s.session_id
         JOIN scan_cell c ON c.scan_id = s.id
-    """)
+        WHERE l.station_id < ?
+    """, (FIRST_STATION_ID,))  # never a BRT stop (owner, Dec 2026: street cells must not teach the metro)
     for (station, conf, line, route, t, dev, session, mcc, mnc, rat, registered, cid, pci, arfcn, area, rsrp) in rows:
         role, trust = devices.get(dev, ("user", 0.5))
         weight = conf * device_weight(role, trust, cfg)

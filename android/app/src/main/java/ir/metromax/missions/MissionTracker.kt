@@ -1,6 +1,6 @@
 package ir.metromax.missions
 
-import ir.metromax.profile.AccessLevel
+import ir.metromax.profile.Access
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -12,7 +12,7 @@ class MissionTracker(
     private val scope: CoroutineScope,
     private val store: MissionStore,
     /** The role of the person now (missions count only what their role may do). */
-    private val level: () -> AccessLevel,
+    private val level: () -> Access,
 ) {
     val state = store.state
 

@@ -1,6 +1,7 @@
 package ir.metromax.engine
 
 import ir.metromax.model.MetroNetwork
+import ir.metromax.model.TransitMode
 import ir.metromax.model.PlannedStop
 
 /** What the user asked for: where to go and how early to be warned. */
@@ -10,7 +11,18 @@ data class Trip(
     val alarmStopsBefore: Int = 1,
     /** Where the user says the trip starts; only steers the estimate, never recorded as data. */
     val originId: Int? = null,
+    /**
+     * A way of bus and metro (owner, Dec 2026): its stretches in order, each followed by its own tracker (the bus by
+     * GPS alone, the metro by cells). Empty for a trip on one of them; the legs' own trips carry none ([WayLegs]).
+     */
+    val legs: List<TripLeg> = emptyList(),
 )
+
+/** One stretch of a mixed way: one mode from a station to another, through [stationIds] (from first to last). */
+data class TripLeg(val mode: TransitMode, val stationIds: List<Int>) {
+    val fromId: Int get() = stationIds.first()
+    val toId: Int get() = stationIds.last()
+}
 
 data class TripProgress(
     val trip: Trip,
@@ -76,6 +88,16 @@ class TripTracker(private val network: MetroNetwork) {
         val goingBack = idx != null && oldPos != null && idx < oldPos
         // With an origin chosen the very first station is judged too (alarm-scenarios A2): a station one stop
         // short of the origin cannot be told from the wrong way out of it (A5) - the person answers "no" if meant.
+        // Past the destination without hearing it (a phone call, a quick stop missed): the destination lies between the
+        // last station and this one. That is the destination's alarm, not a wrong way (owner, Dec 2026).
+        if (idx == null && oldPlan != null && oldPos != null && !destinationFired) {
+            val via = network.plan(oldPlan[oldPos].stationId, stationId)
+            if (via != null && via.dropLast(1).any { it.stationId == trip.destinationId }) {
+                position = oldPlan.lastIndex
+                destinationFired = true
+                return listOf(TripEvent.DestinationReached(trip.destinationId))
+            }
+        }
         if (idx == null || goingBack) {
             if (oldPlan != null && oldPos != null && stationId != oldPlan[oldPos].stationId) {
                 val from = oldPlan[oldPos].stationId

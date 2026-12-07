@@ -1,5 +1,6 @@
 package ir.metromax.ui.trip
 
+import ir.metromax.planner.tripLegs
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
@@ -68,7 +69,8 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
             val planner = remember(network, ref.lineTimes) { TripPlanner(network, ref.lineTimes) }
             val way = remember(from, destination, nowS / 60) { planner.plan(from, destination, nowS) }
             if (way != null) {
-                RoutePlanView(way, network, nowS, tracked = way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }?.rides.orEmpty())
+                RoutePlanView(way, network, nowS, tracked = if (way.tripLegs { network.lineById[it]?.mode }.isNotEmpty()) way.rides
+                    else way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }?.rides.orEmpty())
                 // The map of a mixed way sits under the suggested route.
                 WayPanel(way, network, ref.mapPlane, from, destination)
             }

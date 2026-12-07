@@ -17,6 +17,7 @@ import ir.metromax.quiz.Game
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metromax.chat.ChatRoom
+import ir.metromax.chat.ChatMessage
 import ir.metromax.quiz.QuizMaker
 import ir.metromax.quiz.QuizQuestion
 import ir.metromax.schedule.TehranClock
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import ir.metromax.online.PointsOutbox
 import ir.metromax.missions.MissionKind
 import ir.metromax.profile.Feature
 import ir.metromax.profile.Points
@@ -78,6 +80,12 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         container.tracking.chat(text, room.id)
         container.missions.record(MissionKind.CHAT_MESSAGE, "chat:${lastChatAt}:${room.id}")
         return true
+    }
+
+    /** Reports someone else's message (only who may write may report; the server hides it after enough reports). */
+    fun reportMessage(message: ChatMessage) {
+        if (message.mine || !profile.value.can(Feature.CHAT_SEND)) return
+        chat.report(message)
     }
 
     // --- Games: vote (6 s) -> three rounds of 10 s -> vote again ---
@@ -137,6 +145,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         if (right) {
             val share = QuizQuestion.share(rightAnswers = 1)
             session.updateProfile { it.copy(quizPoints = it.quizPoints + share, quizCorrect = it.quizCorrect + 1) }
+            container.sendLater(PointsOutbox.quiz(share))
             container.missions.record(MissionKind.GAME_RIGHT, "game:${System.nanoTime()}")
         }
     }

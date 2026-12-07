@@ -33,4 +33,9 @@
     <string name="online_data_no">خیر</string>
     <string name="online_data_null">—</string>
     <string name="online_data_ellipsis">…</string>
+    <string name="review_title">سفرهای مشکوک در انتظار تأیید: %1$s</string>
+    <string name="review_none">سفری در انتظار تأیید نیست.</string>
+    <string name="review_ride">کاربر %1$s • %2$s • %3$s ایستگاه</string>
+    <string name="review_approve">تأیید (امتیاز داده شود)</string>
+    <string name="review_reject">رد</string>
 </resources>

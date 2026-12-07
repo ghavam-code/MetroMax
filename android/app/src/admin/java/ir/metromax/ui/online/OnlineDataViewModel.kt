@@ -1,5 +1,6 @@
 package ir.metromax.ui.online
 
+import ir.metromax.online.RideInReview
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metromax.BuildConfig
@@ -24,7 +25,11 @@ import kotlinx.coroutines.launch
 /** Keeps table and row navigation in memory, without placing any authentication data in saved state. */
 sealed interface OnlineDataState {
     data class SignedOut(val error: OnlineResult.Failure? = null) : OnlineDataState
-    data class Tables(val list: List<OnlineTable> = emptyList(), val loading: Boolean = false, val error: OnlineResult.Failure? = null) : OnlineDataState
+    data class Tables(
+        val list: List<OnlineTable> = emptyList(), val loading: Boolean = false, val error: OnlineResult.Failure? = null,
+        /** Odd rides waiting for the administrator's decision (loaded with the tables). */
+        val review: List<RideInReview> = emptyList(),
+    ) : OnlineDataState
     /** Keeps base metadata and view metadata separate so upload previews never hide the original schema. */
     data class Rows(
         val table: OnlineTable,
@@ -58,6 +63,18 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
     private var authJob: Job? = null
     private var requestJob: Job? = null
     private var leftAtMillis: Long? = null
+
+    /** Approves or rejects one waiting ride; it leaves the list once the server has taken the decision. */
+    fun decideRide(ride: RideInReview, approve: Boolean) {
+        viewModelScope.launch {
+            val result = client.decideRide(ride.rideId, approve)
+            val current = mutableState.value as? OnlineDataState.Tables ?: return@launch
+            mutableState.value = when (result) {
+                is OnlineResult.Success -> current.copy(review = current.review - ride).also { cachedTables = it }
+                is OnlineResult.Failure -> current.copy(error = result)
+            }
+        }
+    }
 
     /** Uses only this admin build's account; the protected overview must verify membership before showing tables. */
     fun signIn() {
@@ -165,7 +182,10 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
             val result: OnlineResult<OnlineDataState> = when (val target = previous) {
                 is OnlineDataState.Tables -> when (val response = client.overview()) {
                     is OnlineResult.Failure -> response
-                    is OnlineResult.Success -> OnlineResult.Success(OnlineDataState.Tables(response.value))
+                    is OnlineResult.Success -> {
+                        val review = (client.ridesInReview() as? OnlineResult.Success)?.value.orEmpty()
+                        OnlineResult.Success(OnlineDataState.Tables(response.value, review = review))
+                    }
                 }
                 is OnlineDataState.Rows -> loadRows(target)
                 is OnlineDataState.SignedOut -> return

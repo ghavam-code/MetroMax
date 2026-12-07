@@ -96,15 +96,19 @@ class RideEvents(
                     else warnings.offRoute(network, event.stationId, event.expectedNextId, event.wrongDirection)
                 }
                 is EngineEvent.Overdue -> {
-                    if (alarm.isRinging) continue
+                    if (alarm.isRinging || host.quietForCall) continue
                     rideLog.log(EventType.OFF_ROUTE, event.fromStationId, detail = "overdue expected=${event.expectedNextId}")
                     warnings.overdue(network, event.expectedNextId)
                 }
                 is EngineEvent.PreAlarm -> {
+                    // A middle leg of a mixed way: its end is a change, said when it comes (no warning before).
+                    if (host.onMiddleLeg) continue
                     rideLog.log(EventType.PRE_ALARM, event.destinationId, value = event.stopsLeft.toDouble())
                     alarm.preAlarm(network, event.destinationId, event.stopsLeft, host.settings)
                 }
                 is EngineEvent.DestinationReached -> {
+                    // The end of a middle leg (off the bus for the metro, or the other way): a change, not the destination.
+                    if (host.legEnded(event.destinationId)) continue
                     rideLog.log(EventType.DESTINATION, event.destinationId)
                     recorder.onDestination()
                     val dest = network.stationById[event.destinationId]?.nameFa.orEmpty()

@@ -66,7 +66,8 @@ data class TrackingState(
     val brtStopDistanceM: Int? = null,
 )
 
-enum class TrackingProblem { NO_LOCATION_PERMISSION, LOCATION_OFF, AIRPLANE, NO_CELLS }
+/** [GPS_POOR]: on a BRT ride the receiver is off by more than 400 m or jumping (the bus is followed by GPS alone). */
+enum class TrackingProblem { NO_LOCATION_PERMISSION, LOCATION_OFF, AIRPLANE, NO_CELLS, GPS_POOR }
 
 /**
  * An alarm that was stopped with a question to follow: "plan the way again from [hereId]?". [passed] are the

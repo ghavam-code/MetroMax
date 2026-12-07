@@ -5,8 +5,9 @@ Sources, strongest first:
   confirm  - the user answered "yes" to "Are you at X?"
   sandwich - an unknown stop lies between two known stops on one route, with
              metro-like timing, so its station follows from the line order.
-  gps      - BRT: a precise GPS fix, standing within a platform's length of a
-             located station (the sky is the witness; no button needed).
+
+BRT stops are never labelled, from marks or GPS alike (owner, Dec 2026): cells heard on the street must not
+teach the metro's cell knowledge.
 
 Marks that contradict already-verified cells far away are dropped, so a user
 standing somewhere else cannot "teach" a station by tapping a button.
@@ -201,27 +202,8 @@ def label_session(scans: list[Scan], marks: list[tuple], graph: MetroGraph,
     return labels
 
 
-def gps_labels(conn: sqlite3.Connection, cfg: LabelingConfig) -> dict[int, int]:
-    """scan id -> BRT station, for scans whose fix places the phone standing at a station."""
-    from .brt import FIRST_STATION_ID
-    from .osm import distance_m
-    stations = [(r[0], r[1], r[2]) for r in conn.execute(
-        "SELECT id, lat, lon FROM station WHERE id >= ? AND lat IS NOT NULL", (FIRST_STATION_ID,))]
-    if not stations:
-        return {}
-    out = {}
-    for scan_id, lat, lon, acc, speed in conn.execute(
-            "SELECT id, gps_lat, gps_lon, gps_acc, gps_speed FROM scan WHERE gps_lat IS NOT NULL AND gps_acc <= ?",
-            (cfg.gps_max_accuracy_m,)):
-        if speed is not None and speed > cfg.gps_max_speed_mps:
-            continue
-        sid, d = min(((s, distance_m(lat, lon, la, lo)) for s, la, lo in stations), key=lambda x: x[1])
-        if d <= cfg.gps_max_distance_m:
-            out[scan_id] = sid
-    return out
-
-
 def run(conn: sqlite3.Connection, cfg: LabelingConfig = LABELING) -> LabelStats:
+    from .brt import FIRST_STATION_ID
     graph = MetroGraph.load(conn)
     known = load_known_cells(conn)
     stats = LabelStats()
@@ -234,21 +216,15 @@ def run(conn: sqlite3.Connection, cfg: LabelingConfig = LABELING) -> LabelStats:
     for (session_id,) in conn.execute("SELECT id FROM session ORDER BY started_at").fetchall():
         scans = [Scan(id=r[0], t=r[1], motion=r[2], serving=serving.get(r[0], []))
                  for r in conn.execute("SELECT id, t, motion FROM scan WHERE session_id = ? ORDER BY t", (session_id,))]
-        marks = conn.execute("SELECT t, station_id, kind, line_id FROM mark WHERE session_id = ?",
-                             (session_id,)).fetchall()
+        marks = conn.execute("SELECT t, station_id, kind, line_id FROM mark WHERE session_id = ? AND station_id < ?",
+                             (session_id, FIRST_STATION_ID)).fetchall()
         labels = label_session(scans, [tuple(m) for m in marks], graph, known, cfg, stats)
         stats.sessions += 1
         for scan_id, (station, method, conf, line, route) in labels.items():
+            if station >= FIRST_STATION_ID:
+                continue
             rows.append((scan_id, station, method, conf, line, route))
             stats.labels[method] += 1
-
-    # BRT scans placed by GPS, where no stronger label (a survey mark) exists.
-    by_scan = {r[0]: r for r in rows}
-    for scan_id, station in gps_labels(conn, cfg).items():
-        if scan_id not in by_scan or by_scan[scan_id][3] < cfg.gps_confidence:
-            by_scan[scan_id] = (scan_id, station, "gps", cfg.gps_confidence, None, None)
-            stats.labels["gps"] += 1
-    rows = list(by_scan.values())
 
     with transaction(conn):
         conn.execute("DELETE FROM label")

@@ -49,6 +49,11 @@ class ReplayTest {
     /** Engine variants compared side by side; the first is the shipped default. */
     private val variants = linkedMapOf(
         "shipped" to EngineConfig(),
+        // The first station's wait with a single witness (owner, Dec 2026: could it be shorter?).
+        "lonely first station 20" to EngineConfig(firstLonelyScore = 20),
+        "lonely first station 16" to EngineConfig(firstLonelyScore = 16),
+        "lonely first station 12" to EngineConfig(firstLonelyScore = 12),
+        "lonely first station 8" to EngineConfig(firstLonelyScore = 8),
         "without the first-station rule" to EngineConfig(firstMinProbability = 0.6, firstConfirmScans = 2, firstMinWitnesses = 1, firstLonelyScore = 0),
         "without base-station fallback" to EngineConfig(baseStationFactor = 0.0),
         "other base station >= -88 (before)" to EngineConfig(otherBaseStationMinDbm = -88, unwitnessedNeedsStill = false),

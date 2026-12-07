@@ -67,11 +67,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
 /** What the wallet screen is showing on top of itself. */
-private enum class Sheet { TOP_UP, PAY, RECEIVE, TRANSIT, CREDIT, PACKAGE, HISTORY }
+private enum class Sheet { TOP_UP, PAY, RECEIVE, TRANSIT, HISTORY }
 
 /**
- * The wallet: pay sellers by their personal code (no card handed over), charge metro / BRT
- * cards, buy credit and internet. Needs a verified identity (a wallet is a financial account).
+ * The wallet: pay sellers by their personal code (no card handed over) and top up the city ticket card (one card for
+ * the metro and the BRT). Needs a verified identity (a wallet is a financial account).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,20 +165,20 @@ fun WalletScreen(vm: WalletViewModel, payTo: String?, onPayToUsed: () -> Unit, o
         if (!profile.verified) {
             Banner(stringResource(R.string.wallet_needs_verify)) { TextButton(onClick = onVerify) { Text(stringResource(R.string.wallet_go_verify)) } }
         }
-        if (!vm.walletOnline) Banner(stringResource(R.string.wallet_offline))
+        val server by vm.serverSettings.collectAsStateWithLifecycle()
+        if (!server.walletEnabled) Banner(stringResource(R.string.server_wallet_off))
+        else if (!vm.walletOnline) Banner(stringResource(R.string.wallet_offline))
 
         SectionTitle(stringResource(R.string.wallet_services))
         listOf(
             listOf(Triple(Sheet.PAY, R.drawable.wl_vendor, R.string.wallet_svc_pay), Triple(Sheet.TRANSIT, R.drawable.wl_metro, R.string.wallet_svc_transit),
-                Triple(Sheet.TRANSIT, R.drawable.wl_bus, R.string.wallet_svc_brt)),
-            listOf(Triple(Sheet.CREDIT, R.drawable.wl_phone, R.string.wallet_svc_credit), Triple(Sheet.PACKAGE, R.drawable.wl_antenna, R.string.wallet_svc_package),
                 Triple(Sheet.HISTORY, R.drawable.wl_receipt, R.string.wallet_svc_history)),
         ).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (target, icon, label) ->
                     Card(
                         onClick = { if (target == Sheet.PAY) payCode = ""; sheet = target },
-                        enabled = profile.verified || target == Sheet.HISTORY,
+                        enabled = (profile.verified && server.walletEnabled) || target == Sheet.HISTORY,
                         modifier = Modifier.weight(1f),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -209,8 +209,6 @@ fun WalletScreen(vm: WalletViewModel, payTo: String?, onPayToUsed: () -> Unit, o
                 Sheet.PAY -> PayForm(vm, payCode, needsServer)
                 Sheet.RECEIVE -> ReceiveCard(code.orEmpty())
                 Sheet.TRANSIT -> TransitForm(vm, needsServer)
-                Sheet.CREDIT -> CreditForm(vm, profile.mobile, needsServer, packages = false)
-                Sheet.PACKAGE -> CreditForm(vm, profile.mobile, needsServer, packages = true)
                 Sheet.HISTORY -> HistoryView(vm, needsServer)
             }
         }

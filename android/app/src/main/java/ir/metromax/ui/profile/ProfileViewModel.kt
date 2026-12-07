@@ -23,7 +23,6 @@ import ir.metromax.kyc.KycDoc
 import ir.metromax.history.Collections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import ir.metromax.profile.Points
 import ir.metromax.profile.PointsExchange
 
 /** The profile, identity, Pro, invites and the competition. */
@@ -118,20 +117,46 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
         account({ redeemInvite(c) }, onResult)
     }
 
-    /** Exchanges [PointsExchange.POINTS_PER_DAY] points for one day of Pro; false when the balance is short. */
-    fun exchangePointsForDay(): Boolean {
-        val earned = Points.of(stats.value)
-        val now = System.currentTimeMillis()
-        if (PointsExchange.exchangeDay(profile.value, earned, now) == null) return false
-        // Applied to the stored profile, not this snapshot: an update in between (a reward, a mission) is kept.
-        updateProfile { p -> PointsExchange.exchangeDay(p, earned, now) ?: p }
-        return true
+    private val _exchangeNote = MutableStateFlow<Int?>(null)
+    /** What the last exchange came to (a string), or null. */
+    val exchangeNote: StateFlow<Int?> = _exchangeNote.asStateFlow()
+
+    /**
+     * Exchanges [PointsExchange.POINTS_PER_DAY] points for one day of Pro, on the server and from the points it confirmed,
+     * so the Pro holds everywhere (signed by the server), not only on this phone.
+     */
+    fun exchangePointsForDay() {
+        viewModelScope.launch { _exchangeNote.value = container.exchangePointsOnServer(days = 1) }
     }
 
-    /** Buys or renews Pro (renewing while Pro is 10 % off); needs a verified identity. */
+    private val _kycNote = MutableStateFlow<Int?>(null)
+    /** What the last verification attempt came to (a string), or null. */
+    val kycNote: StateFlow<Int?> = _kycNote.asStateFlow()
+    private val _kycBusy = MutableStateFlow(false)
+    val kycBusy: StateFlow<Boolean> = _kycBusy.asStateFlow()
+
+    /** A subscription that is not a gift is running, as the server last said (verifying needs one: owner, Dec 2026). */
+    val paidPro: StateFlow<Boolean> = container.serverStanding.standing.map { it?.paidPro == true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), container.serverStanding.standing.value?.paidPro == true)
+
+    /**
+     * Verification step 1: [nationalId] and [mobile] kept in the profile, then checked against each other by Shahkar on
+     * the server. Once verified they never change again (owner, Dec 2026).
+     */
+    fun verifyShahkar(nationalId: String, mobile: String) {
+        if (_kycBusy.value || profile.value.verified) return
+        updateProfile { it.copy(nationalId = nationalId, mobile = mobile) }
+        _kycBusy.value = true
+        viewModelScope.launch {
+            _kycNote.value = container.verifyShahkar(nationalId, mobile)
+            _kycBusy.value = false
+        }
+    }
+
+    /** Buys or renews Pro (renewing while Pro is 10 % off). */
     fun buyPro(plan: ProPlan, onResult: (AccountResult) -> Unit) {
         val p = profile.value
-        if (!p.verified) return onResult(AccountResult.Failed("unverified"))
+        // Pro needs no verification (owner, Dec 2026: it is the other way round, verifying needs Pro).
         account({ buy(plan, renewal = p.isPro()) }) { r ->
             if (r == AccountResult.Ok) updateProfile {
                 val leftover = ProPlans.applyCredit(plan.price(renewal = p.isPro()), it.inviteCreditDays).second

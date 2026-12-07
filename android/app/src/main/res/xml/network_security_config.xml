@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  How the app's connections are protected (owner, Dec 2026):
+  - nothing ever goes unencrypted (no http);
+  - only the phone's own certificate authorities are trusted, never one a user or another app installed (a proxy that
+    reads traffic cannot slip in);
+  - the online database (supabase.co) must also present a key from this list: the chain it uses now (Google Trust
+    Services WE1 / GTS Root R4) and, as backups, the other roots its host issues from (GTS R1/R3, Let's Encrypt ISRG
+    X1/X2, SSL.com). Pins taken on 2026-12-04 from the live chain and the JDK's trusted roots, not typed from memory.
+    They lapse with this version (expiresOn in build.gradle.kts), so a change of certificate authority can never lock
+    an old copy out for good. Check the chain again with each release:
+    openssl s_client -connect dhdfumrmiymbyfdnlois.supabase.co:443 -showcerts
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">supabase.co</domain>
+        <pin-set expiration="2027-03-10">
+            <!-- in use: intermediate WE1 and GTS Root R4 -->
+            <pin digest="SHA-256">kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=</pin>
+            <pin digest="SHA-256">mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=</pin>
+            <!-- backups: GTS Root R1, R3 -->
+            <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=</pin>
+            <pin digest="SHA-256">QXnt2YHvdHR3tJYmQIr0Paosp6t/nggsEGD4QJZ3Q0g=</pin>
+            <!-- backups: ISRG Root X1, X2 (Let's Encrypt) -->
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>
+            <!-- backups: SSL.com roots (RSA, ECC, TLS 2022 RSA and ECC) -->
+            <pin digest="SHA-256">0cRTd+vc1hjNFlHcLgLCHXUeWqn80bNDH/bs9qMTSPo=</pin>
+            <pin digest="SHA-256">oyD01TTXvpfBro3QSZc1vIlcMjrdLTiL/M9mLCPX+Zo=</pin>
+            <pin digest="SHA-256">K89VOmb1cJAN3TK6bf4ezAbJGC1mLcG2Dh97dnwr3VQ=</pin>
+            <pin digest="SHA-256">G/ANXI8TwJTdF+AFBM8IiIUPEv0Gf6H5LA/b9guG4yE=</pin>
+        </pin-set>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

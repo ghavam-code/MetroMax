@@ -1,6 +1,5 @@
 package ir.metromax.profile
 
-import ir.metromax.BuildExpiry
 
 /*
  * The passenger's profile. Personal data (national code, mobile) stays on the phone until
@@ -21,6 +20,11 @@ data class Profile(
     val identityVerified: Boolean = false,
     /** Pro subscription valid until (epoch ms; 0 = none). */
     val proUntil: Long = 0,
+    /**
+     * The server's free period is on (base_setting pro_for_all, owner Dec 2026): the Pro features for everyone, without
+     * being a subscription (no Pro badge, no Pro avatars, no verifying). Not stored: read from the server's settings.
+     */
+    val openAccess: Boolean = false,
     /** Points won in the train quizzes, and right answers given. */
     val quizPoints: Int = 0,
     val quizCorrect: Int = 0,
@@ -28,9 +32,7 @@ data class Profile(
     val missionPoints: Int = 0,
     /** Days of Pro (as a discount at the next purchase) earned by friends invited before Nov 2026 (since then: days of Pro). */
     val inviteCreditDays: Int = 0,
-    /** Points exchanged for days of Pro ([PointsExchange]); the rank still counts them. */
-    val pointsSpent: Int = 0,
-    /** Development only: an admin phone behaves as this role ([AccessLevel] name; "" = its real one), to try what each role sees. */
+    /** Development only: an admin phone behaves as this access ([Access.encoded]; "" = its real one), to try what each sees. */
     val devLevel: String = "",
     /** Invite code of the friend who introduced this user (both get 30 days Pro once confirmed). */
     val referredBy: String = "",
@@ -40,15 +42,24 @@ data class Profile(
     val licenseSubmitted: Boolean = false,
 ) {
     val displayName: String get() = "$firstName $lastName".trim()
-    /** Pro by subscription, or for everybody while the trial build runs ([BuildExpiry]). */
-    fun isPro(now: Long = System.currentTimeMillis()) = devRole?.let { it atLeast AccessLevel.PRO } ?: (proUntil > now || BuildExpiry.trialPro())
+    /** Pro by subscription (bought, invite, points, or the 14 welcome days the server gives a first install). */
+    fun isPro(now: Long = System.currentTimeMillis()) = devAccess?.pro ?: (proUntil > now)
 
-    /** The simulated role of an admin phone in development, or null. */
-    val devRole: AccessLevel? get() = AccessLevel.entries.firstOrNull { it.name == devLevel }
+    /** The simulated access of an admin phone in development, or null. */
+    val devAccess: Access? get() = Access.decode(devLevel)
 
-    /** When Pro ends: the later of the subscription and the trial. */
-    fun proEnd(): Long = maxOf(proUntil, if (BuildExpiry.trialPro()) BuildExpiry.EXPIRES_AT_MS else 0L)
+    /** When Pro ends. */
+    fun proEnd(): Long = proUntil
+
+    /**
+     * The verification the server holds (1 mobile and identity, 2 + national card, 3 + licence). Step 1 is the server's
+     * word both ways (an administrator may undo it); the documents of 2 and 3 live on the phone, so only raised here.
+     */
+    fun withServerKyc(level: Int): Profile = copy(
+        mobileVerified = level >= 1, identityVerified = level >= 1,
+        idCardSubmitted = idCardSubmitted || level >= 2, licenseSubmitted = licenseSubmitted || level >= 3,
+    )
 
     /** Mobile confirmed by SMS and national code matched to it: needed for invites, Pro and the wallet. */
-    val verified: Boolean get() = devRole?.let { it atLeast AccessLevel.PRO_KYC1 } ?: (mobileVerified && identityVerified)
+    val verified: Boolean get() = devAccess?.let { it.kyc >= 1 } ?: (mobileVerified && identityVerified)
 }

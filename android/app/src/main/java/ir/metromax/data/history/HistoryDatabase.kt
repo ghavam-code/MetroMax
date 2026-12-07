@@ -1,5 +1,7 @@
 package ir.metromax.data.history
 
+import ir.metromax.data.crypto.EncryptedDatabases.encrypted
+import androidx.room.AutoMigration
 import android.content.Context
 import androidx.room.ColumnInfo
 import androidx.room.Dao
@@ -64,6 +66,8 @@ interface HistoryDao {
     suspend fun reached(id: String)
 
     @Query("SELECT * FROM ride ORDER BY started_at") suspend fun rides(): List<RideEntity>
+    @Query("SELECT * FROM ride WHERE id = :id") suspend fun ride(id: String): RideEntity?
+    @Query("SELECT * FROM visit WHERE ride_id = :rideId ORDER BY t, id") suspend fun visitsOf(rideId: String): List<VisitEntity>
     @Query("SELECT * FROM visit ORDER BY t, id") suspend fun visits(): List<VisitEntity>
     @Query("SELECT DISTINCT station_id FROM visit") suspend fun visitedStations(): List<Int>
     @Query("SELECT COUNT(*) FROM visit") suspend fun visitCount(): Int
@@ -91,13 +95,20 @@ interface HistoryDao {
     }
 }
 
-@Database(entities = [RideEntity::class, VisitEntity::class, LineBadgeEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [RideEntity::class, VisitEntity::class, LineBadgeEntity::class, FavouriteTripEntity::class, MissionProgressEntity::class,
+        MissionSeenEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class HistoryDatabase : RoomDatabase() {
     abstract fun dao(): HistoryDao
+    abstract fun userState(): UserStateDao
 
     companion object {
-        // The person's history: a later version must always migrate, never wipe.
+        // The person's own data (the design's user.db): a later version must always migrate, never wipe. Encrypted.
         fun open(context: Context): HistoryDatabase =
-            Room.databaseBuilder(context, HistoryDatabase::class.java, "history.db").build()
+            Room.databaseBuilder(context, HistoryDatabase::class.java, "history.db").encrypted(context).build()
     }
 }

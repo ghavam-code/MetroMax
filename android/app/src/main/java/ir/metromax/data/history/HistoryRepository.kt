@@ -3,6 +3,7 @@ package ir.metromax.data.history
 import android.content.Context
 import ir.metromax.data.journal.RecordedArrival
 import ir.metromax.history.Ride
+import ir.metromax.history.RideRecord
 import ir.metromax.history.StationCollection
 import ir.metromax.history.Visit
 import ir.metromax.model.MetroNetwork
@@ -59,6 +60,23 @@ class HistoryRepository(
             val reached = visits[r.id] ?: return@mapNotNull null
             Ride(reached.map { Visit(it.stationId, it.t, it.lineId) }, r.originId, r.destinationId, r.reached, r.byBus)
         }
+    }
+
+    /** One ride as it goes to the server; null when it has no station. */
+    suspend fun record(id: String): RideRecord? {
+        val ride = dao().ride(id) ?: return null
+        return recordOf(ride, dao().visitsOf(id))
+    }
+
+    /** Every ride with a station, oldest first. */
+    suspend fun records(): List<RideRecord> {
+        ready()
+        val visits = dao().visits().groupBy { it.rideId }
+        return dao().rides().mapNotNull { recordOf(it, visits[it.id].orEmpty()) }
+    }
+
+    private fun recordOf(r: RideEntity, visits: List<VisitEntity>): RideRecord? = visits.takeIf { it.isNotEmpty() }?.let {
+        RideRecord(r.id, r.startedAt, r.originId, r.destinationId, r.reached, r.byBus, it.map { v -> Visit(v.stationId, v.t, v.lineId) })
     }
 
     suspend fun visitedStations(): Set<Int> {

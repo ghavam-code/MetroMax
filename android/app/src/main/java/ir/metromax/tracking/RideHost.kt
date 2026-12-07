@@ -1,5 +1,6 @@
 package ir.metromax.tracking
 
+import ir.metromax.engine.EngineEvent
 import android.content.Context
 import ir.metromax.data.reference.ReferenceData
 import ir.metromax.data.settings.AppSettings
@@ -32,4 +33,19 @@ interface RideHost {
 
     /** Re-posts the live notification if what it shows changed. */
     fun refreshNotification()
+
+    /** In a phone call, or just after one: the "overdue" warning is held back (it was the call, not a wrong train). */
+    val quietForCall: Boolean
+
+    /** On a mixed way, a leg that is not the last: it warns nothing before its end (its end is a change). */
+    val onMiddleLeg: Boolean
+
+    /**
+     * The trip reached [destinationId]: on a mixed way, when that is the end of a middle leg, the change is said and
+     * the next leg begins; true then (no destination alarm). False at the real destination.
+     */
+    fun legEnded(destinationId: Int): Boolean
+
+    /** A mark of a BRT stop while a bus is followed: the bus tracker's events; null when no bus is followed. */
+    fun confirmOnBus(stationId: Int): List<EngineEvent>?
 }

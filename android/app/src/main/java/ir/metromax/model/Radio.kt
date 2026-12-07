@@ -26,6 +26,8 @@ data class CellObservation(
     val arfcn: Int?,
     val rsrp: Int?,
     val rsrq: Int?,
+    /** How old the modem's reading was when the scan took it (ms); null when unknown. Not exported. */
+    val ageMs: Long? = null,
 ) {
     val servingKey: ServingKey?
         get() = if (registered && cid != null) ServingKey(mcc, mnc, rat, cid) else null

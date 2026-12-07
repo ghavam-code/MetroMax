@@ -34,8 +34,32 @@ def main():
             counts.append(f"{t}\t{cur.fetchone()[0]}")
     (out / "schema.sql").write_text("\n".join(schema), encoding="utf-8")
     (out / "counts.txt").write_text("\n".join(counts) + "\n", encoding="utf-8")
+    (out / "definitions.sql").write_text(definitions(), encoding="utf-8")
     print(out)
     print("\n".join(counts))
+
+
+def definitions() -> str:
+    """What a CSV cannot hold: functions, row security, policies, triggers, views and indexes."""
+    queries = [
+        """select pg_get_functiondef(p.oid) || ';' from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.prokind in ('f', 'p') order by p.proname""",
+        """select format('alter table public.%I enable row level security;', relname) from pg_class c
+           join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity order by 1""",
+        """select format('create policy %I on public.%I as %s for %s to %s using (%s) with check (%s);', policyname, tablename,
+                  permissive, cmd, array_to_string(roles, ','), coalesce(qual, 'true'), coalesce(with_check, 'true'))
+           from pg_policies where schemaname = 'public' order by tablename, policyname""",
+        """select pg_get_triggerdef(t.oid) || ';' from pg_trigger t join pg_class c on c.oid = t.tgrelid
+           join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and not t.tgisinternal""",
+        "select format('create view public.%I as %s', viewname, definition) from pg_views where schemaname = 'public'",
+        "select indexdef || ';' from pg_indexes where schemaname = 'public' and indexname not like '%%_pkey' order by 1",
+    ]
+    parts = []
+    with connect() as conn, conn.cursor() as cur:
+        for q in queries:
+            cur.execute(q)
+            parts += [r[0] for r in cur.fetchall()]
+    return "\n\n".join(parts) + "\n"
 
 
 if __name__ == "__main__":

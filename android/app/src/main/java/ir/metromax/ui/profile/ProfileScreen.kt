@@ -123,14 +123,7 @@ fun ProfileScreen(
         WalletRow(onWallet)
         OpenRow(Icons.Default.Insights, R.string.tab_travel, R.string.profile_travel_hint, onTravel)
 
-        PersonalCard(profile, onSave = { f, l, n, m ->
-            // A new mobile must be confirmed again, and a new code or mobile matched again (Shahkar).
-            vm.updateProfile {
-                it.copy(firstName = f, lastName = l, nationalId = n, mobile = m,
-                    mobileVerified = it.mobileVerified && m == it.mobile,
-                    identityVerified = it.identityVerified && m == it.mobile && n == it.nationalId)
-            }
-        })
+        PersonalCard(profile, onSave = { f, l -> vm.updateProfile { it.copy(firstName = f, lastName = l) } })
         IdentityCard(vm, profile)
         KycCard(vm, profile)
         MyBusinessCard(viewModel(), onOpenShop)

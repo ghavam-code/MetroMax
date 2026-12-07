@@ -1,0 +1,1399 @@
+-- MetroMax online database, design v2 (docs/DATABASE_DESIGN.md). Additive: it creates new tables and functions only and
+-- never drops, renames or empties an existing one; running it again changes nothing. Apply:
+--     python tools/publish/with_password.py apply_schema_v2.py --yes
+-- The existing tables keep their names (stations, metro_lines, line_directions, direction_stops, timetable_*,
+-- signal_station_map, neighbour_signal_station_map, phone_uploads, administrators ...): the design maps onto them.
+--
+-- Security: every new table has row level security on and no access for anon/authenticated, unless it is public
+-- reference data (read only). Everything a person does goes through the security-definer functions at the end, which
+-- find the caller from the app's own token (a guest is a user too) and check every rule there. Money is double entry
+-- in whole rials: the entries of one transaction add up to zero, and nothing is ever edited, only reversed.
+
+create extension if not exists pgcrypto with schema extensions;
+
+-- ===================================================================================== users
+create table if not exists public.app_user (
+    user_id bigint generated always as identity primary key,
+    device_id text not null check (length(device_id) between 8 and 80),
+    device_changed_at timestamptz not null default now(),
+    session_version integer not null default 1,
+    token_hash bytea not null unique,
+    mobile_encrypted bytea,
+    mobile_hash bytea unique,
+    national_code_encrypted bytea,
+    national_code_hash bytea unique,
+    kyc_level smallint not null default 0 check (kyc_level between 0 and 3),
+    first_name text, last_name text, avatar_id integer,
+    invite_code text unique,
+    status text not null default 'active' check (status in ('active', 'blocked', 'merged')),
+    merged_into_id bigint references public.app_user(user_id),
+    app_version integer,
+    created_at timestamptz not null default now(),
+    last_seen_at timestamptz not null default now()
+);
+create index if not exists app_user_device on public.app_user(device_id);
+comment on table public.app_user is 'کاربران: مهمان (فقط شناسهٔ گوشی) یا احرازشده (موبایل و کد ملی رمزشده)';
+comment on column public.app_user.device_id is 'آخرین گوشی کاربر؛ تکراری مجاز است (چند حساب روی یک گوشی)';
+comment on column public.app_user.session_version is 'با ورود روی گوشی تازه بالا می‌رود و ورود قبلی باطل می‌شود';
+comment on column public.app_user.token_hash is 'هش توکن ورود اپ (خود توکن فقط روی گوشی است)';
+comment on column public.app_user.kyc_level is 'سطح احراز: ۰ هیچ، ۱ موبایل و شاهکار، ۲ کارت ملی، ۳ جواز کسب';
+
+create table if not exists public.user_document (
+    document_id bigint generated always as identity primary key,
+    user_id bigint not null references public.app_user(user_id),
+    kind text not null check (kind in ('id_card', 'business_license')),
+    file_path text not null,
+    status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+    reviewed_by uuid, reviewed_at timestamptz, reject_reason text,
+    created_at timestamptz not null default now()
+);
+comment on table public.user_document is 'مدارک احراز هویت (کارت ملی، جواز کسب)';
+
+create table if not exists public.invite (
+    invite_id bigint generated always as identity primary key,
+    inviter_id bigint not null references public.app_user(user_id),
+    invitee_id bigint not null unique references public.app_user(user_id),
+    invitee_device_id text not null,
+    created_at timestamptz not null default now()
+);
+create unique index if not exists invite_one_per_device on public.invite(invitee_device_id);
+comment on table public.invite is 'کد معرف‌های پذیرفته‌شده؛ هر کاربر یک بار و هر گوشی یک بار جایزه می‌گیرد';
+
+create table if not exists public.subscription_plan (
+    plan_id text primary key, title text not null, days integer not null check (days > 0),
+    price_rial bigint not null check (price_rial >= 0), active boolean not null default true
+);
+comment on table public.subscription_plan is 'طرح‌های اشتراک و قیمت (مرجع)';
+
+create table if not exists public.subscription (
+    subscription_id bigint generated always as identity primary key,
+    user_id bigint not null references public.app_user(user_id),
+    source text not null check (source in ('purchase', 'invite', 'points', 'admin_gift')),
+    plan_id text references public.subscription_plan(plan_id),
+    starts_at timestamptz not null, ends_at timestamptz not null check (ends_at > starts_at),
+    payment_id bigint, invite_id bigint references public.invite(invite_id),
+    created_at timestamptz not null default now()
+);
+create index if not exists subscription_user on public.subscription(user_id, ends_at);
+comment on table public.subscription is 'هر دورهٔ اشتراک یک ردیف؛ پایان اشتراک = بزرگ‌ترین ends_at';
+
+-- ===================================================================================== points
+create table if not exists public.point_rule (
+    rule_key text primary key, points integer not null, active boolean not null default true, description text
+);
+comment on table public.point_rule is 'امتیاز هر کار (مرجع، بدون انتشار نسخه قابل تغییر)';
+
+create table if not exists public.rank_def (
+    level integer primary key check (level between 1 and 100), title text not null, min_points integer not null
+);
+comment on table public.rank_def is 'صد رتبهٔ رقابت (مرجع)';
+
+create table if not exists public.point_entry (
+    entry_id bigint generated always as identity primary key,
+    user_id bigint not null references public.app_user(user_id),
+    amount integer not null,
+    reason text not null,
+    source_id text not null,
+    created_at timestamptz not null default now(),
+    unique (user_id, reason, source_id)
+);
+comment on table public.point_entry is 'دفتر امتیاز: هر رویداد یک بار؛ مصرف امتیاز منفی ثبت می‌شود';
+
+-- ===================================================================================== rides, medals, missions
+create table if not exists public.ride (
+    ride_id uuid primary key,
+    user_id bigint not null references public.app_user(user_id),
+    device_id text not null,
+    started_at timestamptz not null,
+    origin_station_id integer, destination_station_id integer,
+    reached boolean not null default false, by_bus boolean not null default false,
+    received_at timestamptz not null default now(),
+    status text not null default 'accepted' check (status in ('accepted', 'suspicious', 'rejected'))
+);
+create index if not exists ride_user on public.ride(user_id, started_at);
+comment on table public.ride is 'سفرهایی که گوشی فرستاده (شناسه را گوشی می‌سازد؛ تکراری پذیرفته نمی‌شود)';
+
+create table if not exists public.ride_visit (
+    ride_id uuid not null references public.ride(ride_id) on delete cascade,
+    seq integer not null, station_id integer not null, line_id text, arrived_at timestamptz not null,
+    primary key (ride_id, seq)
+);
+comment on table public.ride_visit is 'ایستگاه‌هایی که برنامه در هر سفر تشخیص داده است';
+
+create table if not exists public.user_medal (
+    user_id bigint not null references public.app_user(user_id), line_id text not null,
+    earned_at timestamptz not null default now(), primary key (user_id, line_id)
+);
+comment on table public.user_medal is 'مدال خط‌هایی که همهٔ ایستگاه‌هایشان رفته شده';
+
+create table if not exists public.mission_def (
+    mission_id text primary key, kind text not null,
+    period text not null check (period in ('daily', 'weekly', 'once')),
+    target integer not null, points integer not null, title text not null, body text,
+    needs_pro boolean not null default false, needs_kyc smallint not null default 0, active boolean not null default true
+);
+comment on table public.mission_def is 'تعریف ماموریت‌ها (مرجع)';
+
+create table if not exists public.user_mission (
+    user_id bigint not null references public.app_user(user_id), mission_id text not null references public.mission_def(mission_id),
+    period_key text not null, progress integer not null default 0, claimed_at timestamptz,
+    primary key (user_id, mission_id, period_key)
+);
+comment on table public.user_mission is 'پیشرفت هر ماموریت در دورهٔ خودش';
+
+create table if not exists public.favourite_trip (
+    favourite_id bigint primary key, user_id bigint not null references public.app_user(user_id), city_id text not null,
+    name text not null check (length(name) between 1 and 10), origin jsonb not null, destination jsonb not null,
+    updated_at timestamptz not null default now(), deleted boolean not null default false
+);
+comment on table public.favourite_trip is 'سفرهای منتخب (حداکثر ۱۰ در هر شهر)';
+
+create table if not exists public.competition (
+    competition_id bigint generated always as identity primary key, title text not null,
+    starts_at timestamptz not null, ends_at timestamptz not null, sponsor_name text,
+    status text not null default 'planned' check (status in ('planned', 'running', 'drawn', 'closed'))
+);
+create table if not exists public.prize (
+    prize_id bigint generated always as identity primary key, competition_id bigint not null references public.competition(competition_id),
+    rank_from integer not null, rank_to integer not null, title text not null, quantity integer not null default 1
+);
+create table if not exists public.winner (
+    competition_id bigint not null references public.competition(competition_id), user_id bigint not null references public.app_user(user_id),
+    prize_id bigint not null references public.prize(prize_id), drawn_at timestamptz not null default now(),
+    checked_by uuid, delivery_status text not null default 'pending', primary key (competition_id, user_id)
+);
+comment on table public.competition is 'رقابت‌ها و قرعه‌کشی‌ها (فقط کاربران احرازشده)';
+
+-- ===================================================================================== wallet
+create table if not exists public.wallet (
+    wallet_id bigint generated always as identity primary key,
+    owner_type text not null check (owner_type in ('user', 'system')),
+    user_id bigint unique references public.app_user(user_id),
+    system_name text unique,
+    wallet_code text not null unique,
+    balance_rial bigint not null default 0,
+    status text not null default 'active' check (status in ('active', 'blocked')),
+    created_at timestamptz not null default now(),
+    check ((owner_type = 'user') = (user_id is not null))
+);
+comment on table public.wallet is 'کیف پول کاربران و حساب‌های سیستمی (درگاه، تسویه)؛ موجودی فقط کپی جمع دفتر است';
+
+create table if not exists public.wallet_contact (
+    contact_id bigint generated always as identity primary key, user_id bigint not null references public.app_user(user_id),
+    contact_wallet_id bigint not null references public.wallet(wallet_id), title text not null,
+    created_at timestamptz not null default now(), unique (user_id, contact_wallet_id)
+);
+comment on table public.wallet_contact is 'مخاطبان کیف پول هر کاربر (همسر، فرزند ...)';
+
+create table if not exists public.limit_rule (
+    rule_id bigint generated always as identity primary key,
+    user_type text not null check (user_type in ('normal', 'vendor', 'shop')),
+    user_id bigint references public.app_user(user_id),
+    operation text not null check (operation in ('withdraw', 'transfer', 'purchase', 'top_up')),
+    daily_max_rial bigint
+);
+create unique index if not exists limit_rule_one on public.limit_rule(user_type, coalesce(user_id, 0), operation);
+comment on table public.limit_rule is 'سقف روزانهٔ هر عملیات برای هر نوع کاربر (خالی = نامحدود)؛ با user_id برای یک نفر';
+
+create table if not exists public.wallet_transaction (
+    transaction_id bigint generated always as identity primary key,
+    kind text not null check (kind in ('top_up', 'transfer', 'purchase', 'subscription', 'withdraw', 'reversal')),
+    status text not null default 'done' check (status in ('pending', 'done', 'failed', 'reversed')),
+    amount_rial bigint not null check (amount_rial > 0),
+    initiated_by bigint references public.app_user(user_id),
+    request_key text not null unique,
+    reversal_of_id bigint references public.wallet_transaction(transaction_id),
+    description text,
+    created_at timestamptz not null default now()
+);
+comment on table public.wallet_transaction is 'هر عملیات مالی؛ request_key یکتا تا با دوبار زدن دوبار پول کم نشود';
+
+create table if not exists public.ledger_entry (
+    entry_id bigint generated always as identity primary key,
+    transaction_id bigint not null references public.wallet_transaction(transaction_id),
+    wallet_id bigint not null references public.wallet(wallet_id),
+    amount_rial bigint not null check (amount_rial <> 0),
+    balance_after_rial bigint not null
+);
+create index if not exists ledger_wallet on public.ledger_entry(wallet_id, entry_id);
+comment on table public.ledger_entry is 'دو طرف هر عملیات؛ جمع ردیف‌های یک عملیات همیشه صفر است';
+
+create table if not exists public.payment (
+    payment_id bigint generated always as identity primary key, user_id bigint not null references public.app_user(user_id),
+    purpose text not null check (purpose in ('top_up', 'subscription')), amount_rial bigint not null check (amount_rial > 0),
+    gateway text not null, authority text, ref_id text, card_mask text,
+    status text not null default 'started' check (status in ('started', 'verified', 'failed')),
+    created_at timestamptz not null default now(), verified_at timestamptz
+);
+comment on table public.payment is 'پرداخت‌های درگاه (شارژ کیف پول یا خرید اشتراک)';
+
+create table if not exists public.bank_account (
+    account_id bigint generated always as identity primary key, user_id bigint not null references public.app_user(user_id),
+    iban_encrypted bytea not null, verified boolean not null default false, created_at timestamptz not null default now()
+);
+create table if not exists public.settlement (
+    settlement_id bigint generated always as identity primary key, user_id bigint not null references public.app_user(user_id),
+    account_id bigint not null references public.bank_account(account_id), amount_rial bigint not null check (amount_rial > 0),
+    status text not null default 'requested' check (status in ('requested', 'paid', 'rejected')),
+    tracking_code text, transaction_id bigint references public.wallet_transaction(transaction_id),
+    requested_at timestamptz not null default now(), paid_at timestamptz
+);
+comment on table public.settlement is 'درخواست‌های برداشت به حساب بانکی';
+
+-- ===================================================================================== sellers
+create table if not exists public.seller (
+    seller_id bigint generated always as identity primary key,
+    owner_user_id bigint not null references public.app_user(user_id),
+    kind text not null check (kind in ('shop', 'vendor')),
+    name text not null, description text,
+    status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+    review_note text, reviewed_by uuid,
+    active boolean not null default true, removed boolean not null default false,
+    wallet_discount smallint not null default 0 check (wallet_discount in (0, 5, 10)),
+    invited_by_id bigint references public.app_user(user_id),
+    created_at timestamptz not null default now()
+);
+comment on table public.seller is 'فروشگاه‌ها و دست‌فروش‌ها (هر کاربر چندتا، هر کدام با تأیید ادمین)';
+
+create table if not exists public.shop_detail (
+    seller_id bigint primary key references public.seller(seller_id), station_id integer not null, category text not null,
+    location text, phone text, opens_min smallint not null, closes_min smallint not null
+);
+create table if not exists public.vendor_detail (seller_id bigint primary key references public.seller(seller_id), sells text not null, area text);
+create table if not exists public.vendor_line (seller_id bigint not null references public.seller(seller_id), line_id text not null, primary key (seller_id, line_id));
+create table if not exists public.vendor_station (seller_id bigint not null references public.seller(seller_id), station_id integer not null, primary key (seller_id, station_id));
+create table if not exists public.product (
+    product_id bigint generated always as identity primary key, seller_id bigint not null references public.seller(seller_id),
+    name text not null, price_rial bigint not null check (price_rial >= 0), description text,
+    available boolean not null default true, updated_at timestamptz not null default now()
+);
+create table if not exists public.seller_review (
+    review_id bigint generated always as identity primary key, seller_id bigint not null references public.seller(seller_id),
+    user_id bigint not null references public.app_user(user_id), transaction_id bigint not null references public.wallet_transaction(transaction_id),
+    rating smallint not null check (rating between 1 and 5), body text,
+    status text not null default 'visible' check (status in ('visible', 'hidden')),
+    created_at timestamptz not null default now(), unique (seller_id, user_id)
+);
+comment on table public.seller_review is 'نظر دربارهٔ فروشنده؛ فقط کسی که از او خرید کرده و یک بار';
+create table if not exists public.place_report (
+    report_id bigint generated always as identity primary key, kind text not null check (kind in ('shop', 'place')),
+    name text not null, station_id integer not null, note text, user_id bigint not null references public.app_user(user_id),
+    status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')), review_note text,
+    created_at timestamptz not null default now()
+);
+comment on table public.place_report is 'فروشگاه یا جای دیدنی تازه که کاربر گزارش داده';
+
+-- ===================================================================================== chat and games
+create table if not exists public.chat_room (
+    room_id text primary key, kind text not null check (kind in ('train', 'station')), city_id text not null,
+    line_id text, trip_no integer, station_id integer, service_date date not null,
+    status text not null default 'open' check (status in ('open', 'closed'))
+);
+create table if not exists public.chat_message (
+    message_id bigint generated always as identity primary key, room_id text not null references public.chat_room(room_id),
+    user_id bigint not null references public.app_user(user_id), alias text not null,
+    body text not null check (length(body) between 1 and 50),
+    status text not null default 'visible' check (status in ('visible', 'hidden', 'deleted')),
+    created_at timestamptz not null default now()
+);
+create index if not exists chat_message_room on public.chat_message(room_id, message_id);
+comment on table public.chat_message is 'پیام‌های گفتگو؛ ۳۰ روز نگه داشته می‌شوند';
+create table if not exists public.chat_report (
+    report_id bigint generated always as identity primary key, message_id bigint not null references public.chat_message(message_id),
+    reporter_id bigint not null references public.app_user(user_id), reason text,
+    status text not null default 'open', handled_by uuid, created_at timestamptz not null default now(),
+    unique (message_id, reporter_id)
+);
+create table if not exists public.user_block (
+    user_id bigint not null references public.app_user(user_id), blocked_user_id bigint not null references public.app_user(user_id),
+    created_at timestamptz not null default now(), primary key (user_id, blocked_user_id)
+);
+create table if not exists public.user_ban (
+    ban_id bigint generated always as identity primary key, user_id bigint not null references public.app_user(user_id),
+    until timestamptz not null, reason text not null, banned_by uuid, created_at timestamptz not null default now()
+);
+create table if not exists public.banned_word (word text primary key);
+create table if not exists public.quiz_question (
+    question_id bigint generated always as identity primary key, kind text not null, body text not null,
+    options jsonb not null, correct_index smallint not null, active boolean not null default true
+);
+comment on table public.quiz_question is 'سؤال‌های مسابقه؛ پاسخ درست پیش از پایان مهلت به گوشی نمی‌رود';
+create table if not exists public.game_session (
+    session_id bigint generated always as identity primary key, room_id text not null references public.chat_room(room_id),
+    game_kind text not null, started_at timestamptz not null default now(), ended_at timestamptz
+);
+create table if not exists public.game_round (
+    round_id bigint generated always as identity primary key, session_id bigint not null references public.game_session(session_id),
+    round_no smallint not null, question_id bigint not null references public.quiz_question(question_id), deadline timestamptz not null
+);
+create table if not exists public.game_answer (
+    round_id bigint not null references public.game_round(round_id), user_id bigint not null references public.app_user(user_id),
+    choice smallint not null, answered_at timestamptz not null default now(), correct boolean not null,
+    primary key (round_id, user_id)
+);
+
+-- ===================================================================================== reference (new pieces)
+create table if not exists public.city (
+    city_id text primary key, name_persian text not null, latitude double precision not null, longitude double precision not null,
+    south double precision, west double precision, north double precision, east double precision, active boolean not null default true
+);
+comment on table public.city is 'شهرها (خط‌ها با ستون network در metro_lines به شهر وصل‌اند)';
+create table if not exists public.station_facility (
+    facility_id bigint generated always as identity primary key, station_id integer not null,
+    kind text not null check (kind in ('wc', 'bike', 'prayer')), place_text text, source text
+);
+create table if not exists public.place (
+    place_id bigint generated always as identity primary key, station_id integer not null, name text not null,
+    category text not null, body text, hours text, access text, source text
+);
+create table if not exists public.station_story (
+    station_id integer primary key, where_text text not null, story_text text, source text not null
+);
+create table if not exists public.holiday (holiday_date date primary key, title text not null);
+create table if not exists public.service_notice (
+    notice_id bigint generated always as identity primary key, station_id integer, line_id text, title text not null, body text,
+    starts_at timestamptz not null, ends_at timestamptz
+);
+create table if not exists public.base_setting (
+    setting_id integer primary key, name text not null unique, description text not null,
+    int_value bigint, text_value text, updated_at timestamptz not null default now()
+);
+comment on table public.base_setting is 'تنظیمات سراسری؛ هر ردیف یک تنظیم (اپ نام ناشناخته را نادیده می‌گیرد)';
+create table if not exists public.app_release (
+    version_code integer primary key, version_name text not null, url text, checksum_sha256 text, notes text,
+    required boolean not null default false, released_at timestamptz not null default now()
+);
+create table if not exists public.announcement (
+    announcement_id bigint generated always as identity primary key, title text not null, body text not null,
+    audience text not null default 'all', starts_at timestamptz not null default now(), ends_at timestamptz
+);
+create table if not exists public.data_version (
+    dataset text primary key check (dataset in ('network', 'timetable', 'cells', 'content', 'settings')),
+    version integer not null, checksum_sha256 text, size_bytes bigint, min_app_version integer not null default 0,
+    updated_at timestamptz not null default now()
+);
+comment on table public.data_version is 'نسخهٔ هر مجموعهٔ مرجع؛ گوشی هر ۲۴ ساعت مقایسه و فقط تغییرکرده را می‌گیرد';
+
+-- ===================================================================================== administration
+create table if not exists public.admin_role (role_id text primary key, title text not null);
+create table if not exists public.admin_role_member (
+    user_id uuid not null references public.administrators(user_id) on delete cascade,
+    role_id text not null references public.admin_role(role_id), primary key (user_id, role_id)
+);
+create table if not exists public.role_permission (
+    role_id text not null references public.admin_role(role_id), permission text not null, primary key (role_id, permission)
+);
+create table if not exists public.audit_log (
+    log_id bigint generated always as identity primary key, admin_id uuid, action text not null, table_name text,
+    record_id text, old_value jsonb, new_value jsonb, created_at timestamptz not null default now()
+);
+comment on table public.audit_log is 'کارهای ادمین؛ فقط اضافه می‌شود';
+create table if not exists public.feedback (
+    feedback_id bigint generated always as identity primary key, user_id bigint references public.app_user(user_id),
+    kind text not null, body text not null, app_version integer, device_info jsonb,
+    status text not null default 'new', answer text, answered_by uuid, created_at timestamptz not null default now()
+);
+create table if not exists public.feedback_photo (
+    feedback_id bigint not null references public.feedback(feedback_id), file_path text not null, primary key (feedback_id, file_path)
+);
+create table if not exists public.notification (
+    notification_id bigint generated always as identity primary key, user_id bigint not null references public.app_user(user_id),
+    title text not null, body text not null, read_at timestamptz, created_at timestamptz not null default now()
+);
+create table if not exists public.crash_report (
+    crash_id bigint generated always as identity primary key, user_id bigint references public.app_user(user_id),
+    app_version integer not null, android_version integer, model text, stack_trace text not null,
+    created_at timestamptz not null default now()
+);
+
+-- ===================================================================================== access
+do $$
+declare t text;
+begin
+    foreach t in array array['app_user','user_document','invite','subscription_plan','subscription','point_rule','rank_def',
+        'point_entry','ride','ride_visit','user_medal','mission_def','user_mission','favourite_trip','competition','prize','winner',
+        'wallet','wallet_contact','limit_rule','wallet_transaction','ledger_entry','payment','bank_account','settlement','seller',
+        'shop_detail','vendor_detail','vendor_line','vendor_station','product','seller_review','place_report','chat_room',
+        'chat_message','chat_report','user_block','user_ban','banned_word','quiz_question','game_session','game_round','game_answer',
+        'city','station_facility','place','station_story','holiday','service_notice','base_setting','app_release','announcement',
+        'data_version','admin_role','admin_role_member','role_permission','audit_log','feedback','feedback_photo','notification',
+        'crash_report'] loop
+        execute format('alter table public.%I enable row level security', t);
+        execute format('revoke all on table public.%I from anon, authenticated', t);
+        execute format('drop policy if exists "administrators may read" on public.%I', t);
+        execute format('create policy "administrators may read" on public.%I for select to authenticated using (public.is_administrator())', t);
+        execute format('grant select on table public.%I to authenticated', t);
+    end loop;
+    -- Public reference data: read only, for everyone.
+    foreach t in array array['subscription_plan','point_rule','rank_def','mission_def','city','station_facility','place',
+        'station_story','holiday','service_notice','base_setting','app_release','announcement','data_version'] loop
+        execute format('grant select on table public.%I to anon', t);
+        execute format('drop policy if exists "everyone may read" on public.%I', t);
+        execute format('create policy "everyone may read" on public.%I for select to anon, authenticated using (true)', t);
+    end loop;
+end $$;
+
+-- The cells are the app's own: they come inside the app, not from an open table (owner, Dec 2026).
+revoke select on table public.signal_station_map from anon;
+revoke select on table public.neighbour_signal_station_map from anon;
+drop policy if exists "everyone may read" on public.signal_station_map;
+drop policy if exists "everyone may read" on public.neighbour_signal_station_map;
+drop policy if exists "administrators may read" on public.signal_station_map;
+drop policy if exists "administrators may read" on public.neighbour_signal_station_map;
+create policy "administrators may read" on public.signal_station_map for select to authenticated using (public.is_administrator());
+create policy "administrators may read" on public.neighbour_signal_station_map for select to authenticated using (public.is_administrator());
+
+-- ===================================================================================== functions
+-- Every function the app calls is security definer with an empty search path and refuses a caller it cannot find.
+
+create or replace function public.app_token_hash(p_token text) returns bytea
+language sql immutable set search_path = '' as $$ select extensions.digest(convert_to(p_token, 'UTF8'), 'sha256') $$;
+revoke all on function public.app_token_hash(text) from public, anon, authenticated;
+
+create or replace function public.app_caller(p_token text) returns public.app_user
+language plpgsql stable security definer set search_path = '' as $$
+declare me public.app_user;
+begin
+    select * into me from public.app_user u where u.token_hash = public.app_token_hash(p_token) and u.status = 'active';
+    if not found then raise exception 'session_ended' using errcode = 'P0001'; end if;
+    return me;
+end $$;
+revoke all on function public.app_caller(text) from public, anon, authenticated;
+
+create or replace function public.setting_int(p_name text, p_default bigint) returns bigint
+language sql stable security definer set search_path = '' as $$
+    select coalesce((select s.int_value from public.base_setting s where s.name = p_name), p_default) $$;
+revoke all on function public.setting_int(text, bigint) from public, anon, authenticated;
+
+create or replace function public.pro_until(p_user bigint) returns timestamptz
+language sql stable security definer set search_path = '' as $$
+    select max(s.ends_at) from public.subscription s where s.user_id = p_user $$;
+revoke all on function public.pro_until(bigint) from public, anon, authenticated;
+
+-- A new install: a guest user tied to this phone. Returns the token the app keeps (only its hash stays here).
+create or replace function public.app_register(p_device_id text, p_app_version integer) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare v_token text := encode(extensions.gen_random_bytes(32), 'hex'); v_id bigint;
+begin
+    if p_device_id is null or length(p_device_id) not between 8 and 80 then raise exception 'bad_device' using errcode = 'P0001'; end if;
+    insert into public.app_user(device_id, token_hash, app_version) values (p_device_id, public.app_token_hash(v_token), p_app_version)
+        returning user_id into v_id;
+    return jsonb_build_object('user_id', v_id, 'token', v_token);
+end $$;
+revoke all on function public.app_register(text, integer) from public;
+grant execute on function public.app_register(text, integer) to anon, authenticated;
+
+-- Who I am, as the app shows it; the points count only once verified (competition rule).
+create or replace function public.app_me(p_token text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); v_points bigint;
+begin
+    update public.app_user set last_seen_at = now() where user_id = me.user_id;
+    select coalesce(sum(e.amount), 0) into v_points from public.point_entry e where e.user_id = me.user_id;
+    return jsonb_build_object(
+        'user_id', me.user_id, 'kyc_level', me.kyc_level, 'first_name', me.first_name, 'avatar_id', me.avatar_id,
+        'invite_code', case when me.kyc_level >= 1 then me.invite_code end,
+        'pro_until', public.pro_until(me.user_id), 'paid_pro', public.is_paid_pro(me.user_id), 'points', v_points, 'in_competition', me.kyc_level >= 1,
+        'server_time', now());
+end $$;
+revoke all on function public.app_me(text) from public;
+grant execute on function public.app_me(text) to anon, authenticated;
+
+-- Rides from the phone's outbox. Each is checked, stored once (by its id), then earns its points and medals here:
+-- the phone's own count is only a preview. Returns the ids the phone may delete from its outbox.
+create or replace function public.submit_rides(p_token text, p_rides jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+    me public.app_user := public.app_caller(p_token);
+    r jsonb; v jsonb; v_id uuid; v_seq integer; v_last timestamptz; v_ok boolean;
+    done uuid[] := '{}'; refused uuid[] := '{}';
+begin
+    if jsonb_typeof(p_rides) <> 'array' or jsonb_array_length(p_rides) > 50 then raise exception 'bad_batch' using errcode = 'P0001'; end if;
+    for r in select * from jsonb_array_elements(p_rides) loop
+        v_id := (r->>'id')::uuid;
+        if exists (select 1 from public.ride x where x.ride_id = v_id) then done := done || v_id; continue; end if;
+        -- Impossible rides are refused: too many stations, out of order, from the future, unknown stations.
+        v_ok := jsonb_typeof(r->'visits') = 'array' and jsonb_array_length(r->'visits') between 1 and 200
+            and (r->>'started_at')::timestamptz < now() + interval '1 day';
+        v_last := null;
+        if v_ok then
+            for v in select * from jsonb_array_elements(r->'visits') loop
+                if not exists (select 1 from public.stations s where s.station_id = (v->>'station_id')::integer)
+                   or (v_last is not null and (v->>'t')::timestamptz < v_last) then v_ok := false; exit; end if;
+                v_last := (v->>'t')::timestamptz;
+            end loop;
+        end if;
+        if not v_ok then refused := refused || v_id; continue; end if;
+        insert into public.ride(ride_id, user_id, device_id, started_at, origin_station_id, destination_station_id, reached, by_bus)
+            values (v_id, me.user_id, me.device_id, (r->>'started_at')::timestamptz, (r->>'origin')::integer,
+                    (r->>'destination')::integer, coalesce((r->>'reached')::boolean, false), coalesce((r->>'by_bus')::boolean, false));
+        v_seq := 0;
+        for v in select * from jsonb_array_elements(r->'visits') loop
+            insert into public.ride_visit(ride_id, seq, station_id, line_id, arrived_at)
+                values (v_id, v_seq, (v->>'station_id')::integer, v->>'line_id', (v->>'t')::timestamptz);
+            v_seq := v_seq + 1;
+        end loop;
+        perform public.award_ride(me.user_id, v_id);
+        done := done || v_id;
+    end loop;
+    return jsonb_build_object('accepted', to_jsonb(done), 'refused', to_jsonb(refused));
+end $$;
+revoke all on function public.submit_rides(text, jsonb) from public;
+grant execute on function public.submit_rides(text, jsonb) to anon, authenticated;
+
+-- Points of one ride (stations, new stations, the trip) under the daily cap, then the medals of the lines it touched.
+create or replace function public.award_ride(p_user bigint, p_ride uuid) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+    v_day date; v_today integer; v_cap integer := public.setting_int('daily_trip_points_max', 1500);
+    v_station integer; v_new integer; v_trip integer; v record; v_line record;
+    v_amount integer;
+begin
+    select (r.started_at at time zone 'Asia/Tehran')::date into v_day from public.ride r where r.ride_id = p_ride;
+    select coalesce(sum(e.amount), 0) into v_today from public.point_entry e join public.ride r on e.source_id like r.ride_id::text || '%'
+        where e.user_id = p_user and e.reason in ('station', 'new_station', 'trip') and (r.started_at at time zone 'Asia/Tehran')::date = v_day
+          and r.status = 'accepted';
+    select coalesce(max(points) filter (where rule_key = 'station'), 10), coalesce(max(points) filter (where rule_key = 'new_station'), 30),
+           coalesce(max(points) filter (where rule_key = 'trip'), 20)
+        into v_station, v_new, v_trip from public.point_rule where active;
+    for v in select rv.seq, rv.station_id from public.ride_visit rv where rv.ride_id = p_ride order by rv.seq loop
+        exit when v_today >= v_cap;
+        v_amount := least(v_station, v_cap - v_today);
+        insert into public.point_entry(user_id, amount, reason, source_id) values (p_user, v_amount, 'station', p_ride || ':' || v.seq)
+            on conflict do nothing;
+        v_today := v_today + v_amount;
+        if v_today < v_cap and not exists (
+            select 1 from public.ride_visit o join public.ride orr on orr.ride_id = o.ride_id
+            where orr.user_id = p_user and orr.status = 'accepted' and o.station_id = v.station_id and (orr.ride_id <> p_ride or o.seq < v.seq)) then
+            v_amount := least(v_new, v_cap - v_today);
+            insert into public.point_entry(user_id, amount, reason, source_id) values (p_user, v_amount, 'new_station', p_ride || ':new:' || v.station_id)
+                on conflict do nothing;
+            v_today := v_today + v_amount;
+        end if;
+    end loop;
+    if v_today < v_cap and (select count(distinct station_id) from public.ride_visit where ride_id = p_ride) >= 2 then
+        insert into public.point_entry(user_id, amount, reason, source_id) values (p_user, least(v_trip, v_cap - v_today), 'trip', p_ride::text)
+            on conflict do nothing;
+    end if;
+    -- A line is conquered when every station its trains stop at has been reached.
+    for v_line in select distinct d.line_id from public.ride_visit rv join public.direction_stops ds on ds.station_id = rv.station_id
+                  join public.line_directions d on d.direction_id = ds.direction_id where rv.ride_id = p_ride loop
+        if not exists (select 1 from public.user_medal m where m.user_id = p_user and m.line_id = v_line.line_id)
+           and not exists (
+               select 1 from public.direction_stops ds join public.line_directions d on d.direction_id = ds.direction_id
+               join public.stations s on s.station_id = ds.station_id
+               where d.line_id = v_line.line_id and ds.trains_stop_here and s.is_active
+                 and not exists (select 1 from public.ride_visit o join public.ride orr on orr.ride_id = o.ride_id
+                                 where orr.user_id = p_user and orr.status = 'accepted' and o.station_id = ds.station_id)) then
+            insert into public.user_medal(user_id, line_id) values (p_user, v_line.line_id);
+            insert into public.point_entry(user_id, amount, reason, source_id)
+                values (p_user, coalesce((select points from public.point_rule where rule_key = 'line' and active), 300), 'line', v_line.line_id)
+                on conflict do nothing;
+        end if;
+    end loop;
+end $$;
+revoke all on function public.award_ride(bigint, uuid) from public, anon, authenticated;
+
+-- An invite code: both verified, not one's own, another phone, once per person and once per phone.
+-- Both sides get the days of Pro and the points of base_setting.
+create or replace function public.redeem_invite(p_token text, p_code text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); host public.app_user; v_invite bigint;
+        v_days integer := public.setting_int('invite_reward_days', 7); v_points integer := public.setting_int('invite_reward_points', 500);
+        u bigint;
+begin
+    if me.kyc_level < 1 then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
+    select * into host from public.app_user where invite_code = upper(trim(p_code)) and status = 'active';
+    if not found or host.kyc_level < 1 then return jsonb_build_object('ok', false, 'reason', 'unknown_code'); end if;
+    if host.user_id = me.user_id then return jsonb_build_object('ok', false, 'reason', 'own_code'); end if;
+    if host.device_id = me.device_id then return jsonb_build_object('ok', false, 'reason', 'same_phone'); end if;
+    if exists (select 1 from public.invite where invitee_id = me.user_id) then return jsonb_build_object('ok', false, 'reason', 'already_used'); end if;
+    if exists (select 1 from public.invite where invitee_device_id = me.device_id) then return jsonb_build_object('ok', false, 'reason', 'phone_used'); end if;
+    insert into public.invite(inviter_id, invitee_id, invitee_device_id) values (host.user_id, me.user_id, me.device_id) returning invite_id into v_invite;
+    foreach u in array array[host.user_id, me.user_id] loop
+        insert into public.subscription(user_id, source, starts_at, ends_at, invite_id)
+            select u, 'invite', greatest(now(), coalesce(public.pro_until(u), now())),
+                   greatest(now(), coalesce(public.pro_until(u), now())) + make_interval(days => v_days), v_invite;
+        insert into public.point_entry(user_id, amount, reason, source_id) values (u, v_points, 'invite', v_invite::text);
+    end loop;
+    return jsonb_build_object('ok', true, 'days', v_days, 'points', v_points);
+end $$;
+revoke all on function public.redeem_invite(text, text) from public;
+grant execute on function public.redeem_invite(text, text) to anon, authenticated;
+
+-- What a user may still move today in [p_operation]: null = no limit.
+create or replace function public.limit_left(p_user bigint, p_operation text) returns bigint
+language plpgsql stable security definer set search_path = '' as $$
+declare v_type text; v_max bigint; v_used bigint; v_kinds text[];
+begin
+    select case when exists (select 1 from public.seller s where s.owner_user_id = p_user and s.status = 'approved' and s.kind = 'shop') then 'shop'
+                when exists (select 1 from public.seller s where s.owner_user_id = p_user and s.status = 'approved') then 'vendor'
+                else 'normal' end into v_type;
+    select l.daily_max_rial into v_max from public.limit_rule l
+        where l.operation = p_operation and (l.user_id = p_user or (l.user_id is null and l.user_type = v_type))
+        order by l.user_id nulls last limit 1;
+    if v_max is null then return null; end if;
+    v_kinds := case when p_operation = 'withdraw' then array['withdraw'] else array[p_operation] end;
+    select coalesce(sum(t.amount_rial), 0) into v_used from public.wallet_transaction t
+        where t.initiated_by = p_user and t.kind = any (v_kinds) and t.status in ('pending', 'done')
+          and (t.created_at at time zone 'Asia/Tehran')::date = (now() at time zone 'Asia/Tehran')::date;
+    return greatest(v_max - v_used, 0);
+end $$;
+revoke all on function public.limit_left(bigint, text) from public, anon, authenticated;
+
+create or replace function public.wallet_of(p_user bigint) returns public.wallet
+language plpgsql volatile security definer set search_path = '' as $$
+declare w public.wallet;
+begin
+    select * into w from public.wallet where user_id = p_user;
+    if not found then
+        insert into public.wallet(owner_type, user_id, wallet_code) values ('user', p_user, lpad((p_user * 7919 % 100000000)::text, 8, '0') || p_user)
+            returning * into w;
+    end if;
+    return w;
+end $$;
+revoke all on function public.wallet_of(bigint) from public, anon, authenticated;
+
+create or replace function public.wallet_balance(p_token text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); w public.wallet;
+begin
+    if me.kyc_level < 1 then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
+    w := public.wallet_of(me.user_id);
+    return jsonb_build_object('ok', true, 'wallet_code', w.wallet_code, 'balance_rial', w.balance_rial,
+        'transfer_left', public.limit_left(me.user_id, 'transfer'), 'withdraw_left', public.limit_left(me.user_id, 'withdraw'));
+end $$;
+revoke all on function public.wallet_balance(text) from public;
+grant execute on function public.wallet_balance(text) to anon, authenticated;
+
+-- Money from the caller's wallet to another's: to a person ('transfer') or to a seller ('purchase'). Both sides verified,
+-- within the day's limit, never twice for one request key, and the two entries always add up to zero.
+create or replace function public.wallet_send(p_token text, p_to_code text, p_amount_rial bigint, p_request_key text, p_kind text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); src public.wallet; dst public.wallet; dst_user public.app_user;
+        v_left bigint; v_tx bigint;
+begin
+    if p_kind not in ('transfer', 'purchase') or p_amount_rial is null or p_amount_rial <= 0 or length(coalesce(p_request_key, '')) < 8 then
+        return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
+    if exists (select 1 from public.wallet_transaction where request_key = p_request_key) then
+        return jsonb_build_object('ok', true, 'repeat', true); end if;
+    if me.kyc_level < 1 then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
+    if public.setting_int('wallet_enabled', 0) = 0 then return jsonb_build_object('ok', false, 'reason', 'wallet_off'); end if;
+    src := public.wallet_of(me.user_id);
+    select * into dst from public.wallet where wallet_code = p_to_code and status = 'active' and owner_type = 'user';
+    if not found or dst.wallet_id = src.wallet_id then return jsonb_build_object('ok', false, 'reason', 'unknown_wallet'); end if;
+    select * into dst_user from public.app_user where user_id = dst.user_id;
+    if dst_user.kyc_level < 1 or dst_user.status <> 'active' then return jsonb_build_object('ok', false, 'reason', 'receiver_not_verified'); end if;
+    if p_kind = 'purchase' and not exists (select 1 from public.seller s where s.owner_user_id = dst.user_id and s.status = 'approved' and s.active and not s.removed) then
+        return jsonb_build_object('ok', false, 'reason', 'not_a_seller'); end if;
+    v_left := public.limit_left(me.user_id, p_kind);
+    if v_left is not null and p_amount_rial > v_left then return jsonb_build_object('ok', false, 'reason', 'daily_limit', 'left', v_left); end if;
+    -- Both wallets locked in id order: two transfers at once never deadlock or spend the same money twice.
+    perform 1 from public.wallet where wallet_id in (src.wallet_id, dst.wallet_id) order by wallet_id for update;
+    select * into src from public.wallet where wallet_id = src.wallet_id;
+    if src.status <> 'active' then return jsonb_build_object('ok', false, 'reason', 'wallet_blocked'); end if;
+    if src.balance_rial < p_amount_rial then return jsonb_build_object('ok', false, 'reason', 'not_enough'); end if;
+    insert into public.wallet_transaction(kind, amount_rial, initiated_by, request_key) values (p_kind, p_amount_rial, me.user_id, p_request_key)
+        returning transaction_id into v_tx;
+    update public.wallet set balance_rial = balance_rial - p_amount_rial where wallet_id = src.wallet_id;
+    update public.wallet set balance_rial = balance_rial + p_amount_rial where wallet_id = dst.wallet_id;
+    insert into public.ledger_entry(transaction_id, wallet_id, amount_rial, balance_after_rial)
+        select v_tx, w.wallet_id, case when w.wallet_id = src.wallet_id then -p_amount_rial else p_amount_rial end, w.balance_rial
+        from public.wallet w where w.wallet_id in (src.wallet_id, dst.wallet_id);
+    return jsonb_build_object('ok', true, 'transaction_id', v_tx,
+        'receiver', coalesce(dst_user.first_name, '') || ' ' || coalesce(dst_user.last_name, ''));
+end $$;
+revoke all on function public.wallet_send(text, text, bigint, text, text) from public;
+grant execute on function public.wallet_send(text, text, bigint, text, text) to anon, authenticated;
+
+-- What needs an outside provider (SMS, Shahkar, the payment gateway, the bank) gets its own functions when one is
+-- connected; the placeholder that only answered "not available" was removed (Dec 2026: nothing called it).
+drop function if exists public.provider_action(text, text, jsonb);
+
+-- ===================================================================================== hardening (Dec 2026)
+-- One guest per phone and edition (owner, Dec 2026): installing again on the same phone rejoins that phone's guest
+-- (same points, same rides) with a new token, so the old one stops working. Only an unverified guest is rejoined this
+-- way; a verified account is reached by signing in. A broad limit keeps a script from flooding the table.
+create table if not exists public.registration_log (
+    log_id bigint generated always as identity primary key, device_id text not null, created_at timestamptz not null default now()
+);
+create index if not exists registration_log_device on public.registration_log(device_id, created_at);
+alter table public.registration_log enable row level security;
+revoke all on table public.registration_log from anon, authenticated;
+-- The two editions on one phone share its device id: each keeps its own guest.
+alter table public.app_user add column if not exists app_id text not null default 'ir.metromax';
+create index if not exists app_user_device on public.app_user(device_id, app_id);
+
+-- Phones (per edition) that already had the welcome days of Pro: kept even when their guest is removed.
+create table if not exists public.welcome_given (
+    device_id text not null, app_id text not null, given_at timestamptz not null default now(), primary key (device_id, app_id)
+);
+alter table public.welcome_given enable row level security;
+revoke all on table public.welcome_given from anon, authenticated;
+alter table public.subscription drop constraint if exists subscription_source_check;
+alter table public.subscription add constraint subscription_source_check
+    check (source in ('purchase', 'invite', 'points', 'admin_gift', 'welcome'));
+
+-- The welcome days of Pro (owner, Dec 2026: 30 days, 180 for the admin edition), once per phone and edition: given at
+-- the first registration or, for a phone that has none yet, at its next sync (app_entitlement). A reinstall rejoins the
+-- same guest, so what is left of them stays.
+create or replace function public.grant_welcome(p_user bigint) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare u public.app_user;
+begin
+    select * into u from public.app_user where user_id = p_user;
+    if u.user_id is null or u.status <> 'active' then return; end if;
+    insert into public.welcome_given(device_id, app_id) values (u.device_id, u.app_id) on conflict do nothing;
+    if found then
+        insert into public.subscription(user_id, source, starts_at, ends_at)
+            values (u.user_id, 'welcome', now(), now() + make_interval(days => (case when u.app_id = 'ir.metromax.admin'
+                then public.setting_int('welcome_pro_days_admin', 180) else public.setting_int('welcome_pro_days', 30) end)::integer));
+    end if;
+end $$;
+revoke all on function public.grant_welcome(bigint) from public, anon, authenticated;
+
+drop function if exists public.app_register(text, integer);
+create or replace function public.app_register(p_device_id text, p_app_version integer, p_app_id text default 'ir.metromax') returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare v_token text := encode(extensions.gen_random_bytes(32), 'hex'); v_id bigint; v_app text := coalesce(p_app_id, 'ir.metromax');
+begin
+    if p_device_id is null or length(p_device_id) not between 8 and 80 then raise exception 'bad_device' using errcode = 'P0001'; end if;
+    if v_app not in ('ir.metromax', 'ir.metromax.admin') then raise exception 'bad_app' using errcode = 'P0001'; end if;
+    if (select count(*) from public.registration_log r where r.created_at > now() - interval '1 minute') >= 300 then
+        raise exception 'too_many' using errcode = 'P0001';
+    end if;
+    insert into public.registration_log(device_id) values (p_device_id);
+    update public.app_user u set token_hash = public.app_token_hash(v_token), session_version = u.session_version + 1,
+            app_version = p_app_version, last_seen_at = now()
+        where u.user_id = (select x.user_id from public.app_user x where x.device_id = p_device_id and x.app_id = v_app
+                           and x.kyc_level = 0 and x.status = 'active' order by x.last_seen_at desc limit 1)
+        returning u.user_id into v_id;
+    if v_id is not null then
+        perform public.grant_welcome(v_id);
+        return jsonb_build_object('user_id', v_id, 'token', v_token, 'rejoined', true);
+    end if;
+    insert into public.app_user(device_id, app_id, token_hash, app_version) values (p_device_id, v_app, public.app_token_hash(v_token), p_app_version)
+        returning user_id into v_id;
+    perform public.grant_welcome(v_id);
+    return jsonb_build_object('user_id', v_id, 'token', v_token, 'rejoined', false);
+end $$;
+revoke all on function public.app_register(text, integer, text) from public;
+grant execute on function public.app_register(text, integer, text) to anon, authenticated;
+
+-- Guests are never removed (owner, Dec 2026): a phone's guest and its device id stay, so a reinstall rejoins it and
+-- never gets the welcome days again. Only the week-old registration log is pruned (the name stays for the cron job).
+create or replace function public.remove_idle_guests() returns integer
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+    delete from public.registration_log where created_at < now() - interval '7 days';
+    return 0;
+end $$;
+revoke all on function public.remove_idle_guests() from public, anon, authenticated;
+
+-- One ride's doubts (owner, Dec 2026: nothing is refused for them; a skipped station or an odd time is just as likely a
+-- fault of the app, and such rides show where to look). The reason (in Persian, for the admin) is kept with the ride,
+-- whose status is then 'suspicious': it earns nothing until an administrator approves it (ride_decide). Null: nothing odd.
+alter table public.ride add column if not exists doubt text;
+drop function if exists public.ride_is_plausible(jsonb);
+create or replace function public.ride_doubt(r jsonb) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare v jsonb; v_start timestamptz; v_t timestamptz; v_last timestamptz; v_lat double precision; v_lon double precision;
+        p_lat double precision; p_lon double precision; v_m double precision; v_n integer := 0;
+begin
+    v_start := (r->>'started_at')::timestamptz;
+    if v_start > now() + interval '10 minutes' then return 'شروع سفر در آینده'; end if;
+    if v_start < now() - interval '45 days' then return 'قدیمی‌تر از ۴۵ روز'; end if;
+    for v in select * from jsonb_array_elements(r->'visits') loop
+        v_n := v_n + 1;
+        v_t := (v->>'t')::timestamptz;
+        if v_t < v_start - interval '1 minute' or v_t > v_start + interval '6 hours' then return 'ایستگاه ' || v_n || ': بیرون از زمان سفر'; end if;
+        if v_last is not null and v_t < v_last then return 'ایستگاه ' || v_n || ': خارج از ترتیب زمانی'; end if;
+        select st.latitude, st.longitude into v_lat, v_lon from public.stations st where st.station_id = (v->>'station_id')::integer;
+        if p_lat is not null and v_lat is not null then
+            v_m := 6371000 * 2 * asin(sqrt(power(sin(radians(v_lat - p_lat) / 2), 2)
+                   + cos(radians(p_lat)) * cos(radians(v_lat)) * power(sin(radians(v_lon - p_lon) / 2), 2)));
+            if v_m > 3000 and v_m / greatest(extract(epoch from v_t - v_last), 1) > 150 / 3.6 then
+                return 'ایستگاه ' || v_n || ': ' || round(v_m) || ' متر سریع‌تر از ۱۵۰ کیلومتر بر ساعت'; end if;
+        end if;
+        p_lat := v_lat;
+        p_lon := v_lon;
+        v_last := v_t;
+    end loop;
+    return null;
+end $$;
+revoke all on function public.ride_doubt(jsonb) from public, anon, authenticated;
+
+-- Each ride on its own: only one that cannot be stored (malformed, no visits, more than 200, a station that does not
+-- exist) is refused, without failing the whole batch; an odd one is kept with its doubt.
+create or replace function public.submit_rides(p_token text, p_rides jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+    me public.app_user := public.app_caller(p_token);
+    r jsonb; v jsonb; v_id uuid; v_seq integer; v_key text; v_doubt text;
+    done text[] := '{}'; refused text[] := '{}';
+begin
+    if jsonb_typeof(p_rides) <> 'array' or jsonb_array_length(p_rides) > 50 then raise exception 'bad_batch' using errcode = 'P0001'; end if;
+    for r in select * from jsonb_array_elements(p_rides) loop
+        v_key := coalesce(r->>'id', '');
+        begin
+            v_id := v_key::uuid;
+            if exists (select 1 from public.ride x where x.ride_id = v_id) then done := done || v_key; continue; end if;
+            if jsonb_typeof(r->'visits') <> 'array' or jsonb_array_length(r->'visits') not between 1 and 200
+               or exists (select 1 from jsonb_array_elements(r->'visits') x
+                          where not exists (select 1 from public.stations s where s.station_id = (x->>'station_id')::integer)) then
+                refused := refused || v_key; continue;
+            end if;
+            v_doubt := public.ride_doubt(r);
+            insert into public.ride(ride_id, user_id, device_id, started_at, origin_station_id, destination_station_id, reached, by_bus, status, doubt)
+                values (v_id, me.user_id, me.device_id, (r->>'started_at')::timestamptz, (r->>'origin')::integer,
+                        (r->>'destination')::integer, coalesce((r->>'reached')::boolean, false), coalesce((r->>'by_bus')::boolean, false),
+                        case when v_doubt is null then 'accepted' else 'suspicious' end, v_doubt);
+            v_seq := 0;
+            for v in select * from jsonb_array_elements(r->'visits') loop
+                insert into public.ride_visit(ride_id, seq, station_id, line_id, arrived_at)
+                    values (v_id, v_seq, (v->>'station_id')::integer, v->>'line_id', (v->>'t')::timestamptz);
+                v_seq := v_seq + 1;
+            end loop;
+            -- An odd ride earns its points only when an administrator approves it (ride_decide).
+            if v_doubt is null then perform public.award_ride(me.user_id, v_id); end if;
+            done := done || v_key;
+        exception when others then
+            refused := refused || v_key;
+        end;
+    end loop;
+    return jsonb_build_object('accepted', to_jsonb(done), 'refused', to_jsonb(refused));
+end $$;
+revoke all on function public.submit_rides(text, jsonb) from public;
+grant execute on function public.submit_rides(text, jsonb) to anon, authenticated;
+
+-- Points exchanged for days of Pro: kept apart, so exchanging never lowers the rank (owner, Nov 2026).
+create table if not exists public.points_spend (
+    spend_id bigint generated always as identity primary key, user_id bigint not null references public.app_user(user_id),
+    points integer not null check (points > 0), days integer not null check (days > 0),
+    subscription_id bigint references public.subscription(subscription_id), created_at timestamptz not null default now()
+);
+alter table public.points_spend enable row level security;
+revoke all on table public.points_spend from anon, authenticated;
+
+-- What the app shows as confirmed: the server's points, medals and rank.
+create or replace function public.app_me(p_token text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); v_points bigint; v_spent bigint;
+begin
+    update public.app_user set last_seen_at = now() where user_id = me.user_id;
+    select coalesce(sum(e.amount), 0) into v_points from public.point_entry e where e.user_id = me.user_id;
+    select coalesce(sum(s.points), 0) into v_spent from public.points_spend s where s.user_id = me.user_id;
+    return jsonb_build_object('points_spent', v_spent,
+        'rides_in_review', (select count(*) from public.ride r where r.user_id = me.user_id and r.status = 'suspicious'),
+        'user_id', me.user_id, 'kyc_level', me.kyc_level, 'first_name', me.first_name, 'avatar_id', me.avatar_id,
+        'invite_code', case when me.kyc_level >= 1 then me.invite_code end,
+        'pro_until', public.pro_until(me.user_id), 'paid_pro', public.is_paid_pro(me.user_id), 'points', v_points, 'in_competition', me.kyc_level >= 1,
+        'medals', coalesce((select jsonb_agg(m.line_id order by m.line_id) from public.user_medal m where m.user_id = me.user_id), '[]'::jsonb),
+        'rides', (select count(*) from public.ride r where r.user_id = me.user_id),
+        'rank', (select max(d.level) from public.rank_def d where d.min_points <= v_points),
+        'server_time', now());
+end $$;
+revoke all on function public.app_me(text) from public;
+grant execute on function public.app_me(text) to anon, authenticated;
+
+-- Days of Pro for points (points_per_pro_day each), from the points the server counted: the Pro then holds everywhere
+-- (signed by app_entitlement), not only on the phone that exchanged.
+create or replace function public.points_to_pro(p_token text, p_days integer) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); v_cost bigint; v_left bigint; v_from timestamptz; v_sub bigint;
+begin
+    if p_days is null or p_days not between 1 and 365 then return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
+    perform 1 from public.app_user where user_id = me.user_id for update;   -- one exchange at a time per person
+    v_cost := p_days * public.setting_int('points_per_pro_day', 1000);
+    v_left := (select coalesce(sum(amount), 0) from public.point_entry where user_id = me.user_id)
+            - (select coalesce(sum(points), 0) from public.points_spend where user_id = me.user_id);
+    if v_left < v_cost then return jsonb_build_object('ok', false, 'reason', 'not_enough', 'balance', v_left); end if;
+    v_from := greatest(now(), coalesce(public.pro_until(me.user_id), now()));
+    insert into public.subscription(user_id, source, starts_at, ends_at) values (me.user_id, 'points', v_from, v_from + make_interval(days => p_days))
+        returning subscription_id into v_sub;
+    insert into public.points_spend(user_id, points, days, subscription_id) values (me.user_id, v_cost, p_days, v_sub);
+    return jsonb_build_object('ok', true, 'pro_until', public.pro_until(me.user_id), 'balance', v_left - v_cost);
+end $$;
+revoke all on function public.points_to_pro(text, integer) from public;
+grant execute on function public.points_to_pro(text, integer) to anon, authenticated;
+
+-- ===================================================================================== signatures (Dec 2026)
+-- One Ed25519 key (tools/publish/signing.py): its private half in Vault for the subscription signatures, the reference
+-- bundles signed on the owner's PC; the app holds the public half and refuses anything else.
+create extension if not exists pgsodium;
+
+-- A signed copy of a reference dataset (the app's metro.db), uploaded by tools/publish/publish_reference.py. Public
+-- data: everyone may read it; the app checks the signature, the checksum and the version before using it.
+create table if not exists public.reference_bundle (
+    dataset text not null, version bigint not null, data bytea not null, checksum_sha256 text not null,
+    signature text not null, min_app_version integer not null default 0, created_at timestamptz not null default now(),
+    primary key (dataset, version)
+);
+alter table public.reference_bundle enable row level security;
+revoke all on table public.reference_bundle from anon, authenticated;
+comment on table public.reference_bundle is 'بسته‌های امضاشدهٔ دادهٔ مرجع برای به‌روزرسانی گوشی';
+
+-- data_version.version holds the app's data_version (a big number): widened before use.
+alter table public.data_version alter column version type bigint;
+
+-- The newest bundle of a dataset, if it is newer than the phone's (returns nothing otherwise).
+create or replace function public.reference_bundle_newer(p_dataset text, p_have bigint, p_app_version integer) returns jsonb
+language sql stable security definer set search_path = '' as $$
+    select jsonb_build_object('dataset', b.dataset, 'version', b.version, 'data', encode(b.data, 'hex'),
+                              'checksum_sha256', b.checksum_sha256, 'signature', b.signature, 'min_app_version', b.min_app_version)
+    from public.reference_bundle b
+    where b.dataset = p_dataset and b.version > p_have and b.min_app_version <= p_app_version
+    order by b.version desc limit 1 $$;
+revoke all on function public.reference_bundle_newer(text, bigint, integer) from public;
+grant execute on function public.reference_bundle_newer(text, bigint, integer) to anon, authenticated;
+
+-- The caller's subscription end, signed: kept on the phone it proves Pro offline (underground) until it ends, and
+-- cannot be made up or stretched there.
+create or replace function public.app_entitlement(p_token text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); v_until bigint; v_now bigint; v_message text; v_secret text;
+begin
+    perform public.grant_welcome(me.user_id);
+    v_until := coalesce(floor(extract(epoch from public.pro_until(me.user_id)) * 1000)::bigint, 0);
+    v_now := floor(extract(epoch from now()) * 1000)::bigint;
+    v_message := 'metromax-entitlement-v1|' || me.user_id || '|' || v_until || '|' || v_now;
+    select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'metromax_signing_key';
+    if v_secret is null then return jsonb_build_object('ok', false, 'reason', 'no_key'); end if;
+    return jsonb_build_object('ok', true, 'user_id', me.user_id, 'pro_until_ms', v_until, 'server_time_ms', v_now,
+        'signature', encode(pgsodium.crypto_sign_detached(convert_to(v_message, 'UTF8'), decode(v_secret, 'hex')), 'hex'));
+end $$;
+revoke all on function public.app_entitlement(text) from public;
+grant execute on function public.app_entitlement(text) to anon, authenticated;
+
+-- ===================================================================================== chat and sellers on the server (Dec 2026)
+-- Built but switched off (base_setting chat_online / shops_online = 0) until verified users exist; the app keeps its
+-- local stand-ins meanwhile.
+
+-- Pro, or everyone while base_setting pro_for_all is 1 (owner, Dec 2026: a free period; verifying still needs is_paid_pro).
+create or replace function public.is_pro(p_user bigint) returns boolean
+language sql stable security definer set search_path = '' as $$
+    select public.setting_int('pro_for_all', 0) = 1 or coalesce(public.pro_until(p_user) > now(), false) $$;
+revoke all on function public.is_pro(bigint) from public, anon, authenticated;
+
+-- Pro paid with money (owner, Dec 2026: verifying needs a bought subscription; welcome, invite, admin gifts and Pro
+-- bought with points all count as gifts here).
+create or replace function public.is_paid_pro(p_user bigint) returns boolean
+language sql stable security definer set search_path = '' as $$
+    select exists (select 1 from public.subscription s where s.user_id = p_user and s.source = 'purchase'
+                   and s.starts_at <= now() and s.ends_at > now()) $$;
+revoke all on function public.is_paid_pro(bigint) from public, anon, authenticated;
+
+-- A message: Pro and verified, chat switched on, not banned, one per chat_message_gap_sec, no banned word.
+create or replace function public.chat_send(p_token text, p_room jsonb, p_alias text, p_body text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); v_room text := p_room->>'room_id'; v_body text := trim(coalesce(p_body, ''));
+        v_id bigint;
+begin
+    if public.setting_int('chat_enabled', 1) = 0 then return jsonb_build_object('ok', false, 'reason', 'chat_off'); end if;
+    if me.kyc_level < 1 or not public.is_pro(me.user_id) then return jsonb_build_object('ok', false, 'reason', 'not_allowed'); end if;
+    if exists (select 1 from public.user_ban b where b.user_id = me.user_id and b.until > now()) then
+        return jsonb_build_object('ok', false, 'reason', 'banned'); end if;
+    if length(v_body) not between 1 and 50 or v_room is null or length(trim(coalesce(p_alias, ''))) not between 1 and 30 then
+        return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
+    if exists (select 1 from public.chat_message m where m.user_id = me.user_id
+               and m.created_at > now() - make_interval(secs => public.setting_int('chat_message_gap_sec', 10))) then
+        return jsonb_build_object('ok', false, 'reason', 'too_soon'); end if;
+    if exists (select 1 from public.banned_word w where position(w.word in v_body) > 0) then
+        return jsonb_build_object('ok', false, 'reason', 'banned_word'); end if;
+    insert into public.chat_room(room_id, kind, city_id, line_id, trip_no, station_id, service_date)
+        values (v_room, coalesce(p_room->>'kind', 'station'), coalesce(p_room->>'city_id', 'tehran'), p_room->>'line_id',
+                (p_room->>'trip_no')::integer, (p_room->>'station_id')::integer, (now() at time zone 'Asia/Tehran')::date)
+        on conflict (room_id) do nothing;
+    insert into public.chat_message(room_id, user_id, alias, body) values (v_room, me.user_id, trim(p_alias), v_body) returning message_id into v_id;
+    return jsonb_build_object('ok', true, 'message_id', v_id);
+end $$;
+revoke all on function public.chat_send(text, jsonb, text, text) from public;
+grant execute on function public.chat_send(text, jsonb, text, text) to anon, authenticated;
+
+-- A room's visible messages after [p_after] (the newest 99), without those of people the caller hid; any app user reads.
+create or replace function public.chat_messages(p_token text, p_room text, p_after bigint) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token);
+begin
+    -- Everyone reads (owner, Dec 2026: guests only read and watch); writing and reporting need Pro and verification.
+    if public.setting_int('chat_enabled', 1) = 0 then return '[]'::jsonb; end if;
+    return coalesce((select jsonb_agg(x order by (x->>'message_id')::bigint) from (
+        select jsonb_build_object('message_id', m.message_id, 'alias', m.alias, 'body', m.body, 'mine', m.user_id = me.user_id,
+                                  'created_at', m.created_at) as x
+        from public.chat_message m
+        where m.room_id = p_room and m.message_id > coalesce(p_after, 0) and m.status = 'visible'
+          and m.created_at > now() - interval '1 day'
+          and not exists (select 1 from public.user_block b where b.user_id = me.user_id and b.blocked_user_id = m.user_id)
+        order by m.message_id desc limit 99) q), '[]'::jsonb);
+end $$;
+revoke all on function public.chat_messages(text, text, bigint) from public;
+grant execute on function public.chat_messages(text, text, bigint) to anon, authenticated;
+
+-- A report: hidden once chat_hide_reports different people reported it.
+create or replace function public.chat_report_message(p_token text, p_message bigint, p_reason text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); v_count integer;
+begin
+    if not exists (select 1 from public.chat_message where message_id = p_message) then return jsonb_build_object('ok', false, 'reason', 'unknown'); end if;
+    -- Only people who may chat count: guests are cheap to make, so a guest's report would let one person hide anything.
+    if me.kyc_level < 1 or not public.is_pro(me.user_id) then return jsonb_build_object('ok', false, 'reason', 'not_allowed'); end if;
+    insert into public.chat_report(message_id, reporter_id, reason) values (p_message, me.user_id, left(p_reason, 200)) on conflict do nothing;
+    select count(distinct reporter_id) into v_count from public.chat_report where message_id = p_message;
+    if v_count >= public.setting_int('chat_hide_reports', 3) then update public.chat_message set status = 'hidden' where message_id = p_message; end if;
+    return jsonb_build_object('ok', true, 'reports', v_count);
+end $$;
+revoke all on function public.chat_report_message(text, bigint, text) from public;
+grant execute on function public.chat_report_message(text, bigint, text) to anon, authenticated;
+
+-- Registering a shop (verification 3) or a vendor (verification 2); it waits for an admin.
+create or replace function public.seller_register(p_token text, p_kind text, p_name text, p_description text, p_details jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); v_id bigint; s text;
+        v_need smallint := (case when p_kind = 'shop' then 3 else 2 end);
+begin
+    if p_kind not in ('shop', 'vendor') or length(trim(coalesce(p_name, ''))) not between 2 and 60 then
+        return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
+    if me.kyc_level < v_need then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
+    insert into public.seller(owner_user_id, kind, name, description, invited_by_id)
+        values (me.user_id, p_kind, trim(p_name), left(p_description, 500), (select user_id from public.app_user where invite_code = p_details->>'invited_by'))
+        returning seller_id into v_id;
+    if p_kind = 'shop' then
+        insert into public.shop_detail(seller_id, station_id, category, location, phone, opens_min, closes_min)
+            values (v_id, (p_details->>'station_id')::integer, coalesce(p_details->>'category', 'other'), p_details->>'location',
+                    p_details->>'phone', coalesce((p_details->>'opens_min')::smallint, 480), coalesce((p_details->>'closes_min')::smallint, 1260));
+    else
+        insert into public.vendor_detail(seller_id, sells, area) values (v_id, coalesce(p_details->>'sells', ''), p_details->>'area');
+        for s in select jsonb_array_elements_text(coalesce(p_details->'lines', '[]'::jsonb)) loop
+            insert into public.vendor_line(seller_id, line_id) values (v_id, s) on conflict do nothing; end loop;
+        for s in select jsonb_array_elements_text(coalesce(p_details->'stations', '[]'::jsonb)) limit 10 loop
+            insert into public.vendor_station(seller_id, station_id) values (v_id, s::integer) on conflict do nothing; end loop;
+    end if;
+    return jsonb_build_object('ok', true, 'seller_id', v_id, 'status', 'pending');
+end $$;
+revoke all on function public.seller_register(text, text, text, text, jsonb) from public;
+grant execute on function public.seller_register(text, text, text, text, jsonb) to anon, authenticated;
+
+-- What everyone sees: approved, open sellers (of a station, or all), with their rating and the code to pay them.
+create or replace function public.seller_public(p_station integer default null) returns jsonb
+language sql stable security definer set search_path = '' as $$
+    select coalesce(jsonb_agg(jsonb_build_object(
+        'seller_id', s.seller_id, 'kind', s.kind, 'name', s.name, 'description', s.description, 'wallet_discount', s.wallet_discount,
+        'owner_name', trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), 'wallet_code', w.wallet_code,
+        'station_id', d.station_id, 'category', d.category, 'location', d.location, 'opens_min', d.opens_min, 'closes_min', d.closes_min,
+        'sells', v.sells, 'area', v.area,
+        'rating', (select round(avg(r.rating)::numeric, 1) from public.seller_review r where r.seller_id = s.seller_id and r.status = 'visible'),
+        'reviews', (select count(*) from public.seller_review r where r.seller_id = s.seller_id and r.status = 'visible')
+    ) order by s.name), '[]'::jsonb)
+    from public.seller s join public.app_user u on u.user_id = s.owner_user_id
+    left join public.wallet w on w.user_id = s.owner_user_id
+    left join public.shop_detail d on d.seller_id = s.seller_id left join public.vendor_detail v on v.seller_id = s.seller_id
+    where s.status = 'approved' and s.active and not s.removed
+      and (p_station is null or d.station_id = p_station
+           or exists (select 1 from public.vendor_station vs where vs.seller_id = s.seller_id and vs.station_id = p_station)) $$;
+revoke all on function public.seller_public(integer) from public;
+grant execute on function public.seller_public(integer) to anon, authenticated;
+
+create or replace function public.seller_products(p_seller bigint) returns jsonb
+language sql stable security definer set search_path = '' as $$
+    select coalesce(jsonb_agg(jsonb_build_object('product_id', p.product_id, 'name', p.name, 'price_rial', p.price_rial,
+        'description', p.description, 'available', p.available) order by p.name), '[]'::jsonb)
+    from public.product p join public.seller s on s.seller_id = p.seller_id where p.seller_id = p_seller and s.status = 'approved' $$;
+revoke all on function public.seller_products(bigint) from public;
+grant execute on function public.seller_products(bigint) to anon, authenticated;
+
+-- The owner keeps their products.
+create or replace function public.product_save(p_token text, p_seller bigint, p_product jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); v_id bigint := (p_product->>'product_id')::bigint;
+begin
+    if not exists (select 1 from public.seller where seller_id = p_seller and owner_user_id = me.user_id and not removed) then
+        return jsonb_build_object('ok', false, 'reason', 'not_owner'); end if;
+    if length(trim(coalesce(p_product->>'name', ''))) not between 1 and 80 or coalesce((p_product->>'price_rial')::bigint, -1) < 0 then
+        return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
+    if v_id is null then
+        insert into public.product(seller_id, name, price_rial, description, available)
+            values (p_seller, trim(p_product->>'name'), (p_product->>'price_rial')::bigint, left(p_product->>'description', 300),
+                    coalesce((p_product->>'available')::boolean, true)) returning product_id into v_id;
+    else
+        update public.product set name = trim(p_product->>'name'), price_rial = (p_product->>'price_rial')::bigint,
+            description = left(p_product->>'description', 300), available = coalesce((p_product->>'available')::boolean, true), updated_at = now()
+        where product_id = v_id and seller_id = p_seller;
+        if not found then return jsonb_build_object('ok', false, 'reason', 'unknown'); end if;
+    end if;
+    return jsonb_build_object('ok', true, 'product_id', v_id);
+end $$;
+revoke all on function public.product_save(text, bigint, jsonb) from public;
+grant execute on function public.product_save(text, bigint, jsonb) to anon, authenticated;
+
+-- A review: only someone who paid this seller, once.
+create or replace function public.seller_review_add(p_token text, p_seller bigint, p_rating integer, p_body text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); v_tx bigint;
+begin
+    if p_rating not between 1 and 5 then return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
+    select t.transaction_id into v_tx from public.wallet_transaction t
+        join public.ledger_entry e on e.transaction_id = t.transaction_id and e.amount_rial > 0
+        join public.wallet w on w.wallet_id = e.wallet_id
+        join public.seller s on s.owner_user_id = w.user_id and s.seller_id = p_seller
+        where t.initiated_by = me.user_id and t.kind = 'purchase' and t.status = 'done' order by t.transaction_id desc limit 1;
+    if v_tx is null then return jsonb_build_object('ok', false, 'reason', 'no_purchase'); end if;
+    insert into public.seller_review(seller_id, user_id, transaction_id, rating, body) values (p_seller, me.user_id, v_tx, p_rating, left(p_body, 500))
+        on conflict (seller_id, user_id) do nothing;
+    if not found then return jsonb_build_object('ok', false, 'reason', 'already_reviewed'); end if;
+    return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.seller_review_add(text, bigint, integer, text) from public;
+grant execute on function public.seller_review_add(text, bigint, integer, text) to anon, authenticated;
+
+-- An admin approves or rejects a seller (signed in as an administrator); kept in the audit log.
+create or replace function public.seller_decide(p_seller bigint, p_approve boolean, p_note text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare v_old text;
+begin
+    if not public.is_administrator() then raise exception 'not an administrator'; end if;
+    select status into v_old from public.seller where seller_id = p_seller;
+    if not found then return jsonb_build_object('ok', false, 'reason', 'unknown'); end if;
+    update public.seller set status = case when p_approve then 'approved' else 'rejected' end, review_note = left(p_note, 300),
+        reviewed_by = auth.uid() where seller_id = p_seller;
+    insert into public.audit_log(admin_id, action, table_name, record_id, old_value, new_value)
+        values (auth.uid(), 'seller_decide', 'seller', p_seller::text, jsonb_build_object('status', v_old),
+                jsonb_build_object('status', case when p_approve then 'approved' else 'rejected' end, 'note', p_note));
+    return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.seller_decide(bigint, boolean, text) from public, anon;
+grant execute on function public.seller_decide(bigint, boolean, text) to authenticated;
+
+-- ===================================================================================== review of odd rides; mission and quiz points (Dec 2026)
+-- Owner: a suspicious ride earns nothing until an administrator approves it; rejected ones stay for finding faults.
+alter table public.ride add column if not exists reviewed_by uuid;
+alter table public.ride add column if not exists reviewed_at timestamptz;
+alter table public.ride add column if not exists review_note text;
+
+-- The rides waiting for a decision, oldest first (administrators only, signed in through Supabase Auth).
+create or replace function public.rides_in_review() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+    if not public.is_administrator() then raise exception 'not an administrator'; end if;
+    return coalesce((select jsonb_agg(x order by x->>'started_at') from (
+        select jsonb_build_object(
+            'ride_id', r.ride_id, 'user_id', r.user_id, 'started_at', r.started_at, 'doubt', r.doubt,
+            'visits', (select count(*) from public.ride_visit v where v.ride_id = r.ride_id),
+            'stations', (select string_agg(coalesce(s.name_persian, v.station_id::text), ' ← ' order by v.seq)
+                         from public.ride_visit v left join public.stations s on s.station_id = v.station_id where v.ride_id = r.ride_id)
+        ) as x
+        from public.ride r where r.status = 'suspicious' order by r.started_at limit 200) q), '[]'::jsonb);
+end $$;
+revoke all on function public.rides_in_review() from public, anon;
+grant execute on function public.rides_in_review() to authenticated;
+
+-- An administrator's decision: approved -> the ride counts and earns its points now; rejected -> it stays, earning nothing.
+create or replace function public.ride_decide(p_ride uuid, p_approve boolean, p_note text default null) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare v_user bigint;
+begin
+    if not public.is_administrator() then raise exception 'not an administrator'; end if;
+    update public.ride set status = case when p_approve then 'accepted' else 'rejected' end, reviewed_by = auth.uid(),
+            reviewed_at = now(), review_note = left(p_note, 300)
+        where ride_id = p_ride and status = 'suspicious' returning user_id into v_user;
+    if v_user is null then return jsonb_build_object('ok', false, 'reason', 'not_waiting'); end if;
+    if p_approve then perform public.award_ride(v_user, p_ride); end if;
+    insert into public.audit_log(admin_id, action, table_name, record_id, new_value)
+        values (auth.uid(), 'ride_decide', 'ride', p_ride::text, jsonb_build_object('approved', p_approve, 'note', p_note));
+    return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.ride_decide(uuid, boolean, text) from public, anon;
+grant execute on function public.ride_decide(uuid, boolean, text) to authenticated;
+
+-- The missions the app offers (missions/MissionModel.kt): the server pays each claim by this table, once per period.
+-- needs_pro / needs_kyc follow the app's access table (profile/AccessPolicy.kt).
+insert into public.mission_def(mission_id, kind, period, target, points, title, needs_pro, needs_kyc) values
+    ('chat_daily', 'chat_message', 'daily', 3, 10, 'گفتگوی روزانه', true, 1),
+    ('chat_weekly', 'chat_message', 'weekly', 20, 40, 'گفتگوی هفتگی', true, 1),
+    ('game_daily', 'game_right', 'daily', 3, 10, 'بازی روزانه', true, 1),
+    ('game_weekly', 'game_right', 'weekly', 15, 40, 'بازی هفتگی', true, 1),
+    ('wallet_weekly', 'wallet_pay', 'weekly', 1, 30, 'پرداخت هفتگی با کیف پول', false, 1),
+    ('invite_seller', 'seller_invite_approved', 'once', 1, 200, 'معرفی فروشنده', false, 1),
+    ('report_shop', 'shop_report_approved', 'once', 1, 100, 'گزارش فروشگاه تازه', false, 1),
+    ('report_place', 'place_report_approved', 'once', 1, 100, 'گزارش جای دیدنی تازه', false, 1)
+on conflict (mission_id) do update set kind = excluded.kind, period = excluded.period, target = excluded.target,
+    points = excluded.points, needs_pro = excluded.needs_pro, needs_kyc = excluded.needs_kyc;
+
+-- Points of missions and train quizzes the phone earned (owner, Dec 2026: they count on the server too). Each event has
+-- an id made on the phone, so sending it twice is harmless. A mission pays mission_def.points once per period (Tehran
+-- day, ISO week, or once), and only to who may do it; a right answer at most quiz_points_each, and a Tehran day's quiz
+-- points never more than daily_quiz_points_max. An event that does not qualify is answered (refused) and earns nothing.
+create or replace function public.submit_points(p_token text, p_events jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+    me public.app_user := public.app_caller(p_token);
+    e jsonb; v_key text; v_at timestamptz; v_day date; m public.mission_def; v_period text; v_amount integer; v_today integer;
+    v_each integer := public.setting_int('quiz_points_each', 4); v_cap integer := public.setting_int('daily_quiz_points_max', 200);
+    done text[] := '{}'; refused text[] := '{}';
+begin
+    if jsonb_typeof(p_events) <> 'array' or jsonb_array_length(p_events) > 100 then raise exception 'bad_batch' using errcode = 'P0001'; end if;
+    for e in select * from jsonb_array_elements(p_events) loop
+        v_key := coalesce(e->>'id', '');
+        begin
+            perform v_key::uuid;
+            v_at := (e->>'at')::timestamptz;
+            if v_at > now() + interval '10 minutes' or v_at < now() - interval '45 days' then refused := refused || v_key; continue; end if;
+            v_day := (v_at at time zone 'Asia/Tehran')::date;
+            if e->>'kind' = 'mission' then
+                select * into m from public.mission_def where mission_id = e->>'mission_id' and active;
+                if not found or me.kyc_level < m.needs_kyc or (m.needs_pro and not public.is_pro(me.user_id)) then
+                    refused := refused || v_key; continue; end if;
+                v_period := case m.period when 'daily' then v_day::text
+                                          when 'weekly' then to_char(v_day, 'IYYY') || '-W' || extract(week from v_day)::int
+                                          else 'once' end;
+                insert into public.user_mission(user_id, mission_id, period_key, progress, claimed_at)
+                    values (me.user_id, m.mission_id, v_period, m.target, v_at) on conflict do nothing;
+                if found then
+                    insert into public.point_entry(user_id, amount, reason, source_id)
+                        values (me.user_id, m.points, 'mission', 'mission:' || m.mission_id || ':' || v_period) on conflict do nothing;
+                end if;
+                done := done || v_key;
+            elsif e->>'kind' = 'quiz' then
+                v_amount := (e->>'amount')::integer;
+                if v_amount is null or v_amount not between 1 and v_each or me.kyc_level < 1 or not public.is_pro(me.user_id) then
+                    refused := refused || v_key; continue; end if;
+                select coalesce(sum(amount), 0) into v_today from public.point_entry
+                    where user_id = me.user_id and reason = 'quiz' and (created_at at time zone 'Asia/Tehran')::date = v_day;
+                if v_today < v_cap then
+                    insert into public.point_entry(user_id, amount, reason, source_id, created_at)
+                        values (me.user_id, least(v_amount, v_cap - v_today), 'quiz', 'quiz:' || v_key, v_at) on conflict do nothing;
+                end if;
+                done := done || v_key;
+            else
+                refused := refused || v_key;
+            end if;
+        exception when others then
+            refused := refused || v_key;
+        end;
+    end loop;
+    return jsonb_build_object('accepted', to_jsonb(done), 'refused', to_jsonb(refused));
+end $$;
+revoke all on function public.submit_points(text, jsonb) from public;
+grant execute on function public.submit_points(text, jsonb) to anon, authenticated;
+
+-- ===================================================================================== verification step 1: Shahkar (Dec 2026)
+-- Owner: step 1 is Shahkar alone (Ehrazino, https://ehrazino.com/api/v1/shahkar/): the mobile and the national code
+-- belong together -> kyc_level 1. Doing it needs Pro (afterwards the verification stays when Pro ends). Its key, and
+-- the keys that seal and look up the numbers, live only in Vault (tools/publish/install_kyc_secrets.py). Every call
+-- costs money: a person may try a few times a day, and all calls of a day have a cap.
+create extension if not exists http with schema extensions;
+
+create table if not exists public.kyc_attempt (
+    attempt_id bigint generated always as identity primary key, user_id bigint not null references public.app_user(user_id),
+    outcome text not null check (outcome in ('matched', 'not_matched', 'error')),
+    http_status integer, request_id text, charged_rial bigint, created_at timestamptz not null default now()
+);
+create index if not exists kyc_attempt_user on public.kyc_attempt(user_id, created_at);
+alter table public.kyc_attempt enable row level security;
+revoke all on table public.kyc_attempt from anon, authenticated;
+
+-- An Iranian national code: ten digits, not all the same, with a right check digit.
+create or replace function public.valid_national_code(p text) returns boolean
+language plpgsql immutable set search_path = '' as $$
+declare s integer := 0; r integer;
+begin
+    if p !~ '^[0-9]{10}$' or p ~ '^(\d)\1{9}$' then return false; end if;
+    for i in 1..9 loop s := s + substr(p, i, 1)::integer * (11 - i); end loop;
+    r := s % 11;
+    return substr(p, 10, 1)::integer = case when r < 2 then r else 11 - r end;
+end $$;
+
+-- Persian or Arabic digits to Latin ones, everything else dropped.
+create or replace function public.latin_digits(p text) returns text
+language sql immutable set search_path = '' as $$
+    select regexp_replace(translate(coalesce(p, ''), '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'), '[^0-9]', '', 'g') $$;
+
+-- What Ehrazino's answer means (kept apart so the checks can try it without a paid call).
+create or replace function public.shahkar_outcome(p_status integer, p_body jsonb) returns text
+language sql immutable set search_path = '' as $$
+    select case when p_status = 200 and (p_body->>'ok')::boolean is true and p_body->'data' ? 'matched'
+                then case when (p_body->'data'->>'matched')::boolean then 'matched' else 'not_matched' end
+                else 'error' end $$;
+
+create or replace function public.kyc_secret(p_name text) returns text
+language sql stable security definer set search_path = '' as $$
+    select decrypted_secret from vault.decrypted_secrets where name = p_name limit 1 $$;
+revoke all on function public.kyc_secret(text) from public, anon, authenticated;
+
+-- Step 1 of verification for the caller. Answers: ok + matched, or ok=false with a reason (no_pro, already, invalid,
+-- taken = these numbers verify another account, too_many, busy = the day's cap, not_configured, service = no answer).
+create or replace function public.kyc_shahkar(p_token text, p_national_code text, p_mobile text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+    me public.app_user := public.app_caller(p_token);
+    v_code text := public.latin_digits(p_national_code); v_mobile text := public.latin_digits(p_mobile);
+    v_key text := public.kyc_secret('ehrazino_api_key'); v_hmac text := public.kyc_secret('kyc_hmac_key');
+    v_seal text := public.kyc_secret('kyc_seal_key');
+    v_code_hash bytea; v_mobile_hash bytea; v_response extensions.http_response; v_body jsonb; v_outcome text; v_invite text;
+begin
+    if me.kyc_level >= 1 then return jsonb_build_object('ok', false, 'reason', 'already'); end if;
+    if not public.is_paid_pro(me.user_id) then return jsonb_build_object('ok', false, 'reason', 'no_pro'); end if;
+    if v_mobile ~ '^9[0-9]{9}$' then v_mobile := '0' || v_mobile; end if;
+    if not public.valid_national_code(v_code) or v_mobile !~ '^09[0-9]{9}$' then return jsonb_build_object('ok', false, 'reason', 'invalid'); end if;
+    if v_key is null or v_hmac is null or v_seal is null then return jsonb_build_object('ok', false, 'reason', 'not_configured'); end if;
+    v_code_hash := extensions.hmac(v_code, v_hmac, 'sha256');
+    v_mobile_hash := extensions.hmac(v_mobile, v_hmac, 'sha256');
+    if exists (select 1 from public.app_user u where u.user_id <> me.user_id and u.kyc_level >= 1
+               and (u.national_code_hash = v_code_hash or u.mobile_hash = v_mobile_hash)) then
+        return jsonb_build_object('ok', false, 'reason', 'taken'); end if;
+    if (select count(*) from public.kyc_attempt a where a.user_id = me.user_id and a.created_at > now() - interval '1 day')
+       >= public.setting_int('kyc_attempts_per_day', 3) then return jsonb_build_object('ok', false, 'reason', 'too_many'); end if;
+    if (select count(*) from public.kyc_attempt a where a.created_at > now() - interval '1 day')
+       >= public.setting_int('kyc_calls_per_day_max', 200) then return jsonb_build_object('ok', false, 'reason', 'busy'); end if;
+    perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '20000');
+    begin
+        v_response := extensions.http(('POST', 'https://ehrazino.com/api/v1/shahkar/',
+            array[extensions.http_header('Authorization', 'Bearer ' || v_key)], 'application/json',
+            jsonb_build_object('nationalCode', v_code, 'mobile', v_mobile)::text)::extensions.http_request);
+        v_body := v_response.content::jsonb;
+    exception when others then
+        v_body := null;
+    end;
+    v_outcome := public.shahkar_outcome(v_response.status, v_body);
+    insert into public.kyc_attempt(user_id, outcome, http_status, request_id, charged_rial)
+        values (me.user_id, v_outcome, v_response.status, v_body->>'requestId', (v_body->'billing'->>'amountRial')::bigint);
+    if v_outcome = 'error' then return jsonb_build_object('ok', false, 'reason', 'service'); end if;
+    if v_outcome = 'not_matched' then return jsonb_build_object('ok', true, 'matched', false); end if;
+    loop   -- an invite code of the app's form (profile/Invites.kt), unique
+        select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 1 + (get_byte(b, i) % 31), 1), '') into v_invite
+        from (select extensions.gen_random_bytes(6) as b) x, generate_series(0, 5) i;
+        exit when not exists (select 1 from public.app_user where invite_code = v_invite);
+    end loop;
+    update public.app_user set kyc_level = 1,
+            national_code_encrypted = extensions.pgp_sym_encrypt(v_code, v_seal), national_code_hash = v_code_hash,
+            mobile_encrypted = extensions.pgp_sym_encrypt(v_mobile, v_seal), mobile_hash = v_mobile_hash,
+            invite_code = coalesce(invite_code, v_invite)
+        where user_id = me.user_id;
+    return jsonb_build_object('ok', true, 'matched', true);
+end $$;
+revoke all on function public.kyc_shahkar(text, text, text) from public;
+grant execute on function public.kyc_shahkar(text, text, text) to anon, authenticated;
+
+-- ===================================================================================== free period (owner, Dec 2026)
+-- While base_setting pro_for_all is 1 everyone has the Pro features (is_pro), and the subscriptions people already have
+-- do not run down: once a day (Tehran) every running one ends a day later and every one still to come starts a day
+-- later. pro_freeze_day records the days done, so a second run on the same day changes nothing.
+create table if not exists public.pro_freeze_day (
+    day date primary key, extended integer not null default 0, created_at timestamptz not null default now()
+);
+alter table public.pro_freeze_day enable row level security;
+revoke all on table public.pro_freeze_day from anon, authenticated;
+
+create or replace function public.pro_for_all_tick() returns integer
+language plpgsql volatile security definer set search_path = '' as $$
+declare v_day date := (now() at time zone 'Asia/Tehran')::date; v_count integer;
+begin
+    if public.setting_int('pro_for_all', 0) <> 1 then return 0; end if;
+    insert into public.pro_freeze_day(day) values (v_day) on conflict do nothing;
+    if not found then return 0; end if;
+    update public.subscription set starts_at = starts_at + interval '1 day' where starts_at > now();
+    update public.subscription set ends_at = ends_at + interval '1 day' where ends_at > now();
+    get diagnostics v_count = row_count;
+    update public.pro_freeze_day set extended = v_count where day = v_day;
+    return v_count;
+end $$;
+revoke all on function public.pro_for_all_tick() from public, anon, authenticated;

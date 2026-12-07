@@ -29,11 +29,6 @@ class LabelingConfig:
     survey_confidence: float = 1.0
     confirm_confidence: float = 0.6
     sandwich_confidence: float = 0.8
-    # BRT: a precise fix standing by a station's platform (see labeling.gps_labels).
-    gps_confidence: float = 0.9
-    gps_max_accuracy_m: float = 20.0
-    gps_max_distance_m: float = 30.0
-    gps_max_speed_mps: float = 1.5
 
 
 @dataclass(frozen=True)

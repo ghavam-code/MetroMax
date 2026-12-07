@@ -1,5 +1,6 @@
 package ir.metromax.radio
 
+import android.os.SystemClock
 import android.os.Build
 import android.telephony.CellIdentityNr
 import android.telephony.CellInfo
@@ -30,7 +31,16 @@ object CellInfoMapper {
             areaCode = raw.area, cid = raw.cid, pci = raw.pci, arfcn = raw.arfcn,
             // Some modems put ASU or garbage here (e.g. +13 for WCDMA neighbours).
             rsrp = raw.rsrp?.takeIf { it in SIGNAL_DBM_RANGE }, rsrq = raw.rsrq,
+            ageMs = ageMs(info),
         )
+    }
+
+    /** How old the modem's reading is (both times are since boot); null when the modem gives no time. */
+    private fun ageMs(info: CellInfo): Long? {
+        val at = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) info.timestampMillis
+        else @Suppress("DEPRECATION") (info.timeStamp / 1_000_000L)
+        if (at <= 0L) return null
+        return (SystemClock.elapsedRealtime() - at).takeIf { it >= 0 }
     }
 
     /** The operator (MCC, MNC) a cell reports, or nulls. */

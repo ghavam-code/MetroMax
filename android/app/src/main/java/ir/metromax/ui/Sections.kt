@@ -1,5 +1,8 @@
 package ir.metromax.ui
 
+import ir.metromax.ui.about.AboutScreen
+import androidx.compose.material.icons.filled.Info
+import ir.metromax.profile.Need
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -26,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.metromax.R
-import ir.metromax.profile.AccessLevel
 import ir.metromax.admin.createAdminFeatures
 import ir.metromax.ui.chat.ChatScreen
 import ir.metromax.ui.feedback.FeedbackScreen
@@ -62,8 +64,8 @@ class Section(
     val group: MenuGroup,
     /** Shown only on admin phones. */
     val adminOnly: Boolean = false,
-    /** The lowest role that may open it (the menu shows it locked below that). */
-    val minLevel: AccessLevel = AccessLevel.NORMAL,
+    /** What it asks for (the menu shows it locked without that). */
+    val need: Need = Need.NONE,
     /** Listed in the menu; false: opened from elsewhere (the profile, the bell in the menu's header). */
     val inMenu: Boolean = true,
     /** Back goes here (the section it was opened from) instead of the home section. */
@@ -82,6 +84,11 @@ class AppNav(current: String) {
     var payTo by mutableStateOf<String?>(null)
     /** The user's own shop, opened from the profile to manage its products. */
     var openShopId by mutableStateOf<Long?>(null)
+
+    /** The section the app opens on (set by the shell: it depends on the access). */
+    var home: String = SectionKeys.TRIP
+
+    fun goHome() = go(home)
 
     /** The section opened before this one: where Back from a sub-section returns (the wallet from a shop or the profile). */
     var previous by mutableStateOf<String?>(null)
@@ -129,15 +136,16 @@ object SectionKeys {
     const val SURVEY = "survey"
     const val FEEDBACK = "feedback"
     const val SETTINGS = "settings"
+    const val ABOUT = "about"
     const val ADMIN = "admin"
 }
 
 /** Core sections in menu order; the active edition supplies its optional sections. */
 private val CoreSections: List<Section> = with(SectionKeys) {
     listOf(
-        Section(LIVE, R.string.tab_live, Icons.Default.Train, MenuGroup.RIDE, minLevel = AccessLevel.PRO) { nav -> LiveScreen(viewModel(), onOpenTrip = { nav.go(TRIP) }) },
+        Section(LIVE, R.string.tab_live, Icons.Default.Train, MenuGroup.RIDE, need = Need.PRO) { nav -> LiveScreen(viewModel(), onOpenTrip = { nav.go(TRIP) }) },
         Section(TRIP, R.string.tab_trip, Icons.Default.Route, MenuGroup.RIDE) { nav -> TripScreen(viewModel(), onOpenLive = { nav.go(LIVE) }) },
-        Section(GUIDE, R.string.tab_guide, Icons.Default.Explore, MenuGroup.CITY, minLevel = AccessLevel.PRO) { nav ->
+        Section(GUIDE, R.string.tab_guide, Icons.Default.Explore, MenuGroup.CITY) { nav ->
             GuideScreen(viewModel(), onOpenShops = { nav.shopsStation = it; nav.go(SHOPS) }, onRoute = { nav.go(LIVE) })
         },
         Section(SHOPS, R.string.tab_shops, Icons.Default.Storefront, MenuGroup.CITY) { nav ->
@@ -152,7 +160,7 @@ private val CoreSections: List<Section> = with(SectionKeys) {
             MedalsScreen(viewModel())
         },
         // The person's own rides, opened from the profile.
-        Section(TRAVEL, R.string.tab_travel, Icons.Default.Insights, MenuGroup.PEOPLE, inMenu = false, parent = PROFILE) {
+        Section(TRAVEL, R.string.tab_travel, Icons.Default.Insights, MenuGroup.PEOPLE, need = Need.PRO, inMenu = false, parent = PROFILE) {
             TravelScreen(viewModel())
         },
         // The bell in the menu's header opens the notifications; the profile opens the competition and the wallet.
@@ -162,13 +170,15 @@ private val CoreSections: List<Section> = with(SectionKeys) {
         },
         Section(MISSIONS, R.string.tab_missions, Icons.Default.Flag, MenuGroup.PEOPLE) { MissionsScreen(viewModel()) },
         Section(CHAT, R.string.tab_chat, Icons.Default.Forum, MenuGroup.PEOPLE) { ChatScreen(viewModel()) },
-        Section(WALLET, R.string.tab_wallet, Icons.Default.AccountBalanceWallet, MenuGroup.PEOPLE, minLevel = AccessLevel.PRO_KYC1,
+        Section(WALLET, R.string.tab_wallet, Icons.Default.AccountBalanceWallet, MenuGroup.PEOPLE, need = Need.KYC1,
             inMenu = false, parent = PROFILE) { nav ->
             WalletScreen(viewModel(), nav.payTo, onPayToUsed = { nav.payTo = null }, onVerify = { nav.go(PROFILE) })
         },
         Section(FEEDBACK, R.string.tab_feedback, Icons.Default.RateReview, MenuGroup.APP) { FeedbackScreen(viewModel()) },
         // A new city opens on the live section (owner, Nov 2026).
         Section(SETTINGS, R.string.tab_settings, Icons.Default.Settings, MenuGroup.APP) { nav -> SettingsScreen(viewModel(), onCityChanged = { nav.go(LIVE) }) },
+        // The first start's tour and missing accesses again, then who we are (owner, Dec 2026).
+        Section(ABOUT, R.string.tab_about, Icons.Default.Info, MenuGroup.APP) { nav -> AboutScreen(onEnter = nav::goHome) },
     )
 }
 

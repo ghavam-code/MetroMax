@@ -318,12 +318,21 @@ class TrackingEngine(
     }
 
     /** The user said "I am at [stationId]" (survey mark or confirm-yes). */
-    fun confirmStation(stationId: Int): List<EngineEvent> {
+    fun confirmStation(stationId: Int): List<EngineEvent> = place(stationId, byUser = true)
+
+    /**
+     * The GPS placed the train at [stationId] while a phone call took the phone off the network the cells are read
+     * from ([CallGpsFallback], owner Dec 2026): pinned and announced like a mark, but it is the app's own detection
+     * (`by_user=false`), so it counts as an arrival of the ride. The cells take over again after the call.
+     */
+    fun confirmByGps(stationId: Int): List<EngineEvent> = place(stationId, byUser = false)
+
+    private fun place(stationId: Int, byUser: Boolean): List<EngineEvent> {
         belief.pin(stationId)
         candidate = stationId
         candidateScore = config.arrivalConfirmScans
         if (stationId == current) return emptyList()
-        val events = arrive(stationId, byUser = true)
+        val events = arrive(stationId, byUser = byUser)
         gpsConfirmedStop = null
         last = last.copy(stationId = current, probability = belief.probabilityOf(stationId),
             previousStationId = previous, nextStationId = nextStation(), trip = trips.progress(), confirmStationId = null,

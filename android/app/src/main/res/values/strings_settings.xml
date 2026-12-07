@@ -184,4 +184,16 @@
     <string name="theme_dark">تاریک</string>
     <string name="theme_light">روشن</string>
     <string name="theme_choose">ظاهر برنامه: %1$s</string>
+    <string name="server_outdated_title">این نسخه دیگر پشتیبانی نمی‌شود</string>
+    <string name="server_outdated_text">برای ادامه، نسخهٔ تازهٔ مترومکس را نصب کنید.</string>
+    <string name="server_maintenance">مترومکس در حال به‌روزرسانی است؛ بعضی بخش‌ها ممکن است کوتاه‌مدت کار نکنند.</string>
+    <string name="server_chat_off">گفتگو فعلاً بسته است؛ پیام‌ها را می‌توانید ببینید.</string>
+    <string name="server_wallet_off">کیف پول فعلاً در دسترس نیست.</string>
+    <string name="device_lock_title">قفل برنامه</string>
+    <string name="device_lock_toggle">ورود با قفل گوشی</string>
+    <string name="device_lock_hint">کیف پول، پروفایل و بخش‌هایی که از آن باز می‌شوند، پین، الگو یا اثر انگشت گوشی را می‌خواهند. خاموش کردن این گزینه هم قفل را می‌خواهد.</string>
+    <string name="device_lock_set_one">گوشی شما قفل صفحه ندارد. اول در تنظیمات گوشی پین، الگو یا اثر انگشت بگذارید، بعد این گزینه را روشن کنید.</string>
+    <string name="device_lock_prompt">تأیید با قفل گوشی</string>
+    <string name="device_lock_locked">این بخش قفل است</string>
+    <string name="device_lock_open">باز کردن با قفل گوشی</string>
 </resources>

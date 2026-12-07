@@ -1,5 +1,7 @@
 package ir.metromax.ui.trip
 
+import ir.metromax.profile.can
+import ir.metromax.profile.Feature
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,9 @@ import ir.metromax.util.format.persianDigits
 internal fun FavouriteTripsPanel(vm: MainViewModel, ref: ReferenceData) {
     val all by vm.favourites.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    // Saved trips are a Pro feature (owner, Dec 2026).
+    if (!profile.can(Feature.FAVOURITE_TRIPS)) return
     var adding by rememberSaveable { mutableStateOf(false) }
     FavouriteList(
         FavouriteTrips.of(all, settings.city), FavouriteTrips.isFull(all, settings.city),

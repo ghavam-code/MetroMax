@@ -1,5 +1,6 @@
 package ir.metromax.data.reference
 
+import ir.metromax.online.ReferenceUpdates
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
@@ -50,17 +51,34 @@ abstract class ReferenceDatabase : RoomDatabase() {
         private const val PREFS = "reference_db"
         private const val KEY_INSTALLED = "installed_data_version"
 
+        /** The data_version the phone runs on now (the APK's, or a newer signed bundle's). */
+        fun installedVersion(context: Context): Long? =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_INSTALLED, null)?.toLongOrNull()
+
         /**
-         * Opens the reference DB. When the APK carries a newer data_version than the one
-         * installed, the old copy is deleted so Room copies the new asset again.
+         * Opens the reference DB. When the APK carries a newer data_version than the one installed, the old copy is
+         * deleted so Room copies the new asset again; a newer signed bundle staged by ReferenceUpdates (already
+         * checked) takes its place at this start.
          */
         fun open(context: Context): ReferenceDatabase {
             val assetVersion = readAssetDataVersion(context)
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (assetVersion != null && prefs.getString(KEY_INSTALLED, null) != assetVersion) {
+            val installed = prefs.getString(KEY_INSTALLED, null)?.toLongOrNull()
+            // Data versions only grow: a bundle newer than the APK's data stays until a newer APK or bundle.
+            if (assetVersion != null && (installed == null || (assetVersion.toLongOrNull() ?: 0) > installed)) {
                 context.deleteDatabase(DB_NAME)
                 prefs.edit { putString(KEY_INSTALLED, assetVersion) }
                 Log.i(TAG, "installing reference data version $assetVersion")
+            }
+            ReferenceUpdates.staged(context)?.let { (file, version) ->
+                val now = prefs.getString(KEY_INSTALLED, null)?.toLongOrNull() ?: 0
+                if (version > now) runCatching {
+                    context.deleteDatabase(DB_NAME)
+                    file.copyTo(context.getDatabasePath(DB_NAME).apply { parentFile?.mkdirs() }, overwrite = true)
+                    prefs.edit { putString(KEY_INSTALLED, version.toString()) }
+                    Log.i(TAG, "reference data $version from a signed bundle")
+                }.onFailure { Log.e(TAG, "the staged bundle could not be put in place", it) }
+                ReferenceUpdates.clearStaged(context)
             }
             val builder = Room.databaseBuilder(context, ReferenceDatabase::class.java, DB_NAME)
                 .fallbackToDestructiveMigration(dropAllTables = true)

@@ -32,6 +32,7 @@ import ir.metromax.schedule.TrainMatch
 import ir.metromax.schedule.TrainPosition
 import ir.metromax.model.MetroNetwork
 import kotlinx.coroutines.delay
+import kotlin.math.atan2
 
 /**
  * A train as a navigation arrow whose tip points along [direction] (unit vector), filled
@@ -357,20 +358,43 @@ class MapOverlay(
     val labelled: Set<Int> = emptySet(),
 )
 
-private val WALK_COLOR = Color(0xFFE65100)
+
+/** At most this many footprints per walk (a long walk zoomed in would otherwise draw thousands). */
+private const val MAX_STEPS = 300
 
 private fun DrawScope.drawOverlay(f: MapFrame) = with(f) {
     val o = overlay ?: return@with
-    val width = 3.5.dp.toPx()
-    val dots = PathEffect.dashPathEffect(floatArrayOf(width * 0.6f, width * 2.2f))
-    for ((a, b) in o.walks) {
-        drawLine(WALK_COLOR, toScreen(a), toScreen(b), strokeWidth = width, cap = StrokeCap.Round, pathEffect = dots)
-    }
+    for ((a, b) in o.walks) drawFootprints(toScreen(a), toScreen(b), colors.onSurface)
     for ((p, letter) in o.ends) {
         val c = toScreen(p)
         drawCircle(Color.White, 13.dp.toPx(), c)
         drawCircle(if (letter == "A") Color(0xFF2E7D32) else Color(0xFFC62828), 11.dp.toPx(), c)
         val layout = textMeasurer.measure(letter, TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold))
         drawText(layout, topLeft = Offset(c.x - layout.size.width / 2f, c.y - layout.size.height / 2f))
+    }
+}
+
+/**
+ * A walk as footprints from [from] to [to] (owner, Dec 2026: like a trail of shoe prints): left and right in turn, each
+ * a sole and a heel turned the way the walk goes. Spaced in dp, so zooming shows more of them, not bigger ones.
+ */
+private fun DrawScope.drawFootprints(from: Offset, to: Offset, color: Color) {
+    val d = to - from
+    val length = d.getDistance()
+    val stride = 17.dp.toPx()
+    if (length < stride) return
+    val steps = (length / stride).toInt().coerceAtMost(MAX_STEPS)
+    val unit = d / length
+    val side = Offset(-unit.y, unit.x) * 4.dp.toPx()
+    val degrees = Math.toDegrees(atan2(d.y, d.x).toDouble()).toFloat() + 90f
+    val soleW = 4.6.dp.toPx(); val soleH = 8.5.dp.toPx()
+    val heelW = 3.8.dp.toPx(); val heelH = 4.4.dp.toPx()
+    for (i in 0 until steps) {
+        val c = from + d * ((i + 0.5f) / steps) + if (i % 2 == 0) side else -side
+        rotate(degrees, pivot = c) {
+            // The sole ahead, the heel behind (the print points up before it is turned).
+            drawOval(color, Offset(c.x - soleW / 2, c.y - soleH), Size(soleW, soleH))
+            drawOval(color, Offset(c.x - heelW / 2, c.y + 1.2.dp.toPx()), Size(heelW, heelH))
+        }
     }
 }

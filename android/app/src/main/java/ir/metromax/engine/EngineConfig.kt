@@ -77,9 +77,10 @@ data class EngineConfig(
     val firstMinWitnesses: Int = 2,
     /**
      * With a single witness (one SIM, or only one known cell) the first station waits until it
-     * has led this long (STILL scans count double): ~12 steady scans.
+     * has led this long (STILL scans count double): ~8 steady scans. Dec 2026 replay: 12 to 24 gave the same results,
+     * 8 the first wrong first station; 16 keeps a margin.
      */
-    val firstLonelyScore: Int = 24,
+    val firstLonelyScore: Int = 16,
     /** Belief given to a station the user explicitly confirmed. */
     val pinStrength: Double = 0.9,
     /** Above this belief in the current station a trip's origin does not override it. */

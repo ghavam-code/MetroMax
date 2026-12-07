@@ -1,8 +1,16 @@
 package ir.metromax.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import ir.metromax.ui.components.rememberDeviceAuth
+import ir.metromax.ui.components.DeviceLockedPage
+import ir.metromax.ui.components.Banner
+import ir.metromax.BuildConfig
+import ir.metromax.profile.access
 import ir.metromax.data.settings.ThemeMode
 import ir.metromax.ui.components.CenteredPage
-import ir.metromax.profile.accessLevel
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,7 +52,6 @@ import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.trip.RideAlertStrip
 import kotlinx.coroutines.launch
-import ir.metromax.profile.AccessLevel
 import ir.metromax.ui.settings.UpdateCard
 import ir.metromax.util.Permissions
 import ir.metromax.ui.components.permissions.rememberLocationSwitch
@@ -60,6 +67,7 @@ import ir.metromax.ui.intro.IntroScreen
 internal fun MetroAppUi(vm: MainViewModel) {
     val showIntro by vm.showIntro.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val server by vm.serverSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // A fresh install always gets the welcome (on Android 5 every access is given at install, so that cannot tell).
     // An update from a version without it skips it when the essential accesses are already given.
@@ -70,6 +78,8 @@ internal fun MetroAppUi(vm: MainViewModel) {
     }
     when {
         showIntro == null -> Unit                     // settings not read yet: a blank frame, not a flash of the wrong screen
+        // The server no longer accepts this version: only the update is offered.
+        server.minVersion > BuildConfig.VERSION_CODE -> ExpiredScreen(outdated = true)
         showIntro == true && alreadySetUp -> LaunchedEffect(Unit) { vm.finishIntro() }
         showIntro == true -> IntroScreen(City.of(settings.city), vm::setCity, vm::finishIntro)
         else -> MainUi(vm)
@@ -95,6 +105,11 @@ private fun MainUi(vm: MainViewModel) {
     LaunchedEffect(invite) { if (invite != null) nav.go(SectionKeys.PROFILE) }
     // Each section keeps its own state (selections, scroll) while another one is shown.
     val tabStates = rememberSaveableStateHolder()
+    // The app lock: opened once, it stays open until the app leaves the screen.
+    var unlocked by remember { mutableStateOf(false) }
+    val askLock = rememberDeviceAuth()
+    val lockTitle = stringResource(R.string.device_lock_prompt)
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { unlocked = false }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -125,9 +140,10 @@ private fun MainUi(vm: MainViewModel) {
     val unread by vm.chatUnread.collectAsStateWithLifecycle()
     val inboxUnread by vm.inboxUnread.collectAsStateWithLifecycle()
     val pro = profile.isPro()
-    val level = profile.accessLevel()
+    val access = profile.access()
     // Home is the live section for Pro, the route planner for the others (who cannot open the live one).
-    val home = if (level atLeast AccessLevel.PRO) SectionKeys.LIVE else SectionKeys.TRIP
+    val home = if (access.pro) SectionKeys.LIVE else SectionKeys.TRIP
+    nav.home = home
     LaunchedEffect(home) { if (nav.current == SectionKeys.LIVE && home != SectionKeys.LIVE) nav.go(home) }
     // An admin-only section never shows on other phones, even restored from saved state.
     val section = sectionOf(nav.current).takeIf { !it.adminOnly || admin } ?: AppSections.first()
@@ -141,7 +157,7 @@ private fun MainUi(vm: MainViewModel) {
         gesturesEnabled = drawer.isOpen,
         drawerContent = {
             val theme = ThemeMode.entries.firstOrNull { it.name == settings.themeMode } ?: ThemeMode.SYSTEM
-            MenuSheet(section, profile, admin, unread, inboxUnread, level, theme, { mode -> vm.updateSettings { it.copy(themeMode = mode.name) } }) { s ->
+            MenuSheet(section, profile, admin, unread, inboxUnread, access, theme, { mode -> vm.updateSettings { it.copy(themeMode = mode.name) } }) { s ->
                 nav.go(s.key)
                 scope.launch { drawer.close() }
             }
@@ -158,10 +174,16 @@ private fun MainUi(vm: MainViewModel) {
             Column(Modifier.padding(padding)) {
             // What to do now on the ride, whatever screen is open.
             reference?.network?.let { RideAlertStrip(tracking, it) }
+            // A notice from the server while it is being worked on.
+            val server by vm.serverSettings.collectAsStateWithLifecycle()
+            if (server.maintenance) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                Banner(server.maintenanceText.ifBlank { stringResource(R.string.server_maintenance) })
+            }
             Box(Modifier.weight(1f)) {
                 // Below the section's minimum role it shows what it needs instead of its content.
-                if (level atLeast section.minLevel) tabStates.SaveableStateProvider(section.key) { section.content(nav) }
-                else LockedSection(section.minLevel, level, onOpenProfile = { nav.go(SectionKeys.PROFILE) })
+                if (settings.deviceLock && !unlocked && section.key in LOCKED_SECTIONS) DeviceLockedPage { askLock(lockTitle) { unlocked = true } }
+                else if (access meets section.need) tabStates.SaveableStateProvider(section.key) { section.content(nav) }
+                else LockedSection(section.need, access, onOpenProfile = { nav.go(SectionKeys.PROFILE) })
             }
             }
         }
@@ -186,13 +208,13 @@ internal fun UnsafeDeviceScreen(checking: Boolean) {
 
 /** Shown instead of the app once this trial build has expired. */
 @Composable
-internal fun ExpiredScreen(tampered: Boolean = false) {
+internal fun ExpiredScreen(tampered: Boolean = false, outdated: Boolean = false) {
     CenteredPage(Modifier.background(BoardBg)) {
         Logo(88)
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(if (tampered) R.string.tampered_title else R.string.expired_title), style = MaterialTheme.typography.headlineSmall, color = OnBoard)
+        Text(stringResource(when { tampered -> R.string.tampered_title; outdated -> R.string.server_outdated_title; else -> R.string.expired_title }), style = MaterialTheme.typography.headlineSmall, color = OnBoard)
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(if (tampered) R.string.tampered_text else R.string.expired_text), style = MaterialTheme.typography.bodyLarge, color = OnBoardMuted,
+        Text(stringResource(when { tampered -> R.string.tampered_text; outdated -> R.string.server_outdated_text; else -> R.string.expired_text }), style = MaterialTheme.typography.bodyLarge, color = OnBoardMuted,
             textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.expired_update), style = MaterialTheme.typography.titleMedium, color = BoardAccent)
@@ -203,3 +225,7 @@ internal fun ExpiredScreen(tampered: Boolean = false) {
         }
     }
 }
+
+/** What the app lock guards: money and the person's own data. */
+private val LOCKED_SECTIONS = setOf(SectionKeys.WALLET, SectionKeys.PROFILE, SectionKeys.COMPETITION, SectionKeys.MEDALS, SectionKeys.TRAVEL)
+

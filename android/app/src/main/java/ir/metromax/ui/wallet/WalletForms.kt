@@ -45,8 +45,6 @@ import ir.metromax.profile.Validators
 import ir.metromax.util.format.persianDigits
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardBg
-import ir.metromax.wallet.Operator
-import ir.metromax.wallet.Operators
 import ir.metromax.wallet.TransitCard
 import ir.metromax.wallet.TransitCards
 import ir.metromax.wallet.UserCode
@@ -177,34 +175,6 @@ internal fun TransitForm(vm: WalletViewModel, needsServer: String) {
         if (save) vm.saveTransitCard(TransitCard(digits, nickname.ifBlank { digits.takeLast(4) }))
         amount?.let { a -> vm.wallet({ chargeTransitCard(digits, a) }) { result = it.message(needsServer, ok) } }
     }, enabled = TransitCards.isValid(digits) && (amount ?: 0) >= 10_000, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.wallet_charge_card)) }
-    Result(result)
-}
-
-/** Mobile credit, or ([packages]) internet packages, for this or another number. */
-@Composable
-internal fun CreditForm(vm: WalletViewModel, ownMobile: String, needsServer: String, packages: Boolean) {
-    var mobile by rememberSaveable { mutableStateOf(ownMobile) }
-    var op by rememberSaveable { mutableStateOf(Operators.of(ownMobile)) }
-    LaunchedEffect(mobile) { Operators.of(mobile)?.let { op = it } }
-    var amount by remember { mutableStateOf<Long?>(null) }
-    var result by remember { mutableStateOf<String?>(null) }
-    val ok = stringResource(R.string.wallet_done)
-    val number = Validators.normalizeMobile(mobile)
-    SheetHeader(if (packages) R.drawable.wl_antenna else R.drawable.wl_phone, if (packages) R.string.wallet_svc_package else R.string.wallet_svc_credit)
-    OutlinedTextField(mobile, { mobile = it.take(14) }, label = { Text(stringResource(R.string.profile_mobile)) }, singleLine = true,
-        isError = mobile.isNotEmpty() && number == null, modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Operator.entries.forEach { o -> FilterChip(selected = op == o, onClick = { op = o }, label = { Text(o.title) }) }
-    }
-    if (packages) {
-        Button(onClick = { val n = number ?: return@Button; val o = op ?: return@Button; vm.wallet({ packages(n, o) }) { result = it.message(needsServer, ok) } },
-            enabled = number != null && op != null, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.wallet_show_packages)) }
-    } else {
-        AmountField(amount, { amount = it }, Operators.topUpAmounts)
-        Button(onClick = { val n = number ?: return@Button; val o = op ?: return@Button; val a = amount ?: return@Button; vm.wallet({ buyCredit(n, o, a) }) { result = it.message(needsServer, ok) } },
-            enabled = number != null && op != null && (amount ?: 0) >= 10_000, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.wallet_svc_credit)) }
-    }
     Result(result)
 }
 

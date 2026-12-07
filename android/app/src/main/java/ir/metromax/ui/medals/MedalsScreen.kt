@@ -1,5 +1,8 @@
 package ir.metromax.ui.medals
 
+import ir.metromax.ui.components.Banner
+import ir.metromax.profile.can
+import ir.metromax.profile.Feature
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -29,20 +32,28 @@ import ir.metromax.util.format.persianDigits
 fun MedalsScreen(vm: ProfileViewModel) {
     val collections by vm.collections.collectAsStateWithLifecycle()
     val catalog by vm.catalog.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    val standing by vm.standing.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshStats() }
-    MedalsContent(collections, catalog?.network?.stationById.orEmpty())
+    MedalsContent(collections, catalog?.network?.stationById.orEmpty(), ranked = profile.can(Feature.RANKED), confirmed = standing?.medals?.size)
 }
 
 /** [openLine]: a line whose stations start shown (the layout check). */
 @Composable
-internal fun MedalsContent(collections: Collections, stations: Map<Int, Station>, openLine: String? = null) {
+internal fun MedalsContent(collections: Collections, stations: Map<Int, Station>, openLine: String? = null, ranked: Boolean = true,
+    /** Medals the server has confirmed; null before its first answer. */
+    confirmed: Int? = null,
+) {
     val (stamped, all) = StationCollection.total(collections.lines)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.medals_total, persianDigits(collections.badges.size), persianDigits(collections.lines.size)),
             style = MaterialTheme.typography.titleLarge, color = MetroYellow)
         Text(stringResource(R.string.collection_total, persianDigits(stamped), persianDigits(all)), style = MaterialTheme.typography.titleMedium)
+        Text(confirmed?.let { stringResource(R.string.standing_medals, persianDigits(it)) } ?: stringResource(R.string.standing_pending),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.collection_hint, persianDigits(Points.NEW_STATION), persianDigits(Points.LINE)),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!ranked) Banner(stringResource(R.string.competition_unverified))
         collections.cities.forEach { city ->
             CityDrawer(collections, city) {
                 city.lines.forEachIndexed { i, line ->

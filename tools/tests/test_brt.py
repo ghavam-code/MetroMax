@@ -107,27 +107,21 @@ class BrtTest(unittest.TestCase):
         self.assertAlmostEqual(r[0], m[0], places=2)
         self.assertAlmostEqual(r[1], m[1], places=2)
 
-    def test_gps_labels_need_a_precise_standing_fix(self):
+    def test_brt_stops_are_never_labelled(self):
+        # Owner, Dec 2026: cells heard on the street must never teach the metro, neither by a mark nor by GPS.
         conn = db.connect(self.tmp / "g.db")
         conn.execute("INSERT INTO station (id, name_fa, name_en, lat, lon) VALUES (?, 'b', '', 35.70, 51.40)",
                      (brt.FIRST_STATION_ID,))
         conn.execute("INSERT INTO device (hash, first_seen) VALUES ('d', 0)")
         conn.execute("INSERT INTO import_batch (id, file_name, sha256, imported_at, device_hash, format) VALUES (1, 'f', 'h', 0, 'd', 'x')")
-        conn.execute("INSERT INTO session (id, device_hash, batch_id, mode, started_at) VALUES ('s', 'd', 1, 'trip', 0)")
-        rows = [  # (t, lat, lon, acc, speed)
-            (1, 35.70005, 51.40, 8, 0.2),    # at the platform: labelled
-            (2, 35.70005, 51.40, 30, 0.2),   # rough fix
-            (3, 35.70005, 51.40, 8, 9.0),    # driving past
-            (4, 35.7010, 51.40, 8, 0.0),     # 110 m away (traffic light)
-        ]
-        for t, lat, lon, acc, speed in rows:
+        conn.execute("INSERT INTO session (id, device_hash, batch_id, mode, started_at) VALUES ('s', 'd', 1, 'survey', 0)")
+        for t in (1000, 4000, 7000):  # standing at the stop with a precise fix
             conn.execute("INSERT INTO scan (session_id, t, motion, gps_lat, gps_lon, gps_acc, gps_speed) "
-                         "VALUES ('s', ?, 'STILL', ?, ?, ?, ?)", (t, lat, lon, acc, speed))
+                         "VALUES ('s', ?, 'STILL', 35.70005, 51.40, 8, 0.2)", (t,))
+        conn.execute("INSERT INTO mark (session_id, t, station_id, kind) VALUES ('s', 4000, ?, 'arrived')", (brt.FIRST_STATION_ID,))
         conn.commit()
-        got = labeling.gps_labels(conn, LABELING)
-        t_of = {r[0]: r[1] for r in conn.execute("SELECT id, t FROM scan")}
-        self.assertEqual({t_of[k]: v for k, v in got.items()}, {1: brt.FIRST_STATION_ID})
-
+        labeling.run(conn, LABELING)
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM label").fetchone()[0], 0)
 
     def test_marked_station_gets_its_position_from_the_fix(self):
         seed_dir = self.tmp / "seed" / "brt"

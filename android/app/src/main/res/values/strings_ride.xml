@@ -48,7 +48,7 @@
     <string name="route_stops">%1$s ایستگاه</string>
     <string name="route_ride_from_to">از «%1$s» تا «%2$s»</string>
     <string name="route_ride_times">انتظار حدود %1$s دقیقه • در راه %2$s دقیقه</string>
-    <string name="route_estimate_note">زمان‌ها تخمینی‌اند (میانگین انتظار و زمان هر ایستگاه). جستجو و هشدار فقط برای مسیر کاملاً مترو است.</string>
+    <string name="route_estimate_note">زمان‌ها تخمینی‌اند (میانگین انتظار و زمان هر ایستگاه). بخش‌هایی که «ردیابی می‌شود» دارند، در سفر دنبال و اعلام می‌شوند.</string>
     <string name="shared_title">این مکان مبدا است یا مقصد؟</string>
     <string name="shared_as_destination">مقصد</string>
     <string name="shared_as_origin">مبدا</string>
@@ -248,4 +248,12 @@
     <string name="favourite_delete_title">حذف سفر منتخب</string>
     <string name="favourite_delete_text">این سفر از فهرست منتخب‌ها حذف شود؟</string>
     <string name="favourite_delete_yes">حذف شود</string>
+    <string name="warn_gps_poor">GPS با اختلال روبه‌روست؛ منتظر بمانید تا دقیق‌تر شود.</string>
+    <!-- The bus stop's arrival: "BRT" after the title, so it sits at the left end of the notification. -->
+    <string name="arrival_title_brt">"%1$s   BRT"</string>
+    <string name="leg_end_title">پیاده شوید: %1$s</string>
+    <string name="leg_end_to_bus">ادامهٔ مسیر با BRT از ایستگاه %1$s</string>
+    <string name="leg_end_to_metro">ادامهٔ مسیر با مترو از ایستگاه %1$s</string>
+    <string name="call_disrupted_title">تماس تلفنی در حین سفر</string>
+    <string name="call_disrupted_text">در حین تماس تلفنی، اعلام ایستگاه‌ها ممکن است با تأخیر باشد؛ خودتان هم مراقب ایستگاه‌ها باشید.</string>
 </resources>

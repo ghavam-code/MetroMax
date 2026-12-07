@@ -54,7 +54,7 @@ fun openOemWithHint(context: Context, intent: Intent) {
         val names = OEM_OPTIONS.joinToString("، ") { context.getString(it) }
         OverlayBanner(context.applicationContext).show(
             context.getString(R.string.oem_hint_title, context.getString(R.string.app_name)),
-            context.getString(R.string.oem_hint_subtitle, names), null, durationMs = GuideGeometry.HINT_DURATION,
+            context.getString(R.string.oem_hint_subtitle, names), emptyList(), durationMs = GuideGeometry.HINT_DURATION,
         )
     }.onFailure { Log.w(GuideGeometry.LOG_TAG, "Could not open background settings", it) }
 }

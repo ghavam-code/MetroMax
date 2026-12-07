@@ -1,6 +1,6 @@
 package ir.metromax.missions
 
-import ir.metromax.profile.AccessLevel
+import ir.metromax.profile.Access
 import ir.metromax.profile.AccessPolicy
 import java.time.Instant
 import java.time.ZoneId
@@ -33,7 +33,7 @@ object MissionEngine {
 
     /** [eventId] identifies the event (a message, a payment): the same one is never counted twice. */
     fun record(
-        state: MissionState, kind: MissionKind, eventId: String, level: AccessLevel, now: Long,
+        state: MissionState, kind: MissionKind, eventId: String, level: Access, now: Long,
         defs: List<MissionDef> = Missions.all,
     ): MissionState {
         val tag = "${kind.name}:$eventId"
@@ -48,13 +48,13 @@ object MissionEngine {
         return state.copy(progress = progress, seen = (state.seen + tag).takeLast(KEEP_EVENTS))
     }
 
-    fun view(state: MissionState, def: MissionDef, level: AccessLevel, now: Long): MissionView {
+    fun view(state: MissionState, def: MissionDef, level: Access, now: Long): MissionView {
         val p = current(state, def, now)
         return MissionView(def, p.count, p.claimed, AccessPolicy.allows(level, def.feature))
     }
 
     /** The points of a finished mission and the state with it marked claimed; null when it cannot be claimed now. */
-    fun claim(state: MissionState, def: MissionDef, level: AccessLevel, now: Long): Pair<MissionState, Int>? {
+    fun claim(state: MissionState, def: MissionDef, level: Access, now: Long): Pair<MissionState, Int>? {
         val v = view(state, def, level, now)
         if (!v.claimable) return null
         val p = current(state, def, now)

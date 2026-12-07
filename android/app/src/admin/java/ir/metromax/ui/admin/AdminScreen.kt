@@ -2,11 +2,14 @@
 
 package ir.metromax.ui.admin
 
+import androidx.compose.material3.Switch
+import ir.metromax.ui.components.ChoiceRow
+import ir.metromax.ui.accessText
+import ir.metromax.profile.realAccess
+import ir.metromax.profile.access
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import ir.metromax.profile.realAccessLevel
-import ir.metromax.profile.AccessLevel
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -40,7 +43,6 @@ import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.components.SectionTitle
 import ir.metromax.util.format.persianDigits
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.RadioButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 
@@ -63,26 +65,22 @@ fun AdminScreen(vm: CommerceViewModel) {
             SectionCard(stringResource(R.string.admin_roles_title)) {
                 Text(stringResource(R.string.admin_roles_text), style = MaterialTheme.typography.bodySmall)
                 Text(
-                    stringResource(R.string.admin_roles_real, stringResource(me.realAccessLevel().label)),
+                    stringResource(R.string.admin_roles_real, accessText(me.realAccess())),
                     style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
                 )
-                // The five roles, in order, each with what it takes; the chosen one is the role this phone acts as now.
-                AccessLevel.entries.forEach { level ->
-                    val chosen = me.devRole == level
-                    Column(
-                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                            .background(if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable { vm.devSetLevel(level) }.padding(12.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = chosen, onClick = { vm.devSetLevel(level) })
-                            Text(stringResource(level.label), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        }
-                        Text(stringResource(R.string.level_gives_prefix, stringResource(level.gives)), style = MaterialTheme.typography.bodySmall)
-                        if (level != AccessLevel.NORMAL) Text(stringResource(level.unlock), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                // Pro and the verification level are apart, as in the app (owner, Dec 2026).
+                val acting = me.access()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.admin_roles_pro), Modifier.weight(1f))
+                    Switch(checked = acting.pro, onCheckedChange = { vm.devSetLevel(acting.copy(pro = it)) })
                 }
-                OutlinedButton(onClick = { vm.devSetLevel(null) }, enabled = me.devRole != null, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.admin_roles_kyc), style = MaterialTheme.typography.titleSmall)
+                ChoiceRow(
+                    options = (0..3).map { if (it == 0) stringResource(R.string.access_kyc_none) else stringResource(R.string.access_kyc_level, persianDigits(it)) },
+                    selected = acting.kyc,
+                    onSelect = { vm.devSetLevel(acting.copy(kyc = it)) },
+                )
+                OutlinedButton(onClick = { vm.devSetLevel(null) }, enabled = me.devAccess != null, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.admin_roles_real_button))
                 }
                 FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

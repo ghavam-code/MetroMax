@@ -1,5 +1,6 @@
 package ir.metromax.data.journal
 
+import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.Dao
@@ -89,6 +90,9 @@ interface JournalDao {
 
     @Query("SELECT * FROM learned_cell") suspend fun learnedCells(): List<LearnedCellEntity>
 
+    /** Nothing is learned from BRT rides any more (owner, Dec 2026: it would spoil the metro's cells); old rows go. */
+    @Query("DELETE FROM learned_cell") suspend fun forgetLearnedCells()
+
     @Query("""INSERT INTO learned_station (station_id, lat, lon, samples, updated_at) VALUES (:stationId, :lat, :lon, 1, :now)
               ON CONFLICT (station_id) DO UPDATE SET
                   lat = (lat * samples + :lat) / (samples + 1), lon = (lon * samples + :lon) / (samples + 1),
@@ -117,6 +121,6 @@ abstract class JournalDatabase : RoomDatabase() {
 
     companion object {
         fun open(context: Context): JournalDatabase =
-            Room.databaseBuilder(context, JournalDatabase::class.java, "journal.db").build()
+            Room.databaseBuilder(context, JournalDatabase::class.java, "journal.db").encrypted(context).build()
     }
 }

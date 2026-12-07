@@ -24,6 +24,8 @@ data class RideStats(
     val missionPoints: Int = 0,
     /** Lines all of whose stations were ridden to. */
     val lines: Int = 0,
+    /** The rides' points as the server counts them ([RidePoints]: daily cap); null = the plain sum of the counts above. */
+    val ridePoints: Int? = null,
 )
 
 /**
@@ -41,7 +43,7 @@ object Points {
     const val SHOP = 100
     const val LINE = 300
 
-    fun of(s: RideStats): Int = s.stations * STATION + s.distinctStations * NEW_STATION + s.trips * TRIP +
+    fun of(s: RideStats): Int = (s.ridePoints ?: (s.stations * STATION + s.distinctStations * NEW_STATION + s.trips * TRIP)) +
         s.dataPoints * DATA + s.reviews * REVIEW + s.shops * SHOP + s.quizPoints + s.missionPoints + s.lines * LINE
 }
 

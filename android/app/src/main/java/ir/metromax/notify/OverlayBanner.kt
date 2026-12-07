@@ -1,5 +1,7 @@
 package ir.metromax.notify
 
+import android.graphics.Outline
+import android.view.ViewOutlineProvider
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -14,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import ir.metromax.util.Permissions
 import androidx.core.content.ContextCompat
+import android.graphics.Color
 
 /**
  * A short-lived banner drawn over other apps when a station is reached, so the station
@@ -26,11 +29,18 @@ class OverlayBanner(private val context: Context) {
     private var current: View? = null
     private val hide = Runnable { dismiss() }
 
-    fun show(title: String, subtitle: String?, color: Int?, durationMs: Long = DEFAULT_DURATION_MS, titleSp: Float = DEFAULT_TITLE_SP) {
+    /**
+     * [colors]: the station's lines, the border split between them (an interchange shows each); [badge]: a short word
+     * at the title's far end, on the left (owner, Dec 2026: "BRT" at a bus stop).
+     */
+    fun show(
+        title: String, subtitle: String?, colors: List<Int>, durationMs: Long = DEFAULT_DURATION_MS,
+        titleSp: Float = DEFAULT_TITLE_SP, badge: String? = null,
+    ) {
         if (!Permissions.canDrawOverlays(context)) return
         handler.post {
             dismiss()
-            val view = buildView(title, subtitle, color ?: DEFAULT_COLOR, titleSp)
+            val view = buildView(title, subtitle, colors.ifEmpty { listOf(DEFAULT_COLOR) }, titleSp, badge)
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -60,24 +70,41 @@ class OverlayBanner(private val context: Context) {
         current = null
     }
 
-    private fun buildView(title: String, subtitle: String?, color: Int, titleSp: Float): View {
+    private fun buildView(title: String, subtitle: String?, colors: List<Int>, titleSp: Float, badge: String?): View {
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(20), dp(14), dp(20), dp(14))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(20).toFloat()
-                setColor(0xF0202124.toInt())
-                setStroke(dp(3), color)
+            background = SplitBorderDrawable(colors, 0xF0202124.toInt(), dp(3).toFloat(), dp(20).toFloat())
+            // The shadow follows the rounded card (a plain rectangle showed at its corners).
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, dp(20).toFloat())
             }
+            clipToOutline = true
             elevation = dp(8).toFloat()
         }
-        card.addView(TextView(context).apply {
+        // The title, and the badge at its far end (the left, right to left).
+        val titleRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        titleRow.addView(TextView(context).apply {
             text = title
             setTextColor(0xFFFFFFFF.toInt())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, titleSp)
             typeface = Typeface.DEFAULT_BOLD
-        })
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        if (badge != null) titleRow.addView(TextView(context).apply {
+            text = badge
+            // Dark on a light line colour, white on a dark one (the rule of the app's line badges).
+            setTextColor(if (Color.luminance(colors.first()) > 0.5f) 0xFF1B1B1B.toInt() else 0xFFFFFFFF.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(colors.first()) }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(12) })
+        card.addView(titleRow)
         if (!subtitle.isNullOrBlank()) {
             card.addView(TextView(context).apply {
                 text = subtitle

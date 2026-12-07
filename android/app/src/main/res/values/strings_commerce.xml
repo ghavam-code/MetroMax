@@ -117,10 +117,7 @@
     <string name="wallet_needs_server">این عملیات پس از راه‌اندازی سرور کیف پول انجام می‌شود. هیچ مبلغی کسر نشد.</string>
     <string name="wallet_services">خدمات</string>
     <string name="wallet_svc_pay">پرداخت به فروشنده</string>
-    <string name="wallet_svc_transit">شارژ کارت مترو</string>
-    <string name="wallet_svc_brt">شارژ کارت BRT</string>
-    <string name="wallet_svc_credit">خرید شارژ</string>
-    <string name="wallet_svc_package">بسته اینترنت</string>
+    <string name="wallet_svc_transit">شارژ کارت بلیت (مترو و BRT)</string>
     <string name="wallet_svc_history">تراکنش‌ها</string>
     <string name="wallet_security">پرداخت‌ها با قفل گوشی (اثر انگشت یا رمز) تأیید می‌شوند؛ کارت بانکی‌تان دست کسی نمی‌رود.</string>
     <string name="wallet_amount">مبلغ (تومان)</string>
@@ -142,7 +139,6 @@
     <string name="wallet_card_number">شماره کارت (۱۶ رقم)</string>
     <string name="wallet_card_nickname">ذخیره با نام (مثلاً کارت خودم)</string>
     <string name="wallet_charge_card">شارژ کارت</string>
-    <string name="wallet_show_packages">نمایش بسته‌های اپراتور</string>
     <string name="shops_tab_shops">فروشگاه‌ها</string>
     <string name="shops_tab_vendors">دست‌فروش‌ها</string>
     <string name="shops_pay_owner">پرداخت با کیف پول (کد %1$s)</string>
@@ -216,7 +212,7 @@
     <string name="admin_dev_joined">شبیه‌سازی: دعوت‌شده ثبت‌نام کرد</string>
     <string name="admin_dev_bought">شبیه‌سازی: دعوت‌شده پرو خرید</string>
     <string name="admin_roles_title">نقش‌ها (ابزار توسعه)</string>
-    <string name="admin_roles_text">یکی از پنج نقش را انتخاب کنید تا این گوشی مثل همان کاربر رفتار کند و ببینید او چه می‌بیند. فقط تا وقتی آدرس سرور حساب خالی است کار می‌کند.</string>
+    <string name="admin_roles_text">اشتراک و سطح احراز هویت را جدا انتخاب کنید تا این گوشی مثل همان کاربر رفتار کند و ببینید چه بخش‌هایی باز است.</string>
     <string name="admin_roles_real">نقش واقعی این گوشی: %1$s</string>
     <string name="admin_roles_real_button">برگشت به نقش واقعی</string>
     <string name="story_title">داستان ایستگاه</string>
@@ -224,4 +220,6 @@
     <string name="story_where">اینجا کجاست؟</string>
     <string name="story_more">ادامهٔ داستان</string>
     <string name="story_less">بستن</string>
+    <string name="admin_roles_pro">اشتراک پرو</string>
+    <string name="admin_roles_kyc">سطح احراز هویت</string>
 </resources>

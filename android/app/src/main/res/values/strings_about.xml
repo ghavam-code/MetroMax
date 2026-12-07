@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tour of the app (first start and «درباره ما»). Never how stations are found; what is not live yet says «به‌زودی». -->
+<resources>
+    <string name="tab_about">درباره ما</string>
+
+    <string name="tour_ride_title">مقصد را بزنید، بقیه با ما</string>
+    <string name="tour_ride_text">فقط ایستگاه مقصد را انتخاب کنید و سوار شوید. مترومکس ایستگاه‌ها را یکی‌یکی اعلام می‌کند و پیش از ایستگاه تعویض خط و مقصد با هشدار خبرتان می‌کند؛ با خیال راحت فیلم ببینید، موسیقی گوش کنید، کتاب بخوانید یا حتی چرت بزنید.</string>
+    <string name="tour_route_title">بهترین مسیر</string>
+    <string name="tour_route_text">مسیر را با مترو، بی‌آرتی و پیاده‌روی پیشنهاد می‌کنیم. مبدأ را می‌توانید خالی بگذارید تا از جای فعلی‌تان حساب شود، و سفرهای همیشگی را با نام ذخیره کنید تا با یک لمس شروع شوند.</string>
+    <string name="tour_map_title">نقشه و قطارها</string>
+    <string name="tour_map_text">نقشهٔ شهر و نقشهٔ خطوط کنار هم؛ قطارها طبق برنامهٔ حرکت روی نقشه جابه‌جا می‌شوند و کنار هر پایانه زمان حرکت قطار بعدی را می‌بینید. مترو تهران و کرج، مشهد، اصفهان، شیراز و تبریز.</string>
+    <string name="tour_guide_title">معرفی ایستگاه‌ها</string>
+    <string name="tour_guide_text">جاهای دیدنی اطراف هر ایستگاه، از موزه و کاخ تا بازار و پارک، با داستان ایستگاه‌ها؛ و اینکه کدام ایستگاه سرویس بهداشتی یا پارکینگ دوچرخه دارد.</string>
+    <string name="tour_shops_title">فروشگاه‌های مترو</string>
+    <string name="tour_shops_text">فروشگاه‌ها و دست‌فروش‌های هر ایستگاه را با ساعت کار و نظر خریداران ببینید. پرداخت با کیف پول مترومکس به‌زودی.</string>
+    <string name="tour_chat_title">گفتگو و بازی</string>
+    <string name="tour_chat_text">در مسابقهٔ قطار با هم‌سفرهایتان به پرسش‌های مترو جواب بدهید، یا با دوستتان روی یک گوشی سودوکو، دوز، ریورسی و نقطه‌وخط بازی کنید. گفتگو با مسافران همان قطار به‌زودی.</string>
+    <string name="tour_medals_title">مدال، رقابت و آنالیز</string>
+    <string name="tour_medals_text">با رفتن به هر ایستگاه مهرش را بگیرید و با کامل کردن یک خط مدالش را؛ امتیاز جمع کنید و رتبه بگیرید. «آنالیز سفرهای من» سفرهای هر ماه، ساعت‌های شلوغ و ایستگاه‌های پرتکرارتان را نشان می‌دهد. جدول رده‌بندی همهٔ مسافران به‌زودی.</string>
+    <string name="tour_pro_title">ماموریت‌ها و اشتراک پرو</string>
+    <string name="tour_pro_text">ماموریت‌ها امتیاز می‌دهند و امتیاز به روزهای اشتراک پرو تبدیل می‌شود. اشتراک پرو ۳۰ روز اول هدیهٔ ماست.</string>
+
+    <string name="tour_position">صفحهٔ %1$s از %2$s</string>
+    <string name="tour_previous">قبلی</string>
+    <string name="tour_skip">رد شدن از معرفی</string>
+    <string name="tour_to_access">بریم سراغ دسترسی‌ها</string>
+    <string name="tour_done">پایان معرفی</string>
+
+    <string name="about_text">مترومکس همسفر هوشمند شما در مترو است: ایستگاه‌ها را اعلام می‌کند، نزدیک مقصد خبرتان می‌کند و شهر را از دریچهٔ ایستگاه‌هایش نشانتان می‌دهد.</string>
+    <string name="about_version">نسخهٔ %1$s</string>
+    <string name="about_access_all">همهٔ دسترسی‌های لازم داده شده است.</string>
+    <string name="about_access_missing">%1$s دسترسی هنوز داده نشده است.</string>
+    <string name="about_enter_app">ورود به اپ</string>
+    <string name="about_give_access">دادن دسترسی‌های مانده</string>
+</resources>

@@ -33,8 +33,10 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
         metro: MetroNetwork?, estimate: Estimate, now: Long, tripOn: Boolean, surveyOn: Boolean, surveyOnBrtLine: Boolean,
         /** A BRT trip is followed: the receiver stays on all the way, and no metro approach is warned of. */
         brtRide: Boolean = false,
+        /** A phone call keeps the cells from being read: the receiver stands in for every station ([CallGpsFallback]). */
+        callFallback: Boolean = false,
     ): Int? {
-        val atSurface = tripOn && !brtRide && surface.wanted(metro, estimate)
+        val atSurface = tripOn && !brtRide && (surface.wanted(metro, estimate) || callFallback)
         // Survey (admin): the fix is recorded with every scan for the whole ride, to replay and tune the GPS's share later.
         tracker.setWanted(surveyOn || atSurface || brtRide || brt.gpsWanted(now, tracking = tripOn, surveying = surveyOn, surveyOnBrtLine = surveyOnBrtLine))
         return if (tripOn && !brtRide) surface.check(metro, estimate, fix, now) else null

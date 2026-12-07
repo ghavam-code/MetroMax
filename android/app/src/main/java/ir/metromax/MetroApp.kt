@@ -1,5 +1,6 @@
 package ir.metromax
 
+import ir.metromax.online.SyncWorker
 import android.app.Application
 import kotlinx.coroutines.launch
 import ir.metromax.notify.AppTargets
@@ -29,5 +30,7 @@ class MetroApp : Application() {
         Notifications.createChannels(this)
         // The admin edition sends what it collected whenever there is a network (WorkManager).
         UploadWorker.schedule(this)
+        // Both editions: the server's settings and the rides waiting to be sent.
+        SyncWorker.schedule(this)
     }
 }

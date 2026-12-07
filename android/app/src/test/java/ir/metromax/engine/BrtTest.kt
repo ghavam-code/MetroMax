@@ -24,7 +24,6 @@ import ir.metromax.model.ServingKey
 import ir.metromax.model.Station
 import ir.metromax.model.TransitMode
 import ir.metromax.tracking.ModeArbiter
-import ir.metromax.tracking.StationLearner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -127,7 +126,7 @@ class BrtTest {
     fun cellsStandInWhenTheGpsIsLost() {
         // Cell 777 learned at station B (heard there 4 times with a precise fix).
         val knowledge = CellKnowledge.Empty.plusLearned(mapOf(ServingKey("432", "11", Rat.LTE, 777) to mapOf(5002 to 4)),
-            StationLearner.MIN_SAMPLES)
+            3)
         // One learned cell: the first-station rule is relaxed for this fallback check.
         val eng = TrackingEngine(brt, knowledge, EngineConfig(meanHopSeconds = 90.0, firstMinWitnesses = 1, firstLonelyScore = 0), gps)
         var t = 1_000L
@@ -143,16 +142,6 @@ class BrtTest {
         val merged = verified.plusLearned(mapOf(key to mapOf(5003 to 10), ServingKey("432", "11", Rat.LTE, 6) to mapOf(5002 to 2)), 3)
         assertEquals(listOf(5001), merged.forServing(key).map { it.stationId })
         assertTrue(merged.forServing(ServingKey("432", "11", Rat.LTE, 6)).isEmpty())
-    }
-
-    @Test
-    fun learnerTeachesOnlyStandingWithAPreciseFix() {
-        val learner = StationLearner()
-        val s = snap(0, cid = 42)
-        assertEquals(5002 to listOf(ServingKey("432", "11", Rat.LTE, 42)), learner.observe(gps, fix(0, 35.70452), s, 0))
-        assertNull(learner.observe(gps, fix(0, 35.70452, speed = 8f), s, 0))       // driving past
-        assertNull(learner.observe(gps, fix(0, 35.70452, acc = 30f), s, 0))        // rough fix
-        assertNull(learner.observe(gps, fix(0, 35.7025), s, 0))                   // between stations
     }
 
     @Test

@@ -1,5 +1,8 @@
 package ir.metromax.ui.profile
 
+import ir.metromax.BuildConfig
+import ir.metromax.profile.can
+import ir.metromax.profile.Feature
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -63,6 +66,7 @@ import androidx.compose.material3.Button
 fun CompetitionScreen(vm: ProfileViewModel) {
     val stats by vm.stats.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
+    val standing by vm.standing.collectAsStateWithLifecycle()
     LaunchedEffect(profile.quizPoints, profile.missionPoints) { vm.refreshStats() }
     val points = Points.of(stats)
     val p = Ranks.progress(points)
@@ -95,6 +99,13 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(stringResource(R.string.rank_points, persianDigits(points)), style = MaterialTheme.typography.titleLarge, color = OnBoard)
+                // The server's count is the final one; the phone's waits for its rides to be sent and checked.
+                standing?.ridesInReview?.takeIf { it > 0 }?.let { n ->
+                    Text(stringResource(R.string.standing_in_review, persianDigits(n)), style = MaterialTheme.typography.bodySmall,
+                        color = OnBoardMuted, textAlign = TextAlign.Center)
+                }
+                Text(standing?.let { stringResource(R.string.standing_confirmed, persianDigits(it.points)) } ?: stringResource(R.string.standing_pending),
+                    style = MaterialTheme.typography.bodySmall, color = OnBoardMuted, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(progress = { p.fraction }, color = BoardAccent, trackColor = BoardTrack,
                     gapSize = 0.dp, drawStopIndicator = {},
@@ -125,15 +136,26 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 StatLine(R.string.stat_stations, stats.stations, Points.STATION)
                 StatLine(R.string.stat_new_stations, stats.distinctStations, Points.NEW_STATION)
                 StatLine(R.string.stat_trips, stats.trips, Points.TRIP)
-                StatLine(R.string.stat_data, stats.dataPoints, Points.DATA)
+                // Survey marks earn points only in the admin edition (owner, Dec 2026).
+                if (BuildConfig.ADMIN_EDITION) StatLine(R.string.stat_data, stats.dataPoints, Points.DATA)
                 StatLine(R.string.stat_reviews, stats.reviews, Points.REVIEW)
                 StatLine(R.string.stat_shops, stats.shops, Points.SHOP)
                 StatLine(R.string.stat_quiz, stats.quizPoints, 1)
                 StatLine(R.string.stat_missions, stats.missionPoints, 1)
                 StatLine(R.string.stat_lines, stats.lines, Points.LINE)
+                // The daily cap on ride points (as the server counts them): what the lines above add up to beyond it.
+                val capped = stats.stations * Points.STATION + stats.distinctStations * Points.NEW_STATION + stats.trips * Points.TRIP -
+                    (stats.ridePoints ?: Int.MAX_VALUE)
+                if (capped > 0) Text(stringResource(R.string.stat_daily_cap, persianDigits(capped)), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        item { ExchangeCard(points, profile.pointsSpent, onExchange = vm::exchangePointsForDay) }
+        item {
+            val note by vm.exchangeNote.collectAsStateWithLifecycle()
+            ExchangeCard(standing?.pointsLeft, note, onExchange = vm::exchangePointsForDay)
+        }
+        // Rides count for everybody, the real competition only for the verified (owner, Dec 2026).
+        if (!profile.can(Feature.RANKED)) item { Banner(stringResource(R.string.competition_unverified)) }
         item { Banner(stringResource(R.string.rank_leaderboard_offline)) }
         Tier.entries.forEach { tier ->
             item(key = "t" + tier.name) { SectionTitle(stringResource(R.string.rank_tier_header, tier.title)) }
@@ -181,17 +203,20 @@ private fun StatLine(label: Int, count: Int, each: Int) {
  * every point; only those not exchanged yet can be spent.
  */
 @Composable
-private fun ExchangeCard(earned: Int, spent: Int, onExchange: () -> Boolean) {
-    val balance = PointsExchange.balance(earned, spent)
+private fun ExchangeCard(serverBalance: Int?, note: Int?, onExchange: () -> Unit) {
+    // Exchanged on the server, from the points it confirmed: the Pro then holds everywhere, not only on this phone.
+    val balance = serverBalance ?: 0
     SectionCard(stringResource(R.string.exchange_title)) {
         Text(stringResource(R.string.exchange_rate, persianDigits(PointsExchange.POINTS_PER_DAY)), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(R.string.exchange_balance, persianDigits(balance)), style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 6.dp))
+        Text(serverBalance?.let { stringResource(R.string.exchange_balance, persianDigits(it)) } ?: stringResource(R.string.exchange_waiting),
+            style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
+        note?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 4.dp)) }
         Button(onClick = { onExchange() }, enabled = balance >= PointsExchange.POINTS_PER_DAY,
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
             Text(stringResource(R.string.exchange_action, persianDigits(PointsExchange.POINTS_PER_DAY)), textAlign = TextAlign.Center)
         }
-        if (balance < PointsExchange.POINTS_PER_DAY) Text(
+        if (serverBalance != null && balance < PointsExchange.POINTS_PER_DAY) Text(
             stringResource(R.string.exchange_short, persianDigits(PointsExchange.POINTS_PER_DAY - balance)),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp),

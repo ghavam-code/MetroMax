@@ -68,6 +68,8 @@ class ChatHub(
             endRide()
             // The stored room is read afresh (not from the state that may not have loaded yet).
             launch { detected.collect { room -> if (room != null && rooms.joined.first() == null) rooms.join(room) } }
+            // A network transport reads the joined room (often with the chat on screen, now and then without, for the badge).
+            launch { combine(joined, screenOpen) { room, open -> room to open }.distinctUntilChanged().collect { (room, open) -> transport.watching(room, open) } }
             var wasOn = false
             tracking.map { it.trackingOn }.distinctUntilChanged().collect { on ->
                 if (on) cancelGrace()

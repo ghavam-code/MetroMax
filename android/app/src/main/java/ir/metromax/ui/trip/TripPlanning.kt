@@ -1,5 +1,7 @@
 package ir.metromax.ui.trip
 
+import ir.metromax.planner.tripLegs
+import ir.metromax.engine.TripLeg
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -54,9 +56,9 @@ internal fun TripPlanning(vm: MainViewModel, ref: ReferenceData, route: RouteVie
     val origin = places.origin
     val destination = places.destination
     val gate = rememberPermissionGate()
-    val start: (destinationId: Int, originId: Int?, guided: GuidedWay?) -> Unit = { to, from, guided ->
+    val start: (destinationId: Int, originId: Int?, guided: GuidedWay?, legs: List<TripLeg>) -> Unit = { to, from, guided, legs ->
         gate(PermissionNeed.TRIP) {
-            vm.startTrip(to, from, guided)
+            vm.startTrip(to, from, guided, legs)
             onOpenLive()
         }
     }
@@ -124,7 +126,7 @@ private suspend fun myPlace(
 @Composable
 private fun MetroTripStart(
     vm: MainViewModel, ref: ReferenceData, route: RouteView, canTrack: Boolean,
-    alarmCard: @Composable () -> Unit, start: (Int, Int?, GuidedWay?) -> Unit,
+    alarmCard: @Composable () -> Unit, start: (Int, Int?, GuidedWay?, List<TripLeg>) -> Unit,
 ) {
     val state by vm.tracking.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
@@ -141,7 +143,7 @@ private fun MetroTripStart(
         // Tracking is for the metro: a BRT trip shows its estimate only.
         enabled = canTrack && destination != null && !busDestination,
     ) {
-        destination?.let { start(it, originId, null) }
+        destination?.let { start(it, originId, null, emptyList()) }
         // The origin is for this start only; left in the form it pulled a later trip
         // (restarted mid-ride) back to the old origin (Ahang -> Azadegan, Nov 2026).
         vm.setOrigin(null)
@@ -169,7 +171,7 @@ private fun MetroTripStart(
 @Composable
 private fun MixedTripStart(
     vm: MainViewModel, ref: ReferenceData, route: RouteView, canTrack: Boolean,
-    alarmCard: @Composable () -> Unit, start: (Int, Int?, GuidedWay?) -> Unit,
+    alarmCard: @Composable () -> Unit, start: (Int, Int?, GuidedWay?, List<TripLeg>) -> Unit,
 ) {
     val state by vm.tracking.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
@@ -195,24 +197,31 @@ private fun MixedTripStart(
     val busStop = destination.stationId?.let(network.stationById::get)?.takeIf { network.isBrtStation(it.id) }
     val busTrip = busStop != null && (originId == null || network.isBrtStation(originId))
     val guided = { GuidedWay(System.currentTimeMillis(), from, destination, way) }
+    // Bus and metro on one way (owner, Dec 2026): followed leg by leg, the bus by GPS and the metro by its engine.
+    val legs = way.tripLegs { network.lineById[it]?.mode }
 
-    if (busTrip) {
+    if (legs.isNotEmpty()) {
+        if (canTrack) {
+            alarmCard()
+            StartButton(stringResource(R.string.start_tracking)) { start(legs.last().toId, legs.first().fromId, guided(), legs) }
+        }
+    } else if (busTrip) {
         if (busStop?.lat == null) Banner(stringResource(R.string.trip_brt_no_tracking))
         else if (canTrack) {
             alarmCard()
-            StartButton(stringResource(R.string.trip_start_brt)) { start(busStop.id, originId, guided()) }
+            StartButton(stringResource(R.string.trip_start_brt)) { start(busStop.id, originId, guided(), emptyList()) }
         }
     } else if (metroPart != null && canTrack) {
         alarmCard()
         val startName = network.stationById[metroPart.from]?.nameFa.orEmpty()
         val endName = network.stationById[metroPart.to]?.nameFa.orEmpty()
         StartButton(stringResource(R.string.trip_start_metro_part_range, startName, endName)) {
-            start(metroPart.to, metroPart.from, guided())
+            start(metroPart.to, metroPart.from, guided(), emptyList())
         }
     }
     FavouriteTripsPanel(vm, ref)
     if (!canTrack) Banner(stringResource(R.string.trip_pro_only))
-    RoutePlanView(way, network, route.nowS, tracked = metroPart?.rides.orEmpty())
+    RoutePlanView(way, network, route.nowS, tracked = if (legs.isNotEmpty()) way.rides else metroPart?.rides.orEmpty())
     WayPanel(way, network, ref.mapPlane, from, destination)
 }
 

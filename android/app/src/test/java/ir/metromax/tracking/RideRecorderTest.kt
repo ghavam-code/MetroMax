@@ -18,7 +18,8 @@ class RideRecorderTest {
         override suspend fun plan(rideId: String, originId: Int?, destinationId: Int) { log += "plan $rideId $destinationId" }
         override suspend fun reached(rideId: String) { log += "reached $rideId" }
     }
-    private val recorder = RideRecorder(sink, CoroutineScope(Dispatchers.Unconfined)) { "r${++ids}" }
+    private val closed = mutableListOf<String>()
+    private val recorder = RideRecorder(sink, CoroutineScope(Dispatchers.Unconfined), { "r${++ids}" }) { closed += it }
 
     private fun arrive(station: Int, minute: Int, planned: PlannedWay? = null, stops: Boolean = true, byUser: Boolean = false) =
         recorder.onArrived(EngineEvent.Arrived(station, null, null, stops = stops, byUser = byUser), "l1", planned, false, minute * 60_000L)
@@ -49,6 +50,8 @@ class RideRecorderTest {
         recorder.onDestination()
         arrive(2, 36, PlannedWay(3, 1))
         assertEquals(listOf("r1", "r2", "r3", "r4"), log.filter { it.startsWith("ride") }.map { it.split(' ')[1] })
+        // Each finished ride goes to the outbox, once; the one still under way does not.
+        assertEquals(listOf("r1", "r2", "r3"), closed)
     }
 
     @Test fun a_destination_set_on_the_way_is_noted_on_the_same_ride() {

@@ -1,5 +1,6 @@
 package ir.metromax.planner
 
+import ir.metromax.engine.TripLeg
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
 import ir.metromax.model.distanceM
@@ -43,6 +44,33 @@ data class PlannedWay(val legs: List<Leg>) {
         val last = legs[end] as Leg.Ride
         return MetroPart(first.stations.first(), last.stations.last(), legs.subList(start, end + 1).filterIsInstance<Leg.Ride>())
     }
+}
+
+/**
+ * The way as legs a trip can follow (owner, Dec 2026: bus and metro alike): the rides of one mode that follow each other
+ * with no walk between make one leg (a change of line inside it); a walk, or the other mode, starts the next. Empty when
+ * the way has fewer than two legs or a ride of another mode (nothing mixed to follow).
+ */
+fun PlannedWay.tripLegs(modeOf: (String) -> TransitMode?): List<TripLeg> {
+    val legs = mutableListOf<TripLeg>()
+    var mode: TransitMode? = null
+    var stations = mutableListOf<Int>()
+    var joined = false
+    fun close() { if (stations.size >= 2) legs += TripLeg(mode!!, stations.toList()); stations = mutableListOf(); mode = null }
+    for (leg in this.legs) when (leg) {
+        is Leg.Walk -> { close(); joined = false }
+        is Leg.Ride -> {
+            if (leg.stops <= 0) continue
+            val m = modeOf(leg.lineId) ?: return emptyList()
+            if (m != TransitMode.METRO && m != TransitMode.BRT) return emptyList()
+            if (m != mode || !joined) close()
+            mode = m
+            stations.addAll(if (stations.lastOrNull() == leg.stations.first()) leg.stations.drop(1) else leg.stations)
+            joined = true
+        }
+    }
+    close()
+    return if (legs.size >= 2 && legs.any { it.mode == TransitMode.BRT } && legs.any { it.mode == TransitMode.METRO }) legs else emptyList()
 }
 
 /** A metro-only stretch of a way: where it starts and ends, and its rides (more than one when the line changes). */

@@ -2,6 +2,7 @@
 
 package ir.metromax.ui.shops
 
+import ir.metromax.profile.Access
 import ir.metromax.profile.can
 import android.app.Application
 import androidx.lifecycle.viewModelScope
@@ -25,7 +26,6 @@ import ir.metromax.data.shops.ShopReportEntity
 import ir.metromax.data.shops.ShopReportKind
 import ir.metromax.kyc.KycDoc
 import ir.metromax.missions.MissionKind
-import ir.metromax.profile.AccessLevel
 import ir.metromax.profile.Feature
 import ir.metromax.profile.Invites
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -159,10 +159,10 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
      */
     val devToolsAvailable: Boolean get() = BuildConfig.ACCOUNT_API_URL.isBlank()
 
-    /** Development only: behave as [level] (null: as the real role), to see what each role sees. */
-    fun devSetLevel(level: AccessLevel?) {
+    /** Development only: behave as [access] (null: as the real one), to see what each sees. */
+    fun devSetLevel(access: Access?) {
         if (!isAdmin.value || !devToolsAvailable) return
-        session.updateProfile { it.copy(devLevel = level?.name.orEmpty()) }
+        session.updateProfile { it.copy(devLevel = access?.encoded().orEmpty()) }
     }
 
     fun devInviteeJoined() {

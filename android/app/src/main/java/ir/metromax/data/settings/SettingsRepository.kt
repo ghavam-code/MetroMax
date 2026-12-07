@@ -65,6 +65,8 @@ data class AppSettings(
     val city: String = City.Default.id,
     /** The first-start welcome (city, then each access) was gone through or skipped. */
     val introDone: Boolean = false,
+    /** The wallet, the profile and what opens from it ask for the phone's own lock (owner, Dec 2026). */
+    val deviceLock: Boolean = false,
 )
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -102,6 +104,7 @@ class SettingsRepository(private val context: Context) {
         val deviceId = stringPreferencesKey("device_id")
         val city = stringPreferencesKey("metro_city")
         val introDone = booleanPreferencesKey("intro_done")
+        val deviceLock = booleanPreferencesKey("device_lock")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -156,6 +159,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.pinsDestination] = new.pinnedDestinations.take(3).joinToString(",")
             p[Keys.city] = City.of(new.city).id
             p[Keys.introDone] = new.introDone
+            p[Keys.deviceLock] = new.deviceLock
         }
     }
 
@@ -188,6 +192,7 @@ class SettingsRepository(private val context: Context) {
             pinnedDestinations = this[Keys.pinsDestination].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.take(3),
             city = City.of(this[Keys.city]).id,
             introDone = this[Keys.introDone] ?: d.introDone,
+            deviceLock = this[Keys.deviceLock] ?: d.deviceLock,
         )
     }
 

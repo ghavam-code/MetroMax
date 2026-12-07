@@ -22,6 +22,8 @@ class RideRecorder(
     private val sink: RideSink,
     private val scope: CoroutineScope,
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    /** A ride is over (tracking off, a long silence, a new trip): it can go to the server. */
+    private val closed: (String) -> Unit = {},
 ) {
     private var rideId: String? = null
     private var lastStationId: Int? = null
@@ -58,6 +60,7 @@ class RideRecorder(
 
     /** Tracking was switched off: the next station starts a new ride. */
     fun end() {
+        rideId?.let { id -> write { closed(id) } }
         rideId = null
         lastStationId = null
         way = null

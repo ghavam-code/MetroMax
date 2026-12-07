@@ -23,13 +23,6 @@ class WalletTest {
         assertTrue(UserCode.isValid(UserCode.pretty(code)))
     }
 
-    @Test
-    fun operatorFromPrefix() {
-        assertEquals(Operator.MCI, Operators.of("09121234567"))
-        assertEquals(Operator.IRANCELL, Operators.of("09351234567"))
-        assertEquals(Operator.RIGHTEL, Operators.of("+989211234567"))
-        assertNull(Operators.of("02112345678"))
-    }
 
     @Test
     fun renewalIsDiscountedAndAddedAfterTheCurrentEnd() {

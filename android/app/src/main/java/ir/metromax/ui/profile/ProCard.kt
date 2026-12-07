@@ -37,12 +37,12 @@ import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import java.time.Instant
 import java.time.ZoneId
+import ir.metromax.profile.ProDays
 
 @Composable
 internal fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
     var message by remember { mutableStateOf<String?>(null) }
     val needsServer = stringResource(R.string.account_needs_server)
-    val unverified = stringResource(R.string.pro_needs_verify)
     val pro = profile.isPro()
     Card(
         Modifier.fillMaxWidth(),
@@ -57,7 +57,7 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
             if (pro) {
                 // Solar Hijri date and the days left, as people read it.
                 val until = Instant.ofEpochMilli(profile.proEnd()).atZone(ZoneId.of("Asia/Tehran")).toLocalDate()
-                val days = ((profile.proEnd() - System.currentTimeMillis()) / (24 * 3600 * 1000L)).toInt().coerceAtLeast(0)
+                val days = ProDays.left(profile.proEnd(), System.currentTimeMillis())
                 Text(stringResource(R.string.pro_active_until, persianDigits(JalaliDate.of(until).label()), persianDigits(days)),
                     color = BoardAccent, style = MaterialTheme.typography.titleSmall)
             }
@@ -68,9 +68,6 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
             if (pro) {
                 Text(stringResource(R.string.pro_renew_title, persianDigits(ProPlans.RENEW_DISCOUNT_PERCENT)), color = OnBoard,
                     style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
-            }
-            if (!profile.verified) {
-                Text(stringResource(R.string.pro_needs_verify), color = BoardAccent, style = MaterialTheme.typography.bodySmall)
             }
             if (profile.inviteCreditDays > 0) Text(
                 stringResource(R.string.pro_invite_credit, persianDigits(profile.inviteCreditDays)), color = BoardAccent,
@@ -84,13 +81,13 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
                         vm.buyPro(plan) { r ->
                             message = when (r) {
                                 AccountResult.NeedsServer -> needsServer
-                                is AccountResult.Failed -> if (r.reason == "unverified") unverified else r.reason
+                                is AccountResult.Failed -> r.reason
                                 AccountResult.Ok -> null
                             }
                         }
                     },
-                    enabled = profile.verified,
-                    modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, if (profile.verified) MetroYellow else OnBoardMuted),
+                    // Pro needs no verification (owner, Dec 2026); verifying needs Pro.
+                    modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MetroYellow),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         val shown = ProPlans.applyCredit(plan.price(renewal = pro), profile.inviteCreditDays).first

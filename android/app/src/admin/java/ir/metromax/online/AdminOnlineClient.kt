@@ -7,6 +7,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 /** One exact page and its server-reported total; no estimate is substituted for missing counts. */
 data class OnlinePage(val rows: List<Map<String, OnlineCell>>, val total: Long)
@@ -38,6 +43,21 @@ class AdminOnlineClient(private val cellLabels: OnlineCellLabels) {
         OnlineDataProtocol.json.decodeFromString<List<OnlineTable>>(it.body).onEach { table ->
             OnlineDataProtocol.rowsPath(table.name, table.sortColumn, 0, OnlineDataProtocol.PAGE_SIZE)
             require(table.rowCount >= 0) { "Invalid count" }
+        }
+    }
+
+    /** The odd rides waiting for a decision (administrators only). */
+    suspend fun ridesInReview(): OnlineResult<List<RideInReview>> = read("POST", "rest/v1/rpc/rides_in_review", "{}") {
+        RideInReview.parse(it.body) { start -> OnlineDataDisplay.cell(start, cellLabels) }
+    }
+
+    /** Approves (the ride earns its points now) or rejects (it stays, earning nothing) one waiting ride. */
+    suspend fun decideRide(rideId: String, approve: Boolean): OnlineResult<Boolean> {
+        val body = OnlineDataProtocol.json.encodeToString(JsonObject.serializer(), buildJsonObject {
+            put("p_ride", rideId); put("p_approve", approve)
+        })
+        return read("POST", "rest/v1/rpc/ride_decide", body) {
+            OnlineDataProtocol.json.parseToJsonElement(it.body).jsonObject["ok"]?.jsonPrimitive?.booleanOrNull == true
         }
     }
 

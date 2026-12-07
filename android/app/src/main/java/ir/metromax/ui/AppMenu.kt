@@ -1,12 +1,12 @@
 package ir.metromax.ui
 
+import ir.metromax.profile.Access
 import ir.metromax.data.settings.ThemeMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalConfiguration
 import ir.metromax.ui.components.fontGrowth
-import ir.metromax.profile.AccessLevel
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -55,6 +55,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.unit.sp
 import ir.metromax.profile.Avatars
 import ir.metromax.profile.Profile
+import ir.metromax.profile.ProDays
 import ir.metromax.ui.profile.AvatarView
 import ir.metromax.ui.profile.ProBadge
 import ir.metromax.util.format.persianDigits
@@ -69,7 +70,7 @@ import androidx.compose.material.icons.filled.Notifications
 
 @Composable
 internal fun MenuSheet(
-    current: Section, profile: Profile, admin: Boolean, unread: Int, inboxUnread: Int, level: AccessLevel,
+    current: Section, profile: Profile, admin: Boolean, unread: Int, inboxUnread: Int, access: Access,
     theme: ThemeMode = ThemeMode.SYSTEM, onTheme: (ThemeMode) -> Unit = {}, onSelect: (Section) -> Unit,
 ) {
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -78,7 +79,15 @@ internal fun MenuSheet(
             Column(Modifier.fillMaxWidth().background(BoardBg).padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Logo(44)
-                    if (profile.isPro()) { Spacer(Modifier.width(8.dp)); ProBadge() }
+                    if (profile.isPro()) {
+                        // The days of Pro left, a bare number between the logo and the badge (owner, Dec 2026); none at 0.
+                        val days = ProDays.left(profile.proUntil, System.currentTimeMillis())
+                        if (days > 0) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(persianDigits(days), style = MaterialTheme.typography.titleMedium, color = MetroYellow, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(6.dp)); ProBadge()
+                    }
                     // The notifications: a bell with the unread count (no row of its own in the list).
                     IconButton(onClick = { onSelect(sectionOf(SectionKeys.INBOX)) }) {
                         BadgedBox(badge = { if (inboxUnread > 0) Badge { Text(persianDigits(inboxUnread)) } }) {
@@ -108,7 +117,7 @@ internal fun MenuSheet(
                     MenuRow(
                         stringResource(t.label), t.icon, selected = t.key == current.key, onClick = { onSelect(t) },
                         badge = when {
-                            !(level atLeast t.minLevel) -> ({
+                            !(access meets t.need) -> ({
                                 Icon(Icons.Default.Lock, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             })
                             // Unread messages: a red circle with the count, on the far side of the row.

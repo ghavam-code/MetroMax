@@ -4,7 +4,7 @@ import ir.metromax.profile.Validators
 
 /*
  * The wallet: pay a street vendor or a shop by the seller's personal code (no bank card to
- * hand over or skim), top up metro / BRT cards, buy mobile credit and internet packages.
+ * hand over or skim) and top up the city ticket card (metro and BRT share it).
  * Money only moves on the server, through a licensed payment provider; until it exists
  * [LocalWalletService] answers "needs server" and the app never shows a made-up balance.
  */
@@ -56,25 +56,7 @@ object UserCode {
     }
 }
 
-enum class Operator(val title: String) { MCI("همراه اول"), IRANCELL("ایرانسل"), RIGHTEL("رایتل") }
-
-object Operators {
-    /** The operator of an Iranian mobile number from its prefix (numbers can be ported: user may change it). */
-    fun of(mobile: String): Operator? {
-        val n = Validators.normalizeMobile(mobile) ?: return null
-        val p = n.substring(0, 4)
-        return when {
-            p.startsWith("091") || p == "0990" || p == "0991" || p == "0992" || p == "0993" || p == "0994" -> Operator.MCI
-            p in setOf("0930", "0933", "0935", "0936", "0937", "0938", "0939", "0900", "0901", "0902", "0903", "0904", "0905", "0941") -> Operator.IRANCELL
-            p in setOf("0920", "0921", "0922", "0923") -> Operator.RIGHTEL
-            else -> null
-        }
-    }
-
-    val topUpAmounts = listOf(10_000L, 20_000L, 50_000L, 100_000L, 200_000L)
-}
-
-/** A metro / BRT card the user saved, with a nickname. */
+/** A city ticket card (the same card pays the metro and the BRT) the user saved, with a nickname. */
 data class TransitCard(val number: String, val nickname: String)
 
 object TransitCards {
@@ -86,8 +68,6 @@ object TransitCards {
 data class Recipient(val code: String, val name: String, val verified: Boolean)
 
 data class Transaction(val id: String, val at: Long, val title: String, val amount: Long, val incoming: Boolean)
-
-data class InternetPackage(val id: String, val title: String, val days: Int, val megabytes: Int, val price: Long)
 
 sealed interface WalletResult<out T> {
     data class Ok<T>(val value: T) : WalletResult<T>
@@ -105,9 +85,6 @@ interface WalletService {
     suspend fun resolve(code: String): WalletResult<Recipient>
     suspend fun pay(code: String, amount: Long, note: String): WalletResult<Transaction>
     suspend fun chargeTransitCard(cardNumber: String, amount: Long): WalletResult<Transaction>
-    suspend fun buyCredit(mobile: String, operator: Operator, amount: Long): WalletResult<Transaction>
-    suspend fun packages(mobile: String, operator: Operator): WalletResult<List<InternetPackage>>
-    suspend fun buyPackage(mobile: String, pkg: InternetPackage): WalletResult<Transaction>
 }
 
 class LocalWalletService : WalletService {
@@ -118,7 +95,4 @@ class LocalWalletService : WalletService {
     override suspend fun resolve(code: String) = WalletResult.NeedsServer
     override suspend fun pay(code: String, amount: Long, note: String) = WalletResult.NeedsServer
     override suspend fun chargeTransitCard(cardNumber: String, amount: Long) = WalletResult.NeedsServer
-    override suspend fun buyCredit(mobile: String, operator: Operator, amount: Long) = WalletResult.NeedsServer
-    override suspend fun packages(mobile: String, operator: Operator) = WalletResult.NeedsServer
-    override suspend fun buyPackage(mobile: String, pkg: InternetPackage) = WalletResult.NeedsServer
 }

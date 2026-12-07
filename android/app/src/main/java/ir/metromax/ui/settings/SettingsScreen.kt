@@ -93,6 +93,8 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
 
         AlarmSettings(settings, vm)
 
+        DeviceLockCard(settings.deviceLock) { on -> vm.updateSettings { it.copy(deviceLock = on) } }
+
         CityPicker(City.of(settings.city), rideOn = trip != null || tracking.trackingOn) { city -> vm.setCity(city); onCityChanged() }
 
         VersionCard(vm.appVersion)
