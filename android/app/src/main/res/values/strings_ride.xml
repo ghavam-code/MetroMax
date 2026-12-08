@@ -256,4 +256,7 @@
     <string name="leg_end_to_metro">ادامهٔ مسیر با مترو از ایستگاه %1$s</string>
     <string name="call_disrupted_title">تماس تلفنی در حین سفر</string>
     <string name="call_disrupted_text">در حین تماس تلفنی، اعلام ایستگاه‌ها ممکن است با تأخیر باشد؛ خودتان هم مراقب ایستگاه‌ها باشید.</string>
+    <string name="trip_start_needs_gps">برای شروع سفر با مبدأ خودکار، مکان‌یابی گوشی را روشن کنید.</string>
+    <string name="trip_start_airplane">برای پیدا کردن مبدأ، حالت پرواز را خاموش کنید و دوباره شروع سفر را بزنید.</string>
+    <string name="trip_start_waiting">در حال یافتن مبدأ و مسیر… لغو</string>
 </resources>

@@ -84,7 +84,7 @@ internal fun FavouriteList(
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(trip.name, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.travel_way, trip.origin.name, trip.destination.name),
+                        Text(stringResource(R.string.travel_way, trip.origin?.name ?: stringResource(R.string.trip_origin_auto), trip.destination.name),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { confirm { onDelete(trip.id) } }) {
@@ -103,13 +103,13 @@ internal fun FavouriteList(
     }
 }
 
-/** Origin, destination and a short name; saved only when all three are there. */
+/** A destination and short name suffice; an optional fixed origin overrides detection. */
 @Composable
-private fun FavouriteDialog(vm: MainViewModel, ref: ReferenceData, onDismiss: () -> Unit, onSave: (String, Place, Place) -> Unit) {
+private fun FavouriteDialog(vm: MainViewModel, ref: ReferenceData, onDismiss: () -> Unit, onSave: (String, Place?, Place) -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
-    // Starts from what is already in the form.
-    var origin by remember { mutableStateOf(places.origin) }
+    // A new favourite always starts in automatic-origin mode.
+    var origin by remember { mutableStateOf<Place?>(null) }
     var destination by remember { mutableStateOf(places.destination) }
     var name by rememberSaveable { mutableStateOf("") }
     AlertDialog(
@@ -118,7 +118,7 @@ private fun FavouriteDialog(vm: MainViewModel, ref: ReferenceData, onDismiss: ()
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlaceField(
-                    stringResource(R.string.trip_origin_required), origin, ref.network, ref.mapPlane, stringResource(R.string.trip_choose),
+                    stringResource(R.string.trip_origin), origin, ref.network, ref.mapPlane, stringResource(R.string.trip_origin_auto),
                     onPick = { origin = it }, pins = settings.pinnedOrigins,
                     onPinsChange = { list -> vm.updateSettings { it.copy(pinnedOrigins = list) } },
                 )
@@ -138,8 +138,8 @@ private fun FavouriteDialog(vm: MainViewModel, ref: ReferenceData, onDismiss: ()
             val from = origin
             val to = destination
             TextButton(
-                onClick = { if (from != null && to != null) onSave(name, from, to) },
-                enabled = from != null && to != null && name.isNotBlank(),
+                onClick = { if (to != null) onSave(name, from, to) },
+                enabled = to != null && name.isNotBlank(),
             ) { Text(stringResource(R.string.favourite_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },

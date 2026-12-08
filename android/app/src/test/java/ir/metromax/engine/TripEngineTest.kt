@@ -18,6 +18,40 @@ import org.junit.Test
 class TripEngineTest : EngineFixture() {
 
     @Test
+    fun correctingThePrecedingStationUsesTimeSinceTheDistinctArrival() {
+        fun sequence(backAfter: Long): Pair<List<TripEvent>, TripProgress?> {
+            val tracker = TripTracker(network)
+            tracker.start(Trip(5), 1)
+            tracker.onArrived(2, 0)
+            tracker.onArrived(3, 10_000)
+            tracker.onArrived(3, 20_000)
+            return tracker.onArrived(2, 10_000 + backAfter) to tracker.progress()
+        }
+        val (events, progress) = sequence(239_999)
+        assertTrue(events.none { it is TripEvent.OffRoute })
+        assertEquals(3, progress?.nextStationId)
+        assertTrue(sequence(240_000).first.any { it is TripEvent.OffRoute })
+    }
+
+    @Test
+    fun aNewJourneyCannotInheritACorrection() {
+        val tracker = TripTracker(network)
+        tracker.start(Trip(5), 1)
+        tracker.onArrived(2, 0)
+        tracker.onArrived(3, 1_000)
+        tracker.start(Trip(5), 3)
+        assertTrue(tracker.onArrived(2, 2_000).any { it is TripEvent.OffRoute })
+    }
+
+    @Test
+    fun selectedMapLinesPreserveTheSharedStationAndOnlyTheirOwnEdges() {
+        val subset = network.forLines(setOf("l2"))
+        assertEquals(setOf(3, 10, 11), subset.stationById.keys)
+        assertEquals(listOf(10, 3, 11), subset.plan(10, 11)?.map { it.stationId })
+        assertTrue(subset.routes.all { it.lineId == "l2" })
+    }
+
+    @Test
     fun tripRaisesPreAlarmThenDestinationAlarm() {
         val engine = TrackingEngine(network, knowledge, relaxed)
         visit(engine, 1)

@@ -1,6 +1,5 @@
 package ir.metromax.tracking
 
-import ir.metromax.engine.EngineEvent
 import android.content.Context
 import ir.metromax.data.reference.ReferenceData
 import ir.metromax.data.settings.AppSettings
@@ -46,6 +45,4 @@ interface RideHost {
      */
     fun legEnded(destinationId: Int): Boolean
 
-    /** A mark of a BRT stop while a bus is followed: the bus tracker's events; null when no bus is followed. */
-    fun confirmOnBus(stationId: Int): List<EngineEvent>?
 }

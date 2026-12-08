@@ -5,6 +5,7 @@
     <!-- Cell info (CI/PCI/TAC...) is only readable with FINE location. GPS is never used. -->
     <!-- Only to follow the redirect of a short map link (maps.app.goo.gl, nshn.ir ...) the user opened
          with the app, to read the place behind it; nothing else is ever sent. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

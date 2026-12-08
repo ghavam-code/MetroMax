@@ -63,12 +63,16 @@ class MainActivity : ComponentActivity() {
             val refused by produceState<Set<Risk>?>(if (DeviceIntegrity.policy.active) null else emptySet(), resumes) {
                 value = DeviceIntegrity.refusing(applicationContext)
             }
+            var opening by androidx.compose.runtime.saveable.rememberSaveable {
+                mutableStateOf(savedInstanceState == null)
+            }
             MetroTheme(mode) {
                 when {
                     !genuine -> ExpiredScreen(tampered = true)
                     expired -> ExpiredScreen()
                     refused == null -> UnsafeDeviceScreen(checking = true)
                     refused!!.isNotEmpty() -> UnsafeDeviceScreen(checking = false)
+                    opening -> OpeningScreen { opening = false }
                     else -> ProvideReducedMotion { MetroAppUi(vm) }
                 }
             }

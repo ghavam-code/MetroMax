@@ -1,5 +1,7 @@
 package ir.metromax.ui.profile
 
+import ir.metromax.profile.access
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,7 +63,7 @@ internal fun InviteCard(vm: ProfileViewModel) {
     SectionCard(stringResource(R.string.invite_title)) {
         Text(stringResource(R.string.invite_desc, persianDigits(InviteRewards.POINTS), persianDigits(InviteRewards.GIFT_DAYS)), style = MaterialTheme.typography.bodyMedium)
         // Codes only for verified people: one real person, one code (no invite farms).
-        if (!profile.verified) {
+        if (!ir.metromax.profile.AccessPolicy.allows(profile.access(), ir.metromax.profile.Feature.INVITE_FRIENDS)) {
             Spacer(Modifier.height(8.dp))
             Banner(stringResource(R.string.invite_needs_verify))
             return@SectionCard

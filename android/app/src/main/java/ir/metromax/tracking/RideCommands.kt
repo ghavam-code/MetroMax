@@ -11,7 +11,7 @@ import ir.metromax.sensors.GpsTracker
 /**
  * What the user tells the running tracking (a [TrackingCommand]): "yes, I am at X", a mark on a
  * station, a note, a chat line, the line data is collected on. Each is logged with the ride and,
- * when it is about a station, goes to the engine (metro or BRT) that knows that station.
+ * only explicit arrival feedback may correct a running tracker. Survey labels are journal evidence.
  */
 class RideCommands(
     private val host: RideHost,
@@ -25,13 +25,7 @@ class RideCommands(
     private val gps: GpsTracker,
 ) {
     suspend fun handle(command: TrackingCommand, metro: TrackingEngine) {
-        // A command about a station goes to the engine (metro / BRT) that knows it.
-        val station = when (command) {
-            is TrackingCommand.Feedback -> command.stationId
-            is TrackingCommand.Mark -> command.stationId
-            else -> null
-        }
-        val eng = station?.let(host::engineOf) ?: host.activeEngine() ?: metro
+        val eng = (command as? TrackingCommand.Feedback)?.stationId?.let(host::engineOf) ?: host.activeEngine() ?: metro
         when (command) {
             is TrackingCommand.Feedback -> feedback(command, eng)
             is TrackingCommand.Note -> {
@@ -46,7 +40,7 @@ class RideCommands(
             is TrackingCommand.SurveyLine -> {
                 host.surveyOnBrtLine = command.lineId?.let { host.reference?.network?.lineById?.get(it)?.mode } == TransitMode.BRT
             }
-            is TrackingCommand.Mark -> mark(command, eng)
+            is TrackingCommand.Mark -> mark(command)
         }
     }
 
@@ -72,14 +66,12 @@ class RideCommands(
         host.refreshNotification()
     }
 
-    private suspend fun mark(command: TrackingCommand.Mark, eng: TrackingEngine) {
+    /** Records the survey label without feeding it back into the live estimate. */
+    private suspend fun mark(command: TrackingCommand.Mark) {
         rideLog.sessionId?.let { journal.mark(it, command.stationId, command.kind, command.lineId) }
         if (command.kind != MarkKind.CONFIRM_NO) brt.learnStationPosition(command.stationId, host.reference?.brt, gps.latest)
-        if (command.kind == MarkKind.CONFIRM_NO) eng.rejectStation(command.stationId)
-        else events.handle(host.confirmOnBus(command.stationId) ?: eng.confirmStation(command.stationId))
         controller.publish {
             it.copy(
-                estimate = host.currentEstimate() ?: it.estimate,
                 marks = it.marks + 1,
                 lastMarkStationId = command.stationId,
             )

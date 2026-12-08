@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.metromax.profile.realAccess
 import ir.metromax.R
 import ir.metromax.profile.Avatars
 import ir.metromax.profile.Points
@@ -81,7 +82,7 @@ fun ProfileScreen(
     val progress = Ranks.progress(Points.of(stats))
     val pro = profile.isPro()
     var choosingAvatar by rememberSaveable { mutableStateOf(false) }
-    if (choosingAvatar) AvatarDialog(profile.avatar, pro, onDismiss = { choosingAvatar = false }) { n ->
+    if (choosingAvatar) AvatarDialog(profile.avatar, ir.metromax.profile.AccessPolicy.allows(profile.realAccess(), ir.metromax.profile.Feature.PRO_AVATARS), onDismiss = { choosingAvatar = false }) { n ->
         vm.updateProfile { it.copy(avatar = n) }
         choosingAvatar = false
     }

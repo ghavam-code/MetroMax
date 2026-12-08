@@ -196,4 +196,5 @@
     <string name="device_lock_prompt">تأیید با قفل گوشی</string>
     <string name="device_lock_locked">این بخش قفل است</string>
     <string name="device_lock_open">باز کردن با قفل گوشی</string>
+    <string name="settings_update_reminder">برای استفاده از نسخهٔ پشتیبانی‌شدهٔ مترومکس، برنامه را به نسخهٔ %1$s یا جدیدتر به‌روزرسانی کنید.</string>
 </resources>

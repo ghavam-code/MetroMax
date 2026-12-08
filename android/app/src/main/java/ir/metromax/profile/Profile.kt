@@ -20,11 +20,9 @@ data class Profile(
     val identityVerified: Boolean = false,
     /** Pro subscription valid until (epoch ms; 0 = none). */
     val proUntil: Long = 0,
-    /**
-     * The server's free period is on (base_setting pro_for_all, owner Dec 2026): the Pro features for everyone, without
-     * being a subscription (no Pro badge, no Pro avatars, no verifying). Not stored: read from the server's settings.
-     */
+    /** The global promotion satisfies subscription gates without recording a purchased subscription. */
     val openAccess: Boolean = false,
+    val rules: Map<Feature, Need?> = emptyMap(),
     /** Points won in the train quizzes, and right answers given. */
     val quizPoints: Int = 0,
     val quizCorrect: Int = 0,

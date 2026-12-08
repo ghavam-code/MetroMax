@@ -57,6 +57,9 @@ class TripTracker(private val network: MetroNetwork) {
     private var destinationFired = false
 
     fun start(trip: Trip, currentStationId: Int?) {
+        precedingArrivalId = null
+        lastArrivalId = null
+        lastArrivalTime = null
         this.trip = trip
         preAlarmFired = false
         destinationFired = false
@@ -79,8 +82,20 @@ class TripTracker(private val network: MetroNetwork) {
         return currentPlan.indexOfFirst { it.stationId == stationId } < pos
     }
 
-    fun onArrived(stationId: Int): List<TripEvent> {
+    private var lastArrivalId: Int? = null
+    private var precedingArrivalId: Int? = null
+    private var lastArrivalTime: Long? = null
+
+    /** Accepts a rapid correction to the preceding station without treating it as boarding a wrong train. */
+    fun onArrived(stationId: Int, timeMillis: Long? = null): List<TripEvent> {
         val trip = trip ?: return emptyList()
+        val rapidCorrection = stationId == precedingArrivalId && timeMillis != null &&
+            lastArrivalTime?.let { timeMillis - it in 0 until CORRECTION_WINDOW_MS } == true
+        if (stationId != lastArrivalId) {
+            precedingArrivalId = lastArrivalId
+            lastArrivalId = stationId
+            lastArrivalTime = timeMillis
+        }
         val events = mutableListOf<TripEvent>()
         val oldPlan = plan
         val oldPos = position
@@ -99,7 +114,7 @@ class TripTracker(private val network: MetroNetwork) {
             }
         }
         if (idx == null || goingBack) {
-            if (oldPlan != null && oldPos != null && stationId != oldPlan[oldPos].stationId) {
+            if (!rapidCorrection && oldPlan != null && oldPos != null && stationId != oldPlan[oldPos].stationId) {
                 val from = oldPlan[oldPos].stationId
                 val wrongWay = goingBack || stationId in network.neighbors[from].orEmpty()
                 events += TripEvent.OffRoute(stationId, nextStopAfter(oldPlan, oldPos), wrongWay)
@@ -144,6 +159,8 @@ class TripTracker(private val network: MetroNetwork) {
         val pos = position ?: return null
         return countStops(plan, pos + 1)
     }
+
+    private companion object { const val CORRECTION_WINDOW_MS = 240_000L }
 
     private fun isStop(stop: PlannedStop) = network.isStop(stop.lineId, stop.stationId)
 

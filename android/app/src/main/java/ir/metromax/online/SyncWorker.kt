@@ -34,7 +34,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         if (!OnlineDatabase.configured) return Result.success()
         val container = (applicationContext as MetroApp).container
-        runCatching { container.baseSettings.refresh(force = true) }.onFailure { Log.w(TAG, "settings not fetched", it) }
         container.rideOutbox.backfill()
         val token = container.serverAccount.token() ?: return Result.retry()
         // Rides first (the points of missions and quizzes may depend on nothing else, but rides matter most).
@@ -48,6 +47,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         refreshMe(container, token)
         refreshEntitlement(container, token)
         runCatching { container.referenceUpdates.check() }.onFailure { Log.w(TAG, "reference check failed", it) }
+        if (container.baseSettings.settings.value.sendRecentBugs) {
+            when (container.recentCrashes.send(token)) {
+                ServerResult.SessionEnded -> { container.serverAccount.sessionEnded(); return Result.retry() }
+                is ServerResult.Ok -> Unit
+                else -> return Result.retry()
+            }
+        }
         return Result.success()
     }
 

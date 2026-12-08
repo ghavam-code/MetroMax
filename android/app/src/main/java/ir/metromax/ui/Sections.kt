@@ -140,11 +140,20 @@ object SectionKeys {
     const val ADMIN = "admin"
 }
 
+/** Maps a page to the same policy that protects its menu entry and restored or direct navigation. */
+internal val Section.feature: ir.metromax.profile.Feature
+    get() = when (key) {
+        "chat" -> ir.metromax.profile.Feature.CHAT_VIEW
+        "travel" -> ir.metromax.profile.Feature.TRAVEL_ANALYSIS
+        else -> ir.metromax.profile.Feature.valueOf(key.uppercase(java.util.Locale.ROOT))
+    }
+
 /** Core sections in menu order; the active edition supplies its optional sections. */
 private val CoreSections: List<Section> = with(SectionKeys) {
     listOf(
         Section(LIVE, R.string.tab_live, Icons.Default.Train, MenuGroup.RIDE, need = Need.PRO) { nav -> LiveScreen(viewModel(), onOpenTrip = { nav.go(TRIP) }) },
         Section(TRIP, R.string.tab_trip, Icons.Default.Route, MenuGroup.RIDE) { nav -> TripScreen(viewModel(), onOpenLive = { nav.go(LIVE) }) },
+        Section("why_metromax", R.string.why_title, Icons.Default.Info, MenuGroup.RIDE) { WhyMetroMax() },
         Section(GUIDE, R.string.tab_guide, Icons.Default.Explore, MenuGroup.CITY) { nav ->
             GuideScreen(viewModel(), onOpenShops = { nav.shopsStation = it; nav.go(SHOPS) }, onRoute = { nav.go(LIVE) })
         },
@@ -174,9 +183,9 @@ private val CoreSections: List<Section> = with(SectionKeys) {
             inMenu = false, parent = PROFILE) { nav ->
             WalletScreen(viewModel(), nav.payTo, onPayToUsed = { nav.payTo = null }, onVerify = { nav.go(PROFILE) })
         },
-        Section(FEEDBACK, R.string.tab_feedback, Icons.Default.RateReview, MenuGroup.APP) { FeedbackScreen(viewModel()) },
         // A new city opens on the live section (owner, Nov 2026).
         Section(SETTINGS, R.string.tab_settings, Icons.Default.Settings, MenuGroup.APP) { nav -> SettingsScreen(viewModel(), onCityChanged = { nav.go(LIVE) }) },
+        Section(FEEDBACK, R.string.tab_feedback, Icons.Default.RateReview, MenuGroup.APP) { FeedbackScreen(viewModel()) },
         // The first start's tour and missing accesses again, then who we are (owner, Dec 2026).
         Section(ABOUT, R.string.tab_about, Icons.Default.Info, MenuGroup.APP) { nav -> AboutScreen(onEnter = nav::goHome) },
     )

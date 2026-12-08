@@ -348,4 +348,7 @@
     <string name="kyc1_busy">استعلام در حال حاضر ممکن نیست؛ کمی بعد دوباره امتحان کنید.</string>
     <string name="kyc1_service">پاسخی از سامانهٔ استعلام نرسید؛ کمی بعد دوباره امتحان کنید.</string>
     <string name="kyc1_offline">برای احراز هویت به اینترنت وصل شوید.</string>
+    <string name="feature_off">این بخش فعلاً غیرفعال است.</string>
+    <string name="need_pro_kyc2">اشتراک پرو و احراز هویت مرحلهٔ دو لازم است.</string>
+    <string name="need_pro_kyc3">اشتراک پرو و احراز هویت مرحلهٔ سه لازم است.</string>
 </resources>

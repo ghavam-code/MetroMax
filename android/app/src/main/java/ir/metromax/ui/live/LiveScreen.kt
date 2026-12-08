@@ -76,7 +76,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
         reference?.let { ref ->
             LiveMap(
                 state, ref.network, ref.metro, ref.brt, ref.timetable, advisor, ref.mapPlane,
-                pro = profile.access().pro, closed = ref.closed,
+                pro = ir.metromax.profile.AccessPolicy.allows(profile.access(), ir.metromax.profile.Feature.LIVE_TRAINS), closed = ref.closed,
                 // With a position of the phone's own the way is shown first (from here, walk included), in the trip section.
                 onSetDestination = { dest, fix ->
                     val station = ref.network.stationById[dest]

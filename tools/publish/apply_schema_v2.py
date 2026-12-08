@@ -27,9 +27,6 @@ RANKS = REPO / "android/app/src/main/java/ir/metromax/profile/Ranks.kt"
 
 SETTINGS = [
     (1, "min_version", "کف نسخهٔ قابل قبول (versionCode)", 93, None),
-    (2, "chat_enabled", "فعال بودن گفتگو (۰ یا ۱)", 1, None),
-    (3, "games_enabled", "فعال بودن بازی‌ها (۰ یا ۱)", 1, None),
-    (4, "wallet_enabled", "فعال بودن کیف پول (۰ یا ۱)", 0, None),
     (5, "maintenance", "حالت تعمیرات (۰ یا ۱) و متن پیام آن", 0, ""),
     (6, "points_per_pro_day", "امتیاز لازم برای یک روز اشتراک", 1000, None),
     (7, "invite_reward_days", "روز اشتراک هدیهٔ دعوت برای هر دو طرف", 7, None),
@@ -39,14 +36,17 @@ SETTINGS = [
     (11, "chat_hide_reports", "تعداد گزارش از افراد مختلف برای پنهان شدن پیام", 3, None),
     (12, "entitlement_recheck_days", "پس از چند روز آفلاین، اشتراک دوباره بررسی شود", 30, None),
     (13, "shops_online", "فروشگاه‌ها از سرور خوانده شوند (۰ = نمونهٔ روی گوشی)", 0, None),
-    (14, "chat_online", "گفتگو از سرور باشد (۰ = نمونهٔ روی گوشی)", 0, None),
+    (14, "chat_online", "گفتگو از سرور باشد (۰ = نمونهٔ روی گوشی)", 1, None),
     (15, "quiz_points_each", "بیشترین امتیاز یک جواب درست مسابقهٔ قطار", 4, None),
     (16, "daily_quiz_points_max", "سقف امتیاز مسابقهٔ قطار در روز", 200, None),
     (17, "welcome_pro_days", "روز اشتراک رایگان برای اولین نصب روی هر گوشی", 30, None),
     (18, "kyc_attempts_per_day", "دفعات استعلام شاهکار هر نفر در ۲۴ ساعت", 3, None),
     (19, "kyc_calls_per_day_max", "سقف کل استعلام‌های شاهکار در ۲۴ ساعت (هزینه دارد)", 200, None),
     (20, "welcome_pro_days_admin", "روز اشتراک رایگان برای اولین نصب نسخهٔ مدیریت روی هر گوشی", 180, None),
-    (21, "pro_for_all", "دورهٔ رایگان: همه به بخش‌های اشتراکی دسترسی دارند (احراز همچنان خرید می‌خواهد) و روزهای اشتراک‌ها کم نمی‌شود (۰ یا ۱)", 1, None),
+    (21, "Skipping_pro_and_enable_pro_for_all", "دورهٔ رایگان: همه به بخش‌های اشتراکی دسترسی دارند (احراز همچنان خرید می‌خواهد) و روزهای اشتراک‌ها کم نمی‌شود (۰ یا ۱)", 1, None),
+    (22, "min_version_runable_app", "کف نسخه برای یادآوری روزانهٔ به‌روزرسانی", None, "1.1.108"),
+    (23, "Send_100_Recently_BugApp_to_Server", "ارسال صد خطای اخیر برنامه", 1, None),
+    (25, "local_companions_count", "تعداد همراه‌های محلی", 2, None),
 ]
 TOMAN = 10   # rials
 LIMITS = [  # (user type, operation, daily max in rials; None = no limit)
@@ -159,12 +159,42 @@ def check(cur) -> list[str]:
     cur.execute("select count(*) from public.subscription where source = 'welcome' and user_id = %s", (a["user_id"],))
     ok("a phone without its welcome days gets them at its next sync", cur.fetchone()[0] == 1)
     # The free period: Pro for everyone, the subscriptions held still.
-    cur.execute("update public.base_setting set int_value = 0 where name = 'pro_for_all'")
+    cur.execute("update public.base_setting set int_value = 0 where name = 'Skipping_pro_and_enable_pro_for_all'")
     lone = call("select public.app_register(%s, 97)", "test-device-free")
     cur.execute("delete from public.subscription where user_id = %s", (lone["user_id"],))
     off = call("select public.is_pro(%s)", lone["user_id"])
-    cur.execute("update public.base_setting set int_value = 1 where name = 'pro_for_all'")
+    cur.execute("update public.base_setting set int_value = 1 where name = 'Skipping_pro_and_enable_pro_for_all'")
     ok("the free period gives Pro to someone without a subscription", off is False and call("select public.is_pro(%s)", lone["user_id"]) is True)
+    # Exercise changes as an operator would store them; restore the policy before the other RPC checks.
+    cur.execute("savepoint game_policy")
+    cur.execute("""do $matrix$
+        declare required integer; actual integer; enabled integer; skipping integer; subscription text;
+            subject bigint := (select user_id from public.app_user where device_id = 'test-device-free' order by user_id desc limit 1);
+            expected boolean;
+        begin
+            foreach subscription in array array['free', 'pro'] loop
+                update public.base_setting set text_value = subscription where name = 'Subscription_Game';
+                for required in 0..3 loop
+                    update public.base_setting set text_value = case when required = 0 then 'NotVerify' else 'Verify_' || required end
+                        where name = 'Account_Game';
+                    for actual in 0..3 loop
+                        update public.app_user set kyc_level = actual where user_id = subject;
+                        for enabled in 0..1 loop
+                            update public.base_setting set int_value = enabled where name = 'IsActive_Game';
+                            for skipping in 0..1 loop
+                                update public.base_setting set int_value = skipping where name = 'Skipping_pro_and_enable_pro_for_all';
+                                expected := enabled = 1 and actual >= required and (subscription = 'free' or skipping = 1);
+                                if public.feature_allowed(subject, 'Game') is distinct from expected then
+                                    raise exception 'Unexpected Game policy: %, %, %, %, %', subscription, required, actual, enabled, skipping;
+                                end if;
+                            end loop;
+                        end loop;
+                    end loop;
+                end loop;
+            end loop;
+        end $matrix$""")
+    cur.execute("rollback to savepoint game_policy")
+    ok("all 128 combinations of Game activity, subscription, promotion and verification", True)
     cur.execute("delete from public.pro_freeze_day where day = (now() at time zone 'Asia/Tehran')::date")
     cur.execute("select ends_at from public.subscription where source = 'welcome' and user_id = %s", (a["user_id"],))
     before_end = cur.fetchone()[0]
@@ -173,7 +203,7 @@ def check(cur) -> list[str]:
     cur.execute("select ends_at - %s from public.subscription where source = 'welcome' and user_id = %s", (before_end, a["user_id"]))
     ok("in the free period a subscription ends a day later, once a day", first_tick > 0 and second_tick == 0
        and cur.fetchone()[0] == dt.timedelta(days=1))
-    cur.execute("update public.base_setting set int_value = 0 where name = 'pro_for_all'")
+    cur.execute("update public.base_setting set int_value = 0 where name = 'Skipping_pro_and_enable_pro_for_all'")
     ok("without the free period nothing moves", call("select public.pro_for_all_tick()") == 0)
     cur.execute("update public.app_user set last_seen_at = now() - interval '90 days' where user_id = %s", (lone["user_id"],))
     call("select public.remove_idle_guests()")
@@ -278,7 +308,7 @@ def check(cur) -> list[str]:
     cur.execute("reset role")
     cur.execute("update public.app_user set kyc_level = 1, invite_code = 'TESTA1' where user_id = %s", (a["user_id"],))
     cur.execute("update public.app_user set kyc_level = 1 where user_id in (%s, %s)", (b["user_id"], same_phone["user_id"]))
-    cur.execute("update public.base_setting set int_value = 1 where name = 'wallet_enabled'")
+    cur.execute("update public.base_setting set int_value = 1 where name = 'IsActive_WalletPay'")
     cur.execute("set local role anon")
     fresh = call("select public.app_register(%s, 95)", "test-device-aaaa")
     ok("a verified account is never rejoined by the phone (a new guest instead)", fresh["user_id"] != a["user_id"])
@@ -430,6 +460,32 @@ def check(cur) -> list[str]:
     ok("the same points cannot buy twice", call("select public.points_to_pro(%s, 1)", same_phone["token"])["reason"] == "not_enough")
     cur.execute("reset role")
 
+    # Each call uses a separate passenger's token, just as on two installations.
+    cur.execute("reset role")
+    cur.execute("savepoint room_test")
+    players = [call("select public.app_register(%s,115)", "room-test-" + uuid.uuid4().hex) for _ in range(3)]
+    cur.execute("update public.app_user set kyc_level=1 where user_id=any(%s)", ([p["user_id"] for p in players[:2]],))
+    cur.execute("set local role anon")
+    room_id = "duel-" + uuid.uuid4().hex
+    room_data = json.dumps({"room_id":room_id,"kind":"station","city_id":"tehran","station_id":s1})
+    def duel(player, action, game=0, cell=-1, revision=-1):
+        return call("select public.room_duel_play(%s,%s,%s,%s,%s,%s)",players[player]["token"],room_id,action,game,cell,revision)
+    for sender, reader in [(0,1),(1,0)]:
+        message = call("select public.chat_send(%s,%s::jsonb,'tester','hello')",players[sender]["token"],room_data)
+        messages = call("select public.chat_messages(%s,%s,%s)",players[reader]["token"],room_id,message["message_id"]-1)
+        ok("other client receives message " + str(sender), len(messages)==1 and messages[0]["body"]=="hello" and not messages[0]["mine"])
+    ok("chat rooms isolate replies",call("select public.chat_messages(%s,%s,0)",players[1]["token"],room_id+"-other")==[])
+    game = duel(0,"join")["id"]
+    ok("second passenger joins the same board", duel(1,"join")["id"]==game and duel(0,"read",game)["ready"])
+    ok("third passenger cannot read the board", "error" in duel(2,"read",game))
+    ok("a move out of turn is rejected",duel(1,"move",game,0,0)["board"]==".........")
+    duel(0,"move",game,0,0)
+    ok("a repeated move cannot change the board",duel(0,"move",game,2,0)["board"]=="X........")
+    ok("rejoining resumes the match",duel(0,"join")["id"]==game)
+    for turn, cell in enumerate([3,1,4,2],start=1):
+        board=duel(turn%2,"move",game,cell,turn)
+    ok("both clients see the win",board["winner"]=="X" and duel(1,"read",game)["board"]==board["board"])
+    cur.execute("rollback to savepoint room_test")
     # Signatures: the server's subscription signature checks out with the app's public key; nothing newer to download.
     from signing import private_key
     cur.execute("set local role anon")

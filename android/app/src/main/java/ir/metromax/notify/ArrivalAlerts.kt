@@ -76,18 +76,6 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
     }
 
     /**
-     * The end of a leg of a mixed way (owner, Dec 2026): get off here and go on by [nextBus] (the BRT) or the metro from
-     * [nextFromId]. With the alarm's sound, like a line change.
-     */
-    fun onLegEnd(network: MetroNetwork, stationId: Int, nextFromId: Int, nextBus: Boolean, settings: AppSettings) {
-        val here = network.stationById[stationId]?.nameFa ?: return
-        val there = network.stationById[nextFromId]?.nameFa.orEmpty()
-        val text = context.getString(if (nextBus) R.string.leg_end_to_bus else R.string.leg_end_to_metro, there)
-        notice(network, stationId, context.getString(R.string.leg_end_title, here), text, settings, Notifications.ID_NEAR,
-            sound = settings.alarmSound, volumePercent = settings.alarmVolume)
-    }
-
-    /**
      * A phone call on the trip took the phone off the network the stations are told by (owner, Dec 2026): said once,
      * for 10 seconds, with a short vibration and no sound (the person is on the phone), whatever the station switches.
      */

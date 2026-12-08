@@ -29,6 +29,18 @@ class OnlineTest {
         assertEquals(5, s.int("something_new", 0))
     }
 
+    @Test fun featureRowsAreIndependentAndIncompletePoliciesStayClosed() {
+        val game = ir.metromax.profile.Feature.GAMES_PLAY
+        val rows = BaseSettings.parse("""[{"name":"Subscription_Game","text_value":"pro"},
+            {"name":"Account_Game","text_value":"Verify_3"},{"name":"IsActive_Game","int_value":1},
+            {"name":"Account_ChatGame","text_value":"NotVerify"},
+            {"name":"pro_for_all","int_value":1},{"name":"Skipping_pro_and_enable_pro_for_all","int_value":0}]""")
+        assertEquals(ir.metromax.profile.Need.PRO_KYC3, rows.rules[game])
+        assertNull(rows.rules[ir.metromax.profile.Feature.CHAT_VIEW])
+        assertFalse(rows.proForAll)
+        assertTrue(BaseSettings(mapOf("pro_for_all" to 1L)).proForAll)
+    }
+
     @Test fun a_damaged_answer_gives_the_apps_defaults() {
         for (bad in listOf("", "{}", "not json", "[1,2]")) {
             val s = BaseSettings.parse(bad)

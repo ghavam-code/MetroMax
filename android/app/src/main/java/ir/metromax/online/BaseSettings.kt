@@ -1,5 +1,7 @@
 package ir.metromax.online
 
+import ir.metromax.profile.Feature
+import ir.metromax.profile.Need
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.contentOrNull
@@ -12,14 +14,42 @@ import kotlinx.serialization.json.longOrNull
  * ignored and a row that is missing falls back to the app's own default, so the server can never break the app.
  */
 data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), private val texts: Map<String, String> = emptyMap()) {
+    private val hasPolicy = (ints.keys + texts.keys).any {
+        it.startsWith("IsActive_") || it.startsWith("Subscription_") || it.startsWith("Account_")
+    }
+
+    /** Missing fields in a partially downloaded policy and unknown values keep that capability closed. */
+    val rules: Map<Feature, Need?> = Feature.entries.associateWith { feature ->
+        val suffix = feature.setting
+        val sub = texts["Subscription_$suffix"]
+        val account = texts["Account_$suffix"]
+        val active = ints["IsActive_$suffix"]
+        if (!hasPolicy) {
+            if (feature == Feature.WALLET_PAY && !walletEnabled) null else feature.need
+        } else {
+            val level = when (account) { "NotVerify" -> 0; "Verify_1" -> 1; "Verify_2" -> 2; "Verify_3" -> 3; else -> -1 }
+            Need.entries.firstOrNull { active == 1L && sub in setOf("free", "pro") && it.pro == (sub == "pro") && it.kyc == level }
+        }
+    }
+
+    /** A truncated server response must never replace a complete settings snapshot on the phone. */
+    internal fun completeSnapshot(): Boolean = PRO_FOR_ALL in ints && minimumRunnableVersion != null &&
+        Feature.entries.all { f ->
+            "Subscription_${f.setting}" in texts && "Account_${f.setting}" in texts && "IsActive_${f.setting}" in ints
+        }
+
+    val companionCount: Int get() = if (int("IsActive_Companions", int("local_companions_enabled", 1)) == 1L)
+        int("local_companions_count", 2).coerceIn(2, 3).toInt() else 0
     val minVersion: Int get() = int(MIN_VERSION, 0).toInt()
-    val chatEnabled: Boolean get() = int(CHAT_ENABLED, 1) != 0L
-    val gamesEnabled: Boolean get() = int(GAMES_ENABLED, 1) != 0L
-    val walletEnabled: Boolean get() = int(WALLET_ENABLED, 0) != 0L
+    val minimumRunnableVersion: String? get() = texts["min_version_runable_app"]
+    val sendRecentBugs: Boolean get() = int("Send_100_Recently_BugApp_to_Server", 0) == 1L
+    val chatEnabled: Boolean get() = int("IsActive_ChatGame", int(CHAT_ENABLED, 1)) == 1L
+    val gamesEnabled: Boolean get() = int("IsActive_Game", int(GAMES_ENABLED, 1)) == 1L
+    val walletEnabled: Boolean get() = int("IsActive_WalletPay", int(WALLET_ENABLED, 0)) == 1L
     val maintenance: Boolean get() = int(MAINTENANCE, 0) != 0L
     val maintenanceText: String get() = texts[MAINTENANCE].orEmpty()
     /** The free period: the Pro features for everyone (verifying still needs a bought subscription). */
-    val proForAll: Boolean get() = int(PRO_FOR_ALL, 0) != 0L
+    val proForAll: Boolean get() = int(PRO_FOR_ALL, int("pro_for_all", 0)) == 1L
 
     fun int(name: String, default: Long): Long = ints[name] ?: default
 
@@ -29,14 +59,16 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
         const val GAMES_ENABLED = "games_enabled"
         const val WALLET_ENABLED = "wallet_enabled"
         const val MAINTENANCE = "maintenance"
-        const val PRO_FOR_ALL = "pro_for_all"
+        const val PRO_FOR_ALL = "Skipping_pro_and_enable_pro_for_all"
         /** 1: chat goes through the server (0: kept on the phone). */
         const val CHAT_ONLINE = "chat_online"
 
         private val json = Json { ignoreUnknownKeys = true }
 
         /** The rows as PostgREST returns them; a damaged answer gives the defaults. */
-        fun parse(text: String): BaseSettings = runCatching {
+        fun parse(text: String): BaseSettings = decoded(text) ?: BaseSettings()
+
+        internal fun decoded(text: String): BaseSettings? = runCatching {
             val rows = json.parseToJsonElement(text) as JsonArray
             val ints = HashMap<String, Long>()
             val texts = HashMap<String, String>()
@@ -47,6 +79,6 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
                 o["text_value"]?.jsonPrimitive?.contentOrNull?.let { texts[name] = it }
             }
             BaseSettings(ints, texts)
-        }.getOrDefault(BaseSettings())
+        }.getOrNull()
     }
 }

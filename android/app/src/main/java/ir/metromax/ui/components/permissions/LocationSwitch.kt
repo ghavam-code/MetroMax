@@ -56,7 +56,7 @@ fun rememberLocationSwitch(): ((Boolean) -> Unit) -> Unit {
                     waitingForSettings = true
                     context.openSafely(Permissions.locationSettingsIntent())
                 }
-                if (!hasPlayServices(context)) context.openSafely(Permissions.locationSettingsIntent())
+                if (!hasPlayServices(context)) openSettings()
                 else {
                     // Low power is enough: the scans need the switch on, not Google's accuracy service (which a
                     // high-accuracy request would also ask about in the same dialog).
@@ -65,13 +65,13 @@ fun rememberLocationSwitch(): ((Boolean) -> Unit) -> Unit {
                         .setAlwaysShow(true)
                         .build()
                     LocationServices.getSettingsClient(context).checkLocationSettings(request)
-                        .addOnSuccessListener { done(true) }
+                        .addOnSuccessListener { if (Permissions.isLocationEnabled(context)) done(true) else openSettings() }
                         .addOnFailureListener { e ->
                             val resolvable = e as? ResolvableApiException
                             if (resolvable != null) {
                                 runCatching { launcher.launch(IntentSenderRequest.Builder(resolvable.resolution).build()) }
-                                    .onFailure { context.openSafely(Permissions.locationSettingsIntent()) }
-                            } else context.openSafely(Permissions.locationSettingsIntent())
+                                    .onFailure { openSettings() }
+                            } else openSettings()
                         }
                 }
             }

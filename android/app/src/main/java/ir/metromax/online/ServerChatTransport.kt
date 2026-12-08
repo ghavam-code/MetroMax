@@ -85,22 +85,23 @@ class ServerChatTransport(
         poll = null
         if (room == null) return
         poll = scope.launch {
+            var after = 0L
             while (isActive) {
-                if (canRead()) fetch(room) else _connected.value = false
+                if (canRead()) after = fetch(room, after) else _connected.value = false
                 delay(if (onScreen) POLL_SCREEN_MS else POLL_AWAY_MS)
             }
         }
     }
 
-    private suspend fun fetch(room: ChatRoom) {
-        val t = token() ?: return
-        val after = _messages.value.filter { it.roomId == room.id }.mapNotNull { it.serverId }.maxOrNull() ?: 0L
+    private suspend fun fetch(room: ChatRoom, after: Long): Long {
+        val t = token() ?: return after
         val r = ServerApi.call("chat_messages", ServerApi.args(t, "p_room" to JsonPrimitive(room.id), "p_after" to JsonPrimitive(after)))
-        if (r !is ServerResult.Ok) { _connected.value = false; return }
+        if (r !is ServerResult.Ok) { _connected.value = false; return after }
         _connected.value = true
-        val fresh = parseMessages(room.id, r.value as? JsonArray ?: return)
-        if (fresh.isEmpty()) return
+        val fresh = parseMessages(room.id, r.value as? JsonArray ?: return after)
+        if (fresh.isEmpty()) return after
         merge.withLock { _messages.update { list -> mergeFetched(list, fresh) } }
+        return fresh.mapNotNull { it.serverId }.maxOrNull() ?: after
     }
 
     override fun report(message: ChatMessage) {

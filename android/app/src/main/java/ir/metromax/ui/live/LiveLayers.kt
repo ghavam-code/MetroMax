@@ -32,7 +32,7 @@ data class LiveLayers(
         if (on == riding) this else if (on) copy(riding = true) else copy(riding = false, found = false, trainsChosen = false)
 
     /** A new guided way: the city map, to walk by; the bus lines when the way takes a bus. */
-    fun walking(id: Long, byBus: Boolean): LiveLayers = if (id == wayId) this else copy(wayId = id, city = true, brt = brt || byBus)
+    fun walking(id: Long): LiveLayers = if (id == wayId) this else copy(wayId = id, city = true)
 
     fun stationFound(trainsAllowed: Boolean): LiveLayers {
         if (found) return this

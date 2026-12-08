@@ -18,6 +18,20 @@ class MapLoadTest {
     private val repo = File(System.getProperty("metromax.repo") ?: "../..")
 
     @Test
+    fun aHiddenBoardingStopCannotTurnTheBusLegIntoAWalkToTheDestination() {
+        val ref = ReplayTest().loadReferenceForTmp()
+        val way = ir.metromax.planner.PlannedWay(listOf(
+            ir.metromax.planner.Leg.Walk("transfer", "platform", 50, 60),
+            ir.metromax.planner.Leg.Ride("bus", listOf(5062, 5064), 0, 60),
+        ))
+        val geometry = MapGeometry(ref.metro!!, ref.mapPlane, geographic = true)
+        val start = ir.metromax.planner.Place("start", 35.6, 51.4)
+        val end = ir.metromax.planner.Place("end", 35.7, 51.5)
+        val drawn = ir.metromax.ui.trip.WayOnMap.of(way, geometry, start, end)
+        assertTrue(drawn.overlay.walks.isEmpty())
+    }
+
+    @Test
     fun gesture_arithmetic_stays_far_below_a_frame() {
         assumeTrue(File(repo, "android/app/src/main/assets/database/metro.db").exists())
         val ref = ReplayTest().loadReferenceForTmp()

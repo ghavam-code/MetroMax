@@ -1,5 +1,7 @@
 package ir.metromax.ui.missions
 
+import ir.metromax.profile.access
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,7 +62,7 @@ fun MissionsScreen(vm: MissionsViewModel, commerce: CommerceViewModel = viewMode
                     Period.ONCE -> R.string.missions_period_once
                 }))
             }
-            items(inPeriod, key = { it.def.id }) { v -> MissionCard(v, onClaim = { vm.claim(v.def) }) }
+            items(inPeriod, key = { it.def.id }) { v -> MissionCard(v, profile.access(), onClaim = { vm.claim(v.def) }) }
         }
         // Discoveries: a shop or a sight the app does not list yet; once management confirms it, the mission pays.
         reference?.network?.let { network ->
@@ -73,7 +75,7 @@ fun MissionsScreen(vm: MissionsViewModel, commerce: CommerceViewModel = viewMode
 }
 
 @Composable
-private fun MissionCard(v: MissionView, onClaim: () -> Unit) {
+private fun MissionCard(v: MissionView, access: ir.metromax.profile.Access, onClaim: () -> Unit) {
     SectionCard(stringResource(v.def.title)) {
         Text(stringResource(v.def.text), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(8.dp))
@@ -88,7 +90,7 @@ private fun MissionCard(v: MissionView, onClaim: () -> Unit) {
         when {
             v.def.needsServer -> Text(stringResource(R.string.mission_soon), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             !v.unlocked -> Text(
-                stringResource(R.string.mission_locked, stringResource(v.def.feature.need.unlock)),
+                stringResource(R.string.mission_locked, stringResource((ir.metromax.profile.AccessPolicy.need(access, v.def.feature)?.unlock ?: R.string.feature_off))),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
             v.claimed -> Text(stringResource(R.string.mission_claimed), color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)

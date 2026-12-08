@@ -1,0 +1,101 @@
+package ir.metromax.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import ir.metromax.R
+import ir.metromax.data.history.HistoryDatabase
+import ir.metromax.model.*
+import ir.metromax.planner.Place
+import ir.metromax.session.TripPlaces
+import ir.metromax.ui.chat.CompanionDialog
+import ir.metromax.ui.chat.CompanionPanel
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import java.util.UUID
+
+/** Exercises the phone UI and migrates an isolated v2 fixture without writing to the passenger's database. */
+class LocalCompanionPhoneTest {
+    @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun localChatAndGameRunWithoutTransport() {
+        val ctx = ui.activity
+        ui.setContent {
+            val selected = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+            CompanionPanel(2) { selected.value = it }
+            selected.value?.let { CompanionDialog(ctx.getString(it), canChat = true, canPlay = true) { selected.value = null } }
+        }
+        ui.onNodeWithText(ctx.getString(R.string.bot_ava)).performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("سلام")
+        ui.onNodeWithText(ctx.getString(R.string.chat_send)).performClick()
+        ui.waitUntil(5000) { ui.onAllNodesWithText(ctx.getString(R.string.bot_hi), substring = true).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(ctx.getString(R.string.bot_invite)).performClick()
+        ui.onAllNodesWithText("·")[0].performClick()
+        ui.waitUntil(5000) { ui.onAllNodesWithText("○").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(ctx.getString(R.string.common_cancel)).performClick()
+        ui.onNodeWithText(ctx.getString(R.string.bot_radin)).assertExists()
+    }
+
+    @Test fun menuKeepsWhyUnderTripAndFeedbackUnderSettings() {
+        val sections = AppSections.filter { it.inMenu }
+        assertEquals("why_metromax", sections[sections.indexOfFirst { it.key == SectionKeys.TRIP } + 1].key)
+        assertEquals(SectionKeys.FEEDBACK, sections[sections.indexOfFirst { it.key == SectionKeys.SETTINGS } + 1].key)
+        ui.setContent { WhyMetroMax() }
+        ui.onNodeWithText(ui.activity.getString(R.string.why_sleep_body)).assertExists()
+        ui.onNodeWithText(ui.activity.getString(R.string.why_guide_body)).assertExists()
+    }
+
+    @Test fun automaticFavouriteResolvesAgainAndManualOriginWins() {
+        val selection = TripPlaces(destination = Place("end", 35.6, 51.4))
+        fun resolve(lat: Double, accuracy: Float, time: Long, allowed: Boolean = true): Place? {
+            val fix = GpsFix(time, lat, 51.4, accuracy).takeIf { allowed }
+            return fix?.takeIf { RecentFix.usableOrigin(it, City.TEHRAN.map, 200000) }?.let { Place("GPS", it.lat, it.lon) }
+        }
+        val a = resolve(35.6, 99f, 200000)
+        val b = resolve(35.7, 99f, 200000)
+        assertNotNull(a)
+        assertNotEquals(selection.planningOrigin(a), selection.planningOrigin(b))
+        assertEquals(a, selection.copy(origin = a).planningOrigin(b))
+        assertNull(selection.origin)
+        for (acc in listOf(100f, 101f)) assertNull(resolve(35.7, acc, 200000))
+        assertNull(resolve(35.7, 99f, 1))
+        assertNull(resolve(35.7, 99f, 200000, false))
+    }
+
+    @Test fun v2FixedFavouriteAndNewAutomaticFavouriteSurviveReopen() = runBlocking {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val ctx = inst.targetContext
+        val name = "favourite-test-" + UUID.randomUUID()
+        val schema = inst.context.assets.open("ir.metromax.data.history.HistoryDatabase/2.json").bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
+        val file = ctx.getDatabasePath(name)
+        try {
+            android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+                val tables = schema.getJSONArray("entities")
+                for (i in 0 until tables.length()) {
+                    val table = tables.getJSONObject(i)
+                    fun ddl(sql: String) = db.execSQL(sql.replace("${'$'}{TABLE_NAME}", table.getString("tableName")))
+                    ddl(table.getString("createSql"))
+                    val indices = table.optJSONArray("indices") ?: continue
+                    for (j in 0 until indices.length()) ddl(indices.getJSONObject(j).getString("createSql"))
+                }
+                db.execSQL("INSERT INTO favourite_trip VALUES(1,'tehran','home','fixed',35.6,51.4,NULL,'end',35.7,51.4,NULL)")
+                db.version = 2
+            }
+            fun open() = Room.databaseBuilder(ctx, HistoryDatabase::class.java, name).build()
+            val db = open()
+            try {
+                val dao = db.userState()
+                val old = dao.favouritesNow().single()
+                assertEquals("fixed", old.originName)
+                dao.addFavourites(listOf(old.copy(id = 2, originName = null, originLat = null, originLon = null)))
+            } finally { db.close() }
+            val reopened = open()
+            try { assertNull(reopened.userState().favouritesNow().last().originLat) } finally { reopened.close() }
+        } finally { ctx.deleteDatabase(name) }
+    }
+}

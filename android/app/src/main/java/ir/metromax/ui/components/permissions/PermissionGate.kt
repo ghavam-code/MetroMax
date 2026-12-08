@@ -64,7 +64,7 @@ private sealed interface Step {
  * optional ones are offered once and never again).
  */
 @Composable
-fun rememberPermissionGate(): (PermissionNeed, () -> Unit) -> Unit {
+fun rememberPermissionGate(onLocationOff: () -> Unit = {}): (PermissionNeed, () -> Unit) -> Unit {
     val context = LocalContext.current
     val offers = remember { PermissionOffers(context) }
     var need by remember { mutableStateOf(PermissionNeed.TRACKING) }
@@ -80,7 +80,7 @@ fun rememberPermissionGate(): (PermissionNeed, () -> Unit) -> Unit {
         // action goes on as soon as it is on (no second tap). Turned down: nothing happens, nothing loops.
         if (next is Step.System && next.key == "switch") {
             step = null
-            turnOnLocation { on -> if (on) advance() else action = null }
+            turnOnLocation { on -> if (on) advance() else { action = null; onLocationOff() } }
             return
         }
         step = next
@@ -155,12 +155,13 @@ private fun missingSteps(context: Context, need: PermissionNeed, offered: (Strin
         if (!required && offered(access.key)) return
         add(Step.System(reason, required, access.key) { c -> access.screen(c) ?: Permissions.appSettingsIntent(c) })
     }
+    if (need == PermissionNeed.TRIP) screen(Access.LOCATION_SWITCH, R.string.gate_reason_switch, required = true)
     runtime(Access.LOCATION, if (need == PermissionNeed.LOCATION) R.string.gate_reason_location else R.string.gate_reason_position, required = true)
     if (trip) {
         runtime(Access.PHONE, R.string.gate_reason_phone, required = false)
         runtime(Access.NOTIFICATIONS, R.string.gate_reason_notifications, required = false)
     }
-    screen(Access.LOCATION_SWITCH, R.string.gate_reason_switch, required = true)
+    if (need != PermissionNeed.TRIP) screen(Access.LOCATION_SWITCH, R.string.gate_reason_switch, required = true)
     if (!trip) return@buildList
     if (need == PermissionNeed.TRIP) screen(Access.FULL_SCREEN, R.string.gate_reason_alarm, required = false)
     screen(Access.OVERLAY, R.string.gate_reason_overlay, required = false)

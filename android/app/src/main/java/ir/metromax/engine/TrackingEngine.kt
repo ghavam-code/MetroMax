@@ -416,7 +416,7 @@ class TrackingEngine(
         current = stationId
         arrivedAt = lastScanAt
         guards.onArrived()
-        val tripEvents = trips.onArrived(stationId)
+        val tripEvents = trips.onArrived(stationId, lastScanAt)
         val events = mutableListOf<EngineEvent>()
         tripEvents.filterIsInstance<TripEvent.OffRoute>().forEach {
             events += EngineEvent.OffRoute(it.stationId, it.expectedNextId, it.wrongDirection)

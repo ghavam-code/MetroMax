@@ -359,6 +359,141 @@ create table if not exists public.base_setting (
     int_value bigint, text_value text, updated_at timestamptz not null default now()
 );
 comment on table public.base_setting is 'تنظیمات سراسری؛ هر ردیف یک تنظیم (اپ نام ناشناخته را نادیده می‌گیرد)';
+-- Feature settings migration
+update public.base_setting set name = 'Skipping_pro_and_enable_pro_for_all' where name = 'pro_for_all';
+update public.base_setting set name = 'IsActive_ChatGame' where name = 'chat_enabled';
+update public.base_setting set name = 'IsActive_Game' where name = 'games_enabled';
+update public.base_setting set name = 'IsActive_WalletPay' where name = 'wallet_enabled';
+update public.base_setting set name = 'IsActive_Companions' where name = 'local_companions_enabled';
+insert into public.base_setting(setting_id,name,int_value,text_value,description)
+select id,key,flag,value,key from (values
+(1000, 'Subscription_Live', null, 'pro'),
+(1001, 'Account_Live', null, 'NotVerify'),
+(1002, 'IsActive_Live', 1, null),
+(1003, 'Subscription_Trip', null, 'free'),
+(1004, 'Account_Trip', null, 'NotVerify'),
+(1005, 'IsActive_Trip', 1, null),
+(1006, 'Subscription_TripTracking', null, 'pro'),
+(1007, 'Account_TripTracking', null, 'NotVerify'),
+(1008, 'IsActive_TripTracking', 1, null),
+(1009, 'Subscription_LiveTrains', null, 'pro'),
+(1010, 'Account_LiveTrains', null, 'NotVerify'),
+(1011, 'IsActive_LiveTrains', 1, null),
+(1012, 'Subscription_FavouriteTrips', null, 'pro'),
+(1013, 'Account_FavouriteTrips', null, 'NotVerify'),
+(1014, 'IsActive_FavouriteTrips', 1, null),
+(1015, 'Subscription_TravelAnalysis', null, 'pro'),
+(1016, 'Account_TravelAnalysis', null, 'NotVerify'),
+(1017, 'IsActive_TravelAnalysis', 1, null),
+(1018, 'Subscription_Guide', null, 'free'),
+(1019, 'Account_Guide', null, 'NotVerify'),
+(1020, 'IsActive_Guide', 1, null),
+(1021, 'Subscription_Shops', null, 'free'),
+(1022, 'Account_Shops', null, 'NotVerify'),
+(1023, 'IsActive_Shops', 1, null),
+(1024, 'Subscription_ShopDiscountBadge', null, 'free'),
+(1025, 'Account_ShopDiscountBadge', null, 'NotVerify'),
+(1026, 'IsActive_ShopDiscountBadge', 1, null),
+(1027, 'Subscription_Profile', null, 'free'),
+(1028, 'Account_Profile', null, 'NotVerify'),
+(1029, 'IsActive_Profile', 1, null),
+(1030, 'Subscription_Competition', null, 'free'),
+(1031, 'Account_Competition', null, 'NotVerify'),
+(1032, 'IsActive_Competition', 1, null),
+(1033, 'Subscription_Ranked', null, 'free'),
+(1034, 'Account_Ranked', null, 'Verify_1'),
+(1035, 'IsActive_Ranked', 1, null),
+(1036, 'Subscription_Inbox', null, 'free'),
+(1037, 'Account_Inbox', null, 'NotVerify'),
+(1038, 'IsActive_Inbox', 1, null),
+(1039, 'Subscription_ChatGame', null, 'free'),
+(1040, 'Account_ChatGame', null, 'NotVerify'),
+(1041, 'IsActive_ChatGame', 1, null),
+(1042, 'Subscription_ChatSend', null, 'pro'),
+(1043, 'Account_ChatSend', null, 'Verify_1'),
+(1044, 'IsActive_ChatSend', 1, null),
+(1045, 'Subscription_GamesView', null, 'free'),
+(1046, 'Account_GamesView', null, 'NotVerify'),
+(1047, 'IsActive_GamesView', 1, null),
+(1048, 'Subscription_Game', null, 'free'),
+(1049, 'Account_Game', null, 'NotVerify'),
+(1050, 'IsActive_Game', 1, null),
+(1051, 'Subscription_ProAvatars', null, 'pro'),
+(1052, 'Account_ProAvatars', null, 'NotVerify'),
+(1053, 'IsActive_ProAvatars', 1, null),
+(1054, 'Subscription_Wallet', null, 'free'),
+(1055, 'Account_Wallet', null, 'Verify_1'),
+(1056, 'IsActive_Wallet', 1, null),
+(1057, 'Subscription_WalletPay', null, 'free'),
+(1058, 'Account_WalletPay', null, 'Verify_1'),
+(1059, 'IsActive_WalletPay', 0, null),
+(1060, 'Subscription_InviteFriends', null, 'free'),
+(1061, 'Account_InviteFriends', null, 'Verify_1'),
+(1062, 'IsActive_InviteFriends', 1, null),
+(1063, 'Subscription_VerifyIdentity', null, 'pro'),
+(1064, 'Account_VerifyIdentity', null, 'NotVerify'),
+(1065, 'IsActive_VerifyIdentity', 1, null),
+(1066, 'Subscription_Missions', null, 'free'),
+(1067, 'Account_Missions', null, 'NotVerify'),
+(1068, 'IsActive_Missions', 1, null),
+(1069, 'Subscription_MissionChat', null, 'pro'),
+(1070, 'Account_MissionChat', null, 'Verify_1'),
+(1071, 'IsActive_MissionChat', 1, null),
+(1072, 'Subscription_MissionGame', null, 'pro'),
+(1073, 'Account_MissionGame', null, 'Verify_1'),
+(1074, 'IsActive_MissionGame', 1, null),
+(1075, 'Subscription_MissionWalletPay', null, 'free'),
+(1076, 'Account_MissionWalletPay', null, 'Verify_1'),
+(1077, 'IsActive_MissionWalletPay', 1, null),
+(1078, 'Subscription_MissionInviteSeller', null, 'free'),
+(1079, 'Account_MissionInviteSeller', null, 'Verify_1'),
+(1080, 'IsActive_MissionInviteSeller', 1, null),
+(1081, 'Subscription_MissionReportShop', null, 'free'),
+(1082, 'Account_MissionReportShop', null, 'Verify_1'),
+(1083, 'IsActive_MissionReportShop', 1, null),
+(1084, 'Subscription_RegisterVendor', null, 'free'),
+(1085, 'Account_RegisterVendor', null, 'Verify_2'),
+(1086, 'IsActive_RegisterVendor', 1, null),
+(1087, 'Subscription_VendorDiscount', null, 'free'),
+(1088, 'Account_VendorDiscount', null, 'Verify_2'),
+(1089, 'IsActive_VendorDiscount', 1, null),
+(1090, 'Subscription_RegisterShop', null, 'free'),
+(1091, 'Account_RegisterShop', null, 'Verify_3'),
+(1092, 'IsActive_RegisterShop', 1, null),
+(1093, 'Subscription_ShopDiscount', null, 'free'),
+(1094, 'Account_ShopDiscount', null, 'Verify_3'),
+(1095, 'IsActive_ShopDiscount', 1, null),
+(1096, 'Subscription_Survey', null, 'free'),
+(1097, 'Account_Survey', null, 'NotVerify'),
+(1098, 'IsActive_Survey', 1, null),
+(1099, 'Subscription_Feedback', null, 'free'),
+(1100, 'Account_Feedback', null, 'NotVerify'),
+(1101, 'IsActive_Feedback', 1, null),
+(1102, 'Subscription_Settings', null, 'free'),
+(1103, 'Account_Settings', null, 'NotVerify'),
+(1104, 'IsActive_Settings', 1, null),
+(1105, 'Subscription_Companions', null, 'free'),
+(1106, 'Account_Companions', null, 'NotVerify'),
+(1107, 'IsActive_Companions', 1, null),
+(1108, 'Subscription_LocalChat', null, 'pro'),
+(1109, 'Account_LocalChat', null, 'Verify_1'),
+(1110, 'IsActive_LocalChat', 1, null),
+(1111, 'Subscription_WhyMetromax', null, 'free'),
+(1112, 'Account_WhyMetromax', null, 'NotVerify'),
+(1113, 'IsActive_WhyMetromax', 1, null),
+(1114, 'Subscription_About', null, 'free'),
+(1115, 'Account_About', null, 'NotVerify'),
+(1116, 'IsActive_About', 1, null),
+(1117, 'Subscription_Admin', null, 'free'),
+(1118, 'Account_Admin', null, 'NotVerify'),
+(1119, 'IsActive_Admin', 1, null),
+(1120, 'Subscription_OnlineData', null, 'free'),
+(1121, 'Account_OnlineData', null, 'NotVerify'),
+(1122, 'IsActive_OnlineData', 1, null),
+(1123, 'Subscription_Medals', null, 'free'),
+(1124, 'Account_Medals', null, 'NotVerify'),
+(1125, 'IsActive_Medals', 1, null)) as defaults(id,key,flag,value) on conflict (name) do nothing;
+-- End feature settings migration
 create table if not exists public.app_release (
     version_code integer primary key, version_name text not null, url text, checksum_sha256 text, notes text,
     required boolean not null default false, released_at timestamptz not null default now()
@@ -602,7 +737,7 @@ declare me public.app_user := public.app_caller(p_token); host public.app_user; 
         v_days integer := public.setting_int('invite_reward_days', 7); v_points integer := public.setting_int('invite_reward_points', 500);
         u bigint;
 begin
-    if me.kyc_level < 1 then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
+    if not public.feature_allowed(me.user_id, 'InviteFriends') then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
     select * into host from public.app_user where invite_code = upper(trim(p_code)) and status = 'active';
     if not found or host.kyc_level < 1 then return jsonb_build_object('ok', false, 'reason', 'unknown_code'); end if;
     if host.user_id = me.user_id then return jsonb_build_object('ok', false, 'reason', 'own_code'); end if;
@@ -658,7 +793,7 @@ create or replace function public.wallet_balance(p_token text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare me public.app_user := public.app_caller(p_token); w public.wallet;
 begin
-    if me.kyc_level < 1 then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
+    if not public.feature_allowed(me.user_id, 'Wallet') then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
     w := public.wallet_of(me.user_id);
     return jsonb_build_object('ok', true, 'wallet_code', w.wallet_code, 'balance_rial', w.balance_rial,
         'transfer_left', public.limit_left(me.user_id, 'transfer'), 'withdraw_left', public.limit_left(me.user_id, 'withdraw'));
@@ -675,10 +810,9 @@ declare me public.app_user := public.app_caller(p_token); src public.wallet; dst
 begin
     if p_kind not in ('transfer', 'purchase') or p_amount_rial is null or p_amount_rial <= 0 or length(coalesce(p_request_key, '')) < 8 then
         return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
+    if not public.feature_allowed(me.user_id, 'WalletPay') then return jsonb_build_object('ok', false, 'reason', 'wallet_off'); end if;
     if exists (select 1 from public.wallet_transaction where request_key = p_request_key) then
         return jsonb_build_object('ok', true, 'repeat', true); end if;
-    if me.kyc_level < 1 then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
-    if public.setting_int('wallet_enabled', 0) = 0 then return jsonb_build_object('ok', false, 'reason', 'wallet_off'); end if;
     src := public.wallet_of(me.user_id);
     select * into dst from public.wallet where wallet_code = p_to_code and status = 'active' and owner_type = 'user';
     if not found or dst.wallet_id = src.wallet_id then return jsonb_build_object('ok', false, 'reason', 'unknown_wallet'); end if;
@@ -969,11 +1103,27 @@ grant execute on function public.app_entitlement(text) to anon, authenticated;
 -- Built but switched off (base_setting chat_online / shops_online = 0) until verified users exist; the app keeps its
 -- local stand-ins meanwhile.
 
--- Pro, or everyone while base_setting pro_for_all is 1 (owner, Dec 2026: a free period; verifying still needs is_paid_pro).
+-- Pro, or everyone while base_setting Skipping_pro_and_enable_pro_for_all is 1 (owner, Dec 2026: a free period; verifying still needs is_paid_pro).
 create or replace function public.is_pro(p_user bigint) returns boolean
 language sql stable security definer set search_path = '' as $$
-    select public.setting_int('pro_for_all', 0) = 1 or coalesce(public.pro_until(p_user) > now(), false) $$;
+    select public.setting_int('Skipping_pro_and_enable_pro_for_all', 0) = 1 or coalesce(public.pro_until(p_user) > now(), false) $$;
 revoke all on function public.is_pro(bigint) from public, anon, authenticated;
+
+create or replace function public.feature_allowed(p_user bigint, p_feature text) returns boolean
+language sql stable security definer set search_path = '' as $$
+    select coalesce(bool_and(coalesce(active.int_value = 1 and
+        (sub.text_value = 'free' or (sub.text_value = 'pro' and public.is_pro(p_user))) and
+        u.kyc_level >= case account.text_value when 'NotVerify' then 0 when 'Verify_1' then 1
+            when 'Verify_2' then 2 when 'Verify_3' then 3 else 4 end, false)), false)
+    from unnest(case p_feature when 'ChatSend' then array['ChatGame','ChatSend']
+        when 'Game' then array['ChatGame','GamesView','Game'] when 'WalletPay' then array['Wallet','WalletPay']
+        else array[p_feature] end) f(key)
+    join public.app_user u on u.user_id = p_user
+    left join public.base_setting active on active.name = 'IsActive_' || f.key
+    left join public.base_setting sub on sub.name = 'Subscription_' || f.key
+    left join public.base_setting account on account.name = 'Account_' || f.key $$;
+revoke all on function public.feature_allowed(bigint,text) from public, anon, authenticated;
+
 
 -- Pro paid with money (owner, Dec 2026: verifying needs a bought subscription; welcome, invite, admin gifts and Pro
 -- bought with points all count as gifts here).
@@ -989,8 +1139,8 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare me public.app_user := public.app_caller(p_token); v_room text := p_room->>'room_id'; v_body text := trim(coalesce(p_body, ''));
         v_id bigint;
 begin
-    if public.setting_int('chat_enabled', 1) = 0 then return jsonb_build_object('ok', false, 'reason', 'chat_off'); end if;
-    if me.kyc_level < 1 or not public.is_pro(me.user_id) then return jsonb_build_object('ok', false, 'reason', 'not_allowed'); end if;
+    if not public.feature_allowed(me.user_id, 'ChatGame') then return jsonb_build_object('ok', false, 'reason', 'chat_off'); end if;
+    if not public.feature_allowed(me.user_id, 'ChatSend') then return jsonb_build_object('ok', false, 'reason', 'not_allowed'); end if;
     if exists (select 1 from public.user_ban b where b.user_id = me.user_id and b.until > now()) then
         return jsonb_build_object('ok', false, 'reason', 'banned'); end if;
     if length(v_body) not between 1 and 50 or v_room is null or length(trim(coalesce(p_alias, ''))) not between 1 and 30 then
@@ -1016,7 +1166,7 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare me public.app_user := public.app_caller(p_token);
 begin
     -- Everyone reads (owner, Dec 2026: guests only read and watch); writing and reporting need Pro and verification.
-    if public.setting_int('chat_enabled', 1) = 0 then return '[]'::jsonb; end if;
+    if not public.feature_allowed(me.user_id, 'ChatGame') then return '[]'::jsonb; end if;
     return coalesce((select jsonb_agg(x order by (x->>'message_id')::bigint) from (
         select jsonb_build_object('message_id', m.message_id, 'alias', m.alias, 'body', m.body, 'mine', m.user_id = me.user_id,
                                   'created_at', m.created_at) as x
@@ -1036,7 +1186,7 @@ declare me public.app_user := public.app_caller(p_token); v_count integer;
 begin
     if not exists (select 1 from public.chat_message where message_id = p_message) then return jsonb_build_object('ok', false, 'reason', 'unknown'); end if;
     -- Only people who may chat count: guests are cheap to make, so a guest's report would let one person hide anything.
-    if me.kyc_level < 1 or not public.is_pro(me.user_id) then return jsonb_build_object('ok', false, 'reason', 'not_allowed'); end if;
+    if not public.feature_allowed(me.user_id, 'ChatSend') then return jsonb_build_object('ok', false, 'reason', 'not_allowed'); end if;
     insert into public.chat_report(message_id, reporter_id, reason) values (p_message, me.user_id, left(p_reason, 200)) on conflict do nothing;
     select count(distinct reporter_id) into v_count from public.chat_report where message_id = p_message;
     if v_count >= public.setting_int('chat_hide_reports', 3) then update public.chat_message set status = 'hidden' where message_id = p_message; end if;
@@ -1049,11 +1199,11 @@ grant execute on function public.chat_report_message(text, bigint, text) to anon
 create or replace function public.seller_register(p_token text, p_kind text, p_name text, p_description text, p_details jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare me public.app_user := public.app_caller(p_token); v_id bigint; s text;
-        v_need smallint := (case when p_kind = 'shop' then 3 else 2 end);
+        v_feature text := case when p_kind = 'shop' then 'RegisterShop' else 'RegisterVendor' end;
 begin
     if p_kind not in ('shop', 'vendor') or length(trim(coalesce(p_name, ''))) not between 2 and 60 then
         return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
-    if me.kyc_level < v_need then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
+    if not public.feature_allowed(me.user_id, v_feature) then return jsonb_build_object('ok', false, 'reason', 'not_verified'); end if;
     insert into public.seller(owner_user_id, kind, name, description, invited_by_id)
         values (me.user_id, p_kind, trim(p_name), left(p_description, 500), (select user_id from public.app_user where invite_code = p_details->>'invited_by'))
         returning seller_id into v_id;
@@ -1240,7 +1390,10 @@ begin
             v_day := (v_at at time zone 'Asia/Tehran')::date;
             if e->>'kind' = 'mission' then
                 select * into m from public.mission_def where mission_id = e->>'mission_id' and active;
-                if not found or me.kyc_level < m.needs_kyc or (m.needs_pro and not public.is_pro(me.user_id)) then
+                if not found or not public.feature_allowed(me.user_id, 'Missions') or not public.feature_allowed(me.user_id,
+                    case m.kind when 'chat_message' then 'MissionChat' when 'game_right' then 'MissionGame'
+                        when 'wallet_pay' then 'MissionWalletPay' when 'seller_invite_approved' then 'MissionInviteSeller'
+                        when 'shop_report_approved' then 'MissionReportShop' when 'place_report_approved' then 'MissionReportShop' end) then
                     refused := refused || v_key; continue; end if;
                 v_period := case m.period when 'daily' then v_day::text
                                           when 'weekly' then to_char(v_day, 'IYYY') || '-W' || extract(week from v_day)::int
@@ -1254,7 +1407,7 @@ begin
                 done := done || v_key;
             elsif e->>'kind' = 'quiz' then
                 v_amount := (e->>'amount')::integer;
-                if v_amount is null or v_amount not between 1 and v_each or me.kyc_level < 1 or not public.is_pro(me.user_id) then
+                if v_amount is null or v_amount not between 1 and v_each or not public.feature_allowed(me.user_id, 'Game') or not public.feature_allowed(me.user_id, 'Ranked') then
                     refused := refused || v_key; continue; end if;
                 select coalesce(sum(amount), 0) into v_today from public.point_entry
                     where user_id = me.user_id and reason = 'quiz' and (created_at at time zone 'Asia/Tehran')::date = v_day;
@@ -1374,7 +1527,7 @@ revoke all on function public.kyc_shahkar(text, text, text) from public;
 grant execute on function public.kyc_shahkar(text, text, text) to anon, authenticated;
 
 -- ===================================================================================== free period (owner, Dec 2026)
--- While base_setting pro_for_all is 1 everyone has the Pro features (is_pro), and the subscriptions people already have
+-- While base_setting Skipping_pro_and_enable_pro_for_all is 1 everyone has the Pro features (is_pro), and the subscriptions people already have
 -- do not run down: once a day (Tehran) every running one ends a day later and every one still to come starts a day
 -- later. pro_freeze_day records the days done, so a second run on the same day changes nothing.
 create table if not exists public.pro_freeze_day (
@@ -1387,7 +1540,7 @@ create or replace function public.pro_for_all_tick() returns integer
 language plpgsql volatile security definer set search_path = '' as $$
 declare v_day date := (now() at time zone 'Asia/Tehran')::date; v_count integer;
 begin
-    if public.setting_int('pro_for_all', 0) <> 1 then return 0; end if;
+    if public.setting_int('Skipping_pro_and_enable_pro_for_all', 0) <> 1 then return 0; end if;
     insert into public.pro_freeze_day(day) values (v_day) on conflict do nothing;
     if not found then return 0; end if;
     update public.subscription set starts_at = starts_at + interval '1 day' where starts_at > now();
@@ -1397,3 +1550,77 @@ begin
     return v_count;
 end $$;
 revoke all on function public.pro_for_all_tick() from public, anon, authenticated;
+
+-- Idempotent diagnostic uploads. Store app stack frames only, without exception messages or logs.
+alter table public.crash_report add column if not exists event_key uuid;
+create unique index if not exists crash_report_user_event on public.crash_report(user_id,event_key);
+create or replace function public.submit_recent_crash(p_token text,p_event uuid,p_version integer,
+    p_android integer,p_trace text,p_at timestamptz) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token);
+begin
+    if public.setting_int('Send_100_Recently_BugApp_to_Server',0) <> 1 then return false; end if;
+    if p_event is null or p_version is null or p_trace is null or length(p_trace) not between 1 and 4096
+        or p_at is null then raise exception 'invalid_crash'; end if;
+    insert into public.crash_report(user_id,event_key,app_version,android_version,stack_trace,created_at)
+      values(me.user_id,p_event,p_version,p_android,p_trace,p_at)
+      on conflict (user_id,event_key) do nothing;
+    return true;
+end $$;
+revoke all on function public.submit_recent_crash(text,uuid,integer,integer,text,timestamptz) from public;
+grant execute on function public.submit_recent_crash(text,uuid,integer,integer,text,timestamptz) to anon,authenticated;
+
+-- Room duels: two passengers share one server-authoritative board.
+create table if not exists public.room_duel (
+    duel_id bigint generated always as identity primary key,
+    room_id text not null, first_player bigint not null references public.app_user,
+    second_player bigint references public.app_user, board text not null default '.........',
+    updated_at timestamptz not null default now(), finished boolean not null default false
+);
+create index if not exists room_duel_open on public.room_duel(room_id, updated_at) where not finished;
+alter table public.room_duel enable row level security;
+revoke all on public.room_duel from public, anon, authenticated;
+comment on table public.room_duel is 'بازی دوز دو مسافر در اتاق سفر';
+
+-- Matchmaking serializes joins within a room; a position is changed under a row lock only at the expected revision.
+create or replace function public.room_duel_play(p_token text, p_room text, p_action text, p_id bigint,
+    p_cell integer, p_revision integer) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); g public.room_duel; n integer; mine text; winner text; line integer[];
+begin
+    if not public.feature_allowed(me.user_id,'Game') or length(coalesce(p_room,'')) not between 1 and 200 then
+        return jsonb_build_object('error','unavailable'); end if;
+    if p_action = 'join' then
+        perform pg_advisory_xact_lock(hashtextextended(p_room,0));
+        select * into g from public.room_duel where room_id=p_room and not finished and updated_at>now()-interval '30 minutes'
+            and me.user_id in (first_player,second_player) order by duel_id desc limit 1 for update;
+        if not found then
+            select * into g from public.room_duel where room_id=p_room and not finished and second_player is null
+                and updated_at>now()-interval '30 minutes' order by duel_id limit 1 for update;
+            if found then update public.room_duel set second_player=me.user_id,updated_at=now() where duel_id=g.duel_id returning * into g;
+            else insert into public.room_duel(room_id,first_player) values(p_room,me.user_id) returning * into g; end if;
+        end if;
+    else
+        select * into g from public.room_duel where duel_id=p_id and room_id=p_room and me.user_id in(first_player,second_player)
+            and updated_at>now()-interval '30 minutes' for update;
+        if not found then return jsonb_build_object('error','expired'); end if;
+    end if;
+    mine := case when g.first_player=me.user_id then 'X' else 'O' end;
+    n := length(replace(g.board,'.',''));
+    if p_action='move' and not g.finished and g.second_player is not null and p_revision=n and p_cell between 0 and 8
+        and substr(g.board,p_cell+1,1)='.' and mine=(case when n%2=0 then 'X' else 'O' end) then
+        g.board := overlay(g.board placing mine from p_cell+1 for 1);
+        n := n+1;
+    end if;
+    foreach line slice 1 in array array[[1,2,3],[4,5,6],[7,8,9],[1,4,7],[2,5,8],[3,6,9],[1,5,9],[3,5,7]] loop
+        if substr(g.board,line[1],1)<>'.' and substr(g.board,line[1],1)=substr(g.board,line[2],1)
+            and substr(g.board,line[1],1)=substr(g.board,line[3],1) then winner:=substr(g.board,line[1],1); exit; end if;
+    end loop;
+    if p_action='move' then
+        update public.room_duel set board=g.board,finished=(winner is not null or n=9),updated_at=now()
+            where duel_id=g.duel_id and board<>g.board;
+    end if;
+    return jsonb_build_object('id',g.duel_id,'board',g.board,'mine',mine,'ready',g.second_player is not null,'winner',winner);
+end $$;
+revoke all on function public.room_duel_play(text,text,text,bigint,integer,integer) from public;
+grant execute on function public.room_duel_play(text,text,text,bigint,integer,integer) to anon,authenticated;

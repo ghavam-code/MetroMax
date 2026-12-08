@@ -44,6 +44,11 @@ class AlarmActivity : ComponentActivity() {
                 val settings by vm.settings.collectAsStateWithLifecycle()
                 val network = reference?.network
                 val latest by rememberUpdatedState(tracking)
+                var lastRing by androidx.compose.runtime.remember { mutableStateOf(tracking) }
+                if (tracking.alarmRinging && tracking.alarmKind != null) {
+                    androidx.compose.runtime.SideEffect { lastRing = tracking }
+                }
+                val shown = if (tracking.alarmKind != null) tracking else lastRing
                 val missed = tracking.missed
                 // Nothing is left to show once the alarm is off and there is no question; a few seconds of
                 // grace at the start, as the service publishes "ringing" a moment after it opens this screen.
@@ -66,15 +71,15 @@ class AlarmActivity : ComponentActivity() {
                             finish()
                         },
                     )
-                } else {
+                } else if (test || shown.alarmKind != null) {
                     // A second alarm starts from a clean screen (a solved sum is not kept).
                     androidx.compose.runtime.key(title, text) {
-                        RingScreen(title, text, quiz, tracking.overshoot, network, onDismiss = if (test) ::finish else vm::stopAlarm,
+                        RingScreen(title, text, quiz, shown.overshoot, network, onDismiss = if (test) ::finish else vm::stopAlarm,
                             destinationId = tracking.estimate.trip?.trip?.destinationId,
-                            kind = tracking.alarmKind.takeUnless { test },
-                            stationId = if (test) testStationId else tracking.alarmStationId,
-                            transfer = tracking.alarmChange.takeUnless { test },
-                            approaching = !test && tracking.transit == TransitMode.BRT)
+                            kind = shown.alarmKind.takeUnless { test },
+                            stationId = if (test) testStationId else shown.alarmStationId,
+                            transfer = shown.alarmChange.takeUnless { test },
+                            approaching = !test && shown.transit == TransitMode.BRT)
                     }
                 }
             }

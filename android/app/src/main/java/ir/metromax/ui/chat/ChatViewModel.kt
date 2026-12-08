@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import ir.metromax.model.City
 import ir.metromax.profile.can
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flow
@@ -54,6 +55,17 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     fun leaveRoom() = hub.leave()
     /** When the room closes (the ride has ended), or null. */
     val closingAt: StateFlow<Long?> = hub.closingAt
+
+    /** Uses this installation's own token; the server checks the participant and turn on every move. */
+    internal suspend fun duel(room: String, action: String, id: Long, cell: Int, revision: Int): kotlinx.serialization.json.JsonObject? {
+        val token = container.serverAccount.token() ?: return null
+        val args = kotlinx.serialization.json.buildJsonObject {
+            put("p_token", token); put("p_room", room); put("p_action", action)
+            put("p_id", id); put("p_cell", cell); put("p_revision", revision)
+        }
+        val result = ir.metromax.online.ServerApi.call("room_duel_play", args)
+        return (result as? ir.metromax.online.ServerResult.Ok)?.value as? kotlinx.serialization.json.JsonObject
+    }
 
     val chatConnected: StateFlow<Boolean> = chat.connected
     val chatMessages = chat.messages

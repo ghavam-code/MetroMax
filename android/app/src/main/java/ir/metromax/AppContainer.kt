@@ -115,6 +115,7 @@ class AppContainer(context: Context) {
 
     // --- The online database (docs/DATABASE_DESIGN.md): this phone's account, the server's settings, the outbox.
     val serverAccount by lazy { AppAccount(app) { settings.deviceId() } }
+    val recentCrashes by lazy { ir.metromax.online.RecentCrashes(app) }
     val baseSettings by lazy { BaseSettingsStore(app) }
     /** The server's own count of points and medals (the phone's is a preview). */
     val serverStanding by lazy { ServerStanding(app) }
@@ -165,7 +166,7 @@ class AppContainer(context: Context) {
     val chatRooms = ChatRoomStore(app)
     /** Joins the ride's chat room by itself, counts unread messages and clears them when the ride ends. */
     val chatHub = ChatHub(appScope, tracking.state, chatRooms, chat).also { it.start() }
-    val profile = ProfileRepository(app, openAccess = flow { emitAll(baseSettings.settings.map { it.proForAll }) })
+    val profile = ProfileRepository(app, settings = flow { emitAll(baseSettings.settings) })
     /** The app's own notification section (invited friends, rewards...). */
     val inbox = InboxCenter(appScope, app)
     /** The rewards of inviting: what the server will tell, fed in by hand on an admin phone until then. */

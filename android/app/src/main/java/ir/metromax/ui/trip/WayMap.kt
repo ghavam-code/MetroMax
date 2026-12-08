@@ -92,7 +92,7 @@ internal class WayOnMap(val stations: Set<Int>, val overlay: MapOverlay, val bou
             val walks = mutableListOf<Pair<Offset, Offset>>()
             val all = mutableListOf(start, end)
             // The cursor: where the way is now. A walk goes from it to the next boarding station (or to the end).
-            var cursor = start
+            var cursor: Offset? = start
             way.legs.forEachIndexed { i, leg ->
                 when (leg) {
                     is Leg.Ride -> {
@@ -100,12 +100,12 @@ internal class WayOnMap(val stations: Set<Int>, val overlay: MapOverlay, val bou
                         labelled += leg.stations.first()
                         labelled += leg.stations.last()
                         leg.stations.forEach { geometry.points[it]?.let(all::add) }
-                        cursor = geometry.points[leg.stations.last()] ?: cursor
+                        cursor = geometry.points[leg.stations.last()]
                     }
                     is Leg.Walk -> {
                         val next = way.legs.getOrNull(i + 1)
-                        val target = if (next is Leg.Ride) geometry.points[next.stations.first()] ?: end else end
-                        walks += cursor to target
+                        val target = if (next is Leg.Ride) geometry.points[next.stations.first()] else end
+                        cursor?.let { at -> target?.let { walks += at to it } }
                         cursor = target
                     }
                 }

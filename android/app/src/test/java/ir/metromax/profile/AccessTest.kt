@@ -9,12 +9,12 @@ import org.junit.Test
 /** The owner's access table (Dec 2026, docs/DATABASE_DESIGN.md §4), spelled out so it cannot drift. */
 class AccessTest {
     private val free = setOf(TRIP, GUIDE, SHOPS, SHOP_DISCOUNT_BADGE, PROFILE, COMPETITION, INBOX, CHAT_VIEW, GAMES_VIEW, MISSIONS,
-        SURVEY, FEEDBACK, SETTINGS)
+        SURVEY, FEEDBACK, SETTINGS, GAMES_PLAY, COMPANIONS, ABOUT, MEDALS, WHY_METROMAX, ADMIN, ONLINE_DATA)
     private val proOnly = setOf(LIVE, TRIP_TRACKING, LIVE_TRAINS, FAVOURITE_TRIPS, TRAVEL_ANALYSIS, PRO_AVATARS, VERIFY_IDENTITY)
     private val kyc1 = setOf(WALLET, WALLET_PAY, INVITE_FRIENDS, RANKED, MISSION_WALLET_PAY, MISSION_INVITE_SELLER, MISSION_REPORT_SHOP)
     private val kyc2 = setOf(REGISTER_VENDOR, VENDOR_DISCOUNT)
     private val kyc3 = setOf(REGISTER_SHOP, SHOP_DISCOUNT)
-    private val both = setOf(CHAT_SEND, GAMES_PLAY, MISSION_CHAT, MISSION_GAME)
+    private val both = setOf(CHAT_SEND, LOCAL_CHAT, MISSION_CHAT, MISSION_GAME)
 
     @Test fun every_feature_is_in_exactly_one_group_of_the_table() {
         val groups = listOf(free, proOnly, kyc1, kyc2, kyc3, both)

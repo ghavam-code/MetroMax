@@ -130,6 +130,11 @@ class MetroNetwork(
         // All of one mode (no BRT in the data): this very network, unchanged.
         if (lines.all { it.mode == mode }) return this
         val ids = lines.filter { it.mode == mode }.mapTo(HashSet()) { it.id }
+        return forLines(ids)
+    }
+
+    /** Projects just the requested lines for display while preserving their real tracks. */
+    fun forLines(ids: Set<String>): MetroNetwork {
         val keep = routes.filter { it.lineId in ids }
         val onRoutes = keep.flatMapTo(HashSet()) { it.stationIds }
         return MetroNetwork(lines.filter { it.id in ids }, stations.filter { it.id in onRoutes }, keep,

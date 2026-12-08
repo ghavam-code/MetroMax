@@ -17,10 +17,12 @@ enum class Need(val pro: Boolean, val kyc: Int, @StringRes val unlock: Int) {
     KYC2(false, 2, R.string.need_kyc2),
     KYC3(false, 3, R.string.need_kyc3),
     PRO_KYC1(true, 1, R.string.need_pro_kyc1),
+    PRO_KYC2(true, 2, R.string.need_pro_kyc2),
+    PRO_KYC3(true, 3, R.string.need_pro_kyc3),
 }
 
 /** What a person has: Pro or not, and how far verified (0..3). */
-data class Access(val pro: Boolean, val kyc: Int) {
+data class Access(val pro: Boolean, val kyc: Int, val rules: Map<Feature, Need?> = emptyMap()) {
     infix fun meets(need: Need): Boolean = (pro || !need.pro) && kyc >= need.kyc
 
     /** As an admin phone stores a simulated access ("pro:2", "free:0"). */

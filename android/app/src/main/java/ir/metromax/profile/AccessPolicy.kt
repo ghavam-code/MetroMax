@@ -35,7 +35,7 @@ enum class Feature(val group: String, val need: Need) {
     CHAT_VIEW("PEOPLE", NONE),
     CHAT_SEND("PEOPLE", PRO_KYC1),
     GAMES_VIEW("PEOPLE", NONE),
-    GAMES_PLAY("PEOPLE", PRO_KYC1),
+    GAMES_PLAY("PEOPLE", NONE),
     PRO_AVATARS("PEOPLE", PRO),
     WALLET("PEOPLE", KYC1),
     WALLET_PAY("PEOPLE", KYC1),
@@ -61,17 +61,47 @@ enum class Feature(val group: String, val need: Need) {
     SURVEY("APP", NONE),
     FEEDBACK("APP", NONE),
     SETTINGS("APP", NONE),
+    COMPANIONS("PEOPLE", NONE),
+    LOCAL_CHAT("PEOPLE", PRO_KYC1),
+    WHY_METROMAX("APP", NONE),
+    ABOUT("APP", NONE),
+    ADMIN("APP", NONE),
+    ONLINE_DATA("APP", NONE),
+    MEDALS("PEOPLE", NONE);
+
+    /** Stable suffix shared with the public settings table. */
+    val setting: String get() = when (this) {
+        GAMES_PLAY -> "Game"
+        CHAT_VIEW -> "ChatGame"
+        else -> name.split('_').joinToString("") { it.lowercase().replaceFirstChar(Char::uppercaseChar) }
+    }
+
 }
 
 object AccessPolicy {
-    fun allows(access: Access, feature: Feature) = access meets feature.need
+    fun need(access: Access, feature: Feature): Need? =
+        if (feature in access.rules) access.rules[feature] else feature.need
+
+    /** Checks parent screens for actions reached by a shortcut or a background call. */
+    fun allows(access: Access, feature: Feature): Boolean {
+        val own = need(access, feature) ?: return false
+        if (!(access meets own)) return false
+        val parent = when (feature) {
+            Feature.GAMES_PLAY -> Feature.GAMES_VIEW
+            Feature.GAMES_VIEW, Feature.CHAT_SEND, Feature.COMPANIONS -> Feature.CHAT_VIEW
+            Feature.LOCAL_CHAT -> Feature.COMPANIONS
+            Feature.WALLET_PAY -> Feature.WALLET
+            else -> return true
+        }
+        return allows(access, parent)
+    }
 }
 
 /** What this profile has (an admin phone may be simulating another access in development). */
-fun Profile.access(now: Long = System.currentTimeMillis()): Access = devAccess ?: realAccess(now)
+fun Profile.access(now: Long = System.currentTimeMillis()): Access = devAccess?.copy(rules = rules) ?: realAccess(now)
 
 /** What the facts alone give, whatever an admin phone simulates. */
 fun Profile.realAccess(now: Long = System.currentTimeMillis()): Access =
-    copy(devLevel = "").let { Access.of(pro = it.isPro(now) || openAccess, verified = it.verified, idCard = it.idCardSubmitted, license = it.licenseSubmitted) }
+    copy(devLevel = "").let { Access.of(pro = it.isPro(now) || openAccess, verified = it.verified, idCard = it.idCardSubmitted, license = it.licenseSubmitted).copy(rules = rules) }
 
 fun Profile.can(feature: Feature) = AccessPolicy.allows(access(), feature)

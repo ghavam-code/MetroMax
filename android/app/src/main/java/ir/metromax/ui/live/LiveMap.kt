@@ -75,9 +75,11 @@ internal fun LiveMap(
     var layers by rememberSaveable(stateSaver = LiveLayersSaver) { mutableStateOf(LiveLayers()) }
     // The GPS found a BRT stop: show the BRT layer, with the stop's pulsing dot.
     val atBrtStop = state.brtStopId != null
-    LaunchedEffect(atBrtStop) { if (atBrtStop) layers = layers.showBus() }
-    val busInWay = remember(guided, all) { guided?.way?.rides?.any { all.lineById[it.lineId]?.mode == TransitMode.BRT } == true }
-    LaunchedEffect(guided?.id) { guided?.let { layers = layers.walking(it.id, busInWay) } }
+    LaunchedEffect(atBrtStop, guided?.id) { if (atBrtStop && guided == null) layers = layers.showBus() }
+    val rideLines = remember(guided, state.trackingOn) {
+        guided?.takeIf { state.trackingOn }?.way?.rides.orEmpty().mapTo(HashSet()) { it.lineId }
+    }
+    LaunchedEffect(guided?.id) { guided?.let { layers = layers.walking(it.id) } }
     val stationFound = state.trackingOn && (state.estimate.stationId != null || atBrtStop)
     LaunchedEffect(state.trackingOn, stationFound) {
         layers = layers.tracking(state.trackingOn)
@@ -93,6 +95,12 @@ internal fun LiveMap(
     val brtOnly = brt
     val network = when {
         metroOn && brtOn -> all
+        rideLines.isNotEmpty() -> remember(all, rideLines, metroOn, brtOn) {
+            val visible = rideLines.toMutableSet()
+            if (metroOn) visible += metro.lineById.keys
+            if (brtOn) visible += brtOnly?.lineById?.keys.orEmpty()
+            all.forLines(visible)
+        }
         brtOn && brtOnly != null -> brtOnly
         else -> metro
     }
@@ -112,7 +120,7 @@ internal fun LiveMap(
     val estimate = state.estimate
     // On a train: we arrived here from the previous station and keep going. Not at the trip's
     // line change or its destination, where the user gets off.
-    val transferAt = remember(trip) { trip?.let { TransferGuide.next(network, it.plan)?.stationId } }
+    val transferAt = remember(trip, all) { trip?.let { TransferGuide.next(all, it.plan)?.stationId } }
     val riding = state.trackingOn && estimate.previousStationId != null && estimate.travelRouteId != null &&
         estimate.stationId != transferAt && estimate.stationId != trip?.trip?.destinationId
     val passed = remember(state.passedStationIds) { state.passedStationIds.toSet() }
@@ -161,7 +169,7 @@ internal fun LiveMap(
             brtShown = if (hasBrt) brtOn else null,
             onToggleBrt = { layers = layers.toggleBrt() },
             metroShown = metroOn,
-            hideNetwork = !metroOn && !brtOn,
+            hideNetwork = !metroOn && !brtOn && rideLines.isEmpty(),
             onToggleMetro = { layers = layers.toggleMetro() },
             trainsOn = trainsOn,
             onTrainsToggle = { layers = layers.toggleTrains() },

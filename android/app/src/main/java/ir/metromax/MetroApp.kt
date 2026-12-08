@@ -23,6 +23,7 @@ class MetroApp : Application() {
         AppTargets.service = TrackingService::class.java
         BuildExpiry.now(this)   // loads the latest time ever seen
         container = AppContainer(this)
+        container.recentCrashes.install()
         // Rides recorded before the history existed are taken over before any upload can delete them.
         container.appScope.launch { container.history.ready() }
         // A run that died while the alarm stream was at full leaves the phone's own level to be put back.
@@ -31,6 +32,7 @@ class MetroApp : Application() {
         // The admin edition sends what it collected whenever there is a network (WorkManager).
         UploadWorker.schedule(this)
         // Both editions: the server's settings and the rides waiting to be sent.
+        ir.metromax.online.SettingsSync.schedule(this)
         SyncWorker.schedule(this)
     }
 }

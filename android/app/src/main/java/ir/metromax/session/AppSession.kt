@@ -23,7 +23,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** The two ends of the trip being planned; either may be a station or any point. */
-data class TripPlaces(val origin: Place? = null, val destination: Place? = null)
+data class TripPlaces(val origin: Place? = null, val destination: Place? = null) {
+    /** Chooses a coordinate for planning while retaining the automatic selection for the next journey. */
+    fun planningOrigin(detected: Place?): Place? = origin ?: detected
+}
 
 /**
  * What every section shares: who this phone is, the metro data and the profile. Loaded once

@@ -96,16 +96,22 @@ fun ChatScreen(vm: ChatViewModel) {
     val server by vm.serverSettings.collectAsStateWithLifecycle()
     // Turned off on the server: everybody only reads.
     val canSend = profile.can(Feature.CHAT_SEND) && server.chatEnabled
+    val canPlay = profile.can(Feature.GAMES_PLAY)
+    val companions = profile.can(Feature.COMPANIONS) && server.companionCount > 0
+    var companion by remember(room?.id, server.companionCount) { mutableStateOf<Int?>(null) }
+    companion?.takeIf { companions }?.let { id ->
+        CompanionDialog(stringResource(id), profile.can(Feature.LOCAL_CHAT), canPlay) { companion = null }
+    }
     val askReport = rememberConfirm(R.string.chat_report_title, R.string.chat_report_text, R.string.chat_report_action)
     var wait by remember { mutableStateOf(0) }
     LaunchedEffect(wait > 0) { while (wait > 0) { delay(1_000); wait = vm.chatWaitSeconds() } }
     // The newest message: after the three header items (room, notices, game).
-    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.animateScrollToItem(HEADER_ITEMS + messages.lastIndex) }
+    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.animateScrollToItem(HEADER_ITEMS + (if (server.companionCount > 0) 1 else 0) + messages.lastIndex) }
 
     // A game for two on this phone takes the whole section; back returns here.
     var duel by rememberSaveable { mutableStateOf<String?>(null) }
     val games: GamesViewModel = viewModel()
-    duel?.let { name ->
+    duel?.takeIf { canPlay }?.let { name ->
         DuelScreen(DuelGame.valueOf(name), games, onClose = { duel = null })
         return
     }
@@ -120,7 +126,14 @@ fun ChatScreen(vm: ChatViewModel) {
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(key = "duels") { DuelMenuCard({ duel = it.name }, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
+            if (companions) item(key = "companions") {
+                CompanionPanel(server.companionCount) { companion = it }
+            }
+            val roomId = room?.id
+            if (canPlay && roomId != null && server.int(ir.metromax.online.BaseSettings.CHAT_ONLINE, 0) == 1L) {
+                item(key = "online-duel-$roomId") { OnlineDuel(roomId, vm) }
+            }
+            item(key = "duels") { if (canPlay) DuelMenuCard({ duel = it.name }, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
             item(key = "room") {
                 // The room, as a small station sign.
                 Row(

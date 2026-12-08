@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LiveLayersTest {
-    private val walking = LiveLayers().walking(7, byBus = false).tracking(true)
+    private val walking = LiveLayers().walking(7).tracking(true)
 
     @Test fun a_walk_opens_the_city_map_and_the_first_station_closes_it_and_starts_the_trains() {
         assertTrue(walking.city)
@@ -22,7 +22,7 @@ class LiveLayersTest {
         assertTrue(layers.city)
         assertFalse(layers.trains)
         // The same way again is not a new walk.
-        assertEquals(layers, layers.walking(7, false))
+        assertEquals(layers, layers.walking(7))
     }
 
     @Test fun trains_switched_off_before_the_station_stay_off_and_without_pro_none_start() {

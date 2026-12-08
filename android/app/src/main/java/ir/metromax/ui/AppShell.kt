@@ -69,6 +69,18 @@ internal fun MetroAppUi(vm: MainViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val server by vm.serverSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var reminder by rememberSaveable { mutableStateOf(false) }
+    val resumed = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(server.minimumRunnableVersion, resumed.value) {
+        if (resumed.value == Lifecycle.State.RESUMED && vm.claimUpdateReminder(server.minimumRunnableVersion)) reminder = true
+    }
+    if (reminder) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { reminder = false },
+        text = { Text(stringResource(R.string.settings_update_reminder, server.minimumRunnableVersion.orEmpty())) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { reminder = false }) {
+            Text(stringResource(android.R.string.ok))
+        } },
+    )
     // A fresh install always gets the welcome (on Android 5 every access is given at install, so that cannot tell).
     // An update from a version without it skips it when the essential accesses are already given.
     val alreadySetUp = remember {
@@ -142,7 +154,7 @@ private fun MainUi(vm: MainViewModel) {
     val pro = profile.isPro()
     val access = profile.access()
     // Home is the live section for Pro, the route planner for the others (who cannot open the live one).
-    val home = if (access.pro) SectionKeys.LIVE else SectionKeys.TRIP
+    val home = if (ir.metromax.profile.AccessPolicy.allows(access, ir.metromax.profile.Feature.LIVE)) SectionKeys.LIVE else SectionKeys.TRIP
     nav.home = home
     LaunchedEffect(home) { if (nav.current == SectionKeys.LIVE && home != SectionKeys.LIVE) nav.go(home) }
     // An admin-only section never shows on other phones, even restored from saved state.
@@ -182,8 +194,12 @@ private fun MainUi(vm: MainViewModel) {
             Box(Modifier.weight(1f)) {
                 // Below the section's minimum role it shows what it needs instead of its content.
                 if (settings.deviceLock && !unlocked && section.key in LOCKED_SECTIONS) DeviceLockedPage { askLock(lockTitle) { unlocked = true } }
-                else if (access meets section.need) tabStates.SaveableStateProvider(section.key) { section.content(nav) }
-                else LockedSection(section.need, access, onOpenProfile = { nav.go(SectionKeys.PROFILE) })
+                else if (ir.metromax.profile.AccessPolicy.allows(access, section.feature)) tabStates.SaveableStateProvider(section.key) { section.content(nav) }
+                else {
+                    val required = ir.metromax.profile.AccessPolicy.need(access, section.feature)
+                    if (required == null) Banner(stringResource(R.string.feature_off))
+                    else LockedSection(required, access, onOpenProfile = { nav.go(SectionKeys.PROFILE) })
+                }
             }
             }
         }

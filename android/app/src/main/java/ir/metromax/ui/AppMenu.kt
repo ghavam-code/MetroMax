@@ -117,7 +117,7 @@ internal fun MenuSheet(
                     MenuRow(
                         stringResource(t.label), t.icon, selected = t.key == current.key, onClick = { onSelect(t) },
                         badge = when {
-                            !(access meets t.need) -> ({
+                            !ir.metromax.profile.AccessPolicy.allows(access, t.feature) -> ({
                                 Icon(Icons.Default.Lock, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             })
                             // Unread messages: a red circle with the count, on the far side of the row.

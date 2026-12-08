@@ -88,11 +88,14 @@ class BrtWatch(
     /** The user marked a BRT station: its position from a precise fix (stations the data lacks get placed). */
     fun learnStationPosition(stationId: Int, brt: MetroNetwork?, latest: GpsFix?) {
         brt ?: return
-        val station = brt.stationById[stationId] ?: return
-        val fix = latest?.takeIf { it.accuracyM <= MARK_FIX_ACCURACY_M && System.currentTimeMillis() - it.timeMillis <= 10_000 } ?: return
-        scope.launch { runCatching { journal.learnStation(stationId, fix) } }
-        if (station.lat == null || station.lon == null) {
-            gps?.let { g -> g.updateStations(g.positions() + (stationId to (fix.lat to fix.lon))) }
+        if (stationId !in brt.stationById) return
+        val fix = latest?.takeIf { it.accuracyM <= MARK_FIX_ACCURACY_M && System.currentTimeMillis() - it.timeMillis in 0..FIX_MAX_AGE_MS } ?: return
+        scope.launch {
+            try {
+                journal.learnStation(stationId, fix)
+            } catch (error: android.database.SQLException) {
+                android.util.Log.w(TAG, "Could not save surveyed stop position", error)
+            }
         }
         rideLog.log(EventType.BRT_STATION_FIX, stationId, value = fix.accuracyM.toDouble(), detail = "lat=${fix.lat} lon=${fix.lon}")
     }

@@ -56,12 +56,12 @@ class FavouriteTripStore(private val context: Context, private val db: () -> His
 
     private companion object {
         fun rowOf(t: FavouriteTrip) = FavouriteTripEntity(
-            t.id, t.city, t.name, t.origin.name, t.origin.lat, t.origin.lon, t.origin.stationId,
+            t.id, t.city, t.name, t.origin?.name, t.origin?.lat, t.origin?.lon, t.origin?.stationId,
             t.destination.name, t.destination.lat, t.destination.lon, t.destination.stationId,
         )
 
         fun tripOf(r: FavouriteTripEntity) = FavouriteTrip(
-            r.id, r.city, r.name, SavedPlace(r.originName, r.originLat, r.originLon, r.originStation),
+            r.id, r.city, r.name, r.originName?.let { SavedPlace(it, requireNotNull(r.originLat), requireNotNull(r.originLon), r.originStation) },
             SavedPlace(r.destinationName, r.destinationLat, r.destinationLon, r.destinationStation),
         )
     }

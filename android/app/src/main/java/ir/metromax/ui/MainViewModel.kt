@@ -44,6 +44,12 @@ sealed interface UiEvent {
  * trip, guide, survey and settings sections). The other sections have their own models.
  */
 class MainViewModel(application: Application) : MetroViewModel(application) {
+    /** Claims the daily version reminder away from the UI thread, using Tehran's calendar day. */
+    suspend fun claimUpdateReminder(minimum: String?) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        container.baseSettings.claimReminder(BuildConfig.VERSION_NAME, minimum,
+            java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tehran")).toString())
+    }
+
     val trip: StateFlow<Trip?> = container.tracking.trip
 
     val settings: StateFlow<AppSettings> =
@@ -113,8 +119,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val favourites: StateFlow<List<FavouriteTrip>> =
         container.favourites.trips.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun addFavourite(name: String, origin: Place, destination: Place) {
-        val trip = FavouriteTrip(System.currentTimeMillis(), settings.value.city, name, SavedPlace.of(origin), SavedPlace.of(destination))
+    fun addFavourite(name: String, origin: Place?, destination: Place) {
+        val trip = FavouriteTrip(System.currentTimeMillis(), settings.value.city, name, origin?.let(SavedPlace::of), SavedPlace.of(destination))
         viewModelScope.launch { container.favourites.update { FavouriteTrips.add(it, trip) } }
     }
 
@@ -124,7 +130,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     /** A saved trip chosen: both its ends go into the form. */
     fun useFavourite(trip: FavouriteTrip) {
-        session.tripPlaces.value = TripPlaces(trip.origin.toPlace(), trip.destination.toPlace())
+        session.tripPlaces.value = TripPlaces(trip.origin?.toPlace(), trip.destination.toPlace())
     }
 
     fun startSurvey() = container.tracking.start(TrackingMode.SURVEY)

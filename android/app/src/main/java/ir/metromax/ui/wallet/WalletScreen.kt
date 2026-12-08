@@ -1,5 +1,7 @@
 package ir.metromax.ui.wallet
 
+import ir.metromax.profile.access
+
 import ir.metromax.ui.components.ActionRow
 import androidx.compose.ui.text.style.TextOverflow
 import ir.metromax.util.format.toman
@@ -178,7 +180,7 @@ fun WalletScreen(vm: WalletViewModel, payTo: String?, onPayToUsed: () -> Unit, o
                 row.forEach { (target, icon, label) ->
                     Card(
                         onClick = { if (target == Sheet.PAY) payCode = ""; sheet = target },
-                        enabled = (profile.verified && server.walletEnabled) || target == Sheet.HISTORY,
+                        enabled = (ir.metromax.profile.AccessPolicy.allows(profile.access(), ir.metromax.profile.Feature.WALLET_PAY)) || target == Sheet.HISTORY,
                         modifier = Modifier.weight(1f),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

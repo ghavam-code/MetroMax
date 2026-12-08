@@ -1,0 +1,83 @@
+package ir.metromax.ui.chat
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import ir.metromax.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.*
+
+private const val POLL_MS = 4_000L
+
+/** Matchmaking is explicit; returning to the same room resumes the server board and rechecks every turn. */
+@Composable
+internal fun OnlineDuel(room: String, vm: ChatViewModel) {
+    var playing by rememberSaveable(room) { mutableStateOf(false) }
+    var id by rememberSaveable(room) { mutableLongStateOf(0L) }
+    var state by remember(room) { mutableStateOf<JsonObject?>(null) }
+    var offline by remember { mutableStateOf(false) }
+    val mutex = remember(room) { Mutex() }
+    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    suspend fun update(action: String, cell: Int = -1, revision: Int = -1) = mutex.withLock {
+        val result = vm.duel(room, action, id, cell, revision)
+        offline = result == null
+        if (result != null) {
+            if ("error" in result) { id = 0; playing = false }
+            state = result
+            result["id"]?.jsonPrimitive?.longOrNull?.let { id = it }
+        }
+    }
+    LaunchedEffect(room, playing, lifecycle) {
+        if (playing) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                update(if (id == 0L) "join" else "read")
+                delay(POLL_MS)
+            }
+        }
+    }
+    Column {
+        val board = state?.get("board")?.jsonPrimitive?.contentOrNull
+        val mine = state?.get("mine")?.jsonPrimitive?.contentOrNull
+        val winner = state?.get("winner")?.jsonPrimitive?.contentOrNull
+        val ready = state?.get("ready")?.jsonPrimitive?.booleanOrNull == true
+        val n = board?.count { it != '.' } ?: 0
+        val finished = winner != null || n == 9
+        val myTurn = ready && !finished && (if (n % 2 == 0) "X" else "O") == mine
+        if (!playing || finished) {
+            if (!playing && state?.containsKey("error") == true) Text(stringResource(R.string.duel_unavailable))
+            Button(onClick = { id = 0; state = null; playing = true; if (finished) scope.launch { update("join") } }) {
+                Text(stringResource(R.string.duel_online_join))
+            }
+        }
+        if (playing) {
+            Text(stringResource(when {
+                offline -> R.string.duel_reconnecting
+                winner == mine && winner != null -> R.string.duel_won_online
+                winner != null -> R.string.duel_lost_online
+                finished -> R.string.duel_draw_online
+                !ready -> R.string.duel_wait_player
+                myTurn -> R.string.duel_your_move
+                else -> R.string.duel_their_move
+            }))
+            if (board?.length == 9 && ready) repeat(3) { row ->
+                Row { repeat(3) { col ->
+                    val cell = row * 3 + col
+                    Button(onClick = { scope.launch { update("move", cell, n) } },
+                        enabled = !offline && myTurn && board[cell] == '.', modifier = Modifier.weight(1f)) {
+                        Text(if (board[cell] == '.') "·" else board[cell].toString())
+                    }
+                } }
+            }
+        }
+    }
+}

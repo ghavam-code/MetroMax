@@ -158,6 +158,15 @@ class RideEvents(
         }
     }
 
+    /** Uses the transfer alarm at the boundary between two trackers so answering keeps the final destination. */
+    fun ringLegTransfer(network: MetroNetwork, stationId: Int, next: ir.metromax.engine.TripLeg, destinationId: Int) {
+        val here = network.stationById[stationId]?.nameFa.orEmpty()
+        val there = network.stationById[next.fromId]?.nameFa.orEmpty()
+        val message = if (next.mode == TransitMode.BRT) R.string.leg_end_to_bus else R.string.leg_end_to_metro
+        ring(AlarmSpecs.transfer(stationId, destinationId, next.stationIds.drop(1).toSet(), host.settings.alarmQuiz,
+            host.context.getString(R.string.leg_end_title, here), host.context.getString(message, there)))
+    }
+
     /** Starts [spec]: the session follows it, the player rings it, the screen learns its kind. */
     private fun ring(spec: AlarmSpec) {
         ring.start(spec)

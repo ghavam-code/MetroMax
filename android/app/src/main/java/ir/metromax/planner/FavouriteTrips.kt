@@ -14,7 +14,7 @@ data class SavedPlace(val name: String, val lat: Double, val lon: Double, val st
 
 /** A trip the person kept under a short name. [city]: its stations belong to that city's metro. */
 @Serializable
-data class FavouriteTrip(val id: Long, val city: String, val name: String, val origin: SavedPlace, val destination: SavedPlace)
+data class FavouriteTrip(val id: Long, val city: String, val name: String, val origin: SavedPlace?, val destination: SavedPlace)
 
 /** The rules of the saved trips: a few per city, each with a short name. */
 object FavouriteTrips {

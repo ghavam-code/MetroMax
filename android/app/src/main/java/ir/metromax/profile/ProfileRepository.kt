@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -21,7 +22,7 @@ private val Context.profileStore: DataStore<Preferences> by preferencesDataStore
 class ProfileRepository(
     private val context: Context,
     /** The server's free period (base_setting pro_for_all), laid over the stored profile. */
-    private val openAccess: Flow<Boolean> = flowOf(false),
+    private val settings: Flow<ir.metromax.online.BaseSettings>,
 ) {
     private object Keys {
         val first = stringPreferencesKey("first_name")
@@ -61,11 +62,14 @@ class ProfileRepository(
         licenseSubmitted = p[Keys.license] ?: false,
     )
 
-    val profile: Flow<Profile> = combine(context.profileStore.data.map(::read), openAccess) { p, open -> p.copy(openAccess = open) }
+    val profile: Flow<Profile> = combine(context.profileStore.data.map(::read), settings) { p, settings ->
+        p.copy(openAccess = settings.proForAll, rules = settings.rules)
+    }
 
     suspend fun update(transform: (Profile) -> Profile) {
+        val policy = settings.first()
         context.profileStore.edit { p ->
-            val old = read(p)
+            val old = read(p).copy(openAccess = policy.proForAll, rules = policy.rules)
             var new = transform(old)
             // Once verified, the code and the mobile stay as they were for good (owner, Dec 2026).
             if (old.mobileVerified && old.identityVerified) {
@@ -77,7 +81,7 @@ class ProfileRepository(
             if (new.nationalId != old.nationalId) new = new.copy(identityVerified = false)
             // Pro avatars only while Pro.
             // (the development "as a plain user" switch must not strip a Pro avatar for good)
-            if (!Avatars.allowed(new.avatar, new.copy(devLevel = "").isPro())) new = new.copy(avatar = 1)
+            if (!Avatars.allowed(new.avatar, AccessPolicy.allows(new.realAccess(), Feature.PRO_AVATARS))) new = new.copy(avatar = 1)
             p[Keys.first] = new.firstName
             p[Keys.last] = new.lastName
             p[Keys.nationalId] = new.nationalId

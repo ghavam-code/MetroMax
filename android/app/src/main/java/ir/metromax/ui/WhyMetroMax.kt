@@ -1,0 +1,24 @@
+package ir.metromax.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import ir.metromax.R
+import ir.metromax.ui.components.SectionCard
+
+/** Explains each passenger benefit alongside the setting or access it depends on. */
+@Composable
+internal fun WhyMetroMax() {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for ((title, body) in listOf(R.string.why_sleep to R.string.why_sleep_body, R.string.why_film to R.string.why_film_body,
+            R.string.why_music to R.string.why_music_body, R.string.why_city to R.string.why_city_body,
+            R.string.why_guide to R.string.why_guide_body)) {
+            SectionCard(stringResource(title)) { Text(stringResource(body)) }
+        }
+    }
+}
