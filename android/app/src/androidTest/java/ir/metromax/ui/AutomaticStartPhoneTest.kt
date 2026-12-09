@@ -45,7 +45,7 @@ class AutomaticStartPhoneTest {
             ui.waitUntil(60000) { connected() }
             ui.waitUntil(90000) { prefs.getLong("fetched_at", 0) > old }
             val settings = (ctx.application as ir.metromax.MetroApp).container.baseSettings.settings.value
-            assertEquals("1.1.108", settings.minimumRunnableVersion)
+            assertEquals("001001109", settings.minimumRunnableVersion)
             assertEquals(1L, settings.int("chat_online", 0))
         } finally {
             if (mobile) shell("svc data enable")

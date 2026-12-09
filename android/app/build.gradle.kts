@@ -1,6 +1,5 @@
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -22,8 +21,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 115
-        versionName = "1.1.109"
+        versionCode = 116
+        versionName = "1.1.110"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -77,24 +76,7 @@ android {
             buildConfigField("boolean", "BLOCK_DEBUGGER", "false")
             buildConfigField("boolean", "BLOCK_EMULATOR", "false")
             buildConfigField("boolean", "BLOCK_DEVELOPER_MODE", "false")
-            // This APK contains the owner's account and must never be given to anyone.
-            val adminCredentials = Properties()
-            val credentialsFile = rootProject.projectDir.resolve("admin-credentials.properties")
-            if (credentialsFile.exists()) {
-                credentialsFile.inputStream().use { adminCredentials.load(it) }
-            }
-            /** Escapes local credentials as Java string literals for this edition's BuildConfig only. */
-            fun credentialLiteral(key: String): String {
-                val value = adminCredentials.getProperty(key, "")
-                    .replace("\\", "\\\\")
-                    .replace("\"", "\\\"")
-                    .replace("\r", "\\r")
-                    .replace("\n", "\\n")
-                    .replace("\t", "\\t")
-                return "\"$value\""
-            }
-            buildConfigField("String", "ADMIN_EMAIL", credentialLiteral("email"))
-            buildConfigField("String", "ADMIN_PASSWORD", credentialLiteral("password"))
+
         }
         create("user") {
             dimension = "edition"
@@ -123,9 +105,9 @@ android {
         resValues = true
     }
 
-    // The prepackaged reference DB must not be compressed so Room can copy it quickly.
+    // The publisher and JVM replay tests use the PC copy. A fresh phone receives signed rows after account verification.
     androidResources {
-        noCompress += "db"
+        ignoreAssetsPatterns.add("metro.db")
     }
 }
 

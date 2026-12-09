@@ -9,6 +9,51 @@ import org.junit.Test
 
 /** Records the actual morning plans and probes mixed-leg transitions independently of phone permissions. */
 class MixedRouteAuditTest {
+    @Test fun azadeganDepartureAndMapCountdownReferToTheSameWeekdayTrain() {
+        val ref = ReplayTest().loadReferenceForTmp()
+        val weekday = ir.metromax.schedule.DayType.WEEKDAY
+        val now = 19 * 3600 + 40 * 60 + 44
+        val days = ir.metromax.schedule.ServiceDays(weekday, weekday, weekday, now)
+        val train = ir.metromax.schedule.TerminalDepartures.next(ref.timetable, days).single { it.stationId == 101 }
+        assertEquals("02:46", ir.metromax.schedule.TerminalDepartures.format(train.departS - now))
+        assertEquals("19:43", ir.metromax.schedule.TehranClock.hhmm(train.departS))
+    }
+
+    @Test fun gpsPointAtAemmeAtharStartsWithBusBeforeMetroToAzadegan() {
+        val ref = ReplayTest().loadReferenceForTmp()
+        val network = ref.network
+        val busStop = network.stationById.getValue(5064)
+        val destination = network.stationById.getValue(101)
+        val planner = TripPlanner(network, ref.lineTimes)
+        val target = Place(destination.nameFa, destination.lat!!, destination.lon!!, destination.id)
+        val stop = Place("", busStop.lat!!, busStop.lon!!)
+        // Synthetic approach from about 700 m north; the screenshots do not include a timestamped GPS trace.
+        val approach = requireNotNull(planner.plan(stop.copy(lat = stop.lat + 0.0063), target, 9 * 3600))
+        assertEquals(destination.id, approach.rides.last().stations.last())
+        val plan = requireNotNull(planner.plan(stop, target, 9 * 3600))
+        val legs = plan.tripLegs { network.lineById[it]?.mode }
+        assertEquals(TransitMode.BRT, legs.first().mode)
+        val journey = WayLegs(Trip(destination.id, legs = legs))
+        assertNull(journey.legTrip().originId)
+        assertEquals(listOf(5064, 5063, 5062), legs.first().stationIds.take(3))
+        assertEquals(TransitMode.METRO, legs.last().mode)
+        assertEquals(destination.id, legs.last().stationIds.last())
+        val bus = requireNotNull(ref.brt)
+        val positions = bus.stations.filter { it.lat != null && it.lon != null }.associate { it.id to (it.lat!! to it.lon!!) }
+        val tracker = BrtTracker(bus, positions, plannedStops = legs.first().stationIds)
+        tracker.startTrip(journey.legTrip())
+        fun observe(id: Int, at: Long, offsetLat: Double = 0.0): EngineUpdate {
+            val (lat, lon) = positions.getValue(id)
+            return tracker.onFix(ir.metromax.model.GpsFix(at, lat + offsetLat, lon, 65f), at)
+        }
+        val first = observe(5064, 10_000, 0.0016)
+        assertTrue(first.events.any { it is EngineEvent.Arrived && it.stationId == 5064 })
+        assertFalse(observe(5064, 13_000).events.any { it is EngineEvent.Arrived })
+        for ((id, time) in listOf(5063 to 90_000L, 5062 to 150_000L)) {
+            assertTrue(observe(id, time).events.any { it is EngineEvent.Arrived && it.stationId == id })
+        }
+    }
+
     @Test fun repeatedOldFixesOrNearbyMetroCannotAdvanceTheBusLeg() {
         val route = WayLegs(Trip(5064, legs = listOf(TripLeg(TransitMode.METRO, listOf(101, 142)),
             TripLeg(TransitMode.BRT, listOf(5062, 5063, 5064)))))

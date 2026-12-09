@@ -87,6 +87,8 @@ class ServerChatTransport(
         poll = scope.launch {
             var after = 0L
             while (isActive) {
+                val cutoff = System.currentTimeMillis() - RETENTION_MS
+                _messages.update { rows -> rows.filter { it.sentAt > cutoff } }
                 if (canRead()) after = fetch(room, after) else _connected.value = false
                 delay(if (onScreen) POLL_SCREEN_MS else POLL_AWAY_MS)
             }
@@ -121,6 +123,7 @@ class ServerChatTransport(
     override fun clearRoom(roomId: String) { _messages.update { list -> list.filter { it.roomId != roomId } } }
 
     companion object {
+        private const val RETENTION_MS = 15 * 60_000L
         private const val TAG = "ServerChat"
         const val POLL_SCREEN_MS = 6_000L
         const val POLL_AWAY_MS = 30_000L

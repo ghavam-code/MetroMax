@@ -86,6 +86,8 @@ class AppContainer(context: Context) {
     )
 
     private val referenceDb by lazy { ReferenceDatabase.open(app) }
+    fun hasReference() = ReferenceDatabase.available(app)
+    fun retireOldReferenceDownloads() = ReferenceDatabase.retireOldDownloads(app)
     private val journalDb by lazy { JournalDatabase.open(app) }
     private val shopDb by lazy { ShopDatabase.open(app) }
 
@@ -120,7 +122,7 @@ class AppContainer(context: Context) {
     /** The server's own count of points and medals (the phone's is a preview). */
     val serverStanding by lazy { ServerStanding(app) }
     /** Newer signed metro data from the server, taken at the next start. */
-    val referenceUpdates by lazy { ReferenceUpdates(app) { ReferenceDatabase.installedVersion(app) } }
+    val referenceUpdates by lazy { ReferenceUpdates(app) { serverAccount.token() } }
     private val outboxDb by lazy { OutboxDatabase.open(app) }
     val outbox by lazy { outboxDb.dao() }
     val rideOutbox by lazy { RideOutbox(app, { outbox }, history) }

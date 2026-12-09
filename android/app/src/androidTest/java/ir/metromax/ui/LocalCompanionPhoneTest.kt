@@ -27,14 +27,17 @@ class LocalCompanionPhoneTest {
         val ctx = ui.activity
         ui.setContent {
             val selected = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+            val message = androidx.compose.runtime.remember {
+                ir.metromax.chat.ChatMessage("fixture", "سلام", System.currentTimeMillis(), true, "fixture", false)
+            }
+            ir.metromax.ui.chat.roomCompanionMessages("fixture", listOf(message), 2).forEach {
+                androidx.compose.material3.Text(it.text)
+            }
             CompanionPanel(2) { selected.value = it }
-            selected.value?.let { CompanionDialog(ctx.getString(it), canChat = true, canPlay = true) { selected.value = null } }
+            selected.value?.let { CompanionDialog(ctx.getString(it), canPlay = true) { selected.value = null } }
         }
+        ui.waitUntil(5000) { ui.onAllNodesWithText(ctx.getString(R.string.bot_hi)).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(ctx.getString(R.string.bot_ava)).performClick()
-        ui.onNode(hasSetTextAction()).performTextInput("سلام")
-        ui.onNodeWithText(ctx.getString(R.string.chat_send)).performClick()
-        ui.waitUntil(5000) { ui.onAllNodesWithText(ctx.getString(R.string.bot_hi), substring = true).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText(ctx.getString(R.string.bot_invite)).performClick()
         ui.onAllNodesWithText("·")[0].performClick()
         ui.waitUntil(5000) { ui.onAllNodesWithText("○").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(ctx.getString(R.string.common_cancel)).performClick()

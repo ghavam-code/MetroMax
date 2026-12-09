@@ -157,12 +157,13 @@ class BrtTrackerTest {
         assertEquals(1.0, line.tracker.probability(20.0), 1e-9)
     }
 
-    @Test fun without_an_origin_the_trip_starts_at_the_stop_nearest_the_first_fix_silently() {
+    @Test fun without_an_origin_the_first_observed_stop_is_announced_once() {
         val line = line()
         line.tracker.startTrip(Trip(line.stops.last()))
         val here = line.at.getValue(line.stops.first())
         val update = line.tracker.onFix(fix(1_000_000L, here.first, here.second, speed = 0f), 1_000_000L)
-        assertTrue(update.events.isEmpty())
+        assertEquals(line.stops.first(), (update.events.single() as EngineEvent.Arrived).stationId)
+        assertTrue(line.tracker.onFix(fix(1_003_000L, here.first, here.second, speed = 0f), 1_003_000L).events.isEmpty())
         assertEquals(line.stops.first(), update.estimate.stationId)
     }
 }

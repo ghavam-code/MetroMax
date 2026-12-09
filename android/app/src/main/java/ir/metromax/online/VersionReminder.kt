@@ -4,13 +4,22 @@ package ir.metromax.online
 object VersionReminder {
     private const val PARTS = 3
 
-    /** A malformed server setting cannot prompt a user to update. */
-    fun below(installed: String, minimum: String?): Boolean {
-        fun parts(value: String?) = value?.split('.')?.takeIf { it.size == PARTS }
-            ?.mapNotNull { it.toIntOrNull()?.takeIf { n -> n >= 0 } }?.takeIf { it.size == PARTS }
-        val current = parts(installed) ?: return false
-        val required = parts(minimum) ?: return false
-        for (i in current.indices) if (current[i] != required[i]) return current[i] < required[i]
-        return false
+    private const val WIDTH = 3
+
+    /** Fixed-width ASCII preserves component order across lexical comparisons. */
+    fun code(version: String?): String? {
+        val parts = version?.split('.') ?: return null
+        if (parts.size != PARTS || parts.any { it.length !in 1..WIDTH || it.any { c -> c !in '0'..'9' } }) return null
+        return parts.joinToString("") { it.padStart(WIDTH, '0') }
     }
+
+    fun valid(value: String?): Boolean = value != null && value.length == PARTS * WIDTH && value.all { it in '0'..'9' }
+
+    fun below(installed: String, minimum: String?): Boolean {
+        val current = code(installed) ?: return false
+        val required = minimum?.takeIf(::valid) ?: code(minimum) ?: return false
+        return current < required
+    }
+
+    fun display(code: String): String = if (valid(code)) code.chunked(WIDTH).joinToString(".") { it.toInt().toString() } else code
 }

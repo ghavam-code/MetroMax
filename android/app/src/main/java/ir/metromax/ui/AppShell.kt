@@ -53,6 +53,7 @@ import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.trip.RideAlertStrip
 import kotlinx.coroutines.launch
 import ir.metromax.ui.settings.UpdateCard
+import ir.metromax.util.openSafely
 import ir.metromax.util.Permissions
 import ir.metromax.ui.components.permissions.rememberLocationSwitch
 import ir.metromax.util.Access
@@ -69,6 +70,10 @@ internal fun MetroAppUi(vm: MainViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val server by vm.serverSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    if (server.updateRequired(BuildConfig.VERSION_NAME) || server.minVersion > BuildConfig.VERSION_CODE) {
+        ExpiredScreen(outdated = true)
+        return
+    }
     var reminder by rememberSaveable { mutableStateOf(false) }
     val resumed = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     LaunchedEffect(server.minimumRunnableVersion, resumed.value) {
@@ -76,7 +81,7 @@ internal fun MetroAppUi(vm: MainViewModel) {
     }
     if (reminder) androidx.compose.material3.AlertDialog(
         onDismissRequest = { reminder = false },
-        text = { Text(stringResource(R.string.settings_update_reminder, server.minimumRunnableVersion.orEmpty())) },
+        text = { Text(stringResource(R.string.settings_update_reminder, ir.metromax.online.VersionReminder.display(server.minimumRunnableVersion.orEmpty()))) },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { reminder = false }) {
             Text(stringResource(android.R.string.ok))
         } },
@@ -91,10 +96,12 @@ internal fun MetroAppUi(vm: MainViewModel) {
     when {
         showIntro == null -> Unit                     // settings not read yet: a blank frame, not a flash of the wrong screen
         // The server no longer accepts this version: only the update is offered.
-        server.minVersion > BuildConfig.VERSION_CODE -> ExpiredScreen(outdated = true)
         showIntro == true && alreadySetUp -> LaunchedEffect(Unit) { vm.finishIntro() }
         showIntro == true -> IntroScreen(City.of(settings.city), vm::setCity, vm::finishIntro)
-        else -> MainUi(vm)
+        else -> {
+            val reference by vm.reference.collectAsStateWithLifecycle()
+            if (reference == null) ReferenceActivation(vm) else MainUi(vm)
+        }
     }
 }
 
@@ -237,7 +244,17 @@ internal fun ExpiredScreen(tampered: Boolean = false, outdated: Boolean = false)
         // An expired version can fetch its successor right here; a changed copy cannot be trusted to.
         if (!tampered) {
             Spacer(Modifier.height(16.dp))
-            UpdateCard(textColor = OnBoard)
+            if (BuildConfig.ADMIN_EDITION) {
+                Text(stringResource(R.string.settings_admin_update_pc), color = OnBoard)
+            } else if (outdated) {
+                val context = LocalContext.current
+                androidx.compose.material3.Button(onClick = {
+                    context.openSafely(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://cafebazaar.ir/app/" + context.packageName)))
+                }) { Text(stringResource(R.string.settings_update_bazaar)) }
+            } else {
+                UpdateCard(textColor = OnBoard)
+            }
         }
     }
 }

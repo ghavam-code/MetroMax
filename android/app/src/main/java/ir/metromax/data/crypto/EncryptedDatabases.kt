@@ -6,7 +6,8 @@ import android.util.Log
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
-import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import ir.metromax.security.SecretBox
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
@@ -19,8 +20,7 @@ import java.security.SecureRandom
  * it is in the APK for anyone, and its key would sit on the same phone.
  *
  * A database written before encryption existed is converted the first time it is opened (on Room's own background
- * thread): exported into an encrypted copy, checked, then swapped in. If anything fails the plain file stays and is
- * opened as before; nothing is ever deleted that has not been copied (the journal may hold unsent recordings).
+ * thread): exported into an encrypted copy, checked, then swapped in atomically. An unsuccessful migration blocks access and preserves the source for retry.
  *
  * The key is used raw ([rawKey], SQLCipher's x'…' form): the passphrase is already 32 random bytes, so SQLCipher's
  * key derivation (256 000 rounds on every connection) adds no safety, only seconds (Dec 2026: 5.7 s for the first open
@@ -31,6 +31,8 @@ object EncryptedDatabases {
     private const val TAG = "EncryptedDatabases"
     private const val PREFS = "db_key"
     private const val KEY = "passphrase"
+    /** A probe or migration must leave the owner's only copy available for recovery. */
+    private val preserveSource = net.zetetic.database.DatabaseErrorHandler { _, error -> throw error }
     private val PLAIN_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
 
     @Volatile private var loaded = false
@@ -46,10 +48,12 @@ object EncryptedDatabases {
     @Synchronized
     internal fun passphrase(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.getString(KEY, null)?.let(SecretBox::open)?.let { return it }
+        prefs.getString(KEY, null)?.let { sealed ->
+            return checkNotNull(SecretBox.open(sealed)) { "Stored database key is unavailable" }
+        }
         val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val made = bytes.joinToString("") { "%02x".format(it) }
-        prefs.edit().putString(KEY, SecretBox.seal(made)).commit()
+        check(prefs.edit().putString(KEY, SecretBox.seal(made)).commit()) { "Could not persist database key" }
         return made
     }
 
@@ -60,7 +64,7 @@ object EncryptedDatabases {
 
     /** True when [file] opens with [key] (a wrong key fails at the first read). */
     private fun opensWith(file: File, key: String): Boolean = runCatching {
-        SQLiteDatabase.openDatabase(file.path, key, null, SQLiteDatabase.OPEN_READONLY, null, null).use { db ->
+        SQLiteDatabase.openDatabase(file.path, key, null, SQLiteDatabase.OPEN_READONLY, preserveSource, null).use { db ->
             db.rawQuery("SELECT count(*) FROM sqlite_master", null).use { it.moveToFirst() }
         }
     }.getOrDefault(false)
@@ -74,7 +78,7 @@ object EncryptedDatabases {
         val raw = rawKey(passphrase)
         if (opensWith(file, raw)) return true
         return runCatching {
-            val db = SQLiteDatabase.openDatabase(file.path, passphrase, null, SQLiteDatabase.OPEN_READWRITE, null, null)
+            val db = SQLiteDatabase.openDatabase(file.path, passphrase, null, SQLiteDatabase.OPEN_READWRITE, preserveSource, null)
             try {
                 // Room keeps the file in WAL mode, the latest writes still in the -wal file (encrypted with the old key):
                 // they must be in the main file before it is re-keyed, or they would be lost. disableWriteAheadLogging()
@@ -97,15 +101,28 @@ object EncryptedDatabases {
     }
 
     /** The key [file] opens with, converting or re-keying it first when that is still to be done. */
-    internal fun keyFor(context: Context, file: File): String? {
+    @Synchronized
+    internal fun keyFor(context: Context, file: File): String {
+        loadLibrary()
         val passphrase = passphrase(context)
         val raw = rawKey(passphrase)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val flag = rawFlag(file)
-        if (prefs.getBoolean(flag, false)) return raw
+        val previous = File(file.path + ".plain-old")
+        if (previous.exists()) {
+            if (!file.exists()) Files.move(previous.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            else {
+                check(opensWith(file, raw) || opensWith(file, passphrase)) { "Cannot verify previous migration" }
+                Files.delete(previous.toPath())
+            }
+        }
+        if (prefs.getBoolean(flag, false) && !isPlain(file)) return raw
         val ok = when {
             !file.exists() -> true                      // a new database: raw from the start
-            isPlain(file) -> if (convert(file, raw)) true else return null
+            isPlain(file) -> {
+                check(convert(file, raw)) { "Encrypted migration incomplete for ${file.name}" }
+                true
+            }
             else -> toRawKey(file, passphrase)
         }
         if (!ok) return passphrase
@@ -128,11 +145,14 @@ object EncryptedDatabases {
             copy.delete()
             // The connection may not create files: the attached copy starts as an empty file (a new database to SQLite).
             check(copy.createNewFile()) { "could not make the copy" }
-            val plain = SQLiteDatabase.openDatabase(file.path, "", null, SQLiteDatabase.OPEN_READWRITE, null, null)
+            val plain = SQLiteDatabase.openDatabase(file.path, "", null, SQLiteDatabase.OPEN_READWRITE, preserveSource, null)
             val version: Int
             try {
                 // One connection only: what is attached must be seen by every statement that follows.
-                plain.disableWriteAheadLogging()
+                plain.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { check(it.moveToFirst() && it.getInt(0) == 0) }
+                plain.rawQuery("PRAGMA journal_mode=DELETE", null).use {
+                    check(it.moveToFirst() && it.getString(0).equals("delete", ignoreCase = true))
+                }
                 version = plain.version
                 plain.execSQL("ATTACH DATABASE ? AS encrypted KEY ?", arrayOf<Any>(copy.path, passphrase))
                 // A SELECT runs only when it is stepped.
@@ -144,16 +164,15 @@ object EncryptedDatabases {
             // The copy must open with the key; it gets Room's version, then must read it back, before the plain file goes.
             val check = SQLiteDatabase.openDatabase(copy.path, passphrase, null, SQLiteDatabase.OPEN_READWRITE, null, null)
             try {
+                check.rawQuery("PRAGMA integrity_check", null).use {
+                    check(it.moveToFirst() && it.getString(0) == "ok" && !it.moveToNext())
+                }
                 check.version = version
                 check(check.version == version) { "version ${check.version} != $version" }
             } finally {
                 check.close()
             }
-            val old = File(file.path + ".plain-old")
-            check(file.renameTo(old)) { "could not set the plain file aside" }
-            check(copy.renameTo(file)) { old.renameTo(file); "could not swap the encrypted copy in" }
-            for (suffix in listOf("-wal", "-shm", "-journal")) File(file.path + suffix).delete()
-            old.delete()
+            Files.move(copy.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             Log.i(TAG, "${file.name} is encrypted now")
             true
         }.getOrElse { e ->
@@ -163,7 +182,7 @@ object EncryptedDatabases {
         }
     }
 
-    /** Converts a plain file on first open, then opens it encrypted; a file that could not be converted opens as before. */
+    /** Converts a plain file on first open, then opens it encrypted; conversion failure prevents opening the database. */
     private class Factory(private val context: Context) : SupportSQLiteOpenHelper.Factory {
         override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper =
             Helper(context, configuration)
@@ -176,14 +195,9 @@ object EncryptedDatabases {
         // Made on the first query, on Room's own threads: the conversion never runs on the main thread.
         private val made = lazy {
             val file = context.getDatabasePath(configuration.name ?: error("an in-memory database is not encrypted"))
-            // null: a plain file that could not be converted, opened as before.
+            loadLibrary()
             val key = keyFor(context, file)
-            val helper = if (key == null) {
-                FrameworkSQLiteOpenHelperFactory().create(configuration)
-            } else {
-                loadLibrary()
-                SupportOpenHelperFactory(key.toByteArray(Charsets.US_ASCII)).create(configuration)
-            }
+            val helper = SupportOpenHelperFactory(key.toByteArray(Charsets.US_ASCII)).create(configuration)
             wal?.let(helper::setWriteAheadLoggingEnabled)
             helper
         }

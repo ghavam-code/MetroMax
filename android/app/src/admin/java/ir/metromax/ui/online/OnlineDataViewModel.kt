@@ -3,7 +3,6 @@ package ir.metromax.ui.online
 import ir.metromax.online.RideInReview
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import ir.metromax.BuildConfig
 import ir.metromax.R
 import ir.metromax.online.AdminCredentials
 import ir.metromax.online.AdminOnlineClient
@@ -53,7 +52,6 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
     ))
     private val mutableState = MutableStateFlow<OnlineDataState>(OnlineDataState.SignedOut())
     val state = mutableState.asStateFlow()
-    val credentialsConfigured = AdminCredentials.areConfigured(BuildConfig.ADMIN_EMAIL, BuildConfig.ADMIN_PASSWORD)
     private val mutableLastRefresh = MutableStateFlow<Long?>(null)
     val lastRefresh = mutableLastRefresh.asStateFlow()
     private val mutableSigningIn = MutableStateFlow(false)
@@ -77,13 +75,13 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
     }
 
     /** Uses only this admin build's account; the protected overview must verify membership before showing tables. */
-    fun signIn() {
-        if (mutableSigningIn.value || !credentialsConfigured) return
+    fun signIn(email: String, password: String) {
+        if (mutableSigningIn.value || !AdminCredentials.areConfigured(email, password)) return
         mutableSigningIn.value = true
         mutableState.value = OnlineDataState.SignedOut()
         authJob = viewModelScope.launch {
             try {
-                when (val result = client.signIn(BuildConfig.ADMIN_EMAIL.trim(), BuildConfig.ADMIN_PASSWORD)) {
+                when (val result = client.signIn(email.trim(), password)) {
                     is OnlineResult.Failure -> mutableState.value = OnlineDataState.SignedOut(result)
                     is OnlineResult.Success -> {
                         when (val overview = client.overview()) {
@@ -143,7 +141,6 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
         if (OnlineDataProtocol.sessionIsStale(leftAtMillis, System.currentTimeMillis())) clearSession()
         leftAtMillis = null
         try {
-            if (client.session == null) signIn()
             awaitCancellation()
         } finally {
             leftAtMillis = System.currentTimeMillis()

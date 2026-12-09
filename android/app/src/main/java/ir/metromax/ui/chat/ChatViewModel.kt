@@ -89,7 +89,6 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
             val rank = Ranks.progress(Points.of(stats)).rank.title
             chat.send(room, text.trim(), sender, me.avatar, rank)
         }
-        container.tracking.chat(text, room.id)
         container.missions.record(MissionKind.CHAT_MESSAGE, "chat:${lastChatAt}:${room.id}")
         return true
     }

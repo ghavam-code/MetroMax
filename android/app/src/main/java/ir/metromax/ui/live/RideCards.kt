@@ -83,13 +83,13 @@ fun TransferCard(
                 Text(stringResource(R.string.walk_transfer, to.nameFa), style = MaterialTheme.typography.titleMedium, color = toColor)
             }
             from?.let { Step("۱", stringResource(R.string.transfer_step_off, it.nameFa, station), lineColor(it.color)) }
-            Step("۲", stringResource(R.string.transfer_step_walk, to.nameFa), toColor)
-            towards?.let { Step("۳", stringResource(R.string.transfer_step_platform, it), toColor) }
-            nextStop?.let { Step("۴", stringResource(R.string.transfer_step_next, it), toColor) }
+            Step("۲", if (towards != null) stringResource(R.string.ride_board_line_towards, to.nameFa, towards)
+                else stringResource(R.string.transfer_step_walk, to.nameFa), toColor)
+            nextStop?.let { Step("۳", stringResource(R.string.transfer_step_next, it), toColor) }
             // Departure of the leg after the change, from the timetable.
             journey?.legs?.firstOrNull { it.fromStation == t.stationId && it.lineId == t.toLineId }?.departS?.let { dep ->
                 Text(
-                    stringResource(R.string.transfer_departure, persianDigits(TehranClock.hhmm(dep))),
+                    stringResource(R.string.ride_depart_from, station, persianDigits(TehranClock.hhmm(dep))),
                     style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
                 )
             }

@@ -39,6 +39,11 @@ class AlarmActivity : ComponentActivity() {
         read(intent)
         setContent {
             MetroTheme {
+                val server by vm.serverSettings.collectAsStateWithLifecycle()
+                if (server.updateRequired(ir.metromax.BuildConfig.VERSION_NAME)) {
+                    ExpiredScreen(outdated = true)
+                    return@MetroTheme
+                }
                 val tracking by vm.tracking.collectAsStateWithLifecycle()
                 val reference by vm.reference.collectAsStateWithLifecycle()
                 val settings by vm.settings.collectAsStateWithLifecycle()

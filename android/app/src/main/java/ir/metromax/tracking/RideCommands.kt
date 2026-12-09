@@ -10,7 +10,7 @@ import ir.metromax.sensors.GpsTracker
 
 /**
  * What the user tells the running tracking (a [TrackingCommand]): "yes, I am at X", a mark on a
- * station, a note, a chat line, the line data is collected on. Each is logged with the ride and,
+ * station, a note, or the line being surveyed. Among these commands,
  * only explicit arrival feedback may correct a running tracker. Survey labels are journal evidence.
  */
 class RideCommands(
@@ -32,10 +32,6 @@ class RideCommands(
                 val estimate = eng.currentEstimate()
                 rideLog.log(EventType.NOTE, estimate.stationId, estimate.lineId, detail = command.text.take(NOTE_MAX_CHARS))
                 controller.publish { it.copy(notes = it.notes + 1) }
-            }
-            is TrackingCommand.Chat -> {
-                val estimate = eng.currentEstimate()
-                rideLog.log(EventType.CHAT, estimate.stationId, estimate.lineId, detail = "${command.roomId} ${command.text.take(NOTE_MAX_CHARS)}")
             }
             is TrackingCommand.SurveyLine -> {
                 host.surveyOnBrtLine = command.lineId?.let { host.reference?.network?.lineById?.get(it)?.mode } == TransitMode.BRT

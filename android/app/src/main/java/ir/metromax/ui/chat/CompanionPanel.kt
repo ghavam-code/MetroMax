@@ -15,10 +15,9 @@ import ir.metromax.games.TicTacToe
 import kotlinx.coroutines.delay
 
 private const val REPLY_MS = 850L
-private const val MAX_MESSAGES = 20
 private val names = listOf(R.string.bot_ava, R.string.bot_radin, R.string.bot_nika)
 
-/** Opens a clearly labelled local conversation; leaving the room disposes the pending turn. */
+/** Selects a named local opponent for an offline practice game. */
 @Composable
 internal fun CompanionPanel(count: Int, choose: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -31,30 +30,10 @@ internal fun CompanionPanel(count: Int, choose: (Int) -> Unit) {
     }
 }
 
-/** Keeps practice moves and messages in memory and separate from the public chat transport and score outbox. */
+/** Opens a practice board immediately and discards it when the passenger leaves. */
 @Composable
-internal fun CompanionDialog(name: String, canChat: Boolean, canPlay: Boolean, close: () -> Unit) {
-    var draft by remember { mutableStateOf("") }
-    var pending by remember { mutableStateOf<String?>(null) }
-    var game by remember { mutableStateOf<TicTacToe?>(null) }
-    val lines = remember { mutableStateListOf<String>() }
-    val me = stringResource(R.string.bot_me)
-    val replies = listOf(R.string.bot_hi, R.string.bot_play, R.string.bot_trip, R.string.bot_other, R.string.bot_other2).map { stringResource(it) }
-    LaunchedEffect(pending, canChat) {
-        val message = pending ?: return@LaunchedEffect
-        if (canChat) {
-            delay(REPLY_MS)
-            val index = when {
-                "سلام" in message || "درود" in message -> 0
-                "بازی" in message || "دوز" in message -> 1
-                "سفر" in message || "مترو" in message -> 2
-                else -> 3 + (lines.size / 2) % 2
-            }
-            lines.add("$name · ${replies[index]}")
-            if (lines.size > MAX_MESSAGES) repeat(2) { lines.removeAt(0) }
-        }
-        pending = null
-    }
+internal fun CompanionDialog(name: String, canPlay: Boolean, close: () -> Unit) {
+    var game by remember { mutableStateOf<TicTacToe?>(TicTacToe()) }
     LaunchedEffect(game, canPlay) {
         val board = game ?: return@LaunchedEffect
         if (canPlay && !board.over && board.turn == Player.SECOND) {
@@ -66,15 +45,6 @@ internal fun CompanionDialog(name: String, canChat: Boolean, canPlay: Boolean, c
         TextButton(onClick = close) { Text(stringResource(R.string.common_cancel)) }
     }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.bot_intro))
-            for (line in lines) Text(line)
-            OutlinedTextField(draft, { draft = it.take(300) }, enabled = canChat,
-                label = { Text(stringResource(R.string.chat_placeholder)) })
-            TextButton(enabled = canChat && draft.isNotBlank() && pending == null, onClick = {
-                lines.add("$me · ${draft.trim()}")
-                pending = draft.trim()
-                draft = ""
-            }) { Text(stringResource(R.string.chat_send)) }
             val board = game
             if (canPlay && (board == null || board.over)) {
                 if (board != null) Text(stringResource(when (board.winner) {

@@ -10,4 +10,7 @@
     <string name="why_city_body">تهران و کرج، مشهد، اصفهان، شیراز و تبریز را از تنظیمات انتخاب کن تا نقشه و مسیرهای همان شهر را ببینی.</string>
     <string name="why_guide">اطراف ایستگاه را بشناس</string>
     <string name="why_guide_body">در راهنمای ایستگاه، امکانات ثبت‌شده مثل سرویس بهداشتی و پارکینگ دوچرخه و مکان‌های دیدنی و مهم اطراف را پیدا کن.</string>
+    <string name="why_sleep_example">نمونهٔ هشدار مقصد · برای پیاده‌شدن در آزادگان آماده شو.</string>
+    <string name="why_film_example">نمونهٔ اعلان روی فیلم · ایستگاه فعلی: مهدیه</string>
+    <string name="why_music_example">نمونهٔ اعلام در هدفون · «ایستگاه بعد، قصر فیروزه»</string>
 </resources>

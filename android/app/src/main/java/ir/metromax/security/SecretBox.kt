@@ -33,6 +33,7 @@ object SecretBox {
         String(cipher.doFinal(data, ivSize, data.size - ivSize), Charsets.UTF_8)
     }.getOrNull()
 
+    @Synchronized
     private fun key(): SecretKey {
         val store = KeyStore.getInstance(STORE).apply { load(null) }
         (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }

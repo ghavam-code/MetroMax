@@ -1,18 +1,12 @@
 package ir.metromax.data.reference
 
-import ir.metromax.online.ReferenceUpdates
+import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 import android.content.Context
-import android.util.Log
-import androidx.core.content.edit
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import java.io.IOException
 
 @Dao
 interface ReferenceDao {
@@ -44,59 +38,41 @@ abstract class ReferenceDatabase : RoomDatabase() {
     abstract fun dao(): ReferenceDao
 
     companion object {
-        private const val TAG = "ReferenceDatabase"
-        private const val DB_NAME = "metro_reference.db"
-        private const val ASSET_DB = "database/metro.db"
-        private const val ASSET_META = "database/metro.meta.json"
+        private const val LEGACY_NAME = "metro_reference.db"
         private const val PREFS = "reference_db"
-        private const val KEY_INSTALLED = "installed_data_version"
+        private const val INSTALLED = "installed_data_version"
+        private const val ACTIVE = "encrypted_filename"
 
-        /** The data_version the phone runs on now (the APK's, or a newer signed bundle's). */
         fun installedVersion(context: Context): Long? =
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_INSTALLED, null)?.toLongOrNull()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(INSTALLED, null)?.toLongOrNull()
 
-        /**
-         * Opens the reference DB. When the APK carries a newer data_version than the one installed, the old copy is
-         * deleted so Room copies the new asset again; a newer signed bundle staged by ReferenceUpdates (already
-         * checked) takes its place at this start.
-         */
-        fun open(context: Context): ReferenceDatabase {
-            val assetVersion = readAssetDataVersion(context)
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val installed = prefs.getString(KEY_INSTALLED, null)?.toLongOrNull()
-            // Data versions only grow: a bundle newer than the APK's data stays until a newer APK or bundle.
-            if (assetVersion != null && (installed == null || (assetVersion.toLongOrNull() ?: 0) > installed)) {
-                context.deleteDatabase(DB_NAME)
-                prefs.edit { putString(KEY_INSTALLED, assetVersion) }
-                Log.i(TAG, "installing reference data version $assetVersion")
-            }
-            ReferenceUpdates.staged(context)?.let { (file, version) ->
-                val now = prefs.getString(KEY_INSTALLED, null)?.toLongOrNull() ?: 0
-                if (version > now) runCatching {
-                    context.deleteDatabase(DB_NAME)
-                    file.copyTo(context.getDatabasePath(DB_NAME).apply { parentFile?.mkdirs() }, overwrite = true)
-                    prefs.edit { putString(KEY_INSTALLED, version.toString()) }
-                    Log.i(TAG, "reference data $version from a signed bundle")
-                }.onFailure { Log.e(TAG, "the staged bundle could not be put in place", it) }
-                ReferenceUpdates.clearStaged(context)
-            }
-            val builder = Room.databaseBuilder(context, ReferenceDatabase::class.java, DB_NAME)
-                .fallbackToDestructiveMigration(dropAllTables = true)
-            if (assetVersion != null) builder.createFromAsset(ASSET_DB)
-            else Log.w(TAG, "no $ASSET_DB in the APK - run `python -m metro_tools export-app`")
-            return builder.build()
+        /** Upgrades can use their existing database offline; a missing reference requires activation. */
+        fun available(context: Context): Boolean {
+            val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(ACTIVE, LEGACY_NAME)!!
+            return context.getDatabasePath(name).isFile
         }
 
-        private fun readAssetDataVersion(context: Context): String? = try {
-            context.assets.open(ASSET_META).bufferedReader().use { reader ->
-                Json.parseToJsonElement(reader.readText()).jsonObject["data_version"]?.jsonPrimitive?.content
-            }
-        } catch (_: IOException) {
-            null
-        } catch (e: IllegalArgumentException) {
-            // A damaged meta file must not stop the app: it is read as "no data version".
-            Log.e(TAG, "unreadable $ASSET_META", e)
-            null
+        /** Old downloads were replaceable cleartext copies. Only retire them after the live database is readable. */
+        internal fun retireOldDownloads(context: Context) {
+            val directory = java.io.File(context.filesDir, "reference_update")
+            directory.listFiles()?.filter { it.name == "metro-staged.db" || it.name.matches(Regex("metro-[0-9]+\\.db\\.part")) }
+                ?.forEach { file -> java.nio.file.Files.deleteIfExists(file.toPath()) }
+        }
+
+        fun open(context: Context): ReferenceDatabase {
+            val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(ACTIVE, LEGACY_NAME)!!
+            check(available(context)) { "Reference activation required" }
+            return encryptedRoom(context, name)
+        }
+
+        internal fun encryptedRoom(context: Context, name: String): ReferenceDatabase =
+            Room.databaseBuilder(context, ReferenceDatabase::class.java, name)
+                .setJournalMode(JournalMode.TRUNCATE).encrypted(context).build()
+
+        /** Publishes a fully closed and validated database in one preferences transaction. */
+        internal fun activate(context: Context, name: String, version: Long) {
+            check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(ACTIVE, name).putString(INSTALLED, version.toString()).commit())
         }
     }
 }

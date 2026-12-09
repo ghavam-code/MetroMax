@@ -16,8 +16,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 
-private val Context.profileStore: DataStore<Preferences> by preferencesDataStore(name = "profile", corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
+private val Context.profileStore: DataStore<Preferences> by preferencesDataStore(name = "profile",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }, produceMigrations = { listOf(ProfileSecrets) })
 
 class ProfileRepository(
     private val context: Context,
@@ -44,10 +47,10 @@ class ProfileRepository(
     }
 
     private fun read(p: Preferences) = Profile(
-        firstName = p[Keys.first].orEmpty(),
-        lastName = p[Keys.last].orEmpty(),
-        nationalId = p[Keys.nationalId].orEmpty(),
-        mobile = p[Keys.mobile].orEmpty(),
+        firstName = ProfileSecrets.read(p, Keys.first),
+        lastName = ProfileSecrets.read(p, Keys.last),
+        nationalId = ProfileSecrets.read(p, Keys.nationalId),
+        mobile = ProfileSecrets.read(p, Keys.mobile),
         avatar = p[Keys.avatar] ?: 1,
         mobileVerified = p[Keys.mobileVerified] ?: false,
         identityVerified = p[Keys.identityVerified] ?: false,
@@ -62,7 +65,7 @@ class ProfileRepository(
         licenseSubmitted = p[Keys.license] ?: false,
     )
 
-    val profile: Flow<Profile> = combine(context.profileStore.data.map(::read), settings) { p, settings ->
+    val profile: Flow<Profile> = combine(context.profileStore.data.map(::read).flowOn(Dispatchers.IO), settings) { p, settings ->
         p.copy(openAccess = settings.proForAll, rules = settings.rules)
     }
 
@@ -82,10 +85,10 @@ class ProfileRepository(
             // Pro avatars only while Pro.
             // (the development "as a plain user" switch must not strip a Pro avatar for good)
             if (!Avatars.allowed(new.avatar, AccessPolicy.allows(new.realAccess(), Feature.PRO_AVATARS))) new = new.copy(avatar = 1)
-            p[Keys.first] = new.firstName
-            p[Keys.last] = new.lastName
-            p[Keys.nationalId] = new.nationalId
-            p[Keys.mobile] = new.mobile
+            if (new.firstName != old.firstName) ProfileSecrets.write(p, Keys.first, new.firstName)
+            if (new.lastName != old.lastName) ProfileSecrets.write(p, Keys.last, new.lastName)
+            if (new.nationalId != old.nationalId) ProfileSecrets.write(p, Keys.nationalId, new.nationalId)
+            if (new.mobile != old.mobile) ProfileSecrets.write(p, Keys.mobile, new.mobile)
             p[Keys.avatar] = new.avatar
             p[Keys.mobileVerified] = new.mobileVerified
             p[Keys.identityVerified] = new.identityVerified

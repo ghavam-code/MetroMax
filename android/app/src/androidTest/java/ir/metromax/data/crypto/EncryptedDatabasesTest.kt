@@ -45,6 +45,7 @@ class EncryptedDatabasesTest {
     @Test fun a_file_that_is_not_a_database_is_left_alone() {
         val file = context.getDatabasePath("crypto-junk.db").apply { parentFile?.mkdirs(); writeText("SQLite format 3\u0000 but not really") }
         assertFalse(EncryptedDatabases.convert(file, EncryptedDatabases.passphrase(context)))
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) { EncryptedDatabases.keyFor(context, file) }
         assertTrue(file.exists() && file.readText().startsWith("SQLite format 3"))
         file.delete()
     }

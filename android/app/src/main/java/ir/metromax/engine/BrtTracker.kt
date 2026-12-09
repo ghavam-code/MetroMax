@@ -33,6 +33,7 @@ class BrtTracker(
     private val network: MetroNetwork,
     private val positions: Map<Int, Pair<Double, Double>>,
     private val config: BrtConfig = BrtConfig(),
+    private val plannedStops: List<Int> = emptyList(),
 ) {
     private val trips = TripTracker(network)
     private var trip: Trip? = null
@@ -41,7 +42,7 @@ class BrtTracker(
     private var arrivedAt = 0L
     private var last = Estimate.Empty.copy(source = PositionSource.GPS)
 
-    /** Starts [trip]. The origin is never announced: the first notice is the stop after it. */
+    /** A chosen origin seeds the trip silently. With an automatic origin, the first observed stop is announced. */
     fun startTrip(trip: Trip) {
         this.trip = trip
         previous = null
@@ -54,13 +55,20 @@ class BrtTracker(
     fun currentEstimate(): Estimate = last
 
     fun onFix(fix: GpsFix?, now: Long): EngineUpdate {
-        val usable = fix != null && now - fix.timeMillis <= config.maxAgeMillis && fix.accuracyM <= config.maxAccuracyM
+        val usable = fix != null && now - fix.timeMillis in 0..config.maxAgeMillis &&
+            fix.accuracyM in 0f..config.maxAccuracyM
         // A dropout or a jammed receiver: the last stop is held and nothing is announced.
         if (!usable) return EngineUpdate(estimate(now, null, MotionState.UNKNOWN).also { last = it }, emptyList())
         fix!!
         val motion = fix.speedMps?.let { if (it < STANDING_MPS) MotionState.STILL else MotionState.MOVING } ?: MotionState.UNKNOWN
-        if (current == null) locate(fix)
         val events = mutableListOf<EngineEvent>()
+        if (current == null) {
+            locate(fix)
+            current?.let { station ->
+                arrivedAt = now
+                events += EngineEvent.Arrived(station, trips.progress()?.nextStationId, trips.progress())
+            }
+        }
         var approach: Candidate? = null
         val here = current
         val ahead = trips.progress()?.plan.orEmpty().drop(1)
@@ -104,7 +112,8 @@ class BrtTracker(
 
     private fun locate(fix: GpsFix) {
         val trip = trip ?: return
-        val nearest = network.stationById.keys.filter { it in positions && it != trip.destinationId }
+        val candidates = plannedStops.ifEmpty { network.stationById.keys.toList() }
+        val nearest = candidates.filter { it in positions && it != trip.destinationId }
             .minByOrNull { distance(fix, it) } ?: return
         if (distance(fix, nearest) > config.originSearchM) return
         current = nearest

@@ -33,7 +33,8 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
     }
 
     /** A truncated server response must never replace a complete settings snapshot on the phone. */
-    internal fun completeSnapshot(): Boolean = PRO_FOR_ALL in ints && minimumRunnableVersion != null &&
+    internal fun completeSnapshot(): Boolean = PRO_FOR_ALL in ints && VersionReminder.valid(texts["min_version_Mandatory"]) &&
+        VersionReminder.valid(texts["min_version_Optional"]) &&
         Feature.entries.all { f ->
             "Subscription_${f.setting}" in texts && "Account_${f.setting}" in texts && "IsActive_${f.setting}" in ints
         }
@@ -41,7 +42,8 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
     val companionCount: Int get() = if (int("IsActive_Companions", int("local_companions_enabled", 1)) == 1L)
         int("local_companions_count", 2).coerceIn(2, 3).toInt() else 0
     val minVersion: Int get() = int(MIN_VERSION, 0).toInt()
-    val minimumRunnableVersion: String? get() = texts["min_version_runable_app"]
+    val minimumRunnableVersion: String? get() = texts["min_version_Optional"] ?: texts["min_version_runable_app"]
+    fun updateRequired(version: String): Boolean = VersionReminder.below(version, texts["min_version_Mandatory"])
     val sendRecentBugs: Boolean get() = int("Send_100_Recently_BugApp_to_Server", 0) == 1L
     val chatEnabled: Boolean get() = int("IsActive_ChatGame", int(CHAT_ENABLED, 1)) == 1L
     val gamesEnabled: Boolean get() = int("IsActive_Game", int(GAMES_ENABLED, 1)) == 1L

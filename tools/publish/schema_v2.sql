@@ -359,6 +359,11 @@ create table if not exists public.base_setting (
     int_value bigint, text_value text, updated_at timestamptz not null default now()
 );
 comment on table public.base_setting is 'تنظیمات سراسری؛ هر ردیف یک تنظیم (اپ نام ناشناخته را نادیده می‌گیرد)';
+-- Preserve row identities across upgrades and leave future operator values alone on a rerun.
+update public.base_setting set name='min_version_Mandatory',text_value='001001109',int_value=null,updated_at=now()
+where name='min_version';
+update public.base_setting set name='min_version_Optional',text_value='001001109',int_value=null,updated_at=now()
+where name='min_version_runable_app';
 -- Feature settings migration
 update public.base_setting set name = 'Skipping_pro_and_enable_pro_for_all' where name = 'pro_for_all';
 update public.base_setting set name = 'IsActive_ChatGame' where name = 'chat_enabled';
@@ -1079,7 +1084,16 @@ language sql stable security definer set search_path = '' as $$
     where b.dataset = p_dataset and b.version > p_have and b.min_app_version <= p_app_version
     order by b.version desc limit 1 $$;
 revoke all on function public.reference_bundle_newer(text, bigint, integer) from public;
-grant execute on function public.reference_bundle_newer(text, bigint, integer) to anon, authenticated;
+revoke all on function public.reference_bundle_newer(text, bigint, integer) from anon, authenticated;
+create or replace function public.verified_reference(p_token text,p_have bigint,p_app_version integer) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare caller public.app_user := public.app_caller(p_token);
+begin
+    if caller.user_id is null or caller.kyc_level < 1 or caller.status <> 'active' then return null; end if;
+    return public.reference_bundle_newer('network_rows_v1',p_have,p_app_version);
+end $$;
+revoke all on function public.verified_reference(text,bigint,integer) from public;
+grant execute on function public.verified_reference(text,bigint,integer) to anon,authenticated;
 
 -- The caller's subscription end, signed: kept on the phone it proves Pro offline (underground) until it ends, and
 -- cannot be made up or stretched there.
@@ -1172,7 +1186,7 @@ begin
                                   'created_at', m.created_at) as x
         from public.chat_message m
         where m.room_id = p_room and m.message_id > coalesce(p_after, 0) and m.status = 'visible'
-          and m.created_at > now() - interval '1 day'
+          and m.created_at > statement_timestamp() - interval '15 minutes'
           and not exists (select 1 from public.user_block b where b.user_id = me.user_id and b.blocked_user_id = m.user_id)
         order by m.message_id desc limit 99) q), '[]'::jsonb);
 end $$;
@@ -1570,6 +1584,43 @@ end $$;
 revoke all on function public.submit_recent_crash(text,uuid,integer,integer,text,timestamptz) from public;
 grant execute on function public.submit_recent_crash(text,uuid,integer,integer,text,timestamptz) to anon,authenticated;
 
+-- Reports expire with their message. Rows disappear from reads at the boundary, independently of cron.
+-- Server-authored companions share the same room, sequence and retention as passenger messages.
+alter table public.chat_message alter column user_id drop not null;
+create or replace function public.chat_companion_reply() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare first_turn boolean;
+begin
+    if new.user_id is null or not public.feature_allowed(new.user_id,'Companions') then return new; end if;
+    perform pg_advisory_xact_lock(hashtextextended(new.room_id, 1));
+    select not exists(select 1 from public.chat_message where room_id=new.room_id and user_id is null
+        and created_at > statement_timestamp()-interval '15 minutes') into first_turn;
+    insert into public.chat_message(room_id,alias,body)
+    values(new.room_id,case when first_turn or new.message_id%2=0 then 'آوا · ربات' else 'رادین · ربات' end,
+        case when new.body like '%سلام%' then 'سلام هم‌سفر! سفرت چطور بوده؟'
+             when new.body like '%بازی%' then 'من پایهٔ دوز هستم. حریف را از بازی اتاق انتخاب کن.'
+             else 'این مسیر را بیشتر با موسیقی دوست داری یا بازی؟' end);
+    if first_turn then
+        insert into public.chat_message(room_id,alias,body) values(new.room_id,'رادین · ربات','آوا، من هم برای یک دور بازی آماده‌ام!');
+    end if;
+    return new;
+end $$;
+revoke all on function public.chat_companion_reply() from public,anon,authenticated;
+create or replace trigger chat_companion_after_send after insert on public.chat_message
+    for each row when (new.user_id is not null) execute function public.chat_companion_reply();
+
+alter table public.chat_report drop constraint if exists chat_report_message_id_fkey;
+alter table public.chat_report add constraint chat_report_message_id_fkey foreign key(message_id)
+    references public.chat_message(message_id) on delete cascade;
+create index if not exists chat_message_expiry on public.chat_message(created_at);
+create or replace function public.purge_expired_chat() returns void
+language sql volatile security definer set search_path = '' as $$
+    delete from public.chat_message where created_at <= statement_timestamp() - interval '15 minutes'
+$$;
+revoke all on function public.purge_expired_chat() from public, anon, authenticated;
+select cron.schedule('chat-expiry','5 seconds','select public.purge_expired_chat()');
+-- End chat retention migration
+
 -- Room duels: two passengers share one server-authoritative board.
 create table if not exists public.room_duel (
     duel_id bigint generated always as identity primary key,
@@ -1582,23 +1633,34 @@ alter table public.room_duel enable row level security;
 revoke all on public.room_duel from public, anon, authenticated;
 comment on table public.room_duel is 'بازی دوز دو مسافر در اتاق سفر';
 
+alter table public.room_duel add column if not exists bot_slot smallint check (bot_slot in (1,2) and second_player is null);
+create or replace function public.duel_winner(board text) returns text
+language sql immutable strict set search_path='' as $$
+    select substr(board,a,1) from (values (1,2,3),(4,5,6),(7,8,9),(1,4,7),(2,5,8),(3,6,9),(1,5,9),(3,5,7)) as lines(a,b,c)
+    where substr(board,a,1)<>'.' and substr(board,a,1)=substr(board,b,1) and substr(board,a,1)=substr(board,c,1) limit 1
+$$;
+revoke all on function public.duel_winner(text) from public,anon,authenticated;
+
 -- Matchmaking serializes joins within a room; a position is changed under a row lock only at the expected revision.
 create or replace function public.room_duel_play(p_token text, p_room text, p_action text, p_id bigint,
     p_cell integer, p_revision integer) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare me public.app_user := public.app_caller(p_token); g public.room_duel; n integer; mine text; winner text; line integer[];
+declare me public.app_user := public.app_caller(p_token); g public.room_duel; n integer; mine text; winner text; slot smallint; bot_cell integer;
 begin
     if not public.feature_allowed(me.user_id,'Game') or length(coalesce(p_room,'')) not between 1 and 200 then
         return jsonb_build_object('error','unavailable'); end if;
-    if p_action = 'join' then
+    if p_action in ('join','bot1','bot2') then
+        slot := case p_action when 'bot1' then 1 when 'bot2' then 2 end;
+        if slot is not null and not public.feature_allowed(me.user_id,'Companions') then
+            return jsonb_build_object('error','unavailable'); end if;
         perform pg_advisory_xact_lock(hashtextextended(p_room,0));
         select * into g from public.room_duel where room_id=p_room and not finished and updated_at>now()-interval '30 minutes'
-            and me.user_id in (first_player,second_player) order by duel_id desc limit 1 for update;
+            and bot_slot is not distinct from slot and me.user_id in (first_player,second_player) order by duel_id desc limit 1 for update;
         if not found then
-            select * into g from public.room_duel where room_id=p_room and not finished and second_player is null
+            select * into g from public.room_duel where room_id=p_room and slot is null and bot_slot is null and not finished and second_player is null
                 and updated_at>now()-interval '30 minutes' order by duel_id limit 1 for update;
             if found then update public.room_duel set second_player=me.user_id,updated_at=now() where duel_id=g.duel_id returning * into g;
-            else insert into public.room_duel(room_id,first_player) values(p_room,me.user_id) returning * into g; end if;
+            else insert into public.room_duel(room_id,first_player,bot_slot) values(p_room,me.user_id,slot) returning * into g; end if;
         end if;
     else
         select * into g from public.room_duel where duel_id=p_id and room_id=p_room and me.user_id in(first_player,second_player)
@@ -1607,20 +1669,26 @@ begin
     end if;
     mine := case when g.first_player=me.user_id then 'X' else 'O' end;
     n := length(replace(g.board,'.',''));
-    if p_action='move' and not g.finished and g.second_player is not null and p_revision=n and p_cell between 0 and 8
+    if p_action='move' and not g.finished and (g.second_player is not null or g.bot_slot is not null) and p_revision=n and p_cell between 0 and 8
         and substr(g.board,p_cell+1,1)='.' and mine=(case when n%2=0 then 'X' else 'O' end) then
         g.board := overlay(g.board placing mine from p_cell+1 for 1);
         n := n+1;
     end if;
-    foreach line slice 1 in array array[[1,2,3],[4,5,6],[7,8,9],[1,4,7],[2,5,8],[3,6,9],[1,5,9],[3,5,7]] loop
-        if substr(g.board,line[1],1)<>'.' and substr(g.board,line[1],1)=substr(g.board,line[2],1)
-            and substr(g.board,line[1],1)=substr(g.board,line[3],1) then winner:=substr(g.board,line[1],1); exit; end if;
-    end loop;
+    winner := public.duel_winner(g.board);
+    if p_action='move' and g.bot_slot is not null and n%2=1 and n<9 and winner is null then
+        select pos into bot_cell from generate_series(1,9) pos where substr(g.board,pos,1)='.'
+        order by case when public.duel_winner(overlay(g.board placing 'O' from pos for 1))='O' then 0
+                      when public.duel_winner(overlay(g.board placing 'X' from pos for 1))='X' then 1
+                      when pos=5 then 2 else 3 end, case when g.bot_slot=1 then pos else -pos end limit 1;
+        g.board := overlay(g.board placing 'O' from bot_cell for 1);
+        n := n+1;
+        winner := public.duel_winner(g.board);
+    end if;
     if p_action='move' then
         update public.room_duel set board=g.board,finished=(winner is not null or n=9),updated_at=now()
             where duel_id=g.duel_id and board<>g.board;
     end if;
-    return jsonb_build_object('id',g.duel_id,'board',g.board,'mine',mine,'ready',g.second_player is not null,'winner',winner);
+    return jsonb_build_object('id',g.duel_id,'board',g.board,'mine',mine,'ready',(g.second_player is not null or g.bot_slot is not null),'winner',winner);
 end $$;
 revoke all on function public.room_duel_play(text,text,text,bigint,integer,integer) from public;
 grant execute on function public.room_duel_play(text,text,text,bigint,integer,integer) to anon,authenticated;

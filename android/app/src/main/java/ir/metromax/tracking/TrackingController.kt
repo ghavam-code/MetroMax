@@ -37,8 +37,6 @@ sealed interface TrackingCommand {
     /** Free text (or a quick tag) the user reports during the ride; logged with time and place. */
     data class Note(val text: String) : TrackingCommand
 
-    /** A chat message the user sent; logged with the ride like a note. */
-    data class Chat(val text: String, val roomId: String) : TrackingCommand
 }
 
 /**
@@ -127,11 +125,6 @@ class TrackingController(private val context: Context) {
         lastNoteAt = System.currentTimeMillis()
         _commands.trySend(TrackingCommand.Note(text.trim()))
         return true
-    }
-
-    fun chat(text: String, roomId: String) {
-        if (!_state.value.running || text.isBlank()) return
-        _commands.trySend(TrackingCommand.Chat(text.trim(), roomId))
     }
 
     companion object {

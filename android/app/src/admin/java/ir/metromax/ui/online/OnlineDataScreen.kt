@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,7 +41,7 @@ fun OnlineDataScreen(vm: OnlineDataViewModel) {
     ) {
         val current = state
         if (current is OnlineDataState.SignedOut) {
-            SignInStatus(current.error, signingIn, vm.credentialsConfigured, vm::signIn)
+            SignInStatus(current.error, signingIn, vm::signIn)
         } else {
             lastRefresh?.let { time ->
                 Text(stringResource(R.string.online_data_last_refresh, OnlineDataDisplay.loadedAt(time)), style = MaterialTheme.typography.bodySmall)
@@ -58,18 +59,20 @@ fun OnlineDataScreen(vm: OnlineDataViewModel) {
 
 /** Explains missing configuration or automatic sign-in, offering a retry only after a classified failure. */
 @Composable
-private fun SignInStatus(error: OnlineResult.Failure?, loading: Boolean, configured: Boolean, onRetry: () -> Unit) {
+internal fun SignInStatus(error: OnlineResult.Failure?, loading: Boolean, onSubmit: (String, String) -> Unit) {
+    var email by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var password by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     SectionCard(stringResource(R.string.online_data_title)) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            when {
-                !configured -> Text(stringResource(R.string.online_data_account_not_configured))
-                loading || error == null -> Text(stringResource(R.string.online_data_loading))
-                else -> {
-                    OnlineError(error)
-                    Button(onClick = onRetry) { Text(stringResource(R.string.online_data_retry)) }
-                }
-            }
-        }
+        androidx.compose.material3.OutlinedTextField(email, { email = it }, singleLine = true,
+            label = { Text(stringResource(R.string.online_admin_email)) })
+        androidx.compose.material3.OutlinedTextField(password, { password = it }, singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            label = { Text(stringResource(R.string.online_admin_password)) })
+        OnlineError(error)
+        Button(enabled = !loading && email.isNotBlank() && password.isNotBlank(), onClick = {
+            onSubmit(email, password)
+            password = ""
+        }) { Text(stringResource(R.string.online_admin_sign_in)) }
     }
 }
 

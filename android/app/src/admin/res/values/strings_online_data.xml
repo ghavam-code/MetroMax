@@ -38,4 +38,7 @@
     <string name="review_ride">کاربر %1$s • %2$s • %3$s ایستگاه</string>
     <string name="review_approve">تأیید (امتیاز داده شود)</string>
     <string name="review_reject">رد</string>
+    <string name="online_admin_email">ایمیل حساب مدیریت</string>
+    <string name="online_admin_password">رمز حساب مدیریت</string>
+    <string name="online_admin_sign_in">ورود به حساب مدیریت</string>
 </resources>

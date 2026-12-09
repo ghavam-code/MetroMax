@@ -20,7 +20,9 @@ private const val POLL_MS = 4_000L
 
 /** Matchmaking is explicit; returning to the same room resumes the server board and rechecks every turn. */
 @Composable
-internal fun OnlineDuel(room: String, vm: ChatViewModel) {
+internal fun OnlineDuel(room: String, vm: ChatViewModel, companions: Boolean) {
+    var opponent by rememberSaveable(room) { mutableStateOf("join") }
+    var matchRequest by rememberSaveable(room) { mutableIntStateOf(0) }
     var playing by rememberSaveable(room) { mutableStateOf(false) }
     var id by rememberSaveable(room) { mutableLongStateOf(0L) }
     var state by remember(room) { mutableStateOf<JsonObject?>(null) }
@@ -37,10 +39,10 @@ internal fun OnlineDuel(room: String, vm: ChatViewModel) {
             result["id"]?.jsonPrimitive?.longOrNull?.let { id = it }
         }
     }
-    LaunchedEffect(room, playing, lifecycle) {
+    LaunchedEffect(room, playing, matchRequest, lifecycle) {
         if (playing) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                update(if (id == 0L) "join" else "read")
+                update(if (id == 0L) opponent else "read")
                 delay(POLL_MS)
             }
         }
@@ -55,8 +57,16 @@ internal fun OnlineDuel(room: String, vm: ChatViewModel) {
         val myTurn = ready && !finished && (if (n % 2 == 0) "X" else "O") == mine
         if (!playing || finished) {
             if (!playing && state?.containsKey("error") == true) Text(stringResource(R.string.duel_unavailable))
-            Button(onClick = { id = 0; state = null; playing = true; if (finished) scope.launch { update("join") } }) {
-                Text(stringResource(R.string.duel_online_join))
+            val opponents = if (companions) listOf("join" to R.string.duel_online_join,
+                "bot1" to R.string.bot_ava, "bot2" to R.string.bot_radin) else listOf("join" to R.string.duel_online_join)
+            for ((action, label) in opponents) Button(onClick = {
+                opponent = action
+                id = 0
+                state = null
+                playing = true
+                matchRequest++
+            }) {
+                Text(stringResource(label))
             }
         }
         if (playing) {

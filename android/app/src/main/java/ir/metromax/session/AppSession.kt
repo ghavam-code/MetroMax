@@ -86,14 +86,19 @@ class AppSession(private val container: AppContainer) {
     init {
         scope.launch { container.settings.migrate() }
         scope.launch { _deviceId.value = container.settings.deviceId() }
-        scope.launch { _reference.value = container.reference.get() }
-        scope.launch { _catalog.value = runCatching { container.reference.catalog() }.getOrNull() }
+        scope.launch(Dispatchers.IO) {
+            if (container.hasReference()) reloadReference()
+        }
         scope.launch { _guide.value = runCatching { container.guide.get() }.getOrNull() }
         scope.launch { _stories.value = runCatching { container.stories.get() }.getOrNull() }
     }
 
     /** The city changed in Settings: the data is cut again (the sections follow [reference]). */
-    suspend fun reloadReference() { _reference.value = container.reference.get() }
+    suspend fun reloadReference() {
+        _reference.value = container.reference.get()
+        _catalog.value = container.reference.catalog()
+        withContext(Dispatchers.IO) { container.retireOldReferenceDownloads() }
+    }
 
     fun deviceIdOrEmpty(): String = deviceId.value.orEmpty()
 

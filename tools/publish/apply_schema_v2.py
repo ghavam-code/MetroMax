@@ -26,7 +26,7 @@ REPO = HERE.parents[1]
 RANKS = REPO / "android/app/src/main/java/ir/metromax/profile/Ranks.kt"
 
 SETTINGS = [
-    (1, "min_version", "کف نسخهٔ قابل قبول (versionCode)", 93, None),
+    (1, "min_version_Mandatory", "کف نسخه برای اجرای برنامه", None, "001001109"),
     (5, "maintenance", "حالت تعمیرات (۰ یا ۱) و متن پیام آن", 0, ""),
     (6, "points_per_pro_day", "امتیاز لازم برای یک روز اشتراک", 1000, None),
     (7, "invite_reward_days", "روز اشتراک هدیهٔ دعوت برای هر دو طرف", 7, None),
@@ -44,7 +44,7 @@ SETTINGS = [
     (19, "kyc_calls_per_day_max", "سقف کل استعلام‌های شاهکار در ۲۴ ساعت (هزینه دارد)", 200, None),
     (20, "welcome_pro_days_admin", "روز اشتراک رایگان برای اولین نصب نسخهٔ مدیریت روی هر گوشی", 180, None),
     (21, "Skipping_pro_and_enable_pro_for_all", "دورهٔ رایگان: همه به بخش‌های اشتراکی دسترسی دارند (احراز همچنان خرید می‌خواهد) و روزهای اشتراک‌ها کم نمی‌شود (۰ یا ۱)", 1, None),
-    (22, "min_version_runable_app", "کف نسخه برای یادآوری روزانهٔ به‌روزرسانی", None, "1.1.108"),
+    (22, "min_version_Optional", "کف نسخه برای یادآوری روزانه", None, "001001109"),
     (23, "Send_100_Recently_BugApp_to_Server", "ارسال صد خطای اخیر برنامه", 1, None),
     (25, "local_companions_count", "تعداد همراه‌های محلی", 2, None),
 ]

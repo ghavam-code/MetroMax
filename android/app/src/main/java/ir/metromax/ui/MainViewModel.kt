@@ -44,6 +44,15 @@ sealed interface UiEvent {
  * trip, guide, survey and settings sections). The other sections have their own models.
  */
 class MainViewModel(application: Application) : MetroViewModel(application) {
+    /** A verified account downloads once. Existing installations can retry opening their reference offline. */
+    suspend fun activateReference(): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            if (!container.hasReference() && !container.referenceUpdates.check() && !container.hasReference()) return@withContext false
+            session.reloadReference()
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { android.util.Log.w("ReferenceActivation", "Could not activate reference", e); false }
+    }
     /** Claims the daily version reminder away from the UI thread, using Tehran's calendar day. */
     suspend fun claimUpdateReminder(minimum: String?) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         container.baseSettings.claimReminder(BuildConfig.VERSION_NAME, minimum,

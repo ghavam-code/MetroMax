@@ -84,7 +84,7 @@ fun ChatScreen(vm: ChatViewModel) {
     val all by vm.chatMessages.collectAsStateWithLifecycle()
     // Names from every city: chat does not change with the city chosen.
     val network = catalog?.network
-    val messages = room?.let { r -> all.filter { it.roomId == r.id } }.orEmpty()
+    val passengerMessages = room?.let { r -> all.filter { it.roomId == r.id } }.orEmpty()
     var text by rememberSaveable { mutableStateOf("") }
     LifecycleResumeEffect(Unit) {
         vm.screenShown(true)
@@ -98,9 +98,13 @@ fun ChatScreen(vm: ChatViewModel) {
     val canSend = profile.can(Feature.CHAT_SEND) && server.chatEnabled
     val canPlay = profile.can(Feature.GAMES_PLAY)
     val companions = profile.can(Feature.COMPANIONS) && server.companionCount > 0
+    val messages = if (!connected && companions && room != null && server.chatEnabled && profile.can(Feature.LOCAL_CHAT)) {
+        val localTurns = passengerMessages.filter { it.mine && it.serverId == null }
+        (passengerMessages + roomCompanionMessages(room!!.id, localTurns, server.companionCount)).sortedBy { it.sentAt }
+    } else passengerMessages
     var companion by remember(room?.id, server.companionCount) { mutableStateOf<Int?>(null) }
     companion?.takeIf { companions }?.let { id ->
-        CompanionDialog(stringResource(id), profile.can(Feature.LOCAL_CHAT), canPlay) { companion = null }
+        CompanionDialog(stringResource(id), canPlay) { companion = null }
     }
     val askReport = rememberConfirm(R.string.chat_report_title, R.string.chat_report_text, R.string.chat_report_action)
     var wait by remember { mutableStateOf(0) }
@@ -126,12 +130,12 @@ fun ChatScreen(vm: ChatViewModel) {
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (companions) item(key = "companions") {
+            if (companions && canPlay) item(key = "companions") {
                 CompanionPanel(server.companionCount) { companion = it }
             }
             val roomId = room?.id
             if (canPlay && roomId != null && server.int(ir.metromax.online.BaseSettings.CHAT_ONLINE, 0) == 1L) {
-                item(key = "online-duel-$roomId") { OnlineDuel(roomId, vm) }
+                item(key = "online-duel-$roomId") { OnlineDuel(roomId, vm, companions) }
             }
             item(key = "duels") { if (canPlay) DuelMenuCard({ duel = it.name }, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
             item(key = "room") {

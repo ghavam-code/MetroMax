@@ -88,25 +88,39 @@ internal fun RecordingsCard(recordingOn: Boolean) {
         }
     }
     toDelete?.let { recording ->
+        var email by remember(recording) { mutableStateOf("") }
+        var password by remember(recording) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { toDelete = null },
             title = { Text(stringResource(R.string.recordings_delete_title)) },
-            text = { Text(stringResource(R.string.recordings_delete_text, recording.file.name)) },
+            text = { androidx.compose.foundation.layout.Column {
+                Text(stringResource(R.string.recordings_delete_text, recording.file.name))
+                androidx.compose.material3.OutlinedTextField(email, { email = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.online_admin_email)) })
+                androidx.compose.material3.OutlinedTextField(password, { password = it }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    label = { Text(stringResource(R.string.online_admin_password)) })
+            } },
             confirmButton = {
-                TextButton(enabled = !deleting, onClick = {
+                TextButton(enabled = !deleting && email.isNotBlank() && password.isNotBlank(), onClick = {
                     // The online copy first: when that fails (no network) the file stays on the phone and the person is told.
                     scope.launch {
                         deleting = true
-                        val online = UploadRemover.remove(recording.file.name)
-                        if (online is OnlineResult.Success) {
-                            RecordingFiles(context).delete(recording)
-                            files = RecordingFiles(context).list()
-                            failed = false
-                        } else {
-                            failed = true
+                        try {
+                            val online = UploadRemover.remove(recording.file.name, email, password)
+                            if (online is OnlineResult.Success) {
+                                files = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    RecordingFiles(context).run { delete(recording); list() }
+                                }
+                                failed = false
+                            } else {
+                                failed = true
+                            }
+                        } finally {
+                            deleting = false
+                            password = ""
+                            toDelete = null
                         }
-                        deleting = false
-                        toDelete = null
                     }
                 }) { Text(stringResource(if (deleting) R.string.recordings_deleting else R.string.recordings_delete_confirm)) }
             },

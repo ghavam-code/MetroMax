@@ -1,9 +1,7 @@
 <resources>
 <string name="bot_title">همراه‌های محلی</string><string name="bot_ava">آوا · ربات</string><string name="bot_radin">رادین · ربات</string><string name="bot_nika">نیکا · ربات</string>
-<string name="bot_intro">گفتگو و بازی با من روی همین گوشی انجام می‌شود.</string><string name="bot_me">شما</string>
-<string name="bot_hi">سلام! سفر امروزت چطور بوده؟</string><string name="bot_play">پایه‌ام! دعوت به دوز را بزن و اولین حرکتت را انتخاب کن.</string>
+<string name="bot_hi">سلام! سفر امروزت چطور بوده؟</string>
 <string name="bot_trip">در راه بیشتر موسیقی گوش می‌دهی یا از پنجره بیرون را نگاه می‌کنی؟</string>
-<string name="bot_other">از کدام بخش سفرت بیشتر لذت بردی؟</string><string name="bot_other2">من یک همراه خودکارم؛ اگر دوست داری می‌توانیم یک دست دوز بازی کنیم.</string>
 <string name="bot_win">این دور را بردی!</string><string name="bot_loss">این دور ربات برد.</string><string name="bot_draw">این دور مساوی شد.</string><string name="bot_invite">دعوت به دوز</string>
     <string name="duel_online_join">بازی دوز با یک مسافر در همین اتاق</string>
     <string name="duel_wait_player">در انتظار پیوستن مسافر دوم</string>
@@ -14,4 +12,7 @@
     <string name="duel_your_move">نوبت شماست</string>
     <string name="duel_their_move">نوبت حریف است</string>
     <string name="duel_unavailable">بازی پایان یافته یا در دسترس نیست.</string>
+<string name="bot_room_open">سلام هم‌سفرها! کسی برای این مسیر یک بازی پیشنهاد می‌دهد؟</string>
+<string name="bot_room_game">من دوز را دوست دارم. بازی‌های دونفره همین‌جا در دسترس‌اند.</string>
+<string name="bot_room_answer">آوا، من هم هستم! هم‌سفرها، شما برای این مسیر بازی را ترجیح می‌دهید یا گپ زدن؟</string>
 </resources>

@@ -264,7 +264,9 @@ private fun MixedTripStart(
     if (legs.isNotEmpty()) {
         if (canTrack) {
             alarmCard()
-            rideButton(stringResource(R.string.start_tracking), true) { start(legs.last().toId, legs.first().fromId, guided(), legs) }
+            rideButton(stringResource(R.string.start_tracking), true) {
+                start(legs.last().toId, from.stationId?.takeIf { it in legs.first().stationIds }, guided(), legs)
+            }
         }
     } else if (busTrip) {
         if (busStop?.lat == null) Banner(stringResource(R.string.trip_brt_no_tracking))

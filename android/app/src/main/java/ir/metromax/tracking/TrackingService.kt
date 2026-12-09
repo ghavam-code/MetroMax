@@ -141,10 +141,19 @@ class TrackingService : LifecycleService(), RideHost {
         events = RideEvents(this, controller, rideLog, ring, alarm, arrivals, warnings, brt, schedule, recorder)
         answers = AlarmAnswers(this, controller, ring, alarm, events) { stopFeature(TrackingMode.TRIP) }
         commands = RideCommands(this, controller, container.journal, rideLog, arrivals, brt, schedule, events, gps.tracker)
+        lifecycleScope.launch {
+            container.baseSettings.settings.collect { current ->
+                if (current.updateRequired(ir.metromax.BuildConfig.VERSION_NAME)) shutdown()
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (container.baseSettings.settings.value.updateRequired(ir.metromax.BuildConfig.VERSION_NAME)) {
+            shutdown()
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             TrackingActions.ACTION_STOP -> {
                 // With a feature: only that switch goes off; without: everything.
@@ -331,7 +340,8 @@ class TrackingService : LifecycleService(), RideHost {
         rideLog.log(EventType.TRIP_SET, leg.destinationId, detail = "origin=${leg.originId} leg=${mixed.index + 1}/${mixed.trip.legs.size} mode=${mixed.current.mode}")
         if (bus != null) {
             eng.clearTrip()
-            brtRide = BrtTracker(bus, brt.gps?.positions().orEmpty()).also { it.startTrip(leg) }
+            brtRide = BrtTracker(bus, brt.gps?.positions().orEmpty(), plannedStops = mixed.current.stationIds)
+                .also { it.startTrip(leg) }
         } else {
             brtRide = null
             events.handle(eng.startTrip(leg))

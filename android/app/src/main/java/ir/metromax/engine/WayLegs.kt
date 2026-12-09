@@ -52,7 +52,8 @@ class WayLegs(val trip: Trip) {
      * to its last; only the last leg keeps the person's own warning, the others warn nothing before their end.
      */
     fun legTrip(from: Int? = null): Trip =
-        Trip(current.toId, if (isLast) trip.alarmStopsBefore else 0, from ?: current.fromId)
+        Trip(current.toId, if (isLast) trip.alarmStopsBefore else 0,
+            from ?: if (index == 0) trip.originId else current.fromId)
 
     /** The current leg ended at [stationId]: true when it was a middle one (the next leg begins); false at the last. */
     fun ended(stationId: Int): Boolean {

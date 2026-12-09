@@ -197,4 +197,10 @@
     <string name="device_lock_locked">این بخش قفل است</string>
     <string name="device_lock_open">باز کردن با قفل گوشی</string>
     <string name="settings_update_reminder">برای استفاده از نسخهٔ پشتیبانی‌شدهٔ مترومکس، برنامه را به نسخهٔ %1$s یا جدیدتر به‌روزرسانی کنید.</string>
+    <string name="settings_admin_update_pc">برای ادامه، نسخهٔ تازهٔ مترومکس مدیریت را از رایانهٔ مدیریت روی گوشی نصب کنید.</string>
+    <string name="settings_update_bazaar">دریافت نسخهٔ تازه از بازار</string>
+    <string name="settings_activate_reference">برای اولین سفر، با حساب تأییدشدهٔ مترومکس اطلاعات مسیرها را دریافت کنید. پس از آن سفر آفلاین در دسترس است.</string>
+    <string name="settings_reference_unavailable">اطلاعات مسیرها آماده نشد. اتصال اینترنت و تأیید مرحلهٔ اول حساب را بررسی و دوباره تلاش کنید.</string>
+    <string name="settings_download_reference">آماده‌سازی مسیرها</string>
+    <string name="settings_verify_reference_account">مشاهده و تأیید حساب</string>
 </resources>
