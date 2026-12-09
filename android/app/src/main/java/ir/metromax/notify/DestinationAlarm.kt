@@ -56,10 +56,12 @@ class DestinationAlarm(
         quiz = spec.quiz
         // The notification is the way in when the phone is locked or the app may not open itself, and it
         // carries the stop button: it is posted whatever the "notification" switch says.
-        notify(title, text, fullScreen = true)
+        if (settings.alarmNotify || settings.alarmFullScreen) {
+            notify(title, text, fullScreen = settings.alarmFullScreen, ringing = true)
+        }
         // Full screen in every state: with the screen on and unlocked a full-screen notification is only a
         // banner, so the screen is opened directly (needs "display over other apps", or the app on screen).
-        openScreen(title, text)
+        if (settings.alarmFullScreen) openScreen(title, text)
         // At the app's own loudness, whatever the phone's volume is set to. It rings until the user answers
         // (they may be asleep), so the volume is held until [stop].
         if (settings.alarmSound || settings.alarmSpeak) volume.apply(settings.alarmVolume, holdMs = 0L)
@@ -152,10 +154,10 @@ class DestinationAlarm(
         }.getOrNull()
     }
 
-    private fun notify(title: String, text: String, fullScreen: Boolean) {
+    private fun notify(title: String, text: String, fullScreen: Boolean, ringing: Boolean = fullScreen) {
         val builder = Notifications.builder(context, Notifications.CHANNEL_ALARM, title, text,
             priority = NotificationCompat.PRIORITY_MAX, category = NotificationCompat.CATEGORY_ALARM).setAutoCancel(!fullScreen)
-        if (fullScreen) {
+        if (ringing) {
             val activity = PendingIntent.getActivity(
                 context, 10,
                 Intent(context, AppTargets.alarm)
@@ -165,8 +167,8 @@ class DestinationAlarm(
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            builder.setFullScreenIntent(activity, true)
-                .setOngoing(true)
+            if (fullScreen) builder.setFullScreenIntent(activity, true)
+            builder.setContentIntent(activity).setOngoing(true).setAutoCancel(false)
                 .addAction(0, context.getString(R.string.action_stop_alarm),
                     // With the sum on, even this button must go through it: it opens the alarm screen.
                     if (quiz) activity else Notifications.serviceIntent(context, TrackingActions.ACTION_STOP_ALARM, 3))

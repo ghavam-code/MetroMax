@@ -121,7 +121,10 @@
     <string name="settings_alarm_vibrate">لرزش</string>
     <string name="settings_alarm_test">پخش آزمایشی (۵ ثانیه)</string>
     <string name="survey_stop">توقف جمع‌آوری داده</string>
-    <string name="settings_group_stations">ایستگاه‌ها</string>
+    <string name="settings_group_stations">ایستگاه به ایستگاه</string>
+    <string name="settings_alarm_notification">اعلان اندروید</string>
+    <string name="settings_alarm_full_screen">آلارم تمام‌صفحه</string>
+    <string name="opening_cities">تهران کرج اصفهان شیراز مشهد تبریز</string>
     <string name="settings_group_stations_hint">هنگام رسیدن به هر ایستگاه میانی.</string>
     <string name="settings_sound">صدا</string>
     <string name="settings_speak">گفتن نام ایستگاه</string>

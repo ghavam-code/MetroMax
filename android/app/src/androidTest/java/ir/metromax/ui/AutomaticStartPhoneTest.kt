@@ -95,9 +95,8 @@ class AutomaticStartPhoneTest {
             awaitLocationPrompt()
             shell("cmd location set-location-enabled true")
             if (!ctx.hasWindowFocus()) shell("input keyevent KEYCODE_BACK")
-            val waiting = ctx.getString(R.string.trip_start_waiting)
-            ui.waitUntil(15000) { vm.trip.value != null || ui.onAllNodesWithText(waiting).fetchSemanticsNodes().isNotEmpty() }
-            if (vm.trip.value == null) ui.onNodeWithText(waiting).performClick()
+            ui.waitUntil(15000) { vm.trip.value != null || vm.routeSearchStarted.value != null }
+            if (vm.trip.value == null) ui.runOnUiThread { vm.cancelRouteSearch() }
             else ui.runOnUiThread { vm.cancelTrip() }
         } finally {
             shell("cmd location set-location-enabled " + gps)

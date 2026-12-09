@@ -21,28 +21,11 @@ internal fun WhyMetroMax() {
             R.string.why_music to R.string.why_music_body, R.string.why_city to R.string.why_city_body,
             R.string.why_guide to R.string.why_guide_body)) {
             SectionCard(stringResource(title)) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val picture = when (title) {
-                        R.string.why_sleep -> R.drawable.poi_hotel
-                        R.string.why_film -> R.drawable.poi_media
-                        R.string.why_music -> R.drawable.poi_music
-                        R.string.why_city -> R.drawable.poi_tower
-                        else -> R.drawable.poi_museum
-                    }
-                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(picture), null, Modifier.size(58.dp))
-                    Text(stringResource(body), Modifier.weight(1f))
-                }
-                val example = when (title) {
-                    R.string.why_sleep -> R.string.why_sleep_example
-                    R.string.why_film -> R.string.why_film_example
-                    R.string.why_music -> R.string.why_music_example
-                    else -> null
-                }
-                example?.let {
-                    androidx.compose.material3.Surface(shape = androidx.compose.material3.MaterialTheme.shapes.medium,
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer) {
-                        Text(stringResource(it), Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                    }
+                Text(stringResource(body))
+                when (title) {
+                    R.string.why_sleep -> AlarmPreviewButton()
+                    R.string.why_film -> FilmArrivalPreview()
+                    R.string.why_music -> AudioArrivalPreview()
                 }
             }
         }

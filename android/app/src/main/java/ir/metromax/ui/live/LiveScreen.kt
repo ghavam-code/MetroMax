@@ -98,6 +98,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            ir.metromax.ui.trip.RouteSearchStatus(vm)
             if (reference?.knowledge?.isEmpty == true) {
                 Banner(stringResource(R.string.no_cell_data_banner))
             }
@@ -159,7 +160,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                         val here = state.estimate.stationId == t.stationId
                         val until = trip.plan.indexOfFirst { it.stationId == t.stationId }
                             .takeIf { it > 0 }?.let { i -> trip.plan.subList(1, i + 1).count { network.isStop(it.lineId, it.stationId) } }
-                        TransferCard(t, network, state.schedule?.journey, here, until, walking = state.walk.walking)
+                        TransferCard(t, network, here, until, walking = state.walk.walking)
                     }
                 }
             }

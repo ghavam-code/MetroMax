@@ -124,6 +124,69 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     val guidedWay: StateFlow<GuidedWay?> = session.guidedWay
 
+    private val _routeSearchStarted = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
+    val routeSearchStarted: StateFlow<Long?> = _routeSearchStarted
+    private val _routeSearchExpired = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val routeSearchExpired: StateFlow<Boolean> = _routeSearchExpired
+    private var routeSearch: kotlinx.coroutines.Job? = null
+
+    /** Resolves the selected destination independently of the visible tab. */
+    fun searchAutomaticTrip(destination: Place) {
+        if (routeSearch?.isActive == true) return
+        val ref = reference.value ?: return
+        val app = getApplication<Application>()
+        val start = android.os.SystemClock.elapsedRealtime()
+        val hadTracking = tracking.value.trackingOn
+        val receiver = ir.metromax.sensors.GpsTracker(app)
+        _routeSearchExpired.value = false
+        _routeSearchStarted.value = start
+        if (!hadTracking) startTracking()
+        routeSearch = viewModelScope.launch {
+            var launched = false
+            try {
+                val resolved = kotlinx.coroutines.withTimeoutOrNull(ir.metromax.ui.trip.ROUTE_SEARCH_TIMEOUT_MS) {
+                    var tried: Place? = null
+                    while (tripPlaces.value.destination == destination && tripPlaces.value.origin == null &&
+                        reference.value?.city == ref.city && ir.metromax.util.Permissions.isLocationEnabled(app) &&
+                        !ir.metromax.util.Permissions.isAirplaneMode(app)) {
+                        receiver.setWanted(true)
+                        val now = System.currentTimeMillis()
+                        val fix = (listOfNotNull(receiver.latest, tracking.value.gps) + receiver.lastKnownOrigins())
+                            .filter { ir.metromax.model.RecentFix.usableOrigin(it, ref.city.map, now) }
+                            .minByOrNull { it.accuracyM }
+                        val estimate = tracking.value.estimate
+                        val origin = fix?.let { Place(app.getString(ir.metromax.R.string.place_here), it.lat, it.lon) }
+                            ?: estimate.stationId?.takeIf { estimate.knownServing > 0 }
+                                ?.let(ref.network.stationById::get)?.let { ir.metromax.ui.trip.placeOfStation(it) }
+                        if (origin != null && tried != origin) {
+                            tried = origin
+                            val way = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                ir.metromax.planner.TripPlanner(ref.network, ref.lineTimes)
+                                    .plan(origin, destination, ir.metromax.schedule.TehranClock.secondOfDay(now))
+                            }
+                            val journey = way?.let { ir.metromax.ui.trip.AutomaticJourney.from(it, ref.network, origin.stationId) }
+                            if (journey != null && tripPlaces.value.destination == destination && tripPlaces.value.origin == null) {
+                                startTrip(journey.destination, journey.origin, GuidedWay(now, origin, destination, way), journey.legs)
+                                launched = true
+                                break
+                            }
+                        }
+                        kotlinx.coroutines.delay(1_000)
+                    }
+                    true
+                }
+                _routeSearchExpired.value = resolved == null
+            } finally {
+                receiver.release()
+                _routeSearchStarted.value = null
+                if (!launched && !hadTracking) stopTracking()
+            }
+        }
+    }
+
+    /** Cancels the active automatic origin search. */
+    fun cancelRouteSearch() { routeSearch?.cancel() }
+
     // --- Saved trips ---
     val favourites: StateFlow<List<FavouriteTrip>> =
         container.favourites.trips.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -149,6 +212,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     /** Ends station tracking only; a data collection that is on goes on. */
     fun stopTracking() {
+        cancelRouteSearch()
         session.guidedWay.value = null
         container.tracking.stop(TrackingMode.TRIP)
     }

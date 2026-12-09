@@ -140,28 +140,32 @@ class TripPlanner(
         val exit = access(to)
         if (entry.isEmpty() || exit.isEmpty()) return null
 
-        val best = HashMap<State, Int>()
+        val order = compareBy<Pair<Int, Int>>({ it.first }, { it.second })
+        val best = HashMap<State, Pair<Int, Int>>()
         val prev = HashMap<State, Pair<State, Edge>>()
-        val queue = PriorityQueue<Pair<Int, State>>(INITIAL_QUEUE, compareBy { it.first })
+        val queue = PriorityQueue<Pair<Pair<Int, Int>, State>>(INITIAL_QUEUE, compareBy(order) { it.first })
         for ((station, meters) in entry) {
             val s = State(station, null)
-            val cost = walkSeconds(meters)
-            if (cost < (best[s] ?: Int.MAX_VALUE)) { best[s] = cost; queue += cost to s }
+            val cost = walkSeconds(meters) to 0
+            best[s] = cost
+            queue += cost to s
         }
         var goal: State? = null
-        var goalCost = Int.MAX_VALUE
+        var goalCost = Int.MAX_VALUE to Int.MAX_VALUE
         while (queue.isNotEmpty()) {
             val (cost, state) = queue.poll()!!
-            if (cost > (best[state] ?: Int.MAX_VALUE) || cost >= goalCost) continue
+            if (cost != best[state] || order.compare(cost, goalCost) >= 0) continue
             if (state.line == null) {
                 exit[state.station]?.let { meters ->
-                    val total = cost + walkSeconds(meters)
-                    if (total < goalCost) { goalCost = total; goal = state }
+                    val total = (cost.first + walkSeconds(meters)) to cost.second
+                    if (order.compare(total, goalCost) < 0) { goalCost = total; goal = state }
                 }
             }
             for (e in edges(state, nowS)) {
-                val c = cost + e.cost
-                if (c < (best[e.to] ?: Int.MAX_VALUE)) {
+                val bus = e.kind == Kind.BOARD && network.lineById[e.to.line]?.mode == TransitMode.BRT
+                val c = (cost.first + e.cost) to (cost.second + if (bus) 1 else 0)
+                val previous = best[e.to]
+                if (previous == null || order.compare(c, previous) < 0) {
                     best[e.to] = c
                     prev[e.to] = state to e
                     queue += c to e.to

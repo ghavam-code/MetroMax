@@ -72,7 +72,7 @@ fun DuelMenuCard(onOpen: (DuelGame) -> Unit, modifier: Modifier = Modifier) {
             SectionTitle(stringResource(R.string.duel_section), Modifier.weight(1f))
             Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (open) DuelGame.entries.forEach { game ->
+        if (open) DuelGame.entries.filterNot { it == DuelGame.SUDOKU }.forEach { game ->
             Row(
                 Modifier.fillMaxWidth().clickable { onOpen(game) }.heightIn(min = 60.dp).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -91,6 +91,19 @@ fun DuelMenuCard(onOpen: (DuelGame) -> Unit, modifier: Modifier = Modifier) {
 /** One game on the whole section; back returns to the games' list. */
 @Composable
 fun DuelScreen(game: DuelGame, vm: GamesViewModel, onClose: () -> Unit) {
+    val board = when (game) {
+        DuelGame.TIC_TAC_TOE -> vm.ticTacToe
+        DuelGame.MORRIS -> vm.morris
+        DuelGame.REVERSI -> vm.reversi
+        DuelGame.DOTS -> vm.dots
+        DuelGame.SUDOKU -> null
+    }
+    androidx.compose.runtime.LaunchedEffect(game, vm.botGame, board) {
+        if (vm.botGame == game) {
+            kotlinx.coroutines.delay(BOT_TURN_DELAY_MS)
+            vm.playBot(game)
+        }
+    }
     BackHandler(onBack = onClose)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -158,7 +171,7 @@ private fun TicTacToePlay(vm: GamesViewModel) {
         game.over -> StatusLine(stringResource(R.string.duel_draw))
         else -> StatusLine(stringResource(R.string.duel_turn, playerName(game.turn)))
     }
-    TicTacToeBoard(game) { vm.ticTacToe = vm.ticTacToe.play(it) }
+    TicTacToeBoard(game) { if (vm.botGame != DuelGame.TIC_TAC_TOE || game.turn == Player.FIRST) vm.ticTacToe = game.play(it) }
     Text(stringResource(R.string.duel_draws, persianDigits(game.draws)), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     ActionRow(
@@ -183,7 +196,7 @@ private fun MorrisPlay(vm: GamesViewModel) {
         game.flies(game.turn) -> StatusLine(stringResource(R.string.duel_fly, playerName(game.turn)))
         else -> StatusLine(stringResource(R.string.duel_move, playerName(game.turn)))
     }
-    MorrisBoard(game) { vm.morris = vm.morris.tap(it) }
+    MorrisBoard(game) { if (vm.botGame != DuelGame.MORRIS || game.turn == Player.FIRST) vm.morris = game.tap(it) }
     OutlinedButton(onClick = { vm.morris = Morris() }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.duel_new_game))
     }
@@ -206,7 +219,7 @@ private fun ReversiPlay(vm: GamesViewModel) {
         passed != null -> StatusLine(stringResource(R.string.duel_passed, playerName(passed), playerName(game.turn)))
         else -> StatusLine(stringResource(R.string.duel_turn, playerName(game.turn)))
     }
-    ReversiBoard(game) { vm.reversi = vm.reversi.play(it) }
+    ReversiBoard(game) { if (vm.botGame != DuelGame.REVERSI || game.turn == Player.FIRST) vm.reversi = game.play(it) }
     OutlinedButton(onClick = { vm.reversi = Reversi() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.duel_new_game)) }
     Text(stringResource(R.string.duel_reversi_rules), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -225,7 +238,7 @@ private fun DotsPlay(vm: GamesViewModel) {
         game.over -> StatusLine(stringResource(R.string.duel_draw))
         else -> StatusLine(stringResource(R.string.duel_draw_line, playerName(game.turn)))
     }
-    DotsBoard(game) { vm.dots = vm.dots.draw(it) }
+    DotsBoard(game) { if (vm.botGame != DuelGame.DOTS || game.turn == Player.FIRST) vm.dots = game.draw(it) }
     // Another size starts a new game.
     val small = stringResource(R.string.duel_size, persianDigits(SMALL_DOTS))
     val large = stringResource(R.string.duel_size, persianDigits(LARGE_DOTS))
@@ -242,6 +255,7 @@ private fun DotsPlay(vm: GamesViewModel) {
 
 /** Boxes on a side of the two dots boards. */
 private const val SMALL_DOTS = 4
+private const val BOT_TURN_DELAY_MS = 450L
 private const val LARGE_DOTS = 6
 
 /** The player's colour as text on the page: the yellow is unreadable on the light theme's white. */

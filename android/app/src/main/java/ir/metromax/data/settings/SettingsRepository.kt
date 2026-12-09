@@ -39,6 +39,7 @@ data class AppSettings(
     val alarmSound: Boolean = true,
     /** Destination and line-change alerts: the notification, and the name said aloud (off). */
     val alarmNotify: Boolean = true,
+    val alarmFullScreen: Boolean = true,
     val alarmSpeak: Boolean = false,
     /** The alarm is turned off by answering a one-digit sum (so a half-asleep tap does not end it). */
     val alarmQuiz: Boolean = false,
@@ -90,6 +91,7 @@ class SettingsRepository(private val context: Context) {
         val arrivalVolume = intPreferencesKey("arrival_volume")
         val arrivalSoundUri = stringPreferencesKey("arrival_sound_uri")
         val alarmNotify = booleanPreferencesKey("alarm_notify")
+        val alarmFullScreen = booleanPreferencesKey("alarm_full_screen")
         val alarmSpeak = booleanPreferencesKey("alarm_speak")
         val alarmQuiz = booleanPreferencesKey("alarm_quiz")
         val transferReminder = booleanPreferencesKey("transfer_reminder")
@@ -146,6 +148,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.arrivalVolume] = new.arrivalVolume.coerceIn(10, 100)
             if (new.arrivalSoundUri != null) p[Keys.arrivalSoundUri] = new.arrivalSoundUri else p.remove(Keys.arrivalSoundUri)
             p[Keys.alarmNotify] = new.alarmNotify
+            p[Keys.alarmFullScreen] = new.alarmFullScreen
             p[Keys.alarmSpeak] = new.alarmSpeak
             p[Keys.alarmQuiz] = new.alarmQuiz
             p[Keys.transferReminder] = new.transferReminder
@@ -179,6 +182,7 @@ class SettingsRepository(private val context: Context) {
             arrivalVolume = this[Keys.arrivalVolume] ?: d.arrivalVolume,
             arrivalSoundUri = this[Keys.arrivalSoundUri],
             alarmNotify = this[Keys.alarmNotify] ?: d.alarmNotify,
+            alarmFullScreen = this[Keys.alarmFullScreen] ?: d.alarmFullScreen,
             alarmSpeak = this[Keys.alarmSpeak] ?: d.alarmSpeak,
             alarmQuiz = this[Keys.alarmQuiz] ?: d.alarmQuiz,
             transferReminder = this[Keys.transferReminder] ?: d.transferReminder,

@@ -17,21 +17,18 @@ no endless animations, no main-thread work, no DB password or service key in cod
 - Scripted edits: assert each replacement matched exactly once. Do not delete sources in the same command as a risky step.
 - Add or adapt a unit test for every pure-logic change. Keep existing tests green.
 
-## Working protocol (always, in this order)
-1. **PLAN first, edit nothing.** Unless the message starts with `APPROVED`, you are in the planning phase: read what you need, then reply with the plan only and finish with the line `WAITING FOR APPROVAL`. The plan lists: your restatement of the task; the files you will touch or add; the design (new modules/classes, what each is responsible for, how it can be extended later, which existing helpers you reuse); impact on data, database schema/migrations, security and performance; the tests you will write and the commands you will run; risks and open questions; what you will NOT do. Claude (the supervisor) approves, changes or rejects it.
-2. **Implement only after `APPROVED`.** Do exactly the approved plan; the reviewer's changes to the plan override yours. If the plan turns out to be wrong, stop and say so instead of improvising.
-3. **Write like a senior engineer.** Modular and extensible: single responsibility per file/class; pure logic separate from Android/UI/IO; dependencies point one way (ui -> logic -> data); search the project for an existing helper before writing a new one; no duplication, no dead code, no god classes, no speculative abstractions; small functions; explicit error handling and edge cases (empty, null, huge, offline, cancelled); keep Room/DB changes backward compatible (migration + exported schema).
-4. **Verify yourself, then debug.** After writing: compile, write unit tests for the new logic and run them. Commands: Python tests `cd tools; python -m unittest discover -s tests`; Android unit tests `Set-Location android; $env:JAVA_HOME='D:/DevTools/jdk-17'; .\gradlew.bat --offline :app:testAdminDebugUnitTest` (your sandbox usually cannot resolve Gradle's offline cache: if it fails for that reason say so, then verify what you can another way, e.g. compile and run the pure-logic tests directly, and state exactly what stayed unverified; Claude runs the full Gradle build). Your shell on this PC is Windows PowerShell 5.1: no `&&`/`||`. When something fails: read the error, find the root cause, make the smallest fix, re-run; repeat. Never weaken, skip or delete a test to make it pass, and never claim success without having run the check. After 3 failed attempts at the same error stop and report it.
-5. **End with the full report** (below). Do not commit.
+## Working protocol
+1. For a new implementation, inspect the relevant code and give a plan covering scope, files, risks, data impact and verification. End with `WAITING FOR APPROVAL`. Read-only reviews and explicitly requested routine operations can proceed directly.
+2. `APPROVED` covers the agreed scope, verification, recoverable fixes and resumption after an interruption. Ask again for material scope changes or irreversible operations that the owner has not authorized. Keep independent work moving when one step is blocked.
+3. AGENTS.md governs workflow. CLAUDE.md governs product rules and architecture. The owner's latest explicit correction takes precedence. Keep Room changes compatible with existing installs and include migrations and exported schemas.
+4. Push existing commits when requested. Creating a commit, force-pushing and deleting a branch each require specific authorization. Follow the owner's restrictions for local data, credentials and external transfers.
+
+## Test, review and install
+- Review the diff for scope, accidental secrets, migrations and both editions. Run relevant checks and record actual results. On failure, identify the cause and retry with a concrete adjustment. If the same cause persists after three attempts, continue with viable alternatives and report the remaining blocker.
+- Python checks from `tools/`: `python -m unittest discover -s tests`.
+- Android checks from `android/` on PowerShell: set `$env:JAVA_HOME='D:/DevTools/jdk-17'` and run `.\gradlew.bat --offline --max-workers=1 :app:testUserDebugUnitTest :app:testAdminDebugUnitTest :app:lintUserDebug :app:lintAdminDebug` for shared changes. Diagnose actual Gradle failures. Separate JVM, emulator, physical-device and field results.
+- When installation is requested, set the intended version in `android/app/build.gradle.kts`, then run `python tools/install_android.py` from the repository root. Add `--check` to run the above tests and Lint before building, `--serial SERIAL` to choose a device, or `--build-only` to archive both APKs without a device. The script builds both benchmark APKs, archives them under dist/, upgrades with adb install -r and verifies both installed versions. Run it directly without an AI session.
+- Use device-specific ADB commands for device checks. Confirm any requested runtime behavior on the target device after installation. Avoid connected Android test tasks on a host with a personal phone attached.
 
 ## Reporting
-Finish with a report in Persian under exactly these headings:
-1. خلاصه (what was done, in 3-5 lines)
-2. فایل‌ها (every changed/new/deleted file: path - what and why)
-3. طراحی (modules/classes, responsibilities, how to extend it later)
-4. آزمون‌ها (tests added; every command you ran with its real result, passed/failed counts)
-5. مشکلات و رفع آن‌ها (every problem met while building/debugging and how it was solved; write "مشکلی پیش نیامد" only if true)
-6. انجام‌نشده یا تأییدنشده (what you could not run or check, doubts, shortcuts, anything you skipped)
-7. ریسک‌ها و کارهای بعدی
-8. روش بررسی دستی (how Claude/the owner can check it on the phone or database)
-Never write that something works unless a command you ran showed it. Do not commit. Do not stop after reading or planning in the implementation phase: edit the files.
+Report in Persian. For substantial work cover summary, changed files, design, verified tests, problems and fixes, unverified items, risks and manual verification. For routine Git, build or install requests, a brief result and any blocker are sufficient. Report installation only after verifying the package and version on the target device.

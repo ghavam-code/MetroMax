@@ -37,6 +37,18 @@ class TripPlannerTest {
     private fun at(id: Int) = network.stationById.getValue(id).let { Place(it.nameFa, it.lat!!, it.lon!!, it.id) }
 
     @Test
+    fun metroWinsOnlyWhenTravelCostsTie() {
+        val shared = MetroNetwork(listOf(brt, metro), stations,
+            listOf(Route("bus", "b", "", "", listOf(1, 2)), Route("metro", "m", "", "", listOf(1, 2))))
+        fun chosen(busHop: Int): String {
+            val config = PlannerConfig(defaultBrtWaitS = 150, defaultBrtHopS = busHop)
+            return requireNotNull(TripPlanner(shared, config = config).plan(at(1), at(2), noon)).rides.single().lineId
+        }
+        assertEquals("m", chosen(135))
+        assertEquals("b", chosen(134))
+    }
+
+    @Test
     fun metroOnlyIsOneRide() {
         val way = planner.plan(at(1), at(4), noon)!!
         val ride = way.legs.single() as Leg.Ride

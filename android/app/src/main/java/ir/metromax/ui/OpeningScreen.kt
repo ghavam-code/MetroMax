@@ -26,6 +26,8 @@ internal fun OpeningScreen(onFinished: () -> Unit) {
             Image(painterResource(R.drawable.scene_all_cities), null, Modifier.fillMaxWidth().aspectRatio(2f))
             Logo(56)
             Text(stringResource(R.string.oem_app_name), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.opening_cities), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp))
         }
     }
 }

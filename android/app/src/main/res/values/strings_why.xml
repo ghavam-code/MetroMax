@@ -13,4 +13,6 @@
     <string name="why_sleep_example">نمونهٔ هشدار مقصد · برای پیاده‌شدن در آزادگان آماده شو.</string>
     <string name="why_film_example">نمونهٔ اعلان روی فیلم · ایستگاه فعلی: مهدیه</string>
     <string name="why_music_example">نمونهٔ اعلام در هدفون · «ایستگاه بعد، قصر فیروزه»</string>
+    <string name="why_film_preview">دیدن نمونهٔ اعلان روی فیلم</string>
+    <string name="why_music_preview">شنیدن نمونهٔ اعلام ایستگاه</string>
 </resources>

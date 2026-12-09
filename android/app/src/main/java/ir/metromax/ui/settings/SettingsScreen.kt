@@ -48,7 +48,6 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
     val tracking by vm.tracking.collectAsStateWithLifecycle()
-    val deviceId by vm.deviceId.collectAsStateWithLifecycle()
     val reference by vm.reference.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -57,21 +56,6 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PermissionsPanel(showAll = true)
-
-        SectionCard(stringResource(R.string.settings_device)) {
-            val id = deviceId.orEmpty()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SelectionContainer(Modifier.weight(1f)) {
-                    Text(id, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                }
-                TextButton(onClick = { context.copy(id) }) { Text(stringResource(R.string.settings_copy)) }
-            }
-            Text(
-                stringResource(R.string.settings_device_hint, id.take(8)),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
 
         SectionCard(stringResource(R.string.settings_group_stations)) {
             Text(stringResource(R.string.settings_group_stations_hint), style = MaterialTheme.typography.bodySmall,

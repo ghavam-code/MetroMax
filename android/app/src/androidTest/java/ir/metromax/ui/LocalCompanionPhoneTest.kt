@@ -65,7 +65,8 @@ class LocalCompanionPhoneTest {
         assertNotEquals(selection.planningOrigin(a), selection.planningOrigin(b))
         assertEquals(a, selection.copy(origin = a).planningOrigin(b))
         assertNull(selection.origin)
-        for (acc in listOf(100f, 101f)) assertNull(resolve(35.7, acc, 200000))
+        for (acc in listOf(100f, 150f, 199f)) assertNotNull(resolve(35.7, acc, 200000))
+        for (acc in listOf(200f, 201f)) assertNull(resolve(35.7, acc, 200000))
         assertNull(resolve(35.7, 99f, 1))
         assertNull(resolve(35.7, 99f, 200000, false))
     }

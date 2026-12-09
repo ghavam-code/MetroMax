@@ -8,12 +8,13 @@ object RecentFix {
     fun isUsable(fix: GpsFix?, now: Long): Boolean =
         fix != null && now - fix.timeMillis <= MAX_AGE_MS && fix.accuracyM <= MAX_ACCURACY_M
 
-    private const val ORIGIN_ACCURACY_M = 100f
+    private const val ORIGIN_ACCURACY_M = 200f
 
-    /** A fresh in-city position with strictly sub-100-metre accuracy can start a walking route. */
+    /** A fresh in-city position with strictly sub-200-metre accuracy can seed route planning. */
     fun usableOrigin(fix: GpsFix?, map: CityMap, now: Long): Boolean =
-        isUsableIn(fix, map, now) && fix != null && fix.accuracyM >= 0f &&
-            fix.accuracyM < ORIGIN_ACCURACY_M && fix.timeMillis <= now
+        fix != null && now - fix.timeMillis in 0..MAX_AGE_MS &&
+            fix.accuracyM >= 0f && fix.accuracyM < ORIGIN_ACCURACY_M &&
+            fix.lat in map.south..map.north && fix.lon in map.west..map.east
 
     /** Usable and inside the chosen city's map: elsewhere it is no start for a trip there. */
     fun isUsableIn(fix: GpsFix?, map: CityMap, now: Long): Boolean =

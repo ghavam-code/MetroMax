@@ -8,7 +8,7 @@
     <string name="chat_room_train">%1$s • قطار شماره %2$s</string>
     <string name="chat_room_station">ایستگاه %1$s</string>
     <string name="chat_room_none">هنوز اتاقی مشخص نیست</string>
-    <string name="chat_offline">سرور گفتگو هنوز راه‌اندازی نشده؛ پیام‌ها فعلاً فقط روی گوشی شما می‌مانند و همراه سفر ثبت می‌شوند. با راه‌اندازی سرور، مسافران همین قطار آن‌ها را می‌بینند.</string>
+    <string name="chat_offline">ارتباط با اتاق گفتگو برقرار نیست. اتصال اینترنت را بررسی کنید.</string>
     <string name="chat_start_tracking">گفتگو و بازی فقط وقتی فعال است که اتاقی مشخص باشد: با شروع سفر، اتاق از روی قطاری که سوار شده‌اید (یا ایستگاهی که در آن هستید) خودکار انتخاب می‌شود.</string>
     <string name="chat_empty">هنوز پیامی نیست. اولین نفر باشید!</string>
     <string name="chat_placeholder">پیام به مسافران این قطار…</string>
@@ -351,4 +351,7 @@
     <string name="feature_off">این بخش فعلاً غیرفعال است.</string>
     <string name="need_pro_kyc2">اشتراک پرو و احراز هویت مرحلهٔ دو لازم است.</string>
     <string name="need_pro_kyc3">اشتراک پرو و احراز هویت مرحلهٔ سه لازم است.</string>
+    <string name="duel_choose_opponent">با چه کسی بازی می‌کنید؟</string>
+    <string name="duel_against_bot">با ربات</string>
+    <string name="duel_two_people">دو نفر روی همین گوشی</string>
 </resources>

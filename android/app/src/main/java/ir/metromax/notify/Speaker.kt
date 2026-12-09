@@ -21,8 +21,10 @@ class Speaker(private val context: Context) {
         if (clips.isEmpty()) return
         stop()
         // The voice plays on the alarm stream at the app's own loudness, not the phone's media or ringer level.
-        volume.apply(volumePercent, holdMs = 15_000L)
-        play(clips, 0, Notifications.alarmAudio, AppVolume.gain(volumePercent))
+        if (alarmStream) volume.apply(volumePercent, holdMs = 15_000L)
+        val attributes = if (alarmStream) Notifications.alarmAudio else AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+        play(clips, 0, attributes, AppVolume.gain(volumePercent))
     }
 
     private fun exists(name: String) = runCatching { context.assets.openFd("voice/$name.mp3").close() }.isSuccess

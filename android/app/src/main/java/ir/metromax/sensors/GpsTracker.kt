@@ -70,6 +70,20 @@ class GpsTracker(private val context: Context) {
         latest = null
     }
 
+    /** A recent Android location may seed a route while the satellite receiver obtains its own fix. */
+    @SuppressLint("MissingPermission")
+    fun lastKnownOrigins(): List<GpsFix> {
+        if (!granted()) return emptyList()
+        return manager?.getProviders(true).orEmpty().mapNotNull { provider ->
+            try {
+                manager?.getLastKnownLocation(provider)?.toFix()
+            } catch (error: RuntimeException) {
+                Log.w(TAG, "Cached location unavailable for ${provider}", error)
+                null
+            }
+        }
+    }
+
     private fun granted() =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 

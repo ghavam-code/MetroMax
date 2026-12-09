@@ -40,7 +40,7 @@ class OverlayBanner(private val context: Context) {
         if (!Permissions.canDrawOverlays(context)) return
         handler.post {
             dismiss()
-            val view = buildView(title, subtitle, colors.ifEmpty { listOf(DEFAULT_COLOR) }, titleSp, badge)
+            val view = previewView(title, subtitle, colors, titleSp, badge)
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -69,6 +69,11 @@ class OverlayBanner(private val context: Context) {
         current?.let { runCatching { windowManager?.removeView(it) } }
         current = null
     }
+
+    /** Builds the actual station banner for embedding in an in-app preview. */
+    fun previewView(title: String, subtitle: String?, colors: List<Int> = emptyList(),
+        titleSp: Float = DEFAULT_TITLE_SP, badge: String? = null): View =
+        buildView(title, subtitle, colors.ifEmpty { listOf(DEFAULT_COLOR) }, titleSp, badge)
 
     private fun buildView(title: String, subtitle: String?, colors: List<Int>, titleSp: Float, badge: String?): View {
         val card = LinearLayout(context).apply {

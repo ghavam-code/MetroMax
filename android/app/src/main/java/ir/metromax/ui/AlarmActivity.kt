@@ -66,7 +66,7 @@ class AlarmActivity : ComponentActivity() {
                 // Back never ends the alarm.
                 BackHandler(true) {}
                 // A new alarm rings over the old question: the alarm is seen first.
-                if (missed != null && !tracking.alarmRinging) {
+                if (!test && missed != null && !tracking.alarmRinging) {
                     MissedScreen(
                         missed, network, settings.alarmStopsBefore,
                         onApplyAdvice = { n -> vm.updateSettings { it.copy(alarmStopsBefore = n) } },

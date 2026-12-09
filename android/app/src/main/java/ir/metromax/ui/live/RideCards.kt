@@ -40,8 +40,6 @@ import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.engine.TransferInstruction
 import ir.metromax.model.MetroNetwork
-import ir.metromax.schedule.JourneyEta
-import ir.metromax.schedule.TehranClock
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.components.TextDisc
 import ir.metromax.util.format.persianDigits
@@ -55,7 +53,7 @@ import androidx.compose.ui.graphics.Color
  */
 @Composable
 fun TransferCard(
-    t: TransferInstruction, network: MetroNetwork, journey: JourneyEta?, here: Boolean, stopsUntil: Int?,
+    t: TransferInstruction, network: MetroNetwork, here: Boolean, stopsUntil: Int?,
     walking: Boolean = false,
 ) {
     val station = network.stationById[t.stationId]?.nameFa ?: return
@@ -86,13 +84,6 @@ fun TransferCard(
             Step("۲", if (towards != null) stringResource(R.string.ride_board_line_towards, to.nameFa, towards)
                 else stringResource(R.string.transfer_step_walk, to.nameFa), toColor)
             nextStop?.let { Step("۳", stringResource(R.string.transfer_step_next, it), toColor) }
-            // Departure of the leg after the change, from the timetable.
-            journey?.legs?.firstOrNull { it.fromStation == t.stationId && it.lineId == t.toLineId }?.departS?.let { dep ->
-                Text(
-                    stringResource(R.string.ride_depart_from, station, persianDigits(TehranClock.hhmm(dep))),
-                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
-                )
-            }
         }
     }
 }

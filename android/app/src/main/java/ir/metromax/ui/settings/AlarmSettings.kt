@@ -68,7 +68,8 @@ internal fun AlarmSettings(settings: AppSettings, vm: MainViewModel) {
     SectionCard(stringResource(R.string.settings_alarm)) {
         Text(stringResource(R.string.settings_alarm_hint), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Toggle(R.string.settings_heads_up, settings.alarmNotify) { v -> vm.updateSettings { it.copy(alarmNotify = v) } }
+        Toggle(R.string.settings_alarm_notification, settings.alarmNotify) { v -> vm.updateSettings { it.copy(alarmNotify = v) } }
+        Toggle(R.string.settings_alarm_full_screen, settings.alarmFullScreen) { v -> vm.updateSettings { it.copy(alarmFullScreen = v) } }
         Toggle(R.string.settings_alarm_vibrate, settings.alarmVibrate) { v -> vm.updateSettings { it.copy(alarmVibrate = v) } }
         Toggle(R.string.settings_speak, settings.alarmSpeak) { v -> vm.updateSettings { it.copy(alarmSpeak = v) } }
         Toggle(R.string.settings_alarm_quiz, settings.alarmQuiz) { v -> vm.updateSettings { it.copy(alarmQuiz = v) } }
