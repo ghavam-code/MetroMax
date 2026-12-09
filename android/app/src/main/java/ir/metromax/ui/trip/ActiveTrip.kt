@@ -69,8 +69,11 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
             val planner = remember(network, ref.lineTimes) { TripPlanner(network, ref.lineTimes) }
             val way = remember(from, destination, nowS / 60) { planner.plan(from, destination, nowS) }
             if (way != null) {
-                RoutePlanView(way, network, nowS, tracked = if (way.tripLegs { network.lineById[it]?.mode }.isNotEmpty()) way.rides
-                    else way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }?.rides.orEmpty())
+                RoutePlanView(way, network, nowS, tracked = when {
+                    way.tripLegs { network.lineById[it]?.mode }.isNotEmpty() -> way.rides
+                    state.transit == TransitMode.BRT -> way.rides.filter { network.lineById[it.lineId]?.mode == TransitMode.BRT }
+                    else -> way.metroPart { network.lineById[it]?.mode == TransitMode.METRO }?.rides.orEmpty()
+                })
                 // The map of a mixed way sits under the suggested route.
                 WayPanel(way, network, ref.mapPlane, from, destination)
             }

@@ -37,7 +37,10 @@ class RoomPeerPhoneTest {
             } while (true)
         }
         val replay = call("chat_messages", buildJsonObject { put("p_room",room); put("p_after",0) }).jsonArray
-        assertEquals(2,replay.size)
-        assertEquals(1,replay.count { it.jsonObject.getValue("mine").jsonPrimitive.boolean })
+        val rows = replay.map { it.jsonObject }
+        assertEquals(rows.size, rows.map { it.getValue("message_id") }.distinct().size)
+        assertEquals(1, rows.count { it["body"]?.jsonPrimitive?.content == "phone" })
+        assertEquals(1, rows.count { it["body"]?.jsonPrimitive?.content == "peer" })
+        assertEquals(1, rows.count { it["mine"]?.jsonPrimitive?.booleanOrNull == true })
     }
 }

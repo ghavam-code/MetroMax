@@ -55,3 +55,8 @@ replay_pid*.log
 
 
 shahkar.txt
+
+# Local Obsidian settings and access requests
+/obsidian-vault/.obsidian/
+/security-vault/
+obsidian-vault

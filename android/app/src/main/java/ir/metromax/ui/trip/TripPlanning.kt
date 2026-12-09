@@ -284,7 +284,11 @@ private fun MixedTripStart(
     }
     FavouriteTripsPanel(vm, ref)
     if (!canTrack) Banner(stringResource(R.string.trip_pro_only))
-    RoutePlanView(way, network, route.nowS, tracked = if (legs.isNotEmpty()) way.rides else metroPart?.rides.orEmpty())
+    RoutePlanView(way, network, route.nowS, tracked = when {
+        legs.isNotEmpty() -> way.rides
+        busTrip && busStop?.lat != null -> way.rides.filter { network.lineById[it.lineId]?.mode == TransitMode.BRT }
+        else -> metroPart?.rides.orEmpty()
+    })
     WayPanel(way, network, ref.mapPlane, from, destination)
 }
 

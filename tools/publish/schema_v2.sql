@@ -1633,7 +1633,11 @@ alter table public.room_duel enable row level security;
 revoke all on public.room_duel from public, anon, authenticated;
 comment on table public.room_duel is 'بازی دوز دو مسافر در اتاق سفر';
 
-alter table public.room_duel add column if not exists bot_slot smallint check (bot_slot in (1,2) and second_player is null);
+alter table public.room_duel add column if not exists bot_slot smallint;
+alter table public.room_duel drop constraint if exists room_duel_check;
+alter table public.room_duel drop constraint if exists room_duel_bot_slot_check;
+alter table public.room_duel add constraint room_duel_bot_slot_check
+    check (bot_slot is null or (bot_slot in (1,2) and second_player is null));
 create or replace function public.duel_winner(board text) returns text
 language sql immutable strict set search_path='' as $$
     select substr(board,a,1) from (values (1,2,3),(4,5,6),(7,8,9),(1,4,7),(2,5,8),(3,6,9),(1,5,9),(3,5,7)) as lines(a,b,c)

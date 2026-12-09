@@ -15,7 +15,7 @@
     <string name="live_eta">رسیدن حدود %1$s</string>
     <string name="sched_title">قطار شما (طبق برنامه رسمی)</string>
     <string name="sched_title_brt">زمان تقریبی رسیدن (از میانگین زمان هر ایستگاه)</string>
-    <string name="sched_no_more_brt">این ساعت BRT این خط کار نمی‌کند</string>
+    <string name="sched_no_more_brt">برای ادامهٔ این مسیر، زمان حرکت اتوبوس در دسترس نیست.</string>
     <string name="sched_train">قطار شماره %1$s • %2$s</string>
     <string name="sched_on_time">طبق برنامه</string>
     <string name="sched_off_schedule">خارج از برنامه</string>
@@ -28,7 +28,8 @@
     <string name="sched_minutes">%1$s دقیقه</string>
     <string name="sched_now">الان</string>
     <string name="sched_note">زمان‌ها از برنامه رسمی مترو است و ممکن است کمی جابه‌جا شود.</string>
-    <string name="sched_leg">%1$s: حرکت %2$s ← رسیدن %3$s</string>
+    <string name="sched_leg">%1$s · حرکت از %4$s ساعت %2$s، رسیدن به %5$s ساعت %3$s</string>
+    <string name="sched_note_with_bus">زمان اتوبوس از میانگین مدت سفر بین ایستگاه‌ها برآورد می‌شود. زمان قطار از جدول حرکت مترو می‌آید.</string>
     <string name="map_toggle_trains">نمایش قطارها طبق برنامه</string>
     <string name="map_toggle_style">نقشه‌ی جغرافیایی شهر / نقشه‌ی شماتیک</string>
     <string name="live_sheet_empty">با شروع جستجو یا انتخاب مقصد، اطلاعات سفر این‌جا نشان داده می‌شود.</string>

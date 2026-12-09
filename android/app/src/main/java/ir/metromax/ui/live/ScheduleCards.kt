@@ -71,7 +71,7 @@ fun ScheduleCard(info: ScheduleInfo, network: MetroNetwork, destinationId: Int?)
             if (train != null) HorizontalDivider(Modifier.padding(vertical = 8.dp))
             JourneyLines(journey, network, destinationId, onBoardKnown = train != null)
         }
-        Text(stringResource(R.string.sched_note), style = MaterialTheme.typography.labelSmall,
+        Text(stringResource(if (brt) R.string.sched_note_with_bus else R.string.sched_note), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -97,7 +97,7 @@ fun JourneyLines(journey: JourneyEta, network: MetroNetwork, destinationId: Int?
         if (leg.departS != null && leg.arriveS != null) {
             val text = if (i == 0 && !leg.onBoard) {
                 stringResource(R.string.sched_leg, line?.nameFa.orEmpty() + " " + network.routeName(leg.routeId),
-                    clock(leg.departS), clock(leg.arriveS))
+                    clock(leg.departS), clock(leg.arriveS), from, network.stationById[leg.toStation]?.nameFa.orEmpty())
             } else {
                 stringResource(R.string.sched_transfer, from, line?.nameFa.orEmpty() + " " + network.routeName(leg.routeId),
                     clock(leg.departS), persianDigits(((leg.waitS ?: 0) + 59) / 60))
