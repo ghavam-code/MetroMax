@@ -521,6 +521,10 @@ def main() -> None:
             with conn.cursor() as cur:
                 cur.execute(schema)
                 seed(cur)
+                # On a fresh database the compatibility rows are created by seed().
+                start = 'insert into public."ALL_Section_IsActive_Subscription_Account"'
+                end = 'create table if not exists public."Detail_Subscription_Section_Info"'
+                cur.execute(schema[schema.index(start):schema.index(end)])
                 missing = describe(cur)
                 if missing:
                     sys.exit("no Persian description for: " + ", ".join(missing))

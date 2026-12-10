@@ -70,9 +70,9 @@ import ir.metromax.wallet.UserCode
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun VendorsList(vm: CommerceViewModel, network: MetroNetwork, lineId: String?, query: String, onPay: (String) -> Unit) {
+fun VendorsList(vm: CommerceViewModel, network: MetroNetwork, city: ir.metromax.model.City, lineId: String?, query: String, onPay: (String) -> Unit) {
     var line by rememberSaveable(lineId) { mutableStateOf(lineId) }
-    val vendors by remember(line) { vm.vendors(line) }.collectAsStateWithLifecycle(emptyList())
+    val vendors by remember(line, city) { vm.vendors(line, city) }.collectAsStateWithLifecycle(emptyList())
     val me = vm.deviceIdOrEmpty()
     val q = query.trim()
     val shown = if (q.isEmpty()) vendors else vendors.filter { it.name.contains(q, true) || it.ownerName.contains(q, true) || it.sells.contains(q, true) }
@@ -135,16 +135,17 @@ fun VendorsList(vm: CommerceViewModel, network: MetroNetwork, lineId: String?, q
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun VendorForm(network: MetroNetwork, initial: VendorEntity, onDismiss: () -> Unit, onSave: (VendorEntity) -> Unit) {
+internal fun VendorForm(network: MetroNetwork, city: ir.metromax.model.City, initial: VendorEntity, onDismiss: () -> Unit, onSave: (VendorEntity) -> Unit) {
     var v by remember { mutableStateOf(initial) }
-    var lines by remember { mutableStateOf(initial.lineIds.toSet()) }
-    var stations by remember { mutableStateOf(initial.stationIds) }
+    var lines by remember { mutableStateOf(initial.lineIds.filter { it in network.lineById }.toSet()) }
+    var stations by remember { mutableStateOf(initial.stationIds.filter { it in network.stationById }) }
     var picking by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial.id == 0L) R.string.vendors_register else R.string.vendors_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CommerceCityField(city)
                 OutlinedTextField(v.name, { v = v.copy(name = it.take(40)) }, label = { Text(stringResource(R.string.vendors_name)) }, singleLine = true)
                 OutlinedTextField(v.sells, { v = v.copy(sells = it.take(80)) }, label = { Text(stringResource(R.string.vendors_sells)) }, singleLine = true)
                 Text(stringResource(R.string.vendors_lines), style = MaterialTheme.typography.labelLarge)

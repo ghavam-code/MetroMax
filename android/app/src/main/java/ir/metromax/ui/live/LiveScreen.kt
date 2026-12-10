@@ -5,6 +5,7 @@ import ir.metromax.planner.Place
 import ir.metromax.ui.trip.placeOfStation
 import ir.metromax.model.RecentFix
 import ir.metromax.tracking.contract.TrackingProblem
+import ir.metromax.tracking.contract.TrackingState
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -53,15 +54,19 @@ import ir.metromax.ui.map.StationFocus
 @Composable
 fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
     val reference by vm.reference.collectAsStateWithLifecycle()
-    val state by vm.tracking.collectAsStateWithLifecycle()
+    val tracked by vm.tracking.collectAsStateWithLifecycle()
     val advisor by vm.advisor.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val guided by vm.guidedWay.collectAsStateWithLifecycle()
+    val offlineCity by vm.offlineTripCity.collectAsStateWithLifecycle()
+    val offlineRoute by vm.offlineRoute.collectAsStateWithLifecycle()
+    val places by vm.tripPlaces.collectAsStateWithLifecycle()
+    val offline = offlineCity != null && offlineCity == reference?.city
+    val state = if (offline) TrackingState() else tracked
     val here = stringResource(R.string.place_here)
     val network = reference?.network
     val gate = rememberPermissionGate()
-    // A stray touch must not end the ride: stopping and cancelling ask first.
-    val confirmStop = rememberConfirm(R.string.confirm_stop_title, R.string.confirm_stop_text, R.string.confirm_stop_yes)
+    // A stray touch must not end the ride: cancelling asks first.
     val confirmCancel = rememberConfirm(R.string.confirm_cancel_title, R.string.confirm_cancel_text, R.string.confirm_cancel_yes)
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     // The station sign and the line-change guide at the top can be folded away to see more of the map.
@@ -73,7 +78,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
     Box(Modifier.fillMaxSize()) {
         reference?.let { ref ->
             LiveMap(
-                state, ref.network, ref.metro, ref.brt, ref.timetable, advisor, ref.mapPlane,
+                state, ref.network, ref.metro, ref.brt, ref.timetable.takeUnless { offline }, advisor.takeUnless { offline }, ref.mapPlane,
                 pro = ir.metromax.profile.AccessPolicy.allows(profile.access(), ir.metromax.profile.Feature.LIVE_TRAINS), closed = ref.closed,
                 // With a position of the phone's own the way is shown first (from here, walk included), in the trip section.
                 onSetDestination = { dest, fix ->
@@ -86,7 +91,8 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                         onOpenTrip()
                     }
                 },
-                guided = guided,
+                guided = if (offline) offlineRoute?.takeIf { it.matches(places.origin, places.destination) }?.way else guided,
+                offline = offline,
                 modifier = Modifier.fillMaxSize(),
                 focus = focus,
             )
@@ -98,8 +104,12 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ir.metromax.ui.trip.RouteSearchStatus(vm)
-            if (reference?.knowledge?.isEmpty == true) {
+            if (offline) {
+                Banner(stringResource(R.string.trip_offline_mode)) {
+                    Button(onClick = onOpenTrip) { Text(stringResource(R.string.tab_trip)) }
+                }
+            } else ir.metromax.ui.trip.RouteSearchStatus(vm)
+            if (!offline && reference?.knowledge?.isEmpty == true) {
                 Banner(stringResource(R.string.no_cell_data_banner))
             }
             if (state.trackingOn && state.problem == TrackingProblem.LOCATION_OFF) {
@@ -123,15 +133,15 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                 }
             }
             // Folded: only a small button to open the board again (open, its fold arrow is on the board itself).
-            if (network != null && !infoOpen) {
+            if (!offline && network != null && !infoOpen) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     SmallFloatingActionButton(onClick = { infoOpen = true }) {
                         Icon(Icons.Default.ExpandMore, stringResource(R.string.live_toggle_info))
                     }
                 }
             }
-            if (network != null && infoOpen) {
-                StationBoard(state, network, onStart = onOpenTrip, onStop = { confirmStop(vm::stopTracking) }, compact = true,
+            if (!offline && network != null && infoOpen) {
+                StationBoard(state, network, onStart = onOpenTrip, compact = true,
                     onFindStation = { id -> focus = StationFocus(id, System.nanoTime()) }, onCollapse = { infoOpen = false })
                 // No questions while tracking: the station is shown here and notified, never asked.
                 state.estimate.trip?.takeIf { state.trackingOn }?.let { trip ->
@@ -165,7 +175,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                 }
             }
         }
-        if (network != null) {
+        if (!offline && network != null) {
             // Back closes the sheet first.
             BackHandler(enabled = sheetOpen) { sheetOpen = false }
             if (sheetOpen) {

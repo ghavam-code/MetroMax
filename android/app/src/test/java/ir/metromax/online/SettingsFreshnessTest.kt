@@ -6,7 +6,7 @@ import org.junit.Test
 class SettingsFreshnessTest {
     @Test fun reconnectOnlyFetchesWhenDueIncludingAfterClockRollback() {
         val last = 100L
-        val hour = SettingsFreshness.HOUR_MS
+        val hour = SettingsFreshness.FOREGROUND_MS
         assertTrue(SettingsFreshness.due(0, last))
         assertFalse(SettingsFreshness.due(last, last + hour - 1))
         assertTrue(SettingsFreshness.due(last, last + hour))

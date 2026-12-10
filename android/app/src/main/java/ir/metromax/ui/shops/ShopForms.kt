@@ -34,18 +34,19 @@ import ir.metromax.ui.components.StationPickerField
 import androidx.compose.foundation.lazy.LazyRow
 
 @Composable
-internal fun ShopForm(network: MetroNetwork, initial: ShopEntity, onDismiss: () -> Unit, onSave: (ShopEntity) -> Unit) {
+internal fun ShopForm(network: MetroNetwork, city: ir.metromax.model.City, initial: ShopEntity, onDismiss: () -> Unit, onSave: (ShopEntity) -> Unit) {
     var s by remember { mutableStateOf(initial) }
     var opens by remember { mutableStateOf(hmPlain(initial.opensMin)) }
     var closes by remember { mutableStateOf(hmPlain(initial.closesMin)) }
     val o = parseHm(opens)
     val c = parseHm(closes)
-    val valid = s.name.isNotBlank() && s.stationId > 0 && o != null && c != null
+    val valid = s.name.isNotBlank() && s.stationId in network.stationById && o != null && c != null
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial.id == 0L) R.string.shops_register else R.string.shops_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CommerceCityField(city)
                 StationPickerField(stringResource(R.string.shops_station), network, s.stationId.takeIf { it > 0 }, { s = s.copy(stationId = it ?: 0) }, modeFilter = true)
                 OutlinedTextField(s.name, { s = s.copy(name = it) }, label = { Text(stringResource(R.string.shops_name)) }, singleLine = true)
                 // A scrollable row keeps every category reachable in a narrow dialog.

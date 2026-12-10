@@ -8,12 +8,16 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import ir.metromax.profile.ProPlan
 
 /**
  * The server's settings (table base_setting: one row per setting, owner Dec 2026). A name the app does not know is
  * ignored and a row that is missing falls back to the app's own default, so the server can never break the app.
  */
-data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), private val texts: Map<String, String> = emptyMap()) {
+data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), private val texts: Map<String, String> = emptyMap(),
+    val subscriptionPlans: List<ProPlan> = ir.metromax.profile.ProPlans.all) {
     private val hasPolicy = (ints.keys + texts.keys).any {
         it.startsWith("IsActive_") || it.startsWith("Subscription_") || it.startsWith("Account_")
     }
@@ -71,7 +75,9 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
         fun parse(text: String): BaseSettings = decoded(text) ?: BaseSettings()
 
         internal fun decoded(text: String): BaseSettings? = runCatching {
-            val rows = json.parseToJsonElement(text) as JsonArray
+            val payload = json.parseToJsonElement(text)
+            val snapshot = payload as? JsonObject
+            val rows = if (snapshot == null) payload as JsonArray else snapshot.getValue("settings") as JsonArray
             val ints = HashMap<String, Long>()
             val texts = HashMap<String, String>()
             for (row in rows) {
@@ -80,7 +86,33 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
                 o["int_value"]?.jsonPrimitive?.longOrNull?.let { ints[name] = it }
                 o["text_value"]?.jsonPrimitive?.contentOrNull?.let { texts[name] = it }
             }
-            BaseSettings(ints, texts)
+            if (snapshot == null) return@runCatching BaseSettings(ints, texts)
+            val seen = mutableSetOf<String>()
+            for (row in snapshot.getValue("sections") as JsonArray) {
+                val section = row.jsonObject
+                val key = section.getValue("section_key").jsonPrimitive.content
+                require(seen.add(key))
+                ints["IsActive_$key"] = if (requireNotNull(section.getValue("is_active").jsonPrimitive.booleanOrNull)) 1 else 0
+                texts["Subscription_$key"] = section.getValue("subscription").jsonPrimitive.content.also { require(it in setOf("free", "pro")) }
+                texts["Account_$key"] = section.getValue("account").jsonPrimitive.content.also {
+                    require(it in setOf("NotVerify", "Verify_1", "Verify_2", "Verify_3"))
+                }
+            }
+            val ids = mutableSetOf<String>()
+            val plans = (snapshot.getValue("plans") as JsonArray).mapNotNull { row ->
+                val plan = row.jsonObject
+                val id = plan.getValue("plan_id").jsonPrimitive.content
+                require(ids.add(id))
+                if (!requireNotNull(plan.getValue("is_active").jsonPrimitive.booleanOrNull)) return@mapNotNull null
+                fun number(key: String) = requireNotNull(plan.getValue(key).jsonPrimitive.longOrNull)
+                val months = number("duration_months").also { require(it in 1..120) }
+                val price = number("price_toman").also { require(it in 30..1_000_000_000) }
+                val purchase = number("purchase_discount_percent").also { require(it in 0..100) }
+                val renew = number("renewal_discount_percent").also { require(it in 0..100) }
+                ProPlan(id, months.toInt(), price, purchase.toInt(), renew.toInt())
+            }
+            require(ids.isNotEmpty())
+            BaseSettings(ints, texts, plans)
         }.getOrNull()
     }
 }

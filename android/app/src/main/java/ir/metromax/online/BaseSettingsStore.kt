@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The server's settings kept on the phone (reference data, docs/DATABASE_DESIGN.md §10): read at start from the copy,
@@ -24,7 +25,8 @@ class BaseSettingsStore(context: Context) {
     suspend fun refresh(): Boolean = lock.withLock {
         if (!SettingsFreshness.due(prefs.getLong(KEY_FETCHED, 0), System.currentTimeMillis())) return true
         val text = try {
-            OnlineDatabase.select("base_setting", "select=name,int_value,text_value") { it.bufferedReader().readText() }
+            val result = ServerApi.call("app_settings_snapshot", JsonObject(emptyMap()))
+            (result as? ServerResult.Ok)?.value?.toString()
         } catch (error: IOException) {
             Log.w("BaseSettings", "Settings download interrupted", error)
             null

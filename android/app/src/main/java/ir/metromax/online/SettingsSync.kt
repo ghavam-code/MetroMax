@@ -9,6 +9,7 @@ import androidx.work.*
 import ir.metromax.MetroApp
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /** Refreshes settings independently of uploads and account registration, including after process death. */
 class SettingsSync(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -25,15 +26,25 @@ class SettingsSync(context: Context, params: WorkerParameters) : CoroutineWorker
         /** One callback for the application lifetime; capability changes only trigger work on gaining usable internet. */
         fun schedule(app: MetroApp) {
             val manager = WorkManager.getInstance(app)
-            manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<SettingsSync>(SettingsFreshness.HOUR_MS, TimeUnit.MILLISECONDS)
+            manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<SettingsSync>(SettingsFreshness.BACKGROUND_MS, TimeUnit.MILLISECONDS)
                     .setConstraints(online).build())
             fun soon() {
                 manager.enqueueUniqueWork(CONNECTED, ExistingWorkPolicy.KEEP,
                     OneTimeWorkRequestBuilder<SettingsSync>().setConstraints(online).build())
             }
             soon()
-            ContextCompat.getSystemService(app, ConnectivityManager::class.java)?.registerDefaultNetworkCallback(
+            val connectivity = ContextCompat.getSystemService(app, ConnectivityManager::class.java) ?: return
+            app.container.appScope.launch {
+                while (true) {
+                    delay(SettingsFreshness.FOREGROUND_MS)
+                    val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+                    if (OnlineDatabase.configured && capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true) {
+                        app.container.baseSettings.refresh()
+                    }
+                }
+            }
+            connectivity.registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
                     private var valid: Network? = null
                     override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {

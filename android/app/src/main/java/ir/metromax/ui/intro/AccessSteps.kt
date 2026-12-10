@@ -83,6 +83,7 @@ private fun AccessPage(access: Access, onGiven: () -> Unit, onLater: () -> Unit)
 
     val runtime = access.missingRuntime(context).isNotEmpty()
     Title(stringResource(access.label))
+    if (access.essential) Body(stringResource(R.string.intro_access_context))
     why(access)?.let { Body(stringResource(it)) }
     Spacer(Modifier.height(24.dp))
     ActionRow(

@@ -4,9 +4,10 @@ package ir.metromax.profile
  * Subscription plans. Prices are placeholders to be set by the business (one place);
  * buying needs a payment gateway / store billing, which needs the server.
  */
-data class ProPlan(val id: String, val months: Int, val priceToman: Long) {
+data class ProPlan(val id: String, val months: Int, val priceToman: Long,
+    val purchaseDiscount: Int = 0, val renewalDiscount: Int = ProPlans.RENEW_DISCOUNT_PERCENT) {
     /** Renewing while still Pro: [ProPlans.RENEW_DISCOUNT_PERCENT] off. */
-    fun price(renewal: Boolean): Long = if (renewal) priceToman * (100 - ProPlans.RENEW_DISCOUNT_PERCENT) / 100 else priceToman
+    fun price(renewal: Boolean): Long = priceToman * (100 - if (renewal) renewalDiscount else purchaseDiscount) / 100
 }
 
 object ProPlans {

@@ -59,6 +59,7 @@ fun AdminScreen(vm: CommerceViewModel) {
     val network = reference?.network
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        reference?.let { ref -> item { CommerceFixtureButton(ref) } }
         if (vm.devToolsAvailable) item {
             val me by vm.profile.collectAsStateWithLifecycle()
             SectionCard(stringResource(R.string.admin_roles_title)) {

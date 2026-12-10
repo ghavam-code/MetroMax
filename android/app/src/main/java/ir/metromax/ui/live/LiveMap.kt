@@ -64,6 +64,7 @@ internal fun LiveMap(
     onSetDestination: (Int, GpsFix?) -> Unit, modifier: Modifier = Modifier,
     /** The walk and bus of the ride being followed. */
     guided: GuidedWay? = null,
+    offline: Boolean = false,
     /** A station found with the board's search: centred and opened (its card), like a tap on it. */
     focus: StationFocus? = null,
     /** Lines not open yet: drawn greyed with a "closed" sign on the metro map, nothing more. */
@@ -76,8 +77,9 @@ internal fun LiveMap(
     // The GPS found a BRT stop: show the BRT layer, with the stop's pulsing dot.
     val atBrtStop = state.brtStopId != null
     LaunchedEffect(atBrtStop, guided?.id) { if (atBrtStop && guided == null) layers = layers.showBus() }
-    val rideLines = remember(guided, state.trackingOn) {
-        guided?.takeIf { state.trackingOn }?.way?.rides.orEmpty().mapTo(HashSet()) { it.lineId }
+    val showWay = state.trackingOn || offline
+    val rideLines = remember(guided, showWay) {
+        guided?.takeIf { showWay }?.way?.rides.orEmpty().mapTo(HashSet()) { it.lineId }
     }
     LaunchedEffect(guided?.id) { guided?.let { layers = layers.walking(it.id) } }
     val stationFound = state.trackingOn && (state.estimate.stationId != null || atBrtStop)
@@ -112,8 +114,8 @@ internal fun LiveMap(
     }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     // The walk (and bus) of a guided ride, while it is followed.
-    val walkOverlay = remember(guided, geometry, state.trackingOn) {
-        guided?.takeIf { state.trackingOn }?.let { WayOnMap.of(it.way, geometry, it.from, it.to).overlay }
+    val drawnWay = remember(guided, geometry, showWay) {
+        guided?.takeIf { showWay }?.let { WayOnMap.of(it.way, geometry, it.from, it.to) }
     }
     val trip = state.estimate.trip
     val path = remember(trip) { trip?.plan?.mapTo(HashSet()) { it.stationId }.orEmpty() }
@@ -136,10 +138,11 @@ internal fun LiveMap(
     val fix = state.gps
     val fixFresh = RecentFix.isUsable(fix, System.currentTimeMillis())
     // Outside a ride the phone's own receiver shows where the user is (owner, Nov 2026), only while this screen is visible.
-    val phoneFix = rememberPhoneFix(enabled = !state.trackingOn, maxAgeMs = RecentFix.MAX_AGE_MS)
+    val phoneFix = rememberPhoneFix(enabled = !state.trackingOn && !offline, maxAgeMs = RecentFix.MAX_AGE_MS)
     val phoneFresh = RecentFix.isUsable(phoneFix, System.currentTimeMillis())
     LaunchedEffect(focus) { focus?.let { selected = it.stationId } }
     val gpsPoint: Offset? = when {
+        offline -> null
         !state.trackingOn -> phoneFix?.takeIf { phoneFresh }?.let { geometry.project(it.lat, it.lon) }
         state.brtStopId != null && geometry.points.containsKey(state.brtStopId) -> state.brtStopId?.let { geometry.points[it] }
         fix != null && fixFresh -> geometry.project(fix.lat, fix.lon)
@@ -153,13 +156,13 @@ internal fun LiveMap(
             estimate = mapEstimate,
             riding = riding,
             destinationId = trip?.trip?.destinationId,
-            pathStations = path,
+            pathStations = if (offline) drawnWay?.stations.orEmpty() else path,
             selectedStationId = selected,
             onStationTap = { selected = it.takeIf { (metroOn || brtOn) && it !in closedOnly } },
             modifier = Modifier.fillMaxSize(),
             timetable = timetable,
             ownTrain = ownTrain,
-            liveTrainsAllowed = pro,
+            liveTrainsAllowed = pro && !offline,
             onTrainsLocked = { trainsLocked = true },
             passedStations = passed,
             gpsPoint = gpsPoint,
@@ -171,19 +174,20 @@ internal fun LiveMap(
             metroShown = metroOn,
             hideNetwork = !metroOn && !brtOn && rideLines.isEmpty(),
             onToggleMetro = { layers = layers.toggleMetro() },
-            trainsOn = trainsOn,
+            trainsOn = trainsOn && !offline,
             onTrainsToggle = { layers = layers.toggleTrains() },
             focus = focus,
-            overlay = walkOverlay,
+            overlay = drawnWay?.overlay,
+            fitBounds = if (offline) drawnWay?.bounds else null,
         )
-        if (trainsLocked) {
+        if (trainsLocked && !offline) {
             Box(Modifier.align(Alignment.TopCenter).padding(top = 120.dp, start = 10.dp, end = 10.dp)) {
                 Banner(stringResource(R.string.pro_live_trains_locked))
             }
         }
         // A tapped station: its name, lines, "set as destination" and the next trains - over the bottom of the map.
         val station = selected?.let { network.stationById[it] }
-        if (station != null) {
+        if (station != null && !offline) {
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = 340.dp)
                     .padding(start = 8.dp, end = 8.dp, bottom = 72.dp)

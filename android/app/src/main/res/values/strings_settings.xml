@@ -9,7 +9,7 @@
     <string name="gate_reason_switch">«موقعیت مکانی» گوشی باید روشن باشد. در صفحه‌ی بعد آن را روشن کنید و برگردید.</string>
     <string name="gate_reason_alarm">برای اینکه هشدار رسیدن به مقصد روی صفحه‌ی قفل هم نمایش داده شود، اجازه‌ی «هشدار تمام‌صفحه» را بدهید.</string>
     <string name="gate_reason_battery">برای اینکه با خاموش شدن صفحه جستجو قطع نشود، در صفحهٔ بعد «اجازه» را بزنید.</string>
-    <string name="gate_reason_overlay">برای نمایش نام ایستگاه روی بقیه‌ی برنامه‌ها، اجازه‌ی «نمایش روی برنامه‌های دیگر» را بدهید.</string>
+    <string name="gate_reason_overlay">تا وقتی برنامهٔ دیگری باز است، هشدار مقصد یا تعویض خط روی صفحه دیده شود.</string>
     <string name="gate_reason_refused">بدون این دسترسی مترومکس نمی‌تواند کار کند. می‌توانید آن را در تنظیمات گوشی بدهید.</string>
     <string name="gate_reason_location">برای پیدا کردن موقعیت شما و گذاشتن آن به‌عنوان مبدا، مترومکس به دسترسی «موقعیت مکانی» نیاز دارد. موقعیت شما فقط روی گوشی استفاده می‌شود.</string>
     <string name="gate_continue">ادامه</string>
@@ -175,8 +175,9 @@
     <string name="intro_later">بعداً</string>
     <string name="intro_why_notifications">برای اعلام ایستگاه‌ها و زنگ رسیدن به مقصد.</string>
     <string name="intro_why_full_screen">تا زنگ مقصد روی صفحهٔ قفل هم دیده شود.</string>
-    <string name="intro_why_overlay">تا وقتی در برنامهٔ دیگری هستید، نام ایستگاه بالای صفحه نشان داده شود.</string>
-    <string name="intro_why_battery">تا گوشی در طول سفر مترومکس را برای صرفه‌جویی در باتری نبندد.</string>
+    <string name="intro_why_overlay">تا وقتی برنامهٔ دیگری باز است، هشدار مقصد یا تعویض خط روی صفحه دیده شود.</string>
+    <string name="intro_why_battery">تا مسیریابی با خاموش شدن صفحه یا باز کردن برنامه‌ای دیگر ادامه پیدا کند.</string>
+    <string name="intro_access_context">این دسترسی‌ها برای ادامهٔ مسیر و اعلام به‌موقع ایستگاه‌ها هستند. هرکدام را می‌توانید بعداً در تنظیمات تغییر دهید.</string>
     <string name="intro_oem_title">اجرای پس‌زمینه</string>
     <string name="intro_oem_important">این تنظیم مهم است: با آن مترومکس در پس‌زمینه کار می‌کند و شما در طول سفر می‌توانید با گوشی‌تان هر کاری که می‌خواهید بکنید. فیلم زیر را ببینید، تنظیمات را باز کنید و بعد «انجام دادم» را بزنید.</string>
     <string name="intro_ready_title">همه چیز آماده است</string>

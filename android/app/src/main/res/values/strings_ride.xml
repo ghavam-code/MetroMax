@@ -49,7 +49,8 @@
     <string name="route_stops">%1$s ایستگاه</string>
     <string name="route_ride_from_to">از «%1$s» تا «%2$s»</string>
     <string name="route_ride_times">انتظار حدود %1$s دقیقه • در راه %2$s دقیقه</string>
-    <string name="route_estimate_note">زمان‌ها تخمینی‌اند (میانگین انتظار و زمان هر ایستگاه). بخش‌هایی که «ردیابی می‌شود» دارند، در سفر دنبال و اعلام می‌شوند.</string>
+    <string name="route_estimate_note">زمان‌ها تخمینی‌اند (میانگین انتظار و زمان هر ایستگاه).</string>
+    <string name="route_estimate_tracked_note">زمان‌ها تخمینی‌اند. بخش‌هایی که «ردیابی می‌شود» دارند، در سفر دنبال و اعلام می‌شوند.</string>
     <string name="shared_title">این مکان مبدا است یا مقصد؟</string>
     <string name="shared_as_destination">مقصد</string>
     <string name="shared_as_origin">مبدا</string>
@@ -153,6 +154,12 @@
     <string name="motion_train_unknown">در حال سنجش…</string>
     <string name="tracking_on_short">در حال جستجو</string>
     <string name="stop_tracking_short">توقف</string>
+    <string name="trip_city_title">می‌خواهید به نقشهٔ متروی %1$s بروید؟</string>
+    <string name="trip_city_message">با «بله» سفر فعلی متوقف می‌شود. با «خیر» فقط مسیر را روی نقشهٔ %1$s می‌بینید.</string>
+    <string name="trip_city_yes">بله</string>
+    <string name="trip_city_no">خیر</string>
+    <string name="trip_offline_mode">نمایش آفلاین مسیر</string>
+    <string name="trip_offline_close">بستن مسیر</string>
     <string name="live_details">جزئیات فنی</string>
     <string name="stat_stations">ایستگاه‌های پیموده</string>
     <string name="stat_new_stations">ایستگاه‌های تازه</string>

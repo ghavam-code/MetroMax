@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
 import ir.metromax.data.shops.ShopDiscount
+import ir.metromax.data.shops.CommerceCities
+import androidx.compose.runtime.key
 import ir.metromax.profile.can
 import ir.metromax.profile.Feature
 import androidx.compose.foundation.Image
@@ -63,7 +65,8 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
     val shop by remember { vm.myShop }.collectAsStateWithLifecycle(null)
     val vendor by remember { vm.myVendor }.collectAsStateWithLifecycle(null)
     val catalog by vm.catalog.collectAsStateWithLifecycle()
-    val network = reference?.network ?: return
+    val ref = reference ?: return
+    val network = ref.network
     var editShop by remember { mutableStateOf<ShopEntity?>(null) }
     var editVendor by remember { mutableStateOf<VendorEntity?>(null) }
     var submitted by remember { mutableStateOf(false) }
@@ -125,10 +128,22 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
     }
 
     editShop?.let { e ->
-        ShopForm(network, e, onDismiss = { editShop = null }, onSave = { saved -> vm.saveShop(saved) {}; editShop = null; submitted = true })
+        val city = CommerceCities.resolve(e.cityId, catalog, listOf(e.stationId)) ?: ref.city
+        val choices = if (city == ref.city) network else catalog?.cityNetwork(city) ?: return@let
+        key(city, e.id) {
+            ShopForm(choices, city, e, onDismiss = { editShop = null }, onSave = { saved ->
+                vm.saveShop(saved, city) { editShop = null; submitted = true }
+            })
+        }
     }
     editVendor?.let { e ->
-        VendorForm(network, e, onDismiss = { editVendor = null }, onSave = { saved -> vm.saveVendor(saved); editVendor = null; submitted = true })
+        val city = CommerceCities.resolve(e.cityId, catalog, e.stationIds, e.lineIds) ?: ref.city
+        val choices = if (city == ref.city) network else catalog?.cityNetwork(city) ?: return@let
+        key(city, e.id) {
+            VendorForm(choices, city, e, onDismiss = { editVendor = null }, onSave = { saved ->
+                vm.saveVendor(saved, city) { editVendor = null; submitted = true }
+            })
+        }
     }
     if (submitted) {
         AlertDialog(

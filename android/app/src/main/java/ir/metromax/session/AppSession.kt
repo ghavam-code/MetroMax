@@ -1,6 +1,8 @@
 package ir.metromax.session
 
 import ir.metromax.planner.GuidedWay
+import ir.metromax.planner.TripCityDecision
+import ir.metromax.model.City
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import ir.metromax.planner.LinkResult
@@ -69,6 +71,10 @@ class AppSession(private val container: AppContainer) {
 
     /** The walk and bus of the ride being followed (the live map draws it). */
     val guidedWay = MutableStateFlow<GuidedWay?>(null)
+
+    /** The city question and the route-only mode belong to the trip, independently of the visible tab. */
+    internal val tripCityDecision = MutableStateFlow<TripCityDecision?>(null)
+    internal val offlineTripCity = MutableStateFlow<City?>(null)
 
     /** A place that came in from another app and waits for "origin or destination?". */
     val sharedPlace = MutableStateFlow<LinkResult.Found?>(null)

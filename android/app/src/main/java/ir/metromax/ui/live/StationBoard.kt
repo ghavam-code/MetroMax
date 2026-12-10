@@ -30,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -67,18 +66,17 @@ import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
-import ir.metromax.ui.theme.StopRed
 import ir.metromax.ui.theme.lineColor
 
 /**
  * The station sign: where you are, in large type on a dark board (as in the stations),
  * with the line's colour as a stripe, the previous and next stops, and the live status.
- * It also holds the start / stop button, so the main action is always in the same place.
+ * The trip action opens the trip page, where the passenger can review or cancel it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StationBoard(
-    state: TrackingState, network: MetroNetwork, onStart: () -> Unit, onStop: () -> Unit,
+    state: TrackingState, network: MetroNetwork, onStart: () -> Unit,
     /** Over the full-screen map: smaller type, no status pills, a little see-through. */
     compact: Boolean = false,
     /** Not tracking: a station found with the search box (null: no search box, the old "tracking off" line). */
@@ -116,16 +114,13 @@ fun StationBoard(
                 onCollapse?.let { FoldButton(it) }
                 if (lines.isNotEmpty()) LineBadges(lines, 26)
                 if (state.trackingOn) {
-                    // Red in every theme: stopping must never be mistaken for anything else.
                     Button(
-                        onClick = onStop,
-                        colors = ButtonDefaults.buttonColors(containerColor = StopRed, contentColor = Color.White),
+                        onClick = onStart,
+                        colors = ButtonDefaults.buttonColors(containerColor = TripButtonGreen, contentColor = BoardInk),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.heightIn(min = 36.dp),
                     ) {
-                        Icon(Icons.Default.Stop, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.stop_tracking_short))
+                        Text(stringResource(R.string.tab_trip))
                     }
                 }
             }
@@ -214,6 +209,8 @@ fun StationBoard(
         }
     }
 }
+
+private val TripButtonGreen = Color(0xFF86EFAC)
 
 @Composable
 private fun StopLabel(label: String, name: String?, modifier: Modifier, align: TextAlign) {

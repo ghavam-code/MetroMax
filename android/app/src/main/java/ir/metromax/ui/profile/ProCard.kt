@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,7 +62,8 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile) {
                 Text(stringResource(R.string.pro_active_until, persianDigits(JalaliDate.of(until).label()), persianDigits(days)),
                     color = BoardAccent, style = MaterialTheme.typography.titleSmall)
             }
-            ProPlans.all.forEach { plan ->
+            val server by vm.serverSettings.collectAsStateWithLifecycle()
+            server.subscriptionPlans.forEach { plan ->
                 OutlinedButton(
                     onClick = {
                         vm.buyPro(plan) { r ->
@@ -78,7 +80,7 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         val shown = ProPlans.applyCredit(plan.price(renewal = pro), profile.inviteCreditDays).first
                         Text(stringResource(R.string.pro_plan, persianDigits(plan.months), toman(shown)), color = OnBoard)
-                        if (pro || profile.inviteCreditDays > 0) Text(
+                        if (shown < plan.priceToman) Text(
                             stringResource(R.string.pro_plan_was, toman(plan.priceToman)), color = OnBoardMuted,
                             style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.LineThrough),
                         )

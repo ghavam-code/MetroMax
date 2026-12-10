@@ -54,14 +54,24 @@ import ir.metromax.ui.theme.OnBoardMuted
 @Composable
 fun ShopsScreen(vm: CommerceViewModel, initialStationId: Int?, initialShopId: Long? = null, onPay: (String) -> Unit) {
     val reference by vm.reference.collectAsStateWithLifecycle()
+    val ref = reference ?: return
+    androidx.compose.runtime.key(ref.city) { CityShopsScreen(vm, ref, initialStationId, initialShopId, onPay) }
+}
+
+/** Resets the station list and its filters when the selected city changes. */
+@Composable
+private fun CityShopsScreen(vm: CommerceViewModel, ref: ir.metromax.data.reference.ReferenceData, initialStationId: Int?, initialShopId: Long?, onPay: (String) -> Unit) {
     val state by vm.tracking.collectAsStateWithLifecycle()
-    val network = reference?.network ?: return
-    var stationId by rememberSaveable(initialStationId) { mutableStateOf(initialStationId ?: state.estimate.stationId) }
+    val catalog by vm.catalog.collectAsStateWithLifecycle()
+    val network = ref.network
+    var stationId by rememberSaveable(initialStationId) {
+        mutableStateOf(initialStationId?.takeIf { it in network.stationById } ?: state.estimate.stationId?.takeIf { it in network.stationById })
+    }
     // While tracking, the list follows the station we are at, until the user picks another one.
     var picked by rememberSaveable(initialStationId) { mutableStateOf(initialStationId != null) }
     LaunchedEffect(state.trackingOn, state.estimate.stationId) {
         val here = state.estimate.stationId
-        if (state.trackingOn && !picked && here != null) stationId = here
+        if (state.trackingOn && !picked && here in network.stationById) stationId = here
     }
     var openShop by rememberSaveable(initialShopId) { mutableStateOf(initialShopId) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -71,9 +81,9 @@ fun ShopsScreen(vm: CommerceViewModel, initialStationId: Int?, initialShopId: Lo
     val shopId = openShop
     if (shopId != null) {
         BackHandler { openShop = null }
-        ShopDetail(vm, network, shopId, onBack = { openShop = null }, onEdit = { editing = it }, onPay = onPay)
+        ShopDetail(vm, ref, shopId, fromProfile = shopId == initialShopId, onBack = { openShop = null }, onEdit = { editing = it }, onPay = onPay)
     } else {
-        val shops by remember(stationId) { vm.shops(stationId) }.collectAsStateWithLifecycle(emptyList())
+        val shops by remember(stationId) { vm.shops(stationId, ref.city) }.collectAsStateWithLifecycle(emptyList())
         var vendorsTab by rememberSaveable { mutableStateOf(false) }
         Column(Modifier.fillMaxSize()) {
         // Shops in the stations | street vendors (people, paid by their wallet code).
@@ -88,7 +98,7 @@ fun ShopsScreen(vm: CommerceViewModel, initialStationId: Int?, initialShopId: Lo
             placeholder = { Text(stringResource(if (vendorsTab) R.string.vendors_search else R.string.shops_search)) },
         )
         if (vendorsTab) {
-            VendorsList(vm, network, state.estimate.lineId, query, onPay)
+            VendorsList(vm, network, ref.city, state.estimate.lineId?.takeIf { it in network.lineById }, query, onPay)
         } else Box(Modifier.fillMaxSize()) {
             LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -106,7 +116,7 @@ fun ShopsScreen(vm: CommerceViewModel, initialStationId: Int?, initialShopId: Lo
                 }
                 item {
                     StationPickerField(stringResource(R.string.shops_station), network, stationId, { stationId = it; picked = true },
-                        emptyText = stringResource(R.string.shops_all_stations), allowClear = true)
+                        emptyText = stringResource(R.string.shops_all_stations), allowClear = true, modeFilter = true)
                 }
                 if (shops.isEmpty()) {
                     item { SectionCard { Text(stringResource(R.string.shops_empty), style = MaterialTheme.typography.bodyMedium) } }
@@ -123,10 +133,14 @@ fun ShopsScreen(vm: CommerceViewModel, initialStationId: Int?, initialShopId: Lo
         }
     }
     editing?.let { shop ->
-        ShopForm(network, shop, onDismiss = { editing = null }, onSave = { saved ->
-            vm.saveShop(saved) { id -> openShop = id }
-            editing = null
-            submitted = true
+        val city = ir.metromax.data.shops.CommerceCities.resolve(shop.cityId, catalog, listOf(shop.stationId)) ?: ref.city
+        val choices = if (city == ref.city) network else catalog?.cityNetwork(city) ?: return@let
+        ShopForm(choices, city, shop, onDismiss = { editing = null }, onSave = { saved ->
+            vm.saveShop(saved, city) { id ->
+                openShop = id
+                editing = null
+                submitted = true
+            }
         })
     }
     if (submitted) {

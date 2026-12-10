@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
 import ir.metromax.data.shops.ProductEntity
+import ir.metromax.data.shops.CommerceCities
+import ir.metromax.data.reference.ReferenceData
 import ir.metromax.data.shops.ShopEntity
 import ir.metromax.data.shops.ShopStatus
 import ir.metromax.model.MetroNetwork
@@ -64,13 +66,22 @@ import ir.metromax.ui.theme.OnBoardMuted
 
 @Composable
 internal fun ShopDetail(
-    vm: CommerceViewModel, network: MetroNetwork, shopId: Long, onBack: () -> Unit, onEdit: (ShopEntity) -> Unit, onPay: (String) -> Unit,
+    vm: CommerceViewModel, ref: ReferenceData, shopId: Long, fromProfile: Boolean,
+    onBack: () -> Unit, onEdit: (ShopEntity) -> Unit, onPay: (String) -> Unit,
 ) {
     val shop by remember(shopId) { vm.shop(shopId) }.collectAsStateWithLifecycle(null)
+    val catalog by vm.catalog.collectAsStateWithLifecycle()
+    val device by vm.deviceId.collectAsStateWithLifecycle()
+    val s = shop ?: return
+    val mine = s.ownerDevice == device
+    val city = CommerceCities.resolve(s.cityId, catalog, listOf(s.stationId))
+    if (city != ref.city && !(fromProfile && mine)) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.shops_empty)) }
+        return
+    }
+    val network = if (city == null || city == ref.city) ref.network else catalog?.cityNetwork(city) ?: return
     val products by remember(shopId) { vm.products(shopId) }.collectAsStateWithLifecycle(emptyList())
     val reviews by remember(shopId) { vm.reviews(shopId) }.collectAsStateWithLifecycle(emptyList())
-    val s = shop ?: return
-    val mine = s.ownerDevice == vm.deviceIdOrEmpty()
     var product by remember { mutableStateOf<ProductEntity?>(null) }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

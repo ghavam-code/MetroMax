@@ -90,6 +90,7 @@ fun RoutePlanView(way: PlannedWay, network: MetroNetwork, nowS: Int, tracked: Li
             }
         }
     }
-    Text(stringResource(R.string.route_estimate_note), style = MaterialTheme.typography.labelSmall,
+    val note = if (tracked.isEmpty()) R.string.route_estimate_note else R.string.route_estimate_tracked_note
+    Text(stringResource(note), style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
 }

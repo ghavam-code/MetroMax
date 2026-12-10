@@ -34,6 +34,7 @@ data class VendorEntity(
     @ColumnInfo(name = "wallet_discount", defaultValue = "0") val walletDiscount: Int = 0,
     /** Invite code of the user who brought this seller in. */
     @ColumnInfo(name = "invited_by", defaultValue = "") val invitedBy: String = "",
+    @ColumnInfo(name = "city_id", defaultValue = "") val cityId: String = "",
 ) {
     val lineIds: List<String> get() = (lines.split(',') + listOfNotNull(lineId)).filter { it.isNotBlank() }.distinct()
     val stationIds: List<Int> get() = stations.split(',').mapNotNull { it.trim().toIntOrNull() }

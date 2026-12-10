@@ -54,6 +54,7 @@ data class ShopEntity(
     @ColumnInfo(name = "wallet_discount", defaultValue = "0") val walletDiscount: Int = 0,
     /** Invite code of the user who brought this seller in (they earn a mission once an admin approves). */
     @ColumnInfo(name = "invited_by", defaultValue = "") val invitedBy: String = "",
+    @ColumnInfo(name = "city_id", defaultValue = "") val cityId: String = "",
 ) {
     val payable: Boolean get() = active && !removed && status == ShopStatus.APPROVED && ownerCode.isNotEmpty()
     fun isOpenAt(time: LocalTime): Boolean {
@@ -117,6 +118,7 @@ data class ShopSummary(
     val rating: Double?,
     val reviews: Int,
     val products: Int,
+    @ColumnInfo(name = "city_id") val cityId: String,
 )
 
 data class StationCount(val station: Int, val n: Int)

@@ -7,6 +7,7 @@ import ir.metromax.profile.can
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metromax.data.shops.ProductEntity
+import ir.metromax.data.shops.CommerceCities
 import ir.metromax.data.shops.ReviewEntity
 import ir.metromax.data.shops.ShopEntity
 import ir.metromax.data.shops.ShopStatus
@@ -14,6 +15,7 @@ import ir.metromax.data.shops.VendorEntity
 import ir.metromax.ui.MetroViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -29,6 +31,7 @@ import ir.metromax.missions.MissionKind
 import ir.metromax.profile.Feature
 import ir.metromax.profile.Invites
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import ir.metromax.model.City
 
 /** Shops and street vendors in the stations: browsing, the user's own, and admin review. */
 class CommerceViewModel(application: Application) : MetroViewModel(application) {
@@ -41,7 +44,11 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
     val shopsShared: Boolean get() = shopRepo.shared
 
-    fun shops(stationId: Int?) = shopRepo.shops(stationId, deviceIdOrEmpty())
+    /** Holds public results inside the requested city, including older records without a stored city. */
+    fun shops(stationId: Int?, city: City) = combine(
+        deviceId.flatMapLatest { shopRepo.shops(stationId, it.orEmpty()) }, catalog,
+    ) { list, known -> list.filter { CommerceCities.resolve(it.cityId, known, listOf(it.stationId)) == city } }
+
     fun shop(id: Long) = shopRepo.shop(id)
     fun products(shopId: Long) = shopRepo.products(shopId)
     fun reviews(shopId: Long) = shopRepo.reviews(shopId)
@@ -50,16 +57,18 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
      * Saves the user's shop. Only a verified person may register, one shop and one stall at most; the owner's
      * real name and verification go with it.
      */
-    fun saveShop(shop: ShopEntity, onSaved: (Long) -> Unit) {
+    fun saveShop(shop: ShopEntity, city: City, onSaved: (Long) -> Unit) {
         val p = profile.value
         // A shop is registered by access level 3: Pro, verified, national card and business licence handed in.
         if (!p.can(Feature.REGISTER_SHOP)) return
         viewModelScope.launch {
             val me = deviceIdOrEmpty()
-            if (shop.id == 0L && shopRepo.mine(me).first() != null) return@launch
+            val existing = shopRepo.mine(me).first()
+            val savedCity = existing?.let { CommerceCities.resolve(it.cityId, catalog.value, listOf(it.stationId)) }
+            if (!maySave(shop.id, existing?.id, savedCity, city, listOf(shop.stationId))) return@launch
             onSaved(shopRepo.saveShop(shop.copy(
                 ownerDevice = me, ownerCode = session.userCode.value.orEmpty(),
-                ownerName = p.displayName, ownerVerified = p.verified,
+                ownerName = p.displayName, ownerVerified = p.verified, cityId = city.id,
             )))
         }
     }
@@ -96,24 +105,41 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
 
     // --- Street vendors ---
 
-    fun vendors(lineId: String?) = vendorRepo.list(deviceIdOrEmpty()).map { list -> list.filter { it.worksOn(lineId) } }
+    /** A vendor with no specific line still belongs to just the city of registration. */
+    fun vendors(lineId: String?, city: City) = combine(
+        deviceId.flatMapLatest { vendorRepo.list(it.orEmpty()) }, catalog,
+    ) { list, known ->
+        list.filter { it.worksOn(lineId) && CommerceCities.resolve(it.cityId, known, it.stationIds, it.lineIds) == city }
+    }
 
     /** New or edited: back to the admins before it is public. */
-    fun saveVendor(v: VendorEntity) {
+    fun saveVendor(v: VendorEntity, city: City, onSaved: () -> Unit) {
         val code = session.userCode.value ?: return
         val p = profile.value
         // A stall is registered by access level 2: Pro, verified and the national card handed in.
         if (!p.can(Feature.REGISTER_VENDOR)) return
         viewModelScope.launch {
             val me = deviceIdOrEmpty()
-            if (v.id == 0L && vendorRepo.mine(me).first() != null) return@launch
+            val existing = vendorRepo.mine(me).first()
+            val savedCity = existing?.let { CommerceCities.resolve(it.cityId, catalog.value, it.stationIds, it.lineIds) }
+            if (!maySave(v.id, existing?.id, savedCity, city, v.stationIds, v.lineIds)) return@launch
             val waiting = v.copy(
                 ownerDevice = me, ownerCode = code, status = ShopStatus.PENDING,
-                ownerName = p.displayName, ownerVerified = p.verified,
+                ownerName = p.displayName, ownerVerified = p.verified, cityId = city.id,
                 stations = v.stationIds.take(VendorEntity.MAX_STATIONS).joinToString(","),
             )
             if (v.id == 0L) vendorRepo.insert(waiting) else vendorRepo.update(waiting)
+            onSaved()
         }
+    }
+
+    /** Rejects a stale form or a city change on an existing listing before touching Room. */
+    private fun maySave(id: Long, existing: Long?, savedCity: City?, city: City, stations: List<Int>, lines: List<String> = emptyList()): Boolean {
+        val current = reference.value ?: return false
+        if ((id == 0L && existing != null) || (id != 0L && id != existing)) return false
+        if (city != (savedCity ?: current.city)) return false
+        val network = if (current.city == city) current.network else catalog.value?.cityNetwork(city) ?: return false
+        return CommerceCities.accepts(network, stations, lines)
     }
 
     // --- Admin review ---

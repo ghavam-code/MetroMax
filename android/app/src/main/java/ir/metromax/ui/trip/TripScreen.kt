@@ -24,6 +24,7 @@ import ir.metromax.ui.components.rememberNow
 fun TripScreen(vm: MainViewModel, onOpenLive: () -> Unit = {}) {
     val reference by vm.reference.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
+    val offlineCity by vm.offlineTripCity.collectAsStateWithLifecycle()
     val ref = reference ?: return
     /** Short route (icons) instead of the detailed one. */
     var summary by rememberSaveable { mutableStateOf(false) }
@@ -36,7 +37,11 @@ fun TripScreen(vm: MainViewModel, onOpenLive: () -> Unit = {}) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val active = trip
-        if (active != null) ActiveTrip(vm, ref, active, route) else TripPlanning(vm, ref, route, onOpenLive)
+        when {
+            offlineCity == ref.city -> OfflineTrip(vm, ref, route.nowS)
+            active != null -> ActiveTrip(vm, ref, active, route)
+            else -> TripPlanning(vm, ref, route, onOpenLive)
+        }
     }
 }
 

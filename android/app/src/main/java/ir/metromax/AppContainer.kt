@@ -110,6 +110,15 @@ class AppContainer(context: Context) {
     )
     /** Shops in the stations; local until verification of levels 2-3 exists (the server's functions are ready: seller_*). */
     val shops: ShopRepository = LocalShopRepository { shopDb.dao() }
+
+    /** Creates the fixture catalog only when the owner explicitly requests it in the management edition. */
+    internal suspend fun seedCommerceFixtures(ref: ir.metromax.data.reference.ReferenceData) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            ir.metromax.data.shops.CommerceFixtures.seed(shopDb, ref,
+                app.getString(R.string.admin_fixture_shop), app.getString(R.string.admin_fixture_vendor),
+                app.resources.getStringArray(R.array.admin_fixture_products).toList(),
+                app.resources.getStringArray(R.array.admin_fixture_areas).toList())
+        }
     val guide = GuideRepository(app)
     val stories = StoryRepository(app)
     /** The trips the person saved under a name. */

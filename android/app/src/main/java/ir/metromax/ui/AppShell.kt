@@ -153,6 +153,7 @@ private fun MainUi(vm: MainViewModel) {
     SharedPlaceDialogs(vm) { nav.go(SectionKeys.TRIP) }
 
     val tracking by vm.tracking.collectAsStateWithLifecycle()
+    val offlineCity by vm.offlineTripCity.collectAsStateWithLifecycle()
     val reference by vm.reference.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val admin by vm.isAdmin.collectAsStateWithLifecycle()
@@ -177,6 +178,10 @@ private fun MainUi(vm: MainViewModel) {
         drawerContent = {
             val theme = ThemeMode.entries.firstOrNull { it.name == settings.themeMode } ?: ThemeMode.SYSTEM
             MenuSheet(section, profile, admin, unread, inboxUnread, access, theme, { mode -> vm.updateSettings { it.copy(themeMode = mode.name) } }) { s ->
+                if (s.key == SectionKeys.SHOPS) {
+                    nav.openShopId = null
+                    nav.shopsStation = null
+                }
                 nav.go(s.key)
                 scope.launch { drawer.close() }
             }
@@ -184,15 +189,16 @@ private fun MainUi(vm: MainViewModel) {
     ) {
         Scaffold(
             topBar = {
-                val here = tracking.estimate.stationId?.let { reference?.network?.stationById?.get(it)?.nameFa }
-                BrandBar(section, running = tracking.trackingOn, pro = pro, unread = unread > 0 || inboxUnread > 0,
+                val here = tracking.estimate.stationId?.takeIf { offlineCity == null }?.let { reference?.network?.stationById?.get(it)?.nameFa }
+                BrandBar(section, running = tracking.trackingOn && offlineCity == null, pro = pro, unread = unread > 0 || inboxUnread > 0,
                     onMenu = { scope.launch { drawer.open() } }, stationName = here)
             },
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             Column(Modifier.padding(padding)) {
-            // What to do now on the ride, whatever screen is open.
-            reference?.network?.let { RideAlertStrip(tracking, it) }
+            // Until the stop command completes, the old trip must not leak its status into route preview.
+            if (offlineCity == null) reference?.network?.let { RideAlertStrip(tracking, it) }
+            ir.metromax.ui.trip.TripCityDialog(vm) { nav.go(SectionKeys.LIVE) }
             // A notice from the server while it is being worked on.
             val server by vm.serverSettings.collectAsStateWithLifecycle()
             if (server.maintenance) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {

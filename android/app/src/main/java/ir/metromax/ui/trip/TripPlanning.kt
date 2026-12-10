@@ -110,7 +110,7 @@ internal fun TripPlanning(vm: MainViewModel, ref: ReferenceData, route: RouteVie
 
 /** The two ends: each a station, the user's position, or a place picked on the map. */
 @Composable
-private fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean) {
+internal fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean, offerLocation: Boolean = true) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
@@ -136,7 +136,7 @@ private fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean) {
         },
         recentStations = settings.recentOrigins[ref.city.id].orEmpty(),
         onAutomatic = if (canTrack) ({ vm.setOrigin(null); originMessage = null }) else null,
-        onMyLocation = {
+        onMyLocation = if (offerLocation) ({
             gate(PermissionNeed.LOCATION) {
                 scope.launch {
                     val place = myPlace(context, state.gps, ref, here, near)
@@ -144,7 +144,7 @@ private fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean) {
                     if (place != null) vm.setOrigin(place)
                 }
             }
-        },
+        }) else null,
         pins = settings.pinnedOrigins,
         onPinsChange = { list -> vm.updateSettings { it.copy(pinnedOrigins = list) } },
         message = originMessage,

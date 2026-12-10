@@ -155,14 +155,14 @@ private val CoreSections: List<Section> = with(SectionKeys) {
         Section(TRIP, R.string.tab_trip, Icons.Default.Route, MenuGroup.RIDE) { nav -> TripScreen(viewModel(), onOpenLive = { nav.go(LIVE) }) },
         Section("why_metromax", R.string.why_title, Icons.Default.Info, MenuGroup.RIDE) { WhyMetroMax() },
         Section(GUIDE, R.string.tab_guide, Icons.Default.Explore, MenuGroup.CITY) { nav ->
-            GuideScreen(viewModel(), onOpenShops = { nav.shopsStation = it; nav.go(SHOPS) }, onRoute = { nav.go(LIVE) })
+            GuideScreen(viewModel(), onOpenShops = { nav.openShopId = null; nav.shopsStation = it; nav.go(SHOPS) }, onRoute = { nav.go(LIVE) })
         },
         Section(SHOPS, R.string.tab_shops, Icons.Default.Storefront, MenuGroup.CITY) { nav ->
             ShopsScreen(viewModel(), nav.shopsStation, nav.openShopId, onPay = { nav.payTo = it; nav.go(WALLET) })
         },
         Section(PROFILE, R.string.tab_profile, Icons.Default.AccountCircle, MenuGroup.PEOPLE) { nav ->
             ProfileScreen(viewModel(), onCompetition = { nav.go(COMPETITION) }, onWallet = { nav.go(WALLET) },
-                onOpenShop = { nav.openShopId = it; nav.go(SHOPS) }, onTravel = { nav.go(TRAVEL) },
+                onOpenShop = { nav.shopsStation = null; nav.openShopId = it; nav.go(SHOPS) }, onTravel = { nav.go(TRAVEL) },
                 onMedals = { nav.go(MEDALS) })
         },
         Section(MEDALS, R.string.tab_medals, Icons.Default.WorkspacePremium, MenuGroup.PEOPLE, inMenu = false, parent = PROFILE) {

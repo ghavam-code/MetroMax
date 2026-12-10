@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
 interface ShopDao {
     /** Approved shops, plus the viewer's own in any state. */
     @Query("""SELECT s.id, s.station_id, s.name, s.category, s.opens_min, s.closes_min, s.location, s.verified, s.owner_device, s.status, s.owner_code,
-              s.owner_name, s.owner_verified, s.active, s.removed, s.wallet_discount,
+              s.owner_name, s.owner_verified, s.active, s.removed, s.wallet_discount, s.city_id,
               (SELECT AVG(rating) FROM review r WHERE r.shop_id = s.id) AS rating,
               (SELECT COUNT(*) FROM review r WHERE r.shop_id = s.id) AS reviews,
               (SELECT COUNT(*) FROM product p WHERE p.shop_id = s.id) AS products
@@ -25,7 +25,7 @@ interface ShopDao {
     fun summaries(stationId: Int?, me: String): Flow<List<ShopSummary>>
 
     @Query("""SELECT s.id, s.station_id, s.name, s.category, s.opens_min, s.closes_min, s.location, s.verified, s.owner_device, s.status, s.owner_code,
-              s.owner_name, s.owner_verified, s.active, s.removed, s.wallet_discount,
+              s.owner_name, s.owner_verified, s.active, s.removed, s.wallet_discount, s.city_id,
               NULL AS rating, 0 AS reviews, (SELECT COUNT(*) FROM product p WHERE p.shop_id = s.id) AS products
               FROM shop s WHERE s.status = 'pending' ORDER BY s.created_at""")
     fun pending(): Flow<List<ShopSummary>>
@@ -94,10 +94,11 @@ interface FeedbackDao {
 
 @Database(
     entities = [ShopEntity::class, ProductEntity::class, ReviewEntity::class, FeedbackEntity::class, VendorEntity::class, ShopReportEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = true,
     autoMigrations = [
-        AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8),
     ],
 )
 abstract class ShopDatabase : RoomDatabase() {

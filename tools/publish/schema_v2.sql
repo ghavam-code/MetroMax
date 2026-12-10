@@ -1123,6 +1123,72 @@ language sql stable security definer set search_path = '' as $$
     select public.setting_int('Skipping_pro_and_enable_pro_for_all', 0) = 1 or coalesce(public.pro_until(p_user) > now(), false) $$;
 revoke all on function public.is_pro(bigint) from public, anon, authenticated;
 
+-- Settings are published as one snapshot; legacy policy rows remain for old installations.
+create table if not exists public."ALL_Section_IsActive_Subscription_Account" (
+    section_key text primary key,
+    is_active boolean not null,
+    subscription text not null check (subscription in ('free','pro')),
+    account text not null check (account in ('NotVerify','Verify_1','Verify_2','Verify_3'))
+);
+insert into public."ALL_Section_IsActive_Subscription_Account"
+select substring(a.name from 10), a.int_value=1, s.text_value, k.text_value
+from public.base_setting a
+join public.base_setting s on s.name='Subscription_'||substring(a.name from 10)
+join public.base_setting k on k.name='Account_'||substring(a.name from 10)
+where left(a.name,9)='IsActive_'
+on conflict do nothing;
+
+create table if not exists public."Detail_Subscription_Section_Info" (
+    plan_id text primary key,
+    duration_months integer not null check (duration_months > 0),
+    price_toman bigint check (price_toman between 30 and 1000000000),
+    purchase_discount_percent integer not null default 0 check (purchase_discount_percent between 0 and 100),
+    renewal_discount_percent integer not null default 0 check (renewal_discount_percent between 0 and 100),
+    is_active boolean not null default false check (not is_active or price_toman is not null),
+    sort_order integer not null,
+    updated_at timestamptz not null default statement_timestamp()
+);
+insert into public."Detail_Subscription_Section_Info" values
+    ('pro_1m',1,49000,0,10,true,1,default), ('pro_3m',3,129000,0,10,true,2,default),
+    ('pro_6m',6,null,0,0,false,3,default), ('pro_12m',12,399000,0,10,true,4,default)
+on conflict do nothing;
+
+create or replace function public.touch_subscription_plan() returns trigger
+language plpgsql set search_path='' as $$
+begin
+    new.updated_at := statement_timestamp();
+    return new;
+end $$;
+create or replace trigger touch_subscription_plan before update
+on public."Detail_Subscription_Section_Info" for each row execute function public.touch_subscription_plan();
+
+alter table public."ALL_Section_IsActive_Subscription_Account" enable row level security;
+alter table public."Detail_Subscription_Section_Info" enable row level security;
+revoke all on public."ALL_Section_IsActive_Subscription_Account", public."Detail_Subscription_Section_Info" from public, anon, authenticated;
+
+create or replace function public.mirror_legacy_section_policy() returns trigger
+language plpgsql set search_path='' as $$
+begin
+    update public.base_setting set int_value=new.is_active::integer where name='IsActive_'||new.section_key;
+    update public.base_setting set text_value=new.subscription where name='Subscription_'||new.section_key;
+    update public.base_setting set text_value=new.account where name='Account_'||new.section_key;
+    return new;
+end $$;
+create or replace trigger mirror_legacy_section_policy after insert or update
+on public."ALL_Section_IsActive_Subscription_Account" for each row execute function public.mirror_legacy_section_policy();
+
+create or replace function public.app_settings_snapshot() returns jsonb
+language sql stable security definer set search_path='' as $$
+    select jsonb_build_object(
+        'settings', coalesce((select jsonb_agg(jsonb_build_object('name',name,'int_value',int_value,'text_value',text_value))
+            from public.base_setting where name !~ '^(IsActive|Subscription|Account)_'), '[]'::jsonb),
+        'sections', coalesce((select jsonb_agg(to_jsonb(s)) from public."ALL_Section_IsActive_Subscription_Account" s), '[]'::jsonb),
+        'plans', coalesce((select jsonb_agg(to_jsonb(p) order by p.sort_order,p.plan_id) from public."Detail_Subscription_Section_Info" p), '[]'::jsonb)
+    )
+$$;
+revoke all on function public.app_settings_snapshot() from public;
+grant execute on function public.app_settings_snapshot() to anon, authenticated;
+
 create or replace function public.feature_allowed(p_user bigint, p_feature text) returns boolean
 language sql stable security definer set search_path = '' as $$
     select coalesce(bool_and(coalesce(active.int_value = 1 and
