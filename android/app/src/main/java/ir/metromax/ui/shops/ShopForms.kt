@@ -46,7 +46,7 @@ internal fun ShopForm(network: MetroNetwork, initial: ShopEntity, onDismiss: () 
         title = { Text(stringResource(if (initial.id == 0L) R.string.shops_register else R.string.shops_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StationPickerField(stringResource(R.string.shops_station), network, s.stationId.takeIf { it > 0 }, { s = s.copy(stationId = it ?: 0) })
+                StationPickerField(stringResource(R.string.shops_station), network, s.stationId.takeIf { it > 0 }, { s = s.copy(stationId = it ?: 0) }, modeFilter = true)
                 OutlinedTextField(s.name, { s = s.copy(name = it) }, label = { Text(stringResource(R.string.shops_name)) }, singleLine = true)
                 // A scrollable row keeps every category reachable in a narrow dialog.
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

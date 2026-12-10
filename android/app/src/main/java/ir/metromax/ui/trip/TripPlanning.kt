@@ -126,7 +126,16 @@ private fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean) {
     PlaceField(
         stringResource(if (canTrack) R.string.trip_origin else R.string.trip_origin_required), places.origin, network, ref.mapPlane,
         stringResource(if (canTrack) R.string.trip_origin_auto else R.string.trip_choose),
-        onPick = { vm.setOrigin(it); originMessage = null },
+        onPick = { place ->
+            vm.setOrigin(place)
+            originMessage = null
+            place?.stationId?.let { id ->
+                vm.updateSettings { current -> current.copy(recentOrigins =
+                    ir.metromax.planner.RecentOrigins.record(current.recentOrigins, ref.city.id, id)) }
+            }
+        },
+        recentStations = settings.recentOrigins[ref.city.id].orEmpty(),
+        onAutomatic = if (canTrack) ({ vm.setOrigin(null); originMessage = null }) else null,
         onMyLocation = {
             gate(PermissionNeed.LOCATION) {
                 scope.launch {

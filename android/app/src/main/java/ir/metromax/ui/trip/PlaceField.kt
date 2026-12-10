@@ -64,6 +64,8 @@ fun PlaceField(
     onPinsChange: (List<Int>) -> Unit,
     onMyLocation: (() -> Unit)? = null,
     message: String? = null,
+    recentStations: List<Int> = emptyList(),
+    onAutomatic: (() -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     var onMap by rememberSaveable { mutableStateOf(false) }
@@ -89,6 +91,8 @@ fun PlaceField(
         StationSearchDialog(
             network, onDismiss = { open = false }, onSelect = { onPick(placeOfStation(it)); open = false }, modeFilter = true,
             pins = pins, onPinsChange = onPinsChange,
+            recentStations = recentStations,
+            onAutomatic = onAutomatic?.let { choose -> { choose(); open = false } },
         )
     }
     if (onMap) {

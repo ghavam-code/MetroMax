@@ -77,7 +77,6 @@ fun ProfileScreen(
 ) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val stats by vm.stats.collectAsStateWithLifecycle()
-    val admin by vm.isAdmin.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshStats() }
     val progress = Ranks.progress(Points.of(stats))
     val pro = profile.isPro()
@@ -129,8 +128,7 @@ fun ProfileScreen(
         KycCard(vm, profile)
         MyBusinessCard(viewModel(), onOpenShop)
         InviteCard(vm)
-        BlindAccessCard()
-        ProCard(vm, profile, admin)
+        ProCard(vm, profile)
     }
 }
 

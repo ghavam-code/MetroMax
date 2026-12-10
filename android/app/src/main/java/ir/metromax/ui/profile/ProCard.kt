@@ -40,7 +40,7 @@ import java.time.ZoneId
 import ir.metromax.profile.ProDays
 
 @Composable
-internal fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
+internal fun ProCard(vm: ProfileViewModel, profile: Profile) {
     var message by remember { mutableStateOf<String?>(null) }
     val needsServer = stringResource(R.string.account_needs_server)
     val pro = profile.isPro()
@@ -61,20 +61,6 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
                 Text(stringResource(R.string.pro_active_until, persianDigits(JalaliDate.of(until).label()), persianDigits(days)),
                     color = BoardAccent, style = MaterialTheme.typography.titleSmall)
             }
-            listOf(R.string.pro_feature_avatars, R.string.pro_feature_live_trains, R.string.pro_feature_badge,
-                R.string.pro_feature_icon, R.string.pro_feature_support).forEach {
-                Text("• " + stringResource(it), color = OnBoard, style = MaterialTheme.typography.bodyMedium)
-            }
-            if (pro) {
-                Text(stringResource(R.string.pro_renew_title, persianDigits(ProPlans.RENEW_DISCOUNT_PERCENT)), color = OnBoard,
-                    style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
-            }
-            if (profile.inviteCreditDays > 0) Text(
-                stringResource(R.string.pro_invite_credit, persianDigits(profile.inviteCreditDays)), color = BoardAccent,
-                style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp),
-            )
-            Text(stringResource(R.string.pro_visually_impaired), color = OnBoard, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 6.dp))
             ProPlans.all.forEach { plan ->
                 OutlinedButton(
                     onClick = {
@@ -100,11 +86,7 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile, admin: Boolean) {
                 }
             }
             message?.let { Text(it, color = OnBoardMuted, style = MaterialTheme.typography.bodySmall) }
-            if (admin) {
-                OutlinedButton(onClick = vm::adminTogglePro, border = BorderStroke(1.dp, OnBoardMuted)) {
-                    Text(stringResource(if (pro) R.string.pro_admin_off else R.string.pro_admin_on), color = OnBoardMuted)
-                }
-            }
+
         }
     }
 }

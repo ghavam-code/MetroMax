@@ -59,7 +59,6 @@ fun AdminScreen(vm: CommerceViewModel) {
     val network = reference?.network
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Banner(stringResource(R.string.admin_local)) }
         if (vm.devToolsAvailable) item {
             val me by vm.profile.collectAsStateWithLifecycle()
             SectionCard(stringResource(R.string.admin_roles_title)) {

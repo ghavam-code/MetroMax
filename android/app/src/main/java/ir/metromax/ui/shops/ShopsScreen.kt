@@ -108,7 +108,6 @@ fun ShopsScreen(vm: CommerceViewModel, initialStationId: Int?, initialShopId: Lo
                     StationPickerField(stringResource(R.string.shops_station), network, stationId, { stationId = it; picked = true },
                         emptyText = stringResource(R.string.shops_all_stations), allowClear = true)
                 }
-                if (!vm.shopsShared) item { Banner(stringResource(R.string.shops_local)) }
                 if (shops.isEmpty()) {
                     item { SectionCard { Text(stringResource(R.string.shops_empty), style = MaterialTheme.typography.bodyMedium) } }
                 }

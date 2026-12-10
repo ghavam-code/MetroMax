@@ -39,7 +39,7 @@
     <string name="profile_avatars">آواتار (%1$s شکل)</string>
     <string name="profile_avatars_hint">دو آواتار رایگان است؛ ۹۸ قهرمان ایرانی و جهانی، ورزشکاران و موجودات افسانه‌ای برای اشتراک Pro.</string>
     <string name="profile_avatar_pro_only">این آواتار ویژه اشتراک Pro است.</string>
-    <string name="pro_title">اشتراک مترومکس</string>
+    <string name="pro_title">حمایت از مترومکس</string>
     <string name="pro_active_until">Pro شما تا %1$s فعال است (%2$s روز مانده)</string>
     <string name="pro_feature_avatars">۹۸ آواتار ویژه: رستم، آرش، کاوه، گردآفرید، سیمرغ، ابرقهرمان‌ها، نینجا، اژدها و …</string>
     <string name="pro_feature_badge">نشان رنگین‌کمانی PRO کنار نام شما</string>

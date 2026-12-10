@@ -88,6 +88,8 @@ fun StationSearchDialog(
     network: MetroNetwork, onDismiss: () -> Unit, onSelect: (Station) -> Unit, modeFilter: Boolean = false,
     /** Stations pinned for this choice (up to three) and how to change them; null = no pins here. */
     pins: List<Int> = emptyList(), onPinsChange: ((List<Int>) -> Unit)? = null,
+    recentStations: List<Int> = emptyList(),
+    onAutomatic: (() -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
@@ -127,6 +129,20 @@ fun StationSearchDialog(
                             label = { Text(stringResource(R.string.filter_metro)) })
                         FilterChip(selected = brtOn, onClick = { brtOn = !brtOn }, colors = on,
                             label = { Text(stringResource(R.string.filter_brt)) })
+                        onAutomatic?.let { choose ->
+                            TextButton(onClick = choose) { Text(stringResource(R.string.trip_origin_auto)) }
+                        }
+                    }
+                }
+                val recent = recentStations.mapNotNull(network.stationById::get)
+                if (recent.isNotEmpty() && query.isBlank()) {
+                    Text(stringResource(R.string.trip_recent_origins), style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        recent.forEach { station ->
+                            TextButton(onClick = { onSelect(station) }) {
+                                Text(stringResource(R.string.trip_recent_origin_item, station.nameFa, modeLabel(network, station)))
+                            }
+                        }
                     }
                 }
             }

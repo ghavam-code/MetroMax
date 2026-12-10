@@ -152,6 +152,9 @@ internal fun VendorForm(network: MetroNetwork, initial: VendorEntity, onDismiss:
                     network.lines.forEach { l ->
                         FilterChip(selected = l.id in lines, onClick = { lines = if (l.id in lines) lines - l.id else lines + l.id },
                             label = { Text(l.nameFa) },
+                            border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
+                                enabled = true, selected = l.id in lines, selectedBorderColor = MetroYellow,
+                            ),
                             leadingIcon = { Box(Modifier.size(10.dp).background(lineColor(l.color), RoundedCornerShape(5.dp))) })
                     }
                 }
@@ -184,6 +187,6 @@ internal fun VendorForm(network: MetroNetwork, initial: VendorEntity, onDismiss:
         StationSearchDialog(network, onDismiss = { picking = false }, onSelect = { st ->
             if (st.id !in stations && stations.size < VendorEntity.MAX_STATIONS) stations = stations + st.id
             picking = false
-        })
+        }, modeFilter = true)
     }
 }

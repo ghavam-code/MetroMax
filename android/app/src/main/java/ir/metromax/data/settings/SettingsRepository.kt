@@ -61,6 +61,7 @@ data class AppSettings(
     val alarmVibrate: Boolean = true,
     /** Up to three stations kept at hand in the trip section. */
     val pinnedOrigins: List<Int> = emptyList(),
+    val recentOrigins: Map<String, List<Int>> = emptyMap(),
     val pinnedDestinations: List<Int> = emptyList(),
     /** [ir.metromax.model.City] id: whose metro the app shows. */
     val city: String = City.Default.id,
@@ -102,6 +103,7 @@ class SettingsRepository(private val context: Context) {
         val alarmVolume = intPreferencesKey("alarm_volume")
         val alarmVibrate = booleanPreferencesKey("alarm_vibrate")
         val pinsOrigin = stringPreferencesKey("pinned_origins")
+        val recentOrigins = stringPreferencesKey("recent_origins")
         val pinsDestination = stringPreferencesKey("pinned_destinations")
         val deviceId = stringPreferencesKey("device_id")
         val city = stringPreferencesKey("metro_city")
@@ -159,6 +161,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.alarmVolume] = new.alarmVolume.coerceIn(10, 100)
             p[Keys.alarmVibrate] = new.alarmVibrate
             p[Keys.pinsOrigin] = new.pinnedOrigins.take(3).joinToString(",")
+            p[Keys.recentOrigins] = ir.metromax.planner.RecentOrigins.encode(new.recentOrigins)
             p[Keys.pinsDestination] = new.pinnedDestinations.take(3).joinToString(",")
             p[Keys.city] = City.of(new.city).id
             p[Keys.introDone] = new.introDone
@@ -193,6 +196,7 @@ class SettingsRepository(private val context: Context) {
             alarmVolume = this[Keys.alarmVolume] ?: d.alarmVolume,
             alarmVibrate = this[Keys.alarmVibrate] ?: d.alarmVibrate,
             pinnedOrigins = this[Keys.pinsOrigin].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.take(3),
+            recentOrigins = ir.metromax.planner.RecentOrigins.decode(this[Keys.recentOrigins].orEmpty()),
             pinnedDestinations = this[Keys.pinsDestination].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.take(3),
             city = City.of(this[Keys.city]).id,
             introDone = this[Keys.introDone] ?: d.introDone,

@@ -264,4 +264,6 @@
     <string name="trip_search_expired">در مهلت جست‌وجو مسیر پیدا نشد. دوباره تلاش کنید یا مبدأ را انتخاب کنید.</string>
     <string name="ride_board_line_towards">سوار %1$s به‌سمت %2$s شوید</string>
     <string name="ride_depart_from">حرکت برنامه‌ریزی‌شده از %1$s، ساعت %2$s</string>
+    <string name="trip_recent_origins">مبدأهای اخیر</string>
+    <string name="trip_recent_origin_item">%1$s · %2$s</string>
 </resources>
