@@ -207,4 +207,5 @@
     <string name="settings_reference_unavailable">اطلاعات مسیرها آماده نشد. اتصال اینترنت و تأیید مرحلهٔ اول حساب را بررسی و دوباره تلاش کنید.</string>
     <string name="settings_download_reference">آماده‌سازی مسیرها</string>
     <string name="settings_verify_reference_account">مشاهده و تأیید حساب</string>
+    <string name="settings_dev_reference">محیط آزمایشی تنظیم نشده است. برای دریافت نقشه در نصب تازه، تنظیمات سرور آزمایشی را هنگام ساخت وارد کنید.</string>
 </resources>

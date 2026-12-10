@@ -1,5 +1,8 @@
 import java.time.LocalDate
 import java.time.ZoneId
+import java.security.KeyStore
+import java.security.MessageDigest
+import com.android.build.api.variant.BuildConfigField
 
 plugins {
     alias(libs.plugins.android.application)
@@ -8,6 +11,12 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
 }
+
+val productionSupabaseHost = "dhdfumrmiymbyfdnlois.supabase.co"
+val devSupabaseUrl = providers.gradleProperty("metromaxDevSupabaseUrl").orElse("")
+val devSupabaseKey = providers.gradleProperty("metromaxDevSupabaseKey").orElse("")
+val devVerificationKey = providers.gradleProperty("metromaxDevVerificationKey").orElse("")
+val customDevKeystore = providers.gradleProperty("metromaxDevKeystore")
 
 android {
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
@@ -30,6 +39,7 @@ android {
         // MetroMax's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
         // the profile says so instead of pretending. Set to the https address once the server is up.
         buildConfigField("String", "ACCOUNT_API_URL", "\"\"")
+        buildConfigField("String", "DEV_VERIFICATION_KEY", "\"\"")
         // Every published version stops working on this day (Tehran time) until the person installs a newer one.
         // Set it with each release; the build fails when it is already past.
         val expiresOn = "2027-03-04"
@@ -40,14 +50,28 @@ android {
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"\"")
         // The online database (Supabase). The publishable key is meant to be in apps: it can only do what the row level
         // security of each table allows (read the metro data, add uploads). The database password never goes here.
-        buildConfigField("String", "SUPABASE_URL", "\"https://dhdfumrmiymbyfdnlois.supabase.co\"")
+        buildConfigField("String", "SUPABASE_URL", "\"https://$productionSupabaseHost\"")
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_9Ql9D18qwJmA22116MkV7A_9LzrLKtn\"")
         // SHA-256 of the certificate the published APKs are signed with: a copy signed by anyone else refuses to run.
         // Now the debug key of the build PC (dist/ APKs are signed with it); replace with the release key's when there is one.
         buildConfigField("String", "SIGNER_SHA256", "\"D2:58:E4:09:10:2A:85:4F:80:40:22:69:26:D2:1D:C1:E5:64:9F:62:69:A1:A5:63:50:04:34:D4:80:DF:C9:F7\"")
     }
 
+    val localDebugSigning = signingConfigs.getByName("debug")
+    val devSigning = customDevKeystore.orNull?.let { path ->
+        signingConfigs.create("localDev") {
+            initWith(localDebugSigning)
+            storeFile = file(path)
+        }
+    } ?: localDebugSigning
+
     buildTypes {
+        create("dev") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".dev"
+            signingConfig = devSigning
+            matchingFallbacks += "debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -108,6 +132,48 @@ android {
     // The publisher and JVM replay tests use the PC copy. A fresh phone receives signed rows after account verification.
     androidResources {
         ignoreAssetsPatterns.add("metro.db")
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType("dev")) { variant ->
+        variant.enable = variant.productFlavors.any { it.second == "user" }
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = variant.enable
+    }
+    onVariants(selector().withBuildType("dev")) { variant ->
+        variant.outputs.forEach {
+            it.versionCode.set(126)
+            it.versionName.set("1.1.120")
+        }
+        val url = devSupabaseUrl.get().trim().trimEnd('/')
+        val key = devSupabaseKey.get().trim()
+        require(url.isEmpty() == key.isEmpty()) { "Set both MetroMax development Supabase properties, or leave both empty." }
+        require(url.isEmpty() || (Regex("https://[a-z0-9]+\\.supabase\\.co").matches(url) &&
+            url != "https://$productionSupabaseHost" && Regex("sb_publishable_[A-Za-z0-9_-]+").matches(key))) {
+            "MetroMax development needs a separate Supabase project URL and an sb_publishable_ key."
+        }
+        val verificationKey = devVerificationKey.get().trim()
+        require(if (url.isEmpty()) verificationKey.isEmpty() else Regex("[0-9a-fA-F]{64}").matches(verificationKey)) {
+            "Set a 32-byte hexadecimal development Ed25519 public key alongside the development Supabase properties."
+        }
+        val fields = requireNotNull(variant.buildConfigFields)
+        fields.put("SUPABASE_URL", BuildConfigField("String", "\"$url\"", null))
+        fields.put("SUPABASE_KEY", BuildConfigField("String", "\"$key\"", null))
+        fields.put("DEV_VERIFICATION_KEY", BuildConfigField("String", "\"$verificationKey\"", null))
+        fields.put("ACCOUNT_API_URL", BuildConfigField("String", "\"\"", null))
+        fields.put("UPDATE_MANIFEST_URL", BuildConfigField("String", "\"\"", null))
+        val keystore = customDevKeystore.orNull?.let(::file) ?: requireNotNull(android.signingConfigs.getByName("debug").storeFile)
+        val certificate = providers.fileContents(layout.projectDirectory.file(keystore.absolutePath)).asBytes
+        fields.put("SIGNER_SHA256", certificate.map { bytes ->
+            val store = KeyStore.getInstance(KeyStore.getDefaultType())
+            store.load(bytes.inputStream(), "android".toCharArray())
+            val signer = requireNotNull(store.getCertificate("androiddebugkey")) { "Missing androiddebugkey in the local development keystore." }
+            val fingerprint = MessageDigest.getInstance("SHA-256").digest(signer.encoded).joinToString("") { "%02x".format(it) }
+            BuildConfigField("String", "\"$fingerprint\"", null)
+        })
+        tasks.matching { it.name == "generateUserDevBuildConfig" }.configureEach { dependsOn("validateSigningUserDev") }
+        variant.resValues.put(variant.makeResValueKey("string", "app_name"),
+            com.android.build.api.variant.ResValue("مترومکس توسعه", null))
     }
 }
 

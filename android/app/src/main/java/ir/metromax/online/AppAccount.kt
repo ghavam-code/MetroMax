@@ -21,7 +21,9 @@ class AppAccount(context: Context, private val deviceId: suspend () -> String) {
     /** The token, registering this phone first when there is none; null while the server cannot be reached. */
     suspend fun token(): String? = lock.withLock {
         prefs.getString(KEY_TOKEN, null)?.let(SecretBox::open)?.let { return@withLock it }
-        val (id, token) = ServerApi.register(deviceId(), BuildConfig.VERSION_CODE, BuildConfig.APPLICATION_ID) ?: return@withLock null
+        // The staging API uses the same passenger edition identifier as the public API.
+        val edition = if (BuildConfig.BUILD_TYPE == "dev") "ir.metromax" else BuildConfig.APPLICATION_ID
+        val (id, token) = ServerApi.register(deviceId(), BuildConfig.VERSION_CODE, edition) ?: return@withLock null
         prefs.edit().putLong(KEY_USER, id).putString(KEY_TOKEN, SecretBox.seal(token)).apply()
         token
     }

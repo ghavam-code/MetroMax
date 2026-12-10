@@ -1,5 +1,6 @@
 package ir.metromax.security
 
+import ir.metromax.BuildConfig
 import ir.metromax.online.Entitlement
 import ir.metromax.online.ReferenceUpdates
 import org.junit.Assert.assertEquals
@@ -9,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SignaturesTest {
+    private val usesProductionKey = BuildConfig.BUILD_TYPE != "dev"
     @Test fun the_standard_ed25519_test_vector_checks_out() {
         // RFC 8032, 7.1, test 1 (empty message).
         val pub = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
@@ -24,7 +26,7 @@ class SignaturesTest {
     @Test fun a_signed_subscription_proves_pro_only_for_its_user_in_time_and_unchanged() {
         val e = Entitlement(17, 1_800_000_000_000, 1_764_800_000_000, entitlementSig)
         val now = 1_764_900_000_000
-        assertEquals(1_800_000_000_000, e.proUntil(17, now))
+        assertEquals(if (usesProductionKey) 1_800_000_000_000L else null, e.proUntil(17, now))
         assertNull(e.proUntil(18, now))
         assertNull(e.copy(proUntilMs = 1_900_000_000_000).proUntil(17, now))
         // The clock set back before the server's time, or a copy kept past the recheck, proves nothing.
@@ -34,14 +36,14 @@ class SignaturesTest {
 
     @Test fun the_servers_signed_end_is_taken_as_it_is_for_its_user_only() {
         val e = Entitlement(17, 1_800_000_000_000, 1_764_800_000_000, entitlementSig)
-        assertEquals(1_800_000_000_000, e.verifiedUntil(17, 1_764_900_000_000))
+        assertEquals(if (usesProductionKey) 1_800_000_000_000L else null, e.verifiedUntil(17, 1_764_900_000_000))
         assertNull(e.verifiedUntil(18, 1_764_900_000_000))
         assertNull(e.copy(proUntilMs = 1).verifiedUntil(17, 1_764_900_000_000))
     }
 
     @Test fun a_bundle_signature_from_the_owners_tool_checks_out() {
         val sig = "edaa47ea369c02b2394ab4950815eb3aa970545503a96bebf051385b438c9f9db00891873e2dd494ab1aa81a4b536499ba2db66b533399b0738cda863d2b000e"
-        assertTrue(Signatures.verify(ReferenceUpdates.message("network", 1795903141, "abc", 0), sig))
+        assertEquals(usesProductionKey, Signatures.verify(ReferenceUpdates.message("network", 1795903141, "abc", 0), sig))
         assertFalse(Signatures.verify(ReferenceUpdates.message("network", 1795903142, "abc", 0), sig))
     }
 
