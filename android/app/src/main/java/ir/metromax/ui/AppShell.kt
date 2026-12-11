@@ -198,7 +198,7 @@ private fun MainUi(vm: MainViewModel) {
             Column(Modifier.padding(padding)) {
             // Until the stop command completes, the old trip must not leak its status into route preview.
             if (offlineCity == null) reference?.network?.let { RideAlertStrip(tracking, it) }
-            ir.metromax.ui.trip.TripCityDialog(vm) { nav.go(SectionKeys.LIVE) }
+            ir.metromax.ui.trip.TripCityDialog(vm, onSwitch = { nav.go(SectionKeys.LIVE) }, onTrip = { nav.go(SectionKeys.TRIP) })
             // A notice from the server while it is being worked on.
             val server by vm.serverSettings.collectAsStateWithLifecycle()
             if (server.maintenance) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {

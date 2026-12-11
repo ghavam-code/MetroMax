@@ -143,11 +143,27 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val routeSearchStarted: StateFlow<Long?> = _routeSearchStarted
     private val _routeSearchExpired = kotlinx.coroutines.flow.MutableStateFlow(false)
     val routeSearchExpired: StateFlow<Boolean> = _routeSearchExpired
+    internal val tripOutsideMaps = session.tripOutsideMaps
+    internal val tripOriginPickerCity = session.tripOriginPickerCity
+
+    /** Consumes the automatic request once the matching trip form has opened its picker. */
+    internal fun originPickerOpened(city: City) {
+        session.tripOriginPickerCity.compareAndSet(city, null)
+    }
+
+    /** Switches maps if needed and requests manual origin selection on the chosen map. */
+    internal fun chooseOutsideTripCity(city: City) {
+        if (!tripOutsideMaps.value) return
+        if (reference.value?.city != city) setCity(city)
+        session.tripOutsideMaps.value = false
+        session.tripOriginPickerCity.value = city
+    }
+
     private var routeSearch: kotlinx.coroutines.Job? = null
 
     /** Resolves the selected destination independently of the visible tab. */
     fun searchAutomaticTrip(destination: Place) {
-        if (routeSearch?.isActive == true || tripCityDecision.value != null || offlineTripCity.value != null) return
+        if (routeSearch?.isActive == true || tripCityDecision.value != null || offlineTripCity.value != null || tripOutsideMaps.value) return
         val ref = reference.value ?: return
         val app = getApplication<Application>()
         val start = android.os.SystemClock.elapsedRealtime()
@@ -168,7 +184,13 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                         val now = System.currentTimeMillis()
                         val fixes = listOfNotNull(receiver.latest, tracking.value.gps) +
                             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { receiver.lastKnownOrigins() }
-                        val decision = TripCityDecision.forTrip(ref.city, cityLocation.find(fixes, now), null, destination)
+                        val location = cityLocation.find(fixes, now)
+                        val decision = TripCityDecision.forTrip(ref.city, location?.city, null, destination)
+                        if (location?.outside == true && reference.value === ref &&
+                            tripPlaces.value.destination == destination && tripPlaces.value.origin == null) {
+                            session.tripOutsideMaps.value = true
+                            break
+                        }
                         if (decision != null && reference.value === ref && tripPlaces.value.destination == destination &&
                             tripPlaces.value.origin == null) {
                             session.tripCityDecision.value = decision
@@ -299,6 +321,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
         session.offlineTripCity.value = decision.current
         session.tripCityDecision.value = null
         session.tripPlaces.value = TripPlaces(decision.from, decision.to)
+        session.tripOriginPickerCity.value = decision.current.takeIf { decision.from == null }
         container.tracking.setTrip(null)
         stopTracking()
     }
@@ -307,6 +330,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     private fun clearCityDecision() {
         session.tripCityDecision.value = null
         session.offlineTripCity.value = null
+        session.tripOutsideMaps.value = false
+        session.tripOriginPickerCity.value = null
         _offlineRoute.value = null
     }
 
@@ -324,7 +349,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                     receiver.lastKnownOrigins()
                 } else emptyList()
                 val fixes = listOfNotNull(receiver.latest.takeIf { probing }, tracking.value.gps) + cached
-                val found = cityLocation.find(fixes, System.currentTimeMillis())
+                val found = cityLocation.find(fixes, System.currentTimeMillis())?.city
                 if (found == ref.city) verifiedHere = true
                 if (trip.value != active || reference.value !== ref) return
                 val way = guidedWay.value?.takeIf { it.way.rides.isNotEmpty() }

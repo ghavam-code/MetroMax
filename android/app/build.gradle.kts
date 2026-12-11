@@ -30,8 +30,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 125
-        versionName = "1.1.119"
+        versionCode = 127
+        versionName = "1.1.121"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -142,8 +142,8 @@ androidComponents {
     }
     onVariants(selector().withBuildType("dev")) { variant ->
         variant.outputs.forEach {
-            it.versionCode.set(126)
-            it.versionName.set("1.1.120")
+            it.versionCode.set(127)
+            it.versionName.set("1.1.121")
         }
         val url = devSupabaseUrl.get().trim().trimEnd('/')
         val key = devSupabaseKey.get().trim()

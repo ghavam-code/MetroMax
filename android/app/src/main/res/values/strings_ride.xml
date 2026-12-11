@@ -156,6 +156,9 @@
     <string name="stop_tracking_short">توقف</string>
     <string name="trip_city_title">می‌خواهید به نقشهٔ متروی %1$s بروید؟</string>
     <string name="trip_city_message">با «بله» سفر فعلی متوقف می‌شود. با «خیر» فقط مسیر را روی نقشهٔ %1$s می‌بینید.</string>
+    <string name="trip_city_manual">موقعیت شما در محدودهٔ نقشهٔ متروی %1$s است. اگر در نقشهٔ فعلی می‌مانید، باید ایستگاه مبدأ را مشخص کنید.</string>
+    <string name="trip_city_outside">در محدودهٔ موقعیت شما نقشهٔ مترو نیست</string>
+    <string name="trip_city_choose">لطفاً یکی از شهرهای زیر را انتخاب کنید.</string>
     <string name="trip_city_yes">بله</string>
     <string name="trip_city_no">خیر</string>
     <string name="trip_offline_mode">نمایش آفلاین مسیر</string>

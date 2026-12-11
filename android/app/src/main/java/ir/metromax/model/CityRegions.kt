@@ -23,6 +23,15 @@ internal class CityRegions(private val regions: Map<City, List<List<BoundarySegm
         }?.key
     }
 
+    /** Reports an outside position only when its uncertainty does not reach a metro city. */
+    fun isOutside(fix: GpsFix): Boolean {
+        if (fix.lat !in -90.0..90.0 || fix.lon !in -180.0..180.0) return false
+        val metresPerLon = METERS_PER_DEGREE_LAT * cos(Math.toRadians(fix.lat))
+        return regions.values.flatten().none { boundary ->
+            boundary.count { it.crossesEastOf(fix) } % 2 == 1 || boundary.any { it.touches(fix, metresPerLon) }
+        }
+    }
+
     companion object {
         private const val COORDINATE_SCALE = 100_000.0
         private val names = mapOf(

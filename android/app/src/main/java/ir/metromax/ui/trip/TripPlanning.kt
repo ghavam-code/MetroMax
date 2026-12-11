@@ -118,6 +118,7 @@ internal fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean, 
     val gate = rememberPermissionGate()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val originPickerCity by vm.tripOriginPickerCity.collectAsStateWithLifecycle()
     var originMessage by remember { mutableStateOf<String?>(null) }
     val here = stringResource(R.string.place_here)
     val near = stringResource(R.string.place_near)
@@ -148,6 +149,7 @@ internal fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean, 
         pins = settings.pinnedOrigins,
         onPinsChange = { list -> vm.updateSettings { it.copy(pinnedOrigins = list) } },
         message = originMessage,
+        onOpenRequested = if (originPickerCity == ref.city) ({ vm.originPickerOpened(ref.city) }) else null,
     )
     PlaceField(
         stringResource(R.string.trip_destination), places.destination, network, ref.mapPlane, stringResource(R.string.trip_choose),

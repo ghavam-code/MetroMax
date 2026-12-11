@@ -66,9 +66,16 @@ fun PlaceField(
     message: String? = null,
     recentStations: List<Int> = emptyList(),
     onAutomatic: (() -> Unit)? = null,
+    onOpenRequested: (() -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     var onMap by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(onOpenRequested != null) {
+        if (onOpenRequested != null) {
+            open = true
+            onOpenRequested()
+        }
+    }
     val pointName = stringResource(R.string.place_point)
     val nearText = stringResource(R.string.place_near)
     Column {

@@ -21,14 +21,17 @@ internal class TripCityLocation(context: Context) {
         }.onFailure { Log.w("TripCityLocation", "City boundaries unavailable", it) }.getOrNull()
     }
 
+    /** A usable position can identify a city or conclusively fall outside the metro maps. */
+    data class Result(val city: City?, val outside: Boolean)
+
     /** Prefers the latest usable city over a less recent cached position. */
-    suspend fun find(fixes: List<GpsFix>, now: Long): City? = withContext(Dispatchers.Default) {
+    suspend fun find(fixes: List<GpsFix>, now: Long): Result? = withContext(Dispatchers.Default) {
         if (fixes.isEmpty()) return@withContext null
         val bounds = withContext(Dispatchers.IO) { regions } ?: return@withContext null
         val latest = fixes.filter {
             now - it.timeMillis in 0..ir.metromax.model.RecentFix.MAX_AGE_MS &&
                 it.accuracyM in 0f..ir.metromax.model.RecentFix.MAX_ACCURACY_M
         }.maxWithOrNull(compareBy<GpsFix> { it.timeMillis }.thenByDescending { it.accuracyM })
-        latest?.let { bounds.cityAt(it, now) }
+        latest?.let { Result(bounds.cityAt(it, now), bounds.isOutside(it)) }
     }
 }

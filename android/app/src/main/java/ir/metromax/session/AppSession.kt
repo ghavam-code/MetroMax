@@ -75,6 +75,8 @@ class AppSession(private val container: AppContainer) {
     /** The city question and the route-only mode belong to the trip, independently of the visible tab. */
     internal val tripCityDecision = MutableStateFlow<TripCityDecision?>(null)
     internal val offlineTripCity = MutableStateFlow<City?>(null)
+    internal val tripOutsideMaps = MutableStateFlow(false)
+    internal val tripOriginPickerCity = MutableStateFlow<City?>(null)
 
     /** A place that came in from another app and waits for "origin or destination?". */
     val sharedPlace = MutableStateFlow<LinkResult.Found?>(null)
