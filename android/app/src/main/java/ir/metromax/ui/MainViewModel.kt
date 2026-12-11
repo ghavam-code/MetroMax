@@ -6,12 +6,10 @@ import ir.metromax.planner.FavouriteTrips
 import ir.metromax.planner.FavouriteTrip
 import ir.metromax.planner.GuidedWay
 import ir.metromax.planner.TripCityDecision
-import ir.metromax.planner.TripPlanner
 import ir.metromax.planner.OfflineRoute
-import ir.metromax.schedule.TehranClock
-import ir.metromax.sensors.GpsTracker
 import ir.metromax.sensors.TripCityLocation
-import ir.metromax.ui.trip.placeOfStation
+import ir.metromax.ui.trip.AutomaticTripSearch
+import ir.metromax.ui.trip.TripCityPlanning
 import ir.metromax.tracking.contract.TrackingMode
 import kotlinx.coroutines.flow.update
 import ir.metromax.planner.LinkResult
@@ -33,8 +31,6 @@ import ir.metromax.schedule.ScheduleAdvisor
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -92,19 +88,21 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val guide: StateFlow<GuideData?> = session.guide
     val stories: StateFlow<StoryBook?> = session.stories
 
-    // --- The trip's two places, and a place shared in from another app ---
-    val tripPlaces: StateFlow<TripPlaces> = session.tripPlaces
-    val sharedPlace: StateFlow<LinkResult.Found?> = session.sharedPlace
-    val linkFailed: StateFlow<Boolean> = session.linkFailed
+    private val tripSession = session.tripSession
 
-    fun setOrigin(place: Place?) = session.tripPlaces.update { it.copy(origin = place) }
-    fun setDestination(place: Place?) = session.tripPlaces.update { it.copy(destination = place) }
+    // --- The trip's two places, and a place shared in from another app ---
+    val tripPlaces: StateFlow<TripPlaces> = tripSession.tripPlaces
+    val sharedPlace: StateFlow<LinkResult.Found?> = tripSession.sharedPlace
+    val linkFailed: StateFlow<Boolean> = tripSession.linkFailed
+
+    fun setOrigin(place: Place?) = tripSession.tripPlaces.update { it.copy(origin = place) }
+    fun setDestination(place: Place?) = tripSession.tripPlaces.update { it.copy(destination = place) }
 
     /** A link or text another app shared: its place goes to the dialog "origin or destination?". */
     fun offerLink(text: String) {
         viewModelScope.launch {
             val found = session.placeFrom(text)
-            if (found != null) session.sharedPlace.value = found else session.linkFailed.value = true
+            if (found != null) tripSession.sharedPlace.value = found else tripSession.linkFailed.value = true
         }
     }
 
@@ -113,8 +111,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
         viewModelScope.launch { onResult(session.placeFrom(text)) }
     }
 
-    fun clearSharedPlace() { session.sharedPlace.value = null }
-    fun clearLinkFailed() { session.linkFailed.value = false }
+    fun clearSharedPlace() { tripSession.sharedPlace.value = null }
+    fun clearLinkFailed() { tripSession.linkFailed.value = false }
 
     /** Invite code from a link the app was opened with (the profile section fills it in). */
     val pendingInvite = session.pendingInvite
@@ -127,111 +125,40 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     /** Station tracking and data collection are two independent switches. */
     fun startTracking() {
         // Searching without a planned way: an earlier ride's walk must not come back on the map.
-        session.guidedWay.value = null
+        tripSession.guidedWay.value = null
         container.tracking.start(TrackingMode.TRIP)
     }
 
-    val guidedWay: StateFlow<GuidedWay?> = session.guidedWay
+    val guidedWay: StateFlow<GuidedWay?> = tripSession.guidedWay
 
-    internal val tripCityDecision: StateFlow<TripCityDecision?> = session.tripCityDecision
-    internal val offlineTripCity: StateFlow<City?> = session.offlineTripCity
+    internal val tripCityDecision: StateFlow<TripCityDecision?> = tripSession.tripCityDecision
+    internal val offlineTripCity: StateFlow<City?> = tripSession.offlineTripCity
     private val cityLocation = TripCityLocation(application)
-    private val _offlineRoute = kotlinx.coroutines.flow.MutableStateFlow<OfflineRoute?>(null)
-    internal val offlineRoute: StateFlow<OfflineRoute?> = _offlineRoute
-
-    private val _routeSearchStarted = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
-    val routeSearchStarted: StateFlow<Long?> = _routeSearchStarted
-    private val _routeSearchExpired = kotlinx.coroutines.flow.MutableStateFlow(false)
-    val routeSearchExpired: StateFlow<Boolean> = _routeSearchExpired
-    internal val tripOutsideMaps = session.tripOutsideMaps
-    internal val tripOriginPickerCity = session.tripOriginPickerCity
+    private val tripCity = TripCityPlanning(
+        application, reference, tripSession, tracking, trip, cityLocation, ::setCity,
+        clearTrip = { container.tracking.setTrip(null) }, stopTracking = ::stopTracking,
+    )
+    private val routeSearch = AutomaticTripSearch(
+        application, viewModelScope, reference, tripSession, tracking, trip, cityLocation,
+        ::startTracking, ::stopTracking, ::startTrip,
+    )
+    internal val offlineRoute: StateFlow<OfflineRoute?> = tripCity.offlineRoute
+    val routeSearchStarted: StateFlow<Long?> = routeSearch.started
+    val routeSearchExpired: StateFlow<Boolean> = routeSearch.expired
+    internal val tripOutsideMaps = tripSession.tripOutsideMaps
+    internal val tripOriginPickerCity = tripSession.tripOriginPickerCity
 
     /** Consumes the automatic request once the matching trip form has opened its picker. */
-    internal fun originPickerOpened(city: City) {
-        session.tripOriginPickerCity.compareAndSet(city, null)
-    }
+    internal fun originPickerOpened(city: City) = tripCity.originPickerOpened(city)
 
     /** Switches maps if needed and requests manual origin selection on the chosen map. */
-    internal fun chooseOutsideTripCity(city: City) {
-        if (!tripOutsideMaps.value) return
-        if (reference.value?.city != city) setCity(city)
-        session.tripOutsideMaps.value = false
-        session.tripOriginPickerCity.value = city
-    }
-
-    private var routeSearch: kotlinx.coroutines.Job? = null
+    internal fun chooseOutsideTripCity(city: City) = tripCity.chooseOutsideTripCity(city)
 
     /** Resolves the selected destination independently of the visible tab. */
-    fun searchAutomaticTrip(destination: Place) {
-        if (routeSearch?.isActive == true || tripCityDecision.value != null || offlineTripCity.value != null || tripOutsideMaps.value) return
-        val ref = reference.value ?: return
-        val app = getApplication<Application>()
-        val start = android.os.SystemClock.elapsedRealtime()
-        val hadTracking = tracking.value.trackingOn
-        val receiver = ir.metromax.sensors.GpsTracker(app)
-        _routeSearchExpired.value = false
-        _routeSearchStarted.value = start
-        if (!hadTracking) startTracking()
-        routeSearch = viewModelScope.launch {
-            var launched = false
-            try {
-                val resolved = kotlinx.coroutines.withTimeoutOrNull(ir.metromax.ui.trip.ROUTE_SEARCH_TIMEOUT_MS) {
-                    var tried: Place? = null
-                    while (tripPlaces.value.destination == destination && tripPlaces.value.origin == null &&
-                        reference.value?.city == ref.city && ir.metromax.util.Permissions.isLocationEnabled(app) &&
-                        !ir.metromax.util.Permissions.isAirplaneMode(app)) {
-                        receiver.setWanted(true)
-                        val now = System.currentTimeMillis()
-                        val fixes = listOfNotNull(receiver.latest, tracking.value.gps) +
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { receiver.lastKnownOrigins() }
-                        val location = cityLocation.find(fixes, now)
-                        val decision = TripCityDecision.forTrip(ref.city, location?.city, null, destination)
-                        if (location?.outside == true && reference.value === ref &&
-                            tripPlaces.value.destination == destination && tripPlaces.value.origin == null) {
-                            session.tripOutsideMaps.value = true
-                            break
-                        }
-                        if (decision != null && reference.value === ref && tripPlaces.value.destination == destination &&
-                            tripPlaces.value.origin == null) {
-                            session.tripCityDecision.value = decision
-                            break
-                        }
-                        val fix = fixes
-                            .filter { ir.metromax.model.RecentFix.usableOrigin(it, ref.city.map, now) }
-                            .minByOrNull { it.accuracyM }
-                        val estimate = tracking.value.estimate
-                        val origin = fix?.let { Place(app.getString(ir.metromax.R.string.place_here), it.lat, it.lon) }
-                            ?: estimate.stationId?.takeIf { estimate.knownServing > 0 }
-                                ?.let(ref.network.stationById::get)?.let { ir.metromax.ui.trip.placeOfStation(it) }
-                        if (origin != null && tried != origin) {
-                            tried = origin
-                            val way = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                                ir.metromax.planner.TripPlanner(ref.network, ref.lineTimes)
-                                    .plan(origin, destination, ir.metromax.schedule.TehranClock.secondOfDay(now))
-                            }
-                            val journey = way?.let { ir.metromax.ui.trip.AutomaticJourney.from(it, ref.network, origin.stationId) }
-                            if (journey != null && reference.value === ref && offlineTripCity.value == null &&
-                                tripPlaces.value.destination == destination && tripPlaces.value.origin == null) {
-                                startTrip(journey.destination, journey.origin, GuidedWay(now, origin, destination, way), journey.legs)
-                                launched = true
-                                break
-                            }
-                        }
-                        kotlinx.coroutines.delay(1_000)
-                    }
-                    true
-                }
-                _routeSearchExpired.value = resolved == null
-            } finally {
-                receiver.release()
-                _routeSearchStarted.value = null
-                if (!launched && !hadTracking && trip.value == null) stopTracking()
-            }
-        }
-    }
+    fun searchAutomaticTrip(destination: Place) = routeSearch.start(destination)
 
     /** Cancels the active automatic origin search. */
-    fun cancelRouteSearch() { routeSearch?.cancel() }
+    fun cancelRouteSearch() { routeSearch.cancel() }
 
     // --- Saved trips ---
     val favourites: StateFlow<List<FavouriteTrip>> =
@@ -248,7 +175,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     /** A saved trip chosen: both its ends go into the form. */
     fun useFavourite(trip: FavouriteTrip) {
-        session.tripPlaces.value = TripPlaces(trip.origin?.toPlace(), trip.destination.toPlace())
+        tripSession.tripPlaces.value = TripPlaces(trip.origin?.toPlace(), trip.destination.toPlace())
     }
 
     fun startSurvey() = container.tracking.start(TrackingMode.SURVEY)
@@ -259,7 +186,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     /** Ends station tracking only; a data collection that is on goes on. */
     fun stopTracking() {
         cancelRouteSearch()
-        session.guidedWay.value = null
+        tripSession.guidedWay.value = null
         container.tracking.stop(TrackingMode.TRIP)
     }
 
@@ -272,14 +199,11 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val inboxUnread: StateFlow<Int> = container.inbox.unread
     fun answerMissed(reroute: Boolean) = container.tracking.answerMissed(reroute)
 
-    private var explicitlyKeptTripCity = false
-
     /** Starts tracking the route, retaining the chosen places when it came from offline planning. */
     fun startTrip(destinationId: Int, originId: Int?, guided: GuidedWay? = null, legs: List<TripLeg> = emptyList()) {
         if (tripCityDecision.value != null) return
-        explicitlyKeptTripCity = offlineTripCity.value != null
-        if (explicitlyKeptTripCity) clearCityDecision()
-        session.guidedWay.value = guided
+        tripCity.prepareStart()
+        tripSession.guidedWay.value = guided
         // setTrip also starts the tracking service when it is not running yet. The origin
         // only steers the estimate; it is not recorded as survey data (often picked at home).
         container.tracking.setTrip(Trip(destinationId, settings.value.alarmStopsBefore, originId, legs))
@@ -292,9 +216,9 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     fun setCity(city: City) {
         if (settings.value.city == city.id) return
         cancelRouteSearch()
-        clearCityDecision()
-        session.tripPlaces.value = TripPlaces()
-        session.guidedWay.value = null
+        tripCity.clear()
+        tripSession.tripPlaces.value = TripPlaces()
+        tripSession.guidedWay.value = null
         container.tracking.setTrip(null)
         container.tracking.stop()
         viewModelScope.launch {
@@ -306,86 +230,17 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     /** One cancel for the trip and the live search: the trip, its alarm, the tracking and the chosen places all end. */
     fun cancelTrip() {
         // The places go first: the trip watcher below must see a cancel, not an arrival.
-        session.tripPlaces.value = TripPlaces()
-        clearCityDecision()
+        tripSession.tripPlaces.value = TripPlaces()
+        tripCity.clear()
         container.tracking.setTrip(null)
         stopTracking()
     }
 
     /** Keeps planning in the old city or stops the ride and switches to the verified city. */
-    internal fun answerTripCity(decision: TripCityDecision, switch: Boolean) {
-        if (tripCityDecision.value != decision || reference.value?.city != decision.current) return
-        if (switch) {
-            setCity(decision.found)
-            return
-        }
-        session.offlineTripCity.value = decision.current
-        session.tripCityDecision.value = null
-        session.tripPlaces.value = TripPlaces(decision.from, decision.to)
-        session.tripOriginPickerCity.value = decision.current.takeIf { decision.from == null }
-        container.tracking.setTrip(null)
-        stopTracking()
-    }
-
-    /** City decisions last only until the trip is explicitly cleared or the map changes. */
-    private fun clearCityDecision() {
-        session.tripCityDecision.value = null
-        session.offlineTripCity.value = null
-        session.tripOutsideMaps.value = false
-        session.tripOriginPickerCity.value = null
-        _offlineRoute.value = null
-    }
-
-    /** Checks explicitly started trips too, even where the tracking service has no GPS fix of its own. */
-    private suspend fun watchTripCity(active: Trip) {
-        val ref = reference.value ?: return
-        val receiver = GpsTracker(getApplication())
-        val started = android.os.SystemClock.elapsedRealtime()
-        var verifiedHere = false
-        try {
-            while (trip.value == active && reference.value === ref && tripCityDecision.value == null) {
-                val probing = !verifiedHere && android.os.SystemClock.elapsedRealtime() - started < CITY_PROBE_MS
-                receiver.setWanted(probing)
-                val cached = if (probing) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    receiver.lastKnownOrigins()
-                } else emptyList()
-                val fixes = listOfNotNull(receiver.latest.takeIf { probing }, tracking.value.gps) + cached
-                val found = cityLocation.find(fixes, System.currentTimeMillis())?.city
-                if (found == ref.city) verifiedHere = true
-                if (trip.value != active || reference.value !== ref) return
-                val way = guidedWay.value?.takeIf { it.way.rides.isNotEmpty() }
-                val to = way?.to ?: tripPlaces.value.destination?.takeIf { it.stationId == active.destinationId }
-                    ?: ref.network.stationById[active.destinationId]?.let(::placeOfStation) ?: return
-                val from = way?.from ?: active.originId?.let(ref.network.stationById::get)?.let(::placeOfStation)
-                val decision = if (explicitlyKeptTripCity && !verifiedHere) null
-                    else TripCityDecision.forTrip(ref.city, found, from, to)
-                if (decision != null) {
-                    session.tripCityDecision.value = decision
-                    return
-                }
-                kotlinx.coroutines.delay(CITY_CHECK_INTERVAL_MS)
-            }
-        } finally {
-            receiver.release()
-        }
-    }
+    internal fun answerTripCity(decision: TripCityDecision, switch: Boolean) = tripCity.answerTripCity(decision, switch)
 
     init {
-        viewModelScope.launch { trip.collectLatest { active -> active?.let { watchTripCity(it) } } }
-        viewModelScope.launch {
-            combine(offlineTripCity, tripPlaces, reference) { city, places, ref -> Triple(city, places, ref) }
-                .collectLatest { (city, places, ref) ->
-                    _offlineRoute.value = null
-                    val from = places.origin ?: return@collectLatest
-                    val to = places.destination ?: return@collectLatest
-                    if (city == null || ref?.city != city) return@collectLatest
-                    val now = System.currentTimeMillis()
-                    val way = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                        TripPlanner(ref.network, ref.lineTimes).plan(from, to, TehranClock.secondOfDay(now))
-                    }?.let { GuidedWay(now, from, to, it) }
-                    _offlineRoute.value = OfflineRoute(from, to, way)
-                }
-        }
+        tripCity.observe(viewModelScope)
         // The metro part of a mixed way ended by arriving (not cancelled): the way goes on from that station, so the
         // plan on the trip screen shows what is left (where to go and which stations) instead of the whole way again.
         viewModelScope.launch {
@@ -394,10 +249,10 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                 val ended = previous
                 previous = now
                 if (ended == null || now != null || offlineTripCity.value != null || tripCityDecision.value != null) return@collect
-                val destination = session.tripPlaces.value.destination ?: return@collect
+                val destination = tripSession.tripPlaces.value.destination ?: return@collect
                 if (destination.stationId == ended.destinationId) return@collect
                 val station = reference.value?.network?.stationById?.get(ended.destinationId) ?: return@collect
-                session.tripPlaces.update { it.copy(origin = Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)) }
+                tripSession.tripPlaces.update { it.copy(origin = Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)) }
             }
         }
     }
@@ -447,10 +302,5 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
             container.history.ready()
             _events.send(UiEvent.Deleted(container.journal.deleteExported()))
         }
-    }
-
-    private companion object {
-        const val CITY_PROBE_MS = 45_000L
-        const val CITY_CHECK_INTERVAL_MS = 3_000L
     }
 }

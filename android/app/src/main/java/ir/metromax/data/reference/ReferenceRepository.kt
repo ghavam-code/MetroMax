@@ -72,9 +72,9 @@ object ReferenceBuilder {
         // Only what is open: inactive lines (with their routes) and inactive stations are left out of the app.
         val activeLines = rows.lines.filter { it.active == 1 }.mapTo(HashSet()) { it.id }
         val activeStations = rows.stations.filter { it.active == 1 }.mapTo(HashSet()) { it.id }
-        val lines = rows.lines.filter { it.id in activeLines }.map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color), it.network) }
+        val lines = rows.lines.filter { it.id in activeLines }.map(::lineModel)
         val stations = rows.stations.filter { it.id in activeStations }
-            .map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY, it.surface == 1) }
+            .map(::stationModel)
         val openRoutes = rows.routes.filter { it.lineId in activeLines }
         val openRouteIds = openRoutes.mapTo(HashSet()) { it.id }
         val stopsByRoute = rows.routeStops.filter { it.routeId in openRouteIds && it.stationId in activeStations }
@@ -105,13 +105,13 @@ object ReferenceBuilder {
         // An unopened station of an open line (Vavan) is only its "no entry" dot: the open line itself is already drawn
         // along its real course. (Adding its whole route again drew a second, straight dashed line over the real one.)
         val closedRoutes = rows.routes.filter { r -> r.lineId !in activeLines }
-        val closedStops = rows.routeStops.filter { s -> closedRoutes.any { it.id == s.routeId } }.sortedBy { it.seq }.groupBy { it.routeId }
-        val openLineRoutes = rows.routes.filter { it.lineId in activeLines }.mapTo(HashSet()) { it.id }
-        val unopened = rows.routeStops.filter { it.routeId in openLineRoutes && it.stationId !in activeStations }.mapTo(HashSet()) { it.stationId }
+        val closedRouteIds = closedRoutes.mapTo(HashSet()) { it.id }
+        val closedStops = rows.routeStops.filter { it.routeId in closedRouteIds }.sortedBy { it.seq }.groupBy { it.routeId }
+        val unopened = rows.routeStops.filter { it.routeId in openRouteIds && it.stationId !in activeStations }.mapTo(HashSet()) { it.stationId }
         val closedIds = closedStops.values.flatten().mapTo(HashSet()) { it.stationId }.apply { addAll(unopened) }
         val closed = if (closedIds.isEmpty()) null else MetroNetwork(
-            closedLines.map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color), it.network) },
-            rows.stations.filter { it.id in closedIds }.map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY, it.surface == 1) },
+            closedLines.map(::lineModel),
+            rows.stations.filter { it.id in closedIds }.map(::stationModel),
             closedRoutes.map { r -> Route(r.id, r.lineId, r.nameFa, r.nameEn, closedStops[r.id].orEmpty().map { it.stationId }) },
         )
         val metro = network.subnetwork(TransitMode.METRO)
@@ -138,7 +138,7 @@ object ReferenceBuilder {
     /** Every city's open metro lines with their routes and stations; nothing to track with (see [MetroCatalog]). */
     fun catalog(rows: ReferenceRows): MetroCatalog {
         val lines = rows.lines.filter { it.active == 1 && it.network != Line.BRT_NETWORK }
-            .map { Line(it.id, it.ref, it.nameFa, it.nameEn, parseColor(it.color), it.network) }
+            .map(::lineModel)
         val lineIds = lines.mapTo(HashSet()) { it.id }
         val open = rows.stations.filter { it.active == 1 }.mapTo(HashSet()) { it.id }
         val stops = rows.routeStops.filter { it.stationId in open }.sortedBy { it.seq }.groupBy { it.routeId }
@@ -149,7 +149,7 @@ object ReferenceBuilder {
         }
         val used = routes.flatMapTo(HashSet()) { it.stationIds }
         val stations = rows.stations.filter { it.id in used }
-            .map { Station(it.id, it.nameFa, it.nameEn, it.lat, it.lon, it.mapX, it.mapY, it.surface == 1) }
+            .map(::stationModel)
         return MetroCatalog(MetroNetwork(lines, stations, routes))
     }
 
@@ -191,6 +191,14 @@ object ReferenceBuilder {
     }
 
     private fun parseRat(value: String): Rat? = Rat.entries.firstOrNull { it.name == value }
+
+    /** Maps the persisted line consistently for route planning, the catalog and the map. */
+    private fun lineModel(row: LineEntity): Line =
+        Line(row.id, row.ref, row.nameFa, row.nameEn, parseColor(row.color), row.network)
+
+    /** Keeps station coordinates and surface flags consistent across reference views. */
+    private fun stationModel(row: StationEntity): Station =
+        Station(row.id, row.nameFa, row.nameEn, row.lat, row.lon, row.mapX, row.mapY, row.surface == 1)
 
     private fun parseColor(hex: String): Long =
         hex.removePrefix("#").toLongOrNull(16)?.let { 0xFF000000 or it } ?: 0xFF888888

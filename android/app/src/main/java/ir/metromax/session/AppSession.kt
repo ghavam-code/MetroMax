@@ -1,13 +1,9 @@
 package ir.metromax.session
 
-import ir.metromax.planner.GuidedWay
-import ir.metromax.planner.TripCityDecision
-import ir.metromax.model.City
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import ir.metromax.planner.LinkResult
 import ir.metromax.planner.PlaceLinks
-import ir.metromax.planner.Place
 import ir.metromax.AppContainer
 import ir.metromax.data.guide.GuideData
 import ir.metromax.data.guide.StoryBook
@@ -23,12 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-/** The two ends of the trip being planned; either may be a station or any point. */
-data class TripPlaces(val origin: Place? = null, val destination: Place? = null) {
-    /** Chooses a coordinate for planning while retaining the automatic selection for the next journey. */
-    fun planningOrigin(detected: Place?): Place? = origin ?: detected
-}
 
 /**
  * What every section shares: who this phone is, the metro data and the profile. Loaded once
@@ -66,23 +56,8 @@ class AppSession(private val container: AppContainer) {
     /** Invite code from a link the app was opened with, to fill the profile's field. */
     val pendingInvite = MutableStateFlow<String?>(null)
 
-    /** The trip's origin and destination: set in the trip section, or from a place shared by another app. */
-    val tripPlaces = MutableStateFlow(TripPlaces())
-
-    /** The walk and bus of the ride being followed (the live map draws it). */
-    val guidedWay = MutableStateFlow<GuidedWay?>(null)
-
-    /** The city question and the route-only mode belong to the trip, independently of the visible tab. */
-    internal val tripCityDecision = MutableStateFlow<TripCityDecision?>(null)
-    internal val offlineTripCity = MutableStateFlow<City?>(null)
-    internal val tripOutsideMaps = MutableStateFlow(false)
-    internal val tripOriginPickerCity = MutableStateFlow<City?>(null)
-
-    /** A place that came in from another app and waits for "origin or destination?". */
-    val sharedPlace = MutableStateFlow<LinkResult.Found?>(null)
-
-    /** The last shared text held no place we could read (shown once). */
-    val linkFailed = MutableStateFlow(false)
+    /** Process-wide trip state survives navigation between Live and Trip. */
+    internal val tripSession = TripSession()
 
     /** The place in [text] (a link, shared text or coordinates); short links are followed first. */
     suspend fun placeFrom(text: String): LinkResult.Found? = when (val r = PlaceLinks.parse(text)) {

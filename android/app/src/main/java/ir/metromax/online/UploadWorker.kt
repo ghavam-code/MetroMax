@@ -1,6 +1,8 @@
 package ir.metromax.online
 
 import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -30,7 +32,14 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val recordings = RecordingFiles(applicationContext)
         val dir = recordings.dir
         val deviceId = container.settings.deviceId()
-        val referenceVersion = runCatching { container.reference.get().dataVersion }.getOrNull()
+        val referenceVersion = try {
+            container.reference.get().dataVersion
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Could not read the reference version", error)
+            null
+        }
         // Files left by an earlier run that could not send them go first.
         container.journal.export(
             dir = dir, deviceId = deviceId, appVersion = BuildConfig.VERSION_NAME, referenceDataVersion = referenceVersion,
@@ -41,7 +50,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         // again next time. Only a failure of the connection itself stops the run.
         var refused = false
         for (file in files) {
-            val sent = runCatching {
+            val sent = try {
                 OnlineDatabase.insert(TABLE) { out ->
                     val w = out.writer(Charsets.UTF_8)
                     w.write("{\"phone_id\":${quote(deviceId)},\"app_version\":${quote(BuildConfig.VERSION_NAME)},\"file_name\":${quote(file.name)},\"contents\":")
@@ -50,7 +59,12 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     w.write("}")
                     w.flush()
                 }
-            }.getOrElse { return Result.retry() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(TAG, "Recording upload failed", error)
+                return Result.retry()
+            }
             if (!sent) {
                 refused = true
                 continue
@@ -65,6 +79,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     }
 
     companion object {
+        private const val TAG = "UploadWorker"
         private const val TABLE = "phone_uploads"
         private const val PERIODIC = "upload-collected-data"
         /** The unique work started right after a recording ends; the screens watch it to show the new file. */

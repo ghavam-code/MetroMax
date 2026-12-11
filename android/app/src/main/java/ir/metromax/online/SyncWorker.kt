@@ -15,6 +15,7 @@ import ir.metromax.MetroApp
 import ir.metromax.AppContainer
 import ir.metromax.data.outbox.OutboxEntity
 import ir.metromax.data.outbox.OutboxType
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.contentOrNull
@@ -46,7 +47,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         refreshMe(container, token)
         refreshEntitlement(container, token)
-        runCatching { container.referenceUpdates.check() }.onFailure { Log.w(TAG, "reference check failed", it) }
+        try {
+            container.referenceUpdates.check()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "reference check failed", error)
+        }
         if (container.baseSettings.settings.value.sendRecentBugs) {
             when (container.recentCrashes.send(token)) {
                 ServerResult.SessionEnded -> { container.serverAccount.sessionEnded(); return Result.retry() }

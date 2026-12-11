@@ -55,6 +55,7 @@ import ir.metromax.data.settings.SettingsRepository
 import ir.metromax.radio.CellScanner
 import ir.metromax.session.AppSession
 import ir.metromax.tracking.TrackingController
+import ir.metromax.tracking.TrackingServiceDependencies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -99,6 +100,12 @@ class AppContainer(context: Context) {
     val settings = SettingsRepository(app)
     val scanner = CellScanner(app)
     val tracking = TrackingController(app)
+
+    /** Supplies only the repositories and application actions used by the foreground tracking service. */
+    internal fun trackingServiceDependencies() = TrackingServiceDependencies(
+        tracking, journal, history, settings, reference, scanner, baseSettings, appScope,
+        rideClosed = ::rideClosed, checkRank = { checkRank() },
+    )
     private fun chatOnline(): Boolean = baseSettings.settings.value.let { it.chatEnabled && it.int(BaseSettings.CHAT_ONLINE, 0) != 0L }
     /** Ride chat: through the server when its chat_online switch is on (everyone reads; writing needs the real access), else on the phone. */
     val chat: ChatTransport = ServerChatTransport(
