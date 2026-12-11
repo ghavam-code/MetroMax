@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
+import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.ChoiceRow
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.theme.BoardInk
@@ -24,6 +25,12 @@ internal fun StartButton(label: String, enabled: Boolean = true, onClick: () -> 
     Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Text(label, textAlign = TextAlign.Center)
     }
+}
+
+/** Places the same alarm setting under the trip ends in each planning mode. */
+@Composable
+internal fun TripAlarmSettings(vm: MainViewModel, selected: Int) {
+    AlarmBeforeCard(selected) { n -> vm.updateSettings { it.copy(alarmStopsBefore = n) } }
 }
 
 /** How many stops before the destination to be warned; one before is advised (owner, Dec 2026). */

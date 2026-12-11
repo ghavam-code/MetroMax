@@ -71,31 +71,35 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     // The station sign and the line-change guide at the top can be folded away to see more of the map.
     var infoOpen by rememberSaveable { mutableStateOf(true) }
-    var focus by remember { mutableStateOf<StationFocus?>(null) }
+    var focus by remember(reference?.city) { mutableStateOf<StationFocus?>(null) }
+    var offlineSummary by rememberSaveable { mutableStateOf(false) }
+    val offlineWay = offlineRoute?.takeIf { it.matches(places.origin, places.destination) }?.way
 
     // The map fills the screen; the station sign, the warnings and the transfer guide float over its
     // top, and everything else (trip, timetable, notes, details) slides up from the bottom.
     Box(Modifier.fillMaxSize()) {
         reference?.let { ref ->
-            LiveMap(
-                state, ref.network, ref.metro, ref.brt, ref.timetable.takeUnless { offline }, advisor.takeUnless { offline }, ref.mapPlane,
-                pro = ir.metromax.profile.AccessPolicy.allows(profile.access(), ir.metromax.profile.Feature.LIVE_TRAINS), closed = ref.closed,
-                // With a position of the phone's own the way is shown first (from here, walk included), in the trip section.
-                onSetDestination = { dest, fix ->
-                    val station = ref.network.stationById[dest]
-                    if (station != null) {
-                        vm.setDestination(placeOfStation(station))
-                        vm.setOrigin(fix?.takeIf { RecentFix.usableOrigin(it, ref.city.map, System.currentTimeMillis()) }?.let {
-                            Place(here, it.lat, it.lon)
-                        })
-                        onOpenTrip()
-                    }
-                },
-                guided = if (offline) offlineRoute?.takeIf { it.matches(places.origin, places.destination) }?.way else guided,
-                offline = offline,
-                modifier = Modifier.fillMaxSize(),
-                focus = focus,
-            )
+            androidx.compose.runtime.key(ref.city) {
+                LiveMap(
+                    state, ref.network, ref.metro, ref.brt, ref.timetable.takeUnless { offline }, advisor.takeUnless { offline }, ref.mapPlane,
+                    pro = ir.metromax.profile.AccessPolicy.allows(profile.access(), ir.metromax.profile.Feature.LIVE_TRAINS), closed = ref.closed,
+                    // With a position of the phone's own the way is shown first (from here, walk included), in the trip section.
+                    onSetDestination = { dest, fix ->
+                        val station = ref.network.stationById[dest]
+                        if (station != null) {
+                            vm.setDestination(placeOfStation(station))
+                            vm.setOrigin(fix?.takeIf { RecentFix.usableOrigin(it, ref.city.map, System.currentTimeMillis()) }?.let {
+                                Place(here, it.lat, it.lon)
+                            })
+                            onOpenTrip()
+                        }
+                    },
+                    guided = if (offline) offlineWay else guided,
+                    offline = offline,
+                    modifier = Modifier.fillMaxSize(),
+                    focus = focus,
+                )
+            }
         }
         Column(
             // Scrolls when the sign, the warnings and the transfer guide are taller than the screen (a large font on a
@@ -105,7 +109,9 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (offline) {
-                Banner(stringResource(R.string.trip_offline_mode)) {
+                if (offlineWay != null && network != null) {
+                    ir.metromax.ui.trip.OfflineTripStart(vm, network, offlineWay)
+                } else {
                     Button(onClick = onOpenTrip) { Text(stringResource(R.string.tab_trip)) }
                 }
             } else ir.metromax.ui.trip.RouteSearchStatus(vm)
@@ -175,7 +181,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                 }
             }
         }
-        if (!offline && network != null) {
+        if (network != null && (!offline || offlineWay != null)) {
             // Back closes the sheet first.
             BackHandler(enabled = sheetOpen) { sheetOpen = false }
             if (sheetOpen) {
@@ -188,18 +194,26 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                         Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 72.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        state.estimate.trip?.let { TripSummary(it, network, state.schedule?.journey, onCancel = { confirmCancel(vm::cancelTrip) }) }
-                        state.schedule?.let { info ->
-                            ScheduleCard(info, network, state.estimate.trip?.trip?.destinationId)
-                            if (info.train == null) {
-                                DeparturesCard(info.departuresHere, info.nowS, network, stringResource(R.string.sched_departures))
+                        if (offline && offlineWay != null) {
+                            val now by ir.metromax.ui.components.rememberNow(15_000)
+                            val route = ir.metromax.ui.trip.RouteView(
+                                now, ir.metromax.schedule.TehranClock.secondOfDay(now), offlineSummary,
+                            ) { offlineSummary = !offlineSummary }
+                            ir.metromax.ui.trip.OfflineJourney(offlineWay, network, route)
+                        } else {
+                            state.estimate.trip?.let { TripSummary(it, network, state.schedule?.journey, onCancel = { confirmCancel(vm::cancelTrip) }) }
+                            state.schedule?.let { info ->
+                                ScheduleCard(info, network, state.estimate.trip?.trip?.destinationId)
+                                if (info.train == null) {
+                                    DeparturesCard(info.departuresHere, info.nowS, network, stringResource(R.string.sched_departures))
+                                }
                             }
-                        }
-                        if (state.trackingOn) {
-                            PassedCard(state.passedStationIds, network)
-                        } else if (state.estimate.trip == null && state.schedule == null) {
-                            Text(stringResource(R.string.live_sheet_empty), style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (state.trackingOn) {
+                                PassedCard(state.passedStationIds, network)
+                            } else if (state.estimate.trip == null && state.schedule == null) {
+                                Text(stringResource(R.string.live_sheet_empty), style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }

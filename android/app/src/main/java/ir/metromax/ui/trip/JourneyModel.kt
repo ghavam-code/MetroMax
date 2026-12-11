@@ -35,6 +35,25 @@ data class JourneyTimes(val legs: List<JourneyLeg>, val nowS: Int) {
         const val TRANSFER_WALK_S = 180
         const val TYPICAL_WAIT_S = 180
 
+        /** Uses planned ride and walk durations without simulating a passenger position. */
+        fun fromWay(network: MetroNetwork, way: ir.metromax.planner.PlannedWay, nowS: Int): JourneyTimes {
+            var time = nowS
+            val rides = way.legs.mapNotNull { leg ->
+                val start = time
+                time += leg.seconds
+                if (leg !is ir.metromax.planner.Leg.Ride || leg.stops < 1) return@mapNotNull null
+                val line = network.lineById[leg.lineId] ?: return@mapNotNull null
+                val stops = leg.stations.mapIndexed { index, id ->
+                    PlannedStop(id, leg.lineId.takeIf { index > 0 }, false)
+                }
+                val route = network.routes.firstOrNull {
+                    it.lineId == leg.lineId && it.stationIds.zipWithNext().contains(leg.stations[0] to leg.stations[1])
+                }
+                JourneyLeg(line, stops, route?.stopIds?.lastOrNull(), start + leg.waitSeconds, time)
+            }
+            return JourneyTimes(rides, nowS)
+        }
+
         fun of(network: MetroNetwork, plan: List<PlannedStop>, eta: JourneyEta?, nowS: Int): JourneyTimes {
             val legs = mutableListOf<JourneyLeg>()
             var start = 0

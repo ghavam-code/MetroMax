@@ -89,6 +89,19 @@ class MapGeometry(
         points = onTrack(placed, closedStations, network)
     }
 
+    /** Fits the initial view to the open tracks rather than distant, unopened stations. */
+    fun openTrackBounds(): Rect? {
+        val track = segments.filterNot { it.closed }.flatMap { segment ->
+            listOfNotNull(points[segment.from], points[segment.to]) + segment.via
+        }
+        if (track.isEmpty()) return null
+        val stations = segments.asSequence().filterNot { it.closed }
+            .flatMap { sequenceOf(it.from, it.to) }.distinct().mapNotNull { points[it]?.x }.sorted().toList()
+        val middle = (stations[(stations.size - 1) / 2] + stations[stations.size / 2]) / 2
+        val halfWidth = maxOf(middle - track.minOf { it.x }, track.maxOf { it.x } - middle)
+        return Rect(middle - halfWidth, track.minOf { it.y }, middle + halfWidth, track.maxOf { it.y })
+    }
+
     /**
      * City map: an unopened station (its "no entry" dot) on an open line sits on the nearest point of that line's drawn
      * rails when it is within [SNAP_M] of them. Its known position is only approximate (Vavan: from the official map),

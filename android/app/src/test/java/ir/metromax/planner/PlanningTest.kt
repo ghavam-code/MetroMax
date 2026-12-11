@@ -37,6 +37,19 @@ class TripPlannerTest {
     private fun at(id: Int) = network.stationById.getValue(id).let { Place(it.nameFa, it.lat!!, it.lon!!, it.id) }
 
     @Test
+    fun offlineTimelineKeepsIntermediateStationsAndWalkTime() {
+        val way = PlannedWay(listOf(
+            Leg.Walk("origin", "A", 60, 45),
+            Leg.Ride("m", listOf(1, 2, 3), waitSeconds = 120, rideSeconds = 300),
+            Leg.Ride("b", listOf(11, 12, 13), waitSeconds = 30, rideSeconds = 100),
+        ))
+        val result = ir.metromax.ui.trip.JourneyTimes.fromWay(network, way, noon)
+        assertEquals(listOf(listOf(1, 2, 3), listOf(11, 12, 13)), result.legs.map { leg -> leg.stops.map { it.stationId } })
+        assertEquals(noon + 165, result.legs.first().departS)
+        assertEquals(noon + way.seconds, result.arriveS)
+    }
+
+    @Test
     fun metroWinsOnlyWhenTravelCostsTie() {
         val shared = MetroNetwork(listOf(brt, metro), stations,
             listOf(Route("bus", "b", "", "", listOf(1, 2)), Route("metro", "m", "", "", listOf(1, 2))))

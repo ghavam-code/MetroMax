@@ -18,5 +18,7 @@ object RecentFix {
 
     /** Usable and inside the chosen city's map: elsewhere it is no start for a trip there. */
     fun isUsableIn(fix: GpsFix?, map: CityMap, now: Long): Boolean =
-        isUsable(fix, now) && fix!!.lat in map.south..map.north && fix.lon in map.west..map.east
+        fix != null && now - fix.timeMillis in 0..MAX_AGE_MS &&
+            fix.accuracyM in 0f..MAX_ACCURACY_M &&
+            fix.lat in map.south..map.north && fix.lon in map.west..map.east
 }

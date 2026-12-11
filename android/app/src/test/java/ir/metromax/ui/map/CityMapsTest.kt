@@ -55,6 +55,31 @@ class CityMapsTest {
     }
 
     @Test
+    fun openingBoundsIgnoreUnopenedTracks() {
+        val lines = listOf(
+            ir.metromax.model.Line("open", "1", "Open", "Open", 0xFFFF0000),
+            ir.metromax.model.Line("closed", "2", "Closed", "Closed", 0xFF000000),
+        )
+        val stations = listOf(
+            ir.metromax.model.Station(1, "A", "", 32.60, 51.65),
+            ir.metromax.model.Station(2, "B", "", 32.70, 51.66),
+            ir.metromax.model.Station(3, "C", "", 32.69, 51.55),
+        )
+        val routes = listOf(
+            ir.metromax.model.Route("a", "open", "", "", listOf(1, 2)),
+            ir.metromax.model.Route("c", "closed", "", "", listOf(2, 3)),
+        )
+        val geometry = MapGeometry(
+            ir.metromax.model.MetroNetwork(lines, stations, routes),
+            ir.metromax.model.MapPlane(City.ISFAHAN), geographic = true, closedLines = setOf("closed"),
+        )
+        val opening = requireNotNull(geometry.openTrackBounds())
+        assertTrue(opening.left <= geometry.points.getValue(1).x)
+        assertEquals(geometry.points.getValue(2).x, opening.right, 0.01f)
+        assertTrue(opening.left > geometry.bounds.left)
+    }
+
+    @Test
     fun every_city_has_a_working_map() {
         assumeTrue(db.exists())
         val rows = load()

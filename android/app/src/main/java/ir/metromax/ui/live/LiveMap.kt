@@ -112,6 +112,9 @@ internal fun LiveMap(
     val geometry = remember(mapNetwork, realMap, plane, closed, closedOnly) {
         MapGeometry(mapNetwork, plane, realMap, closed?.lines?.mapTo(HashSet()) { it.id }.orEmpty(), closedOnly)
     }
+    val initialBounds = remember(geometry) {
+        geometry.openTrackBounds().takeIf { geometry.plane.city.map.startStationId == null }
+    }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     // The walk (and bus) of a guided ride, while it is followed.
     val drawnWay = remember(guided, geometry, showWay) {
@@ -136,10 +139,10 @@ internal fun LiveMap(
     // The GPS dot: the user's own position on the city map (also outside the metro, for two minutes
     // after the last fix), the BRT stop it is at on the schematic one.
     val fix = state.gps
-    val fixFresh = RecentFix.isUsable(fix, System.currentTimeMillis())
+    val fixFresh = RecentFix.isUsableIn(fix, plane.city.map, System.currentTimeMillis())
     // Outside a ride the phone's own receiver shows where the user is (owner, Nov 2026), only while this screen is visible.
     val phoneFix = rememberPhoneFix(enabled = !state.trackingOn && !offline, maxAgeMs = RecentFix.MAX_AGE_MS)
-    val phoneFresh = RecentFix.isUsable(phoneFix, System.currentTimeMillis())
+    val phoneFresh = RecentFix.isUsableIn(phoneFix, plane.city.map, System.currentTimeMillis())
     LaunchedEffect(focus) { focus?.let { selected = it.stationId } }
     val gpsPoint: Offset? = when {
         offline -> null
@@ -178,7 +181,7 @@ internal fun LiveMap(
             onTrainsToggle = { layers = layers.toggleTrains() },
             focus = focus,
             overlay = drawnWay?.overlay,
-            fitBounds = if (offline) drawnWay?.bounds else null,
+            fitBounds = if (offline) drawnWay?.bounds ?: initialBounds else initialBounds,
         )
         if (trainsLocked && !offline) {
             Box(Modifier.align(Alignment.TopCenter).padding(top = 120.dp, start = 10.dp, end = 10.dp)) {
@@ -205,7 +208,7 @@ internal fun LiveMap(
                     // Tracking is for the metro: a BRT stop cannot be a trip's destination.
                     FlowRow(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                         if (!network.isBrtStation(station.id)) {
-                            Button(onClick = { onSetDestination(station.id, phoneFix.takeIf { !state.trackingOn }); selected = null }) {
+                            Button(onClick = { onSetDestination(station.id, phoneFix.takeIf { !state.trackingOn && phoneFresh }); selected = null }) {
                                 Text(stringResource(R.string.map_set_destination))
                             }
                         }

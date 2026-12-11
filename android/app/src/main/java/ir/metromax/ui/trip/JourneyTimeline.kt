@@ -57,7 +57,10 @@ import ir.metromax.ui.theme.lineColor
  * expected time, and at every line change exactly what to do. [currentId] is where we are.
  */
 @Composable
-fun JourneyTimeline(times: JourneyTimes, network: MetroNetwork, currentId: Int?, walking: Boolean = false) {
+fun JourneyTimeline(
+    times: JourneyTimes, network: MetroNetwork, currentId: Int?,
+    walking: Boolean = false, tracking: Boolean = true,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         times.legs.forEachIndexed { i, leg ->
             if (i > 0) TransferCard(times.legs[i - 1], leg, network, here = currentId == leg.board, walking = walking)
@@ -71,7 +74,8 @@ fun JourneyTimeline(times: JourneyTimes, network: MetroNetwork, currentId: Int?,
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.jv_destination, network.stationById[last.alight]?.nameFa.orEmpty()), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.jv_get_off_there), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(if (tracking) R.string.jv_get_off_there else R.string.jv_get_off_offline),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(hhmm(last.arriveS), style = MaterialTheme.typography.titleLarge)
             }

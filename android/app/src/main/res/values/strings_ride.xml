@@ -186,6 +186,7 @@
     <string name="jv_transfer_get_off">در «%1$s» پیاده شوید،</string>
     <string name="jv_transfer_go">به</string>
     <string name="jv_transfer_tail">بروید.</string>
+    <string name="jv_get_off_offline">در این ایستگاه پیاده شوید.</string>
     <string name="jv_destination">مقصد: %1$s</string>
     <string name="jv_get_off_there">آنجا پیاده شوید؛ آلارم خبرتان می‌کند.</string>
     <string name="alert_transfer_here">همین‌جا پیاده شوید و بروید به</string>

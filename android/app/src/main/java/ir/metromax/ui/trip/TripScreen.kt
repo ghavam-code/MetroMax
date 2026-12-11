@@ -38,7 +38,7 @@ fun TripScreen(vm: MainViewModel, onOpenLive: () -> Unit = {}) {
     ) {
         val active = trip
         when {
-            offlineCity == ref.city -> OfflineTrip(vm, ref, route.nowS)
+            offlineCity == ref.city -> OfflineTrip(vm, ref, route, onOpenLive)
             active != null -> ActiveTrip(vm, ref, active, route)
             else -> TripPlanning(vm, ref, route, onOpenLive)
         }

@@ -272,12 +272,13 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val inboxUnread: StateFlow<Int> = container.inbox.unread
     fun answerMissed(reroute: Boolean) = container.tracking.answerMissed(reroute)
 
+    private var explicitlyKeptTripCity = false
+
+    /** Starts tracking the route, retaining the chosen places when it came from offline planning. */
     fun startTrip(destinationId: Int, originId: Int?, guided: GuidedWay? = null, legs: List<TripLeg> = emptyList()) {
         if (tripCityDecision.value != null) return
-        if (offlineTripCity.value != null) {
-            session.tripPlaces.value = TripPlaces()
-            clearCityDecision()
-        }
+        explicitlyKeptTripCity = offlineTripCity.value != null
+        if (explicitlyKeptTripCity) clearCityDecision()
         session.guidedWay.value = guided
         // setTrip also starts the tracking service when it is not running yet. The origin
         // only steers the estimate; it is not recorded as survey data (often picked at home).
@@ -356,7 +357,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                 val to = way?.to ?: tripPlaces.value.destination?.takeIf { it.stationId == active.destinationId }
                     ?: ref.network.stationById[active.destinationId]?.let(::placeOfStation) ?: return
                 val from = way?.from ?: active.originId?.let(ref.network.stationById::get)?.let(::placeOfStation)
-                val decision = TripCityDecision.forTrip(ref.city, found, from, to)
+                val decision = if (explicitlyKeptTripCity && !verifiedHere) null
+                    else TripCityDecision.forTrip(ref.city, found, from, to)
                 if (decision != null) {
                     session.tripCityDecision.value = decision
                     return
