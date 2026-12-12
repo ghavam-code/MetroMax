@@ -31,6 +31,7 @@ class AlarmAnswers(
                 controller.publish { it.copy(missed = outcome.missed) }
                 alarm.stop()
             }
+
             is AlarmSession.Outcome.Plain -> {
                 alarm.stop()
                 if (outcome.endsTrip) endTrip()
@@ -65,12 +66,18 @@ class AlarmAnswers(
         controller.publish { it.copy(alarmRinging = false, alarmKind = null) }
         if (gaveUp && ring.spec != null) {
             // The 30-minute ceiling: the stations counted are not lost - the question waits, and a notification opens it (X1).
-            val outcome = ring.onStop(tracking = host.tripOn, hereId = host.currentEstimate()?.stationId)
+            val outcome =
+                ring.onStop(tracking = host.tripOn, hereId = host.currentEstimate()?.stationId)
             if (outcome is AlarmSession.Outcome.Ask) {
                 controller.publish { it.copy(missed = outcome.missed, overshoot = emptyList()) }
                 val context = host.context
-                alarm.notifyMissed(context.getString(R.string.missed_notify_title),
-                    context.getString(R.string.missed_notify_text, persianDigits(outcome.missed.passed.size)))
+                alarm.notifyMissed(
+                    context.getString(R.string.missed_notify_title),
+                    context.getString(
+                        R.string.missed_notify_text,
+                        persianDigits(outcome.missed.passed.size)
+                    )
+                )
                 ring.clear()
                 host.refreshNotification()
                 return

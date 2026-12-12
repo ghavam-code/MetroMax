@@ -14,7 +14,14 @@ internal object SurveyClockFormat {
     fun at(epochMillis: Long): String {
         val time = TehranClock.at(epochMillis)
         val date = JalaliDate.of(time.toLocalDate())
-        val text = String.format(Locale.US, "%04d/%02d/%02d %s", date.year, date.month, date.day, timeFormat.format(time))
+        val text = String.format(
+            Locale.US,
+            "%04d/%02d/%02d %s",
+            date.year,
+            date.month,
+            date.day,
+            timeFormat.format(time)
+        )
         return persianDigits(text)
     }
 }

@@ -1,9 +1,9 @@
 package ir.metromax.ui.shops
 
-import ir.metromax.util.format.toman
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,10 +31,16 @@ import ir.metromax.data.shops.ShopCategory
 import ir.metromax.data.shops.ShopEntity
 import ir.metromax.model.MetroNetwork
 import ir.metromax.ui.components.StationPickerField
-import androidx.compose.foundation.lazy.LazyRow
+import ir.metromax.util.format.toman
 
 @Composable
-internal fun ShopForm(network: MetroNetwork, city: ir.metromax.model.City, initial: ShopEntity, onDismiss: () -> Unit, onSave: (ShopEntity) -> Unit) {
+internal fun ShopForm(
+    network: MetroNetwork,
+    city: ir.metromax.model.City,
+    initial: ShopEntity,
+    onDismiss: () -> Unit,
+    onSave: (ShopEntity) -> Unit
+) {
     var s by remember { mutableStateOf(initial) }
     var opens by remember { mutableStateOf(hmPlain(initial.opensMin)) }
     var closes by remember { mutableStateOf(hmPlain(initial.closesMin)) }
@@ -45,34 +51,89 @@ internal fun ShopForm(network: MetroNetwork, city: ir.metromax.model.City, initi
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial.id == 0L) R.string.shops_register else R.string.shops_edit)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 CommerceCityField(city)
-                StationPickerField(stringResource(R.string.shops_station), network, s.stationId.takeIf { it > 0 }, { s = s.copy(stationId = it ?: 0) }, modeFilter = true)
-                OutlinedTextField(s.name, { s = s.copy(name = it) }, label = { Text(stringResource(R.string.shops_name)) }, singleLine = true)
+                StationPickerField(
+                    stringResource(R.string.shops_station),
+                    network,
+                    s.stationId.takeIf { it > 0 },
+                    { s = s.copy(stationId = it ?: 0) },
+                    modeFilter = true
+                )
+                OutlinedTextField(
+                    s.name,
+                    { s = s.copy(name = it) },
+                    label = { Text(stringResource(R.string.shops_name)) },
+                    singleLine = true
+                )
                 // A scrollable row keeps every category reachable in a narrow dialog.
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(ShopCategory.all) { k ->
-                        FilterChip(selected = s.category == k, onClick = { s = s.copy(category = k) }, label = { Text(categoryLabel(k)) })
+                        FilterChip(
+                            selected = s.category == k,
+                            onClick = { s = s.copy(category = k) },
+                            label = { Text(categoryLabel(k)) })
                     }
                 }
-                OutlinedTextField(s.location, { s = s.copy(location = it) }, label = { Text(stringResource(R.string.shops_location)) }, singleLine = true)
+                OutlinedTextField(
+                    s.location,
+                    { s = s.copy(location = it) },
+                    label = { Text(stringResource(R.string.shops_location)) },
+                    singleLine = true
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(opens, { opens = it }, label = { Text(stringResource(R.string.shops_opens)) }, singleLine = true,
-                        isError = o == null, modifier = Modifier.weight(1f))
-                    OutlinedTextField(closes, { closes = it }, label = { Text(stringResource(R.string.shops_closes)) }, singleLine = true,
-                        isError = c == null, modifier = Modifier.weight(1f))
+                    OutlinedTextField(
+                        opens,
+                        { opens = it },
+                        label = { Text(stringResource(R.string.shops_opens)) },
+                        singleLine = true,
+                        isError = o == null,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        closes,
+                        { closes = it },
+                        label = { Text(stringResource(R.string.shops_closes)) },
+                        singleLine = true,
+                        isError = c == null,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                OutlinedTextField(s.phone, { s = s.copy(phone = it) }, label = { Text(stringResource(R.string.shops_phone)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-                OutlinedTextField(s.description, { s = s.copy(description = it) }, label = { Text(stringResource(R.string.shops_description)) }, maxLines = 4)
+                OutlinedTextField(
+                    s.phone,
+                    { s = s.copy(phone = it) },
+                    label = { Text(stringResource(R.string.shops_phone)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+                )
+                OutlinedTextField(
+                    s.description,
+                    { s = s.copy(description = it) },
+                    label = { Text(stringResource(R.string.shops_description)) },
+                    maxLines = 4
+                )
                 // Who brought this shop in (they earn a mission once an admin approves it); new registrations only.
                 if (initial.id == 0L) InviterField(s.invitedBy) { s = s.copy(invitedBy = it) }
-                Text(stringResource(R.string.shops_approval_note), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.shops_approval_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(s.copy(name = s.name.trim(), opensMin = o!!, closesMin = c!!)) }, enabled = valid) {
+            TextButton(onClick = {
+                onSave(
+                    s.copy(
+                        name = s.name.trim(),
+                        opensMin = o!!,
+                        closesMin = c!!
+                    )
+                )
+            }, enabled = valid) {
                 Text(stringResource(R.string.shops_save))
             }
         },
@@ -81,7 +142,12 @@ internal fun ShopForm(network: MetroNetwork, city: ir.metromax.model.City, initi
 }
 
 @Composable
-internal fun ProductForm(initial: ProductEntity, onDismiss: () -> Unit, onSave: (ProductEntity) -> Unit, onDelete: (() -> Unit)?) {
+internal fun ProductForm(
+    initial: ProductEntity,
+    onDismiss: () -> Unit,
+    onSave: (ProductEntity) -> Unit,
+    onDelete: (() -> Unit)?
+) {
     var p by remember { mutableStateOf(initial) }
     var price by remember { mutableStateOf(if (initial.price > 0) initial.price.toString() else "") }
     val parsed = latinDigits(price).replace(",", "").replace("٬", "").toLongOrNull()
@@ -90,20 +156,54 @@ internal fun ProductForm(initial: ProductEntity, onDismiss: () -> Unit, onSave: 
         title = { Text(stringResource(if (initial.id == 0L) R.string.shops_add_product else R.string.shops_edit_product)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(p.name, { p = p.copy(name = it) }, label = { Text(stringResource(R.string.shops_product_name)) }, singleLine = true)
-                OutlinedTextField(price, { price = it }, label = { Text(stringResource(R.string.shops_product_price)) }, singleLine = true,
-                    isError = price.isNotEmpty() && parsed == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    supportingText = { parsed?.let { Text(stringResource(R.string.shops_price, toman(it))) } })
-                OutlinedTextField(p.description, { p = p.copy(description = it) }, label = { Text(stringResource(R.string.shops_description)) }, maxLines = 3)
+                OutlinedTextField(
+                    p.name,
+                    { p = p.copy(name = it) },
+                    label = { Text(stringResource(R.string.shops_product_name)) },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    price,
+                    { price = it },
+                    label = { Text(stringResource(R.string.shops_product_price)) },
+                    singleLine = true,
+                    isError = price.isNotEmpty() && parsed == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    supportingText = {
+                        parsed?.let {
+                            Text(
+                                stringResource(
+                                    R.string.shops_price,
+                                    toman(it)
+                                )
+                            )
+                        }
+                    })
+                OutlinedTextField(
+                    p.description,
+                    { p = p.copy(description = it) },
+                    label = { Text(stringResource(R.string.shops_description)) },
+                    maxLines = 3
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.shops_available), Modifier.weight(1f))
                     Switch(checked = p.available, onCheckedChange = { p = p.copy(available = it) })
                 }
-                onDelete?.let { TextButton(onClick = it) { Text(stringResource(R.string.shops_delete), color = MaterialTheme.colorScheme.error) } }
+                onDelete?.let {
+                    TextButton(onClick = it) {
+                        Text(
+                            stringResource(R.string.shops_delete),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(p.copy(name = p.name.trim(), price = parsed!!)) }, enabled = p.name.isNotBlank() && parsed != null) {
+            TextButton(
+                onClick = { onSave(p.copy(name = p.name.trim(), price = parsed!!)) },
+                enabled = p.name.isNotBlank() && parsed != null
+            ) {
                 Text(stringResource(R.string.shops_save))
             }
         },

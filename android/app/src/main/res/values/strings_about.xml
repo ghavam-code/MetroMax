@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The tour of the app (first start and «درباره ما»). Never how stations are found; what is not live yet says «به‌زودی». -->
+<?xml version="1.0" encoding="utf-8"?><!-- The tour of the app (first start and «درباره ما»). Never how stations are found; what is not live yet says «به‌زودی». -->
 <resources>
     <string name="tab_about">درباره ما</string>
 

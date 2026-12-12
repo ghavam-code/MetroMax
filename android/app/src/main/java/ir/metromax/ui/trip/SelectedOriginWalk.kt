@@ -12,5 +12,10 @@ private const val WALK_METERS_PER_SECOND = 1.25
 internal fun walkToSelectedOrigin(position: Place, boarding: Place): Leg.Walk? {
     val distance = distanceM(position.lat, position.lon, boarding.lat, boarding.lon)
     if (distance <= MIN_WALK_METERS || distance > MAX_WALK_METERS) return null
-    return Leg.Walk(position.name, boarding.name, distance.toInt(), (distance / WALK_METERS_PER_SECOND).toInt())
+    return Leg.Walk(
+        position.name,
+        boarding.name,
+        distance.toInt(),
+        (distance / WALK_METERS_PER_SECOND).toInt()
+    )
 }

@@ -1,6 +1,5 @@
 package ir.metromax.ui.profile
 
-import ir.metromax.ui.components.ActionRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.profile.Profile
+import ir.metromax.ui.components.ActionRow
 import ir.metromax.ui.components.SectionCard
 
 /**
@@ -32,12 +32,36 @@ internal fun PersonalCard(profile: Profile, onSave: (String, String) -> Unit) {
     SectionCard(stringResource(R.string.profile_personal)) {
         // Side by side; one under the other when a large font leaves too little room for the labels.
         ActionRow(
-            { m -> OutlinedTextField(first, { first = it; restored = false }, label = { Text(stringResource(R.string.profile_first)) }, singleLine = true, modifier = m) },
-            { m -> OutlinedTextField(last, { last = it; restored = false }, label = { Text(stringResource(R.string.profile_last)) }, singleLine = true, modifier = m) },
+            { m ->
+                OutlinedTextField(
+                    first,
+                    { first = it; restored = false },
+                    label = { Text(stringResource(R.string.profile_first)) },
+                    singleLine = true,
+                    modifier = m
+                )
+            },
+            { m ->
+                OutlinedTextField(
+                    last,
+                    { last = it; restored = false },
+                    label = { Text(stringResource(R.string.profile_last)) },
+                    singleLine = true,
+                    modifier = m
+                )
+            },
             minWidth = 140.dp,
         )
-        if (restored) Text(stringResource(R.string.profile_name_kept), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        Text(stringResource(R.string.profile_privacy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (restored) Text(
+            stringResource(R.string.profile_name_kept),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+        Text(
+            stringResource(R.string.profile_privacy),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Button(
             onClick = {
                 val f = first.trim().ifEmpty { profile.firstName }

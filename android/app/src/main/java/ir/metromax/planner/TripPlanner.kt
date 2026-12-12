@@ -14,10 +14,16 @@ data class Place(val name: String, val lat: Double, val lon: Double, val station
 sealed interface Leg {
     val seconds: Int
 
-    data class Walk(val from: String, val to: String, val meters: Int, override val seconds: Int) : Leg
+    data class Walk(val from: String, val to: String, val meters: Int, override val seconds: Int) :
+        Leg
 
     /** [stations] from where it is boarded to where it is left; [waitSeconds] is the expected wait for it. */
-    data class Ride(val lineId: String, val stations: List<Int>, val waitSeconds: Int, val rideSeconds: Int) : Leg {
+    data class Ride(
+        val lineId: String,
+        val stations: List<Int>,
+        val waitSeconds: Int,
+        val rideSeconds: Int
+    ) : Leg {
         override val seconds: Int get() = waitSeconds + rideSeconds
         val stops: Int get() = stations.size - 1
     }
@@ -42,7 +48,11 @@ data class PlannedWay(val legs: List<Leg>) {
         }
         val first = legs[start] as Leg.Ride
         val last = legs[end] as Leg.Ride
-        return MetroPart(first.stations.first(), last.stations.last(), legs.subList(start, end + 1).filterIsInstance<Leg.Ride>())
+        return MetroPart(
+            first.stations.first(),
+            last.stations.last(),
+            legs.subList(start, end + 1).filterIsInstance<Leg.Ride>()
+        )
     }
 }
 
@@ -56,9 +66,15 @@ fun PlannedWay.tripLegs(modeOf: (String) -> TransitMode?): List<TripLeg> {
     var mode: TransitMode? = null
     var stations = mutableListOf<Int>()
     var joined = false
-    fun close() { if (stations.size >= 2) legs += TripLeg(mode!!, stations.toList()); stations = mutableListOf(); mode = null }
+    fun close() {
+        if (stations.size >= 2) legs += TripLeg(mode!!, stations.toList()); stations =
+            mutableListOf(); mode = null
+    }
     for (leg in this.legs) when (leg) {
-        is Leg.Walk -> { close(); joined = false }
+        is Leg.Walk -> {
+            close(); joined = false
+        }
+
         is Leg.Ride -> {
             if (leg.stops <= 0) continue
             val m = modeOf(leg.lineId) ?: return emptyList()
@@ -109,11 +125,16 @@ class TripPlanner(
     private val located = network.stations.filter { it.lat != null && it.lon != null }
 
     /** line -> station -> the next stations of that line (both directions). */
-    private val rideEdges: Map<String, Map<Int, List<Int>>> = network.routes.groupBy { it.lineId }.mapValues { (_, routes) ->
-        val next = HashMap<Int, MutableSet<Int>>()
-        routes.forEach { r -> r.stopIds.zipWithNext { a, b -> next.getOrPut(a) { linkedSetOf() }.add(b) } }
-        next.mapValues { it.value.toList() }
-    }
+    private val rideEdges: Map<String, Map<Int, List<Int>>> =
+        network.routes.groupBy { it.lineId }.mapValues { (_, routes) ->
+            val next = HashMap<Int, MutableSet<Int>>()
+            routes.forEach { r ->
+                r.stopIds.zipWithNext { a, b ->
+                    next.getOrPut(a) { linkedSetOf() }.add(b)
+                }
+            }
+            next.mapValues { it.value.toList() }
+        }
 
     /** station -> stations within [PlannerConfig.linkM] on foot (not those the same line already connects). */
     private val walkLinks: Map<Int, List<Pair<Int, Int>>> by lazy {
@@ -123,7 +144,8 @@ class TripPlanner(
             val b = located[j]
             val d = distanceM(a.lat!!, a.lon!!, b.lat!!, b.lon!!)
             if (d > config.linkM) continue
-            val shared = network.linesOf(a.id).any { l -> network.linesOf(b.id).any { it.id == l.id } }
+            val shared =
+                network.linesOf(a.id).any { l -> network.linesOf(b.id).any { it.id == l.id } }
             if (shared) continue
             out.getOrPut(a.id) { mutableListOf() }.add(b.id to d.toInt())
             out.getOrPut(b.id) { mutableListOf() }.add(a.id to d.toInt())
@@ -143,7 +165,8 @@ class TripPlanner(
         val order = compareBy<Pair<Int, Int>>({ it.first }, { it.second })
         val best = HashMap<State, Pair<Int, Int>>()
         val prev = HashMap<State, Pair<State, Edge>>()
-        val queue = PriorityQueue<Pair<Pair<Int, Int>, State>>(INITIAL_QUEUE, compareBy(order) { it.first })
+        val queue =
+            PriorityQueue<Pair<Pair<Int, Int>, State>>(INITIAL_QUEUE, compareBy(order) { it.first })
         for ((station, meters) in entry) {
             val s = State(station, null)
             val cost = walkSeconds(meters) to 0
@@ -158,11 +181,14 @@ class TripPlanner(
             if (state.line == null) {
                 exit[state.station]?.let { meters ->
                     val total = (cost.first + walkSeconds(meters)) to cost.second
-                    if (order.compare(total, goalCost) < 0) { goalCost = total; goal = state }
+                    if (order.compare(total, goalCost) < 0) {
+                        goalCost = total; goal = state
+                    }
                 }
             }
             for (e in edges(state, nowS)) {
-                val bus = e.kind == Kind.BOARD && network.lineById[e.to.line]?.mode == TransitMode.BRT
+                val bus =
+                    e.kind == Kind.BOARD && network.lineById[e.to.line]?.mode == TransitMode.BRT
                 val c = (cost.first + e.cost) to (cost.second + if (bus) 1 else 0)
                 val previous = best[e.to]
                 if (previous == null || order.compare(c, previous) < 0) {
@@ -173,7 +199,16 @@ class TripPlanner(
             }
         }
         val end = goal ?: return null
-        return PlannedWay(legs(from, to, end, entry[firstState(end, prev).station] ?: 0, exit[end.station] ?: 0, prev))
+        return PlannedWay(
+            legs(
+                from,
+                to,
+                end,
+                entry[firstState(end, prev).station] ?: 0,
+                exit[end.station] ?: 0,
+                prev
+            )
+        )
     }
 
     // ------------------------------------------------------------------ the graph
@@ -183,9 +218,19 @@ class TripPlanner(
             for (line in network.linesOf(s.station)) {
                 wait(line.id, nowS)?.let { add(Edge(State(s.station, line.id), it, Kind.BOARD)) }
             }
-            walkLinks[s.station]?.forEach { (other, m) -> add(Edge(State(other, null), walkSeconds(m), Kind.WALK, m)) }
+            walkLinks[s.station]?.forEach { (other, m) ->
+                add(
+                    Edge(
+                        State(other, null),
+                        walkSeconds(m),
+                        Kind.WALK,
+                        m
+                    )
+                )
+            }
         } else {
-            rideEdges[s.line]?.get(s.station)?.forEach { next -> add(Edge(State(next, s.line), hop(s.line), Kind.RIDE)) }
+            rideEdges[s.line]?.get(s.station)
+                ?.forEach { next -> add(Edge(State(next, s.line), hop(s.line), Kind.RIDE)) }
             add(Edge(State(s.station, null), config.alightS, Kind.ALIGHT))
         }
     }
@@ -194,19 +239,22 @@ class TripPlanner(
     private fun wait(lineId: String, nowS: Int): Int? {
         val timing = lineTimes[lineId]
         return if (network.lineById[lineId]?.mode == TransitMode.BRT) {
-            if (timing == null) config.defaultBrtWaitS else timing.takeIf { it.runsAt(nowS) }?.waitAt(nowS)
+            if (timing == null) config.defaultBrtWaitS else timing.takeIf { it.runsAt(nowS) }
+                ?.waitAt(nowS)
         } else config.metroWaitS
     }
 
     private fun hop(lineId: String): Int =
-        if (network.lineById[lineId]?.mode == TransitMode.BRT) lineTimes[lineId]?.hopS ?: config.defaultBrtHopS else config.metroHopS
+        if (network.lineById[lineId]?.mode == TransitMode.BRT) lineTimes[lineId]?.hopS
+            ?: config.defaultBrtHopS else config.metroHopS
 
     private fun walkSeconds(meters: Int): Int = (meters / config.walkMps).toInt()
 
     /** Stops to start from (or end at) and the walk to each: a station itself, else the nearest of each mode. */
     private fun access(p: Place): Map<Int, Int> {
         p.stationId?.let { return mapOf(it to 0) }
-        val byDistance = located.map { it to distanceM(p.lat, p.lon, it.lat!!, it.lon!!) }.filter { it.second <= config.accessReachM }
+        val byDistance = located.map { it to distanceM(p.lat, p.lon, it.lat!!, it.lon!!) }
+            .filter { it.second <= config.accessReachM }
         return TransitMode.entries.flatMap { mode ->
             byDistance.filter { (st, _) -> (if (network.isBrtStation(st.id)) TransitMode.BRT else TransitMode.METRO) == mode }
                 .sortedBy { it.second }.take(config.accessPerMode)
@@ -220,19 +268,39 @@ class TripPlanner(
         while (true) s = prev[s]?.first ?: return s
     }
 
-    private fun legs(from: Place, to: Place, end: State, entryMeters: Int, exitMeters: Int, prev: Map<State, Pair<State, Edge>>): List<Leg> {
+    private fun legs(
+        from: Place,
+        to: Place,
+        end: State,
+        entryMeters: Int,
+        exitMeters: Int,
+        prev: Map<State, Pair<State, Edge>>
+    ): List<Leg> {
         val steps = ArrayDeque<Pair<State, Edge>>()
         var s = end
-        while (true) { val p = prev[s] ?: break; steps.addFirst(p.first to p.second); s = p.first }
+        while (true) {
+            val p = prev[s] ?: break; steps.addFirst(p.first to p.second); s = p.first
+        }
         val first = s.station
         fun name(id: Int) = network.stationById[id]?.nameFa.orEmpty()
         val out = mutableListOf<Leg>()
-        if (entryMeters > 0) out += Leg.Walk(from.name, name(first), entryMeters, walkSeconds(entryMeters))
+        if (entryMeters > 0) out += Leg.Walk(
+            from.name,
+            name(first),
+            entryMeters,
+            walkSeconds(entryMeters)
+        )
         var i = 0
         while (i < steps.size) {
             val (state, edge) = steps[i]
             when (edge.kind) {
-                Kind.WALK -> out += Leg.Walk(name(state.station), name(edge.to.station), edge.meters, edge.cost)
+                Kind.WALK -> out += Leg.Walk(
+                    name(state.station),
+                    name(edge.to.station),
+                    edge.meters,
+                    edge.cost
+                )
+
                 Kind.BOARD -> {
                     val stations = mutableListOf(state.station)
                     var ride = 0
@@ -245,11 +313,17 @@ class TripPlanner(
                     out += Leg.Ride(edge.to.line!!, stations, edge.cost, ride)
                     i = j - 1
                 }
+
                 else -> Unit
             }
             i++
         }
-        if (exitMeters > 0) out += Leg.Walk(name(end.station), to.name, exitMeters, walkSeconds(exitMeters))
+        if (exitMeters > 0) out += Leg.Walk(
+            name(end.station),
+            to.name,
+            exitMeters,
+            walkSeconds(exitMeters)
+        )
         return out
     }
 }

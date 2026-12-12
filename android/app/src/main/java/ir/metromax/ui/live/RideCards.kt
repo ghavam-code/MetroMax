@@ -1,16 +1,12 @@
 package ir.metromax.ui.live
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -24,15 +20,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -42,9 +38,9 @@ import ir.metromax.engine.TransferInstruction
 import ir.metromax.model.MetroNetwork
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.components.TextDisc
-import ir.metromax.util.format.persianDigits
 import ir.metromax.ui.theme.lineColor
-import androidx.compose.ui.graphics.Color
+import ir.metromax.util.format.persianDigits
+import kotlinx.coroutines.delay
 
 /**
  * The next line change spelled out: where to get off, which line to walk to, which
@@ -72,17 +68,38 @@ fun TransferCard(
             Text(
                 if (here) stringResource(R.string.transfer_here_title, station)
                 else stringResource(R.string.transfer_title, station),
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium,
             )
             if (!here && stopsUntil != null && stopsUntil > 0) {
-                Text(stringResource(R.string.transfer_stops_until, persianDigits(stopsUntil)), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.transfer_stops_until, persianDigits(stopsUntil)),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
             if (here && walking) {
-                Text(stringResource(R.string.walk_transfer, to.nameFa), style = MaterialTheme.typography.titleMedium, color = toColor)
+                Text(
+                    stringResource(R.string.walk_transfer, to.nameFa),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = toColor
+                )
             }
-            from?.let { Step("۱", stringResource(R.string.transfer_step_off, it.nameFa, station), lineColor(it.color)) }
-            Step("۲", if (towards != null) stringResource(R.string.ride_board_line_towards, to.nameFa, towards)
-                else stringResource(R.string.transfer_step_walk, to.nameFa), toColor)
+            from?.let {
+                Step(
+                    "۱",
+                    stringResource(R.string.transfer_step_off, it.nameFa, station),
+                    lineColor(it.color)
+                )
+            }
+            Step(
+                "۲",
+                if (towards != null) stringResource(
+                    R.string.ride_board_line_towards,
+                    to.nameFa,
+                    towards
+                )
+                else stringResource(R.string.transfer_step_walk, to.nameFa),
+                toColor
+            )
             nextStop?.let { Step("۳", stringResource(R.string.transfer_step_next, it), toColor) }
         }
     }
@@ -90,7 +107,10 @@ fun TransferCard(
 
 @Composable
 private fun Step(number: String, text: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         TextDisc(number, color)
         Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
     }
@@ -116,7 +136,11 @@ fun NotesCard(count: Int, onSend: (String) -> Boolean, waitSeconds: () -> Int) {
     var text by rememberSaveable { mutableStateOf("") }
     // One note every 30 s: a countdown instead of silently dropping the text.
     var wait by remember { mutableStateOf(0) }
-    LaunchedEffect(wait > 0) { while (wait > 0) { delay(1_000); wait = waitSeconds() } }
+    LaunchedEffect(wait > 0) {
+        while (wait > 0) {
+            delay(1_000); wait = waitSeconds()
+        }
+    }
     val send = {
         if (text.isNotBlank()) {
             if (onSend(text)) text = ""
@@ -125,10 +149,16 @@ fun NotesCard(count: Int, onSend: (String) -> Boolean, waitSeconds: () -> Int) {
     }
     val quick = { note: String -> onSend(note); wait = waitSeconds() }
     SectionCard(stringResource(R.string.notes_title)) {
-        Text(stringResource(R.string.notes_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(R.string.notes_hint), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             QUICK_NOTES.forEach { id ->
                 val label = stringResource(id)
                 AssistChip(onClick = { quick(label) }, enabled = wait == 0, label = { Text(label) })
@@ -148,12 +178,18 @@ fun NotesCard(count: Int, onSend: (String) -> Boolean, waitSeconds: () -> Int) {
             }
         }
         if (wait > 0) {
-            Text(stringResource(R.string.chat_wait, persianDigits(wait)), style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.chat_wait, persianDigits(wait)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
         if (count > 0) {
-            Text(stringResource(R.string.notes_count, persianDigits(count)), style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.notes_count, persianDigits(count)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

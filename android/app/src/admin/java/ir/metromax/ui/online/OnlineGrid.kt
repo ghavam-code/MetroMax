@@ -52,19 +52,27 @@ internal fun GridRow(
         else -> MaterialTheme.colorScheme.surface
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
+        Row(Modifier
+            .fillMaxWidth()
+            .horizontalScroll(scroll)) {
             Text(
                 rowNumber,
-                modifier = Modifier.width(NUMBER_WIDTH_DP.dp).background(background)
-                    .border(BORDER_WIDTH_DP.dp, MaterialTheme.colorScheme.outlineVariant).padding(CELL_PADDING_DP.dp),
+                modifier = Modifier
+                    .width(NUMBER_WIDTH_DP.dp)
+                    .background(background)
+                    .border(BORDER_WIDTH_DP.dp, MaterialTheme.colorScheme.outlineVariant)
+                    .padding(CELL_PADDING_DP.dp),
                 maxLines = 1,
             )
             names.forEachIndexed { index, name ->
                 Text(
                     values[index].preview,
-                    modifier = Modifier.width(CELL_WIDTH_DP.dp).background(background)
+                    modifier = Modifier
+                        .width(CELL_WIDTH_DP.dp)
+                        .background(background)
                         .border(BORDER_WIDTH_DP.dp, MaterialTheme.colorScheme.outlineVariant)
-                        .clickable { onCell(name, values[index].text) }.padding(CELL_PADDING_DP.dp),
+                        .clickable { onCell(name, values[index].text) }
+                        .padding(CELL_PADDING_DP.dp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     fontWeight = if (header) FontWeight.Bold else FontWeight.Normal,
@@ -82,7 +90,11 @@ internal fun CellDialog(column: String, value: String, onDismiss: () -> Unit) {
         title = { Text(column) },
         text = {
             SelectionContainer {
-                Text(value, Modifier.heightIn(max = DIALOG_HEIGHT_DP.dp).verticalScroll(rememberScrollState()))
+                Text(value,
+                    Modifier
+                        .heightIn(max = DIALOG_HEIGHT_DP.dp)
+                        .verticalScroll(rememberScrollState())
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.online_data_close)) } },

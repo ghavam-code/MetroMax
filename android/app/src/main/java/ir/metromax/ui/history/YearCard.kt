@@ -2,8 +2,8 @@ package ir.metromax.ui.history
 
 import android.content.ClipData
 import android.content.Context
-import android.graphics.Bitmap
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,12 +54,19 @@ internal fun YearCard(year: Int, stats: TravelStats, name: (Int) -> String?) {
         app = stringResource(R.string.app_name),
     )
     // A large bitmap and its fonts: drawn off the main thread.
-    val picture by produceState<Bitmap?>(null, lines) { value = withContext(Dispatchers.Default) { YearPicture.draw(context, lines) } }
+    val picture by produceState<Bitmap?>(null, lines) {
+        value = withContext(Dispatchers.Default) { YearPicture.draw(context, lines) }
+    }
     val chooser = stringResource(R.string.year_share)
     SectionCard(stringResource(R.string.year_card_title)) {
         picture?.let {
-            Image(it.asImageBitmap(), contentDescription = lines.title,
-                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(it.width.toFloat() / it.height))
+            Image(
+                it.asImageBitmap(), contentDescription = lines.title,
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .aspectRatio(it.width.toFloat() / it.height)
+            )
         }
         Button(
             enabled = picture != null,
@@ -70,7 +77,9 @@ internal fun YearCard(year: Int, stats: TravelStats, name: (Int) -> String?) {
                     share(context, file, chooser)
                 }
             },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
         ) { Text(chooser, textAlign = TextAlign.Center) }
     }
 }

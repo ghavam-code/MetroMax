@@ -33,16 +33,23 @@ class SimulatedRideTest {
                 val engine = TrackingEngine(ref.metro, ref.knowledge)
                 val arrived = mutableListOf<Int>()
                 for (scan in session.scans) {
-                    engine.onScan(ReplayFixtures.snapshot(scan)).events.filterIsInstance<EngineEvent.Arrived>().forEach { arrived += it.stationId }
+                    engine.onScan(ReplayFixtures.snapshot(scan)).events.filterIsInstance<EngineEvent.Arrived>()
+                        .forEach { arrived += it.stationId }
                 }
                 val wrong = arrived.filter { it !in truth }
                 val missed = truth.filter { it !in arrived }
                 println("${file.name}: truth ${truth.size}, arrived ${arrived.size}, missed ${missed.size}, wrong ${wrong.size}")
                 assertTrue("${file.name}: wrong arrivals $wrong", wrong.size <= if (noisy) 1 else 0)
-                assertTrue("${file.name}: missed ${missed.size} of ${truth.size}", missed.size <= truth.size * if (noisy) NOISY_MISS_LIMIT else 0.1)
+                assertTrue(
+                    "${file.name}: missed ${missed.size} of ${truth.size}",
+                    missed.size <= truth.size * if (noisy) NOISY_MISS_LIMIT else 0.1
+                )
                 if (!noisy) {
                     val order = arrived.filter { it in truth }.map { truth.indexOf(it) }
-                    assertTrue("${file.name}: stations announced out of order", order == order.sorted())
+                    assertTrue(
+                        "${file.name}: stations announced out of order",
+                        order == order.sorted()
+                    )
                 }
             }
         }

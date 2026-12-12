@@ -2,7 +2,6 @@ package ir.metromax.online
 
 import android.content.Context
 import android.util.Log
-import kotlinx.coroutines.CancellationException
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -13,9 +12,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ir.metromax.BuildConfig
-import ir.metromax.data.journal.RecordingFiles
 import ir.metromax.MetroApp
-import java.io.File
+import ir.metromax.data.journal.RecordingFiles
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -42,10 +41,14 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
         // Files left by an earlier run that could not send them go first.
         container.journal.export(
-            dir = dir, deviceId = deviceId, appVersion = BuildConfig.VERSION_NAME, referenceDataVersion = referenceVersion,
+            dir = dir,
+            deviceId = deviceId,
+            appVersion = BuildConfig.VERSION_NAME,
+            referenceDataVersion = referenceVersion,
             activeSessionId = container.tracking.state.value.sessionId,
         )
-        val files = dir.listFiles { f -> f.extension == "json" }.orEmpty().filterNot { recordings.isSent(it.name) }.sortedBy { it.name }
+        val files = dir.listFiles { f -> f.extension == "json" }.orEmpty()
+            .filterNot { recordings.isSent(it.name) }.sortedBy { it.name }
         // A file the server refuses (too large) must not keep the later ones on the phone: it is passed over and tried
         // again next time. Only a failure of the connection itself stops the run.
         var refused = false
@@ -53,7 +56,13 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val sent = try {
                 OnlineDatabase.insert(TABLE) { out ->
                     val w = out.writer(Charsets.UTF_8)
-                    w.write("{\"phone_id\":${quote(deviceId)},\"app_version\":${quote(BuildConfig.VERSION_NAME)},\"file_name\":${quote(file.name)},\"contents\":")
+                    w.write(
+                        "{\"phone_id\":${quote(deviceId)},\"app_version\":${quote(BuildConfig.VERSION_NAME)},\"file_name\":${
+                            quote(
+                                file.name
+                            )
+                        },\"contents\":"
+                    )
                     w.flush()
                     file.inputStream().use { it.copyTo(out) }
                     w.write("}")
@@ -82,10 +91,12 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         private const val TAG = "UploadWorker"
         private const val TABLE = "phone_uploads"
         private const val PERIODIC = "upload-collected-data"
+
         /** The unique work started right after a recording ends; the screens watch it to show the new file. */
         const val NOW_WORK_NAME = "upload-collected-data-now"
 
-        private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        private val online =
+            Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         private fun quote(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
@@ -94,7 +105,8 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             if (!BuildConfig.ADMIN_EDITION) return
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<UploadWorker>(3, TimeUnit.HOURS).setConstraints(online).build(),
+                PeriodicWorkRequestBuilder<UploadWorker>(3, TimeUnit.HOURS).setConstraints(online)
+                    .build(),
             )
         }
 

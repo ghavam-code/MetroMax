@@ -1,7 +1,6 @@
 package ir.metromax.ui.profile
 
-import ir.metromax.profile.access
-
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,19 +33,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.content.Intent
 import ir.metromax.R
 import ir.metromax.profile.AccountResult
 import ir.metromax.profile.InviteRewards
 import ir.metromax.profile.Invites
+import ir.metromax.profile.access
 import ir.metromax.ui.components.Banner
 import ir.metromax.ui.components.SectionCard
-import ir.metromax.util.format.persianDigits
-import ir.metromax.ui.theme.BoardInk
-import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardBg
+import ir.metromax.ui.theme.BoardInk
+import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.OnBoardMuted
+import ir.metromax.util.format.persianDigits
 
 /** Invite friends: a personal code and link; when one signs up and buys Pro the inviter gets a discount, points and a notification. */
 @Composable
@@ -61,36 +60,80 @@ internal fun InviteCard(vm: ProfileViewModel) {
     val invalid = stringResource(R.string.invite_invalid)
     val shareText = code?.let { stringResource(R.string.invite_share_text, it, Invites.link(it)) }
     SectionCard(stringResource(R.string.invite_title)) {
-        Text(stringResource(R.string.invite_desc, persianDigits(InviteRewards.POINTS), persianDigits(InviteRewards.GIFT_DAYS)), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(
+                R.string.invite_desc,
+                persianDigits(InviteRewards.POINTS),
+                persianDigits(InviteRewards.GIFT_DAYS)
+            ), style = MaterialTheme.typography.bodyMedium
+        )
         // Codes only for verified people: one real person, one code (no invite farms).
-        if (!ir.metromax.profile.AccessPolicy.allows(profile.access(), ir.metromax.profile.Feature.INVITE_FRIENDS)) {
+        if (!ir.metromax.profile.AccessPolicy.allows(
+                profile.access(),
+                ir.metromax.profile.Feature.INVITE_FRIENDS
+            )
+        ) {
             Spacer(Modifier.height(8.dp))
             Banner(stringResource(R.string.invite_needs_verify))
             return@SectionCard
         }
         Spacer(Modifier.height(10.dp))
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(BoardBg).padding(14.dp),
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(BoardBg)
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.invite_your_code), color = OnBoardMuted, style = MaterialTheme.typography.labelMedium)
-                Text(code ?: "…", color = BoardAccent, style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    stringResource(R.string.invite_your_code),
+                    color = OnBoardMuted,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    code ?: "…",
+                    color = BoardAccent,
+                    style = MaterialTheme.typography.headlineSmall
+                )
             }
             Button(
                 onClick = {
                     shareText?.let {
-                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, it), null))
+                        context.startActivity(
+                            Intent.createChooser(
+                                Intent(Intent.ACTION_SEND).setType(
+                                    "text/plain"
+                                ).putExtra(Intent.EXTRA_TEXT, it), null
+                            )
+                        )
                     }
                 },
                 enabled = shareText != null,
-                colors = ButtonDefaults.buttonColors(containerColor = MetroYellow, contentColor = BoardInk),
-            ) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.invite_share)) }
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MetroYellow,
+                    contentColor = BoardInk
+                ),
+            ) {
+                Icon(
+                    Icons.Default.Share,
+                    null
+                ); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.invite_share))
+            }
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(friend, { friend = it.uppercase().take(6) }, label = { Text(stringResource(R.string.invite_friend_code)) },
-                singleLine = true, modifier = Modifier.weight(1f))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                friend,
+                { friend = it.uppercase().take(6) },
+                label = { Text(stringResource(R.string.invite_friend_code)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
             OutlinedButton(onClick = {
                 vm.redeemInvite(friend) { r ->
                     message = when (r) {
@@ -101,6 +144,12 @@ internal fun InviteCard(vm: ProfileViewModel) {
                 }
             }, enabled = Invites.isCode(friend)) { Text(stringResource(R.string.invite_redeem)) }
         }
-        message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        message?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

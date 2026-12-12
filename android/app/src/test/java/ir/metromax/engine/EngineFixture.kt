@@ -4,15 +4,11 @@ import ir.metromax.model.CellObservation
 import ir.metromax.model.Line
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.MotionState
-import ir.metromax.model.Rat
 import ir.metromax.model.RadioSnapshot
+import ir.metromax.model.Rat
 import ir.metromax.model.Route
 import ir.metromax.model.ServingKey
 import ir.metromax.model.Station
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 /**
  * Line 1: A(1) - B(2) - C(3) - D(4) - E(5)
@@ -24,7 +20,10 @@ import org.junit.Test
 abstract class EngineFixture {
 
     protected val network = MetroNetwork(
-        lines = listOf(Line("l1", "1", "خط ۱", "Line 1", 0xFFFF0000), Line("l2", "2", "خط ۲", "Line 2", 0xFF0000FF)),
+        lines = listOf(
+            Line("l1", "1", "خط ۱", "Line 1", 0xFFFF0000),
+            Line("l2", "2", "خط ۲", "Line 2", 0xFF0000FF)
+        ),
         stations = listOf(1, 2, 3, 4, 5, 10, 11).map { Station(it, "S$it", "S$it", null, null) },
         routes = listOf(
             Route("l1a", "l1", "", "", listOf(1, 2, 3, 4, 5)),
@@ -42,7 +41,12 @@ abstract class EngineFixture {
     )
 
     /** These fixtures have one cell per station: the first-station rule is tested on its own below. */
-    protected val relaxed = EngineConfig(firstMinProbability = 0.6, firstConfirmScans = 2, firstMinWitnesses = 1, firstLonelyScore = 0)
+    protected val relaxed = EngineConfig(
+        firstMinProbability = 0.6,
+        firstConfirmScans = 2,
+        firstMinWitnesses = 1,
+        firstLonelyScore = 0
+    )
 
     protected var clock = 1_000_000L
 
@@ -51,7 +55,11 @@ abstract class EngineFixture {
         cid = cid, pci = 1, arfcn = 1850, rsrp = -90, rsrq = -10,
     )
 
-    protected fun scan(engine: TrackingEngine, motion: MotionState, vararg cells: CellObservation): EngineUpdate {
+    protected fun scan(
+        engine: TrackingEngine,
+        motion: MotionState,
+        vararg cells: CellObservation
+    ): EngineUpdate {
         clock += 3_000
         // [motion] only documents the scenario: the engine reads standing/moving from the radio.
         return engine.onScan(RadioSnapshot(clock, emptyList(), cells.toList()))

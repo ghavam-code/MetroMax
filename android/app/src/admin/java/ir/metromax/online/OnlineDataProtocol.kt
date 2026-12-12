@@ -1,6 +1,5 @@
 package ir.metromax.online
 
-import java.net.URLEncoder
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -8,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import java.net.URLEncoder
 
 /** A table supplied by the administrator RPC, including the server's stable ordering column. */
 @Serializable
@@ -58,7 +58,11 @@ object OnlineDataProtocol {
         session.expiresAtSeconds - nowSeconds < REFRESH_MARGIN_SECONDS
 
     /** Expires a session on return after a long absence; a backwards clock also requires signing in again. */
-    fun sessionIsStale(leftAtMillis: Long?, nowMillis: Long, limitMillis: Long = SESSION_ABSENCE_LIMIT_MILLIS): Boolean {
+    fun sessionIsStale(
+        leftAtMillis: Long?,
+        nowMillis: Long,
+        limitMillis: Long = SESSION_ABSENCE_LIMIT_MILLIS
+    ): Boolean {
         require(limitMillis > 0) { "Invalid session absence limit" }
         if (leftAtMillis == null) return false
         return nowMillis < leftAtMillis || nowMillis - leftAtMillis >= limitMillis
@@ -77,9 +81,10 @@ object OnlineDataProtocol {
     }
 
     /** Parses ordered metadata independently of rows so empty tables still expose their schema. */
-    fun columns(body: String): List<OnlineColumn> = json.decodeFromString<List<OnlineColumn>>(body).onEach {
-        require(it.name.isNotBlank() && it.dataType.isNotBlank() && it.ordinalPosition > 0) { "Invalid column" }
-    }.sortedBy { it.ordinalPosition }
+    fun columns(body: String): List<OnlineColumn> =
+        json.decodeFromString<List<OnlineColumn>>(body).onEach {
+            require(it.name.isNotBlank() && it.dataType.isNotBlank() && it.ordinalPosition > 0) { "Invalid column" }
+        }.sortedBy { it.ordinalPosition }
 
     /** Retains every base column and adds only the preview's computed columns with their own comments. */
     fun displayColumns(base: List<OnlineColumn>, preview: List<OnlineColumn>): List<OnlineColumn> =
@@ -97,7 +102,12 @@ object OnlineDataProtocol {
     /** The delete request for the uploaded recording called [fileName] (never a free-form query). */
     fun uploadPath(fileName: String): String {
         require(uploadName.matches(fileName)) { "Invalid file name" }
-        return "rest/v1/phone_uploads?file_name=eq.${URLEncoder.encode(fileName, Charsets.UTF_8.name())}"
+        return "rest/v1/phone_uploads?file_name=eq.${
+            URLEncoder.encode(
+                fileName,
+                Charsets.UTF_8.name()
+            )
+        }"
     }
 
     /** Rejects arbitrary paths and query injection before percent-encoding each identifier. */
@@ -125,7 +135,10 @@ object OnlineDataProtocol {
         val access = value.getValue("access_token").jsonPrimitive
         val refresh = value.getValue("refresh_token").jsonPrimitive
         val expiry = value["expires_at"]?.jsonPrimitive?.longOrNull
-            ?: Math.addExact(nowSeconds, value.getValue("expires_in").jsonPrimitive.longOrNull ?: error("Invalid expiry"))
+            ?: Math.addExact(
+                nowSeconds,
+                value.getValue("expires_in").jsonPrimitive.longOrNull ?: error("Invalid expiry")
+            )
         require(access.isString && refresh.isString && access.content.isNotBlank() && refresh.content.isNotBlank() && expiry > nowSeconds) { "Invalid session" }
         return AdminSession(email, access.content, refresh.content, expiry)
     }

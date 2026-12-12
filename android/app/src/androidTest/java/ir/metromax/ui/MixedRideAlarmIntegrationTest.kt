@@ -35,8 +35,10 @@ class MixedRideAlarmIntegrationTest {
     private val metro = TripLeg(TransitMode.METRO, listOf(101, 142))
     private val bus = TripLeg(TransitMode.BRT, listOf(5062, 5063, 5064))
 
-    @Test fun metroToBusChangesOnceAndThenRingsForTheDestination() = checkAlarms(metro, bus)
-    @Test fun busToMetroChangesOnceAndThenRingsForTheDestination() = checkAlarms(bus, metro)
+    @Test
+    fun metroToBusChangesOnceAndThenRingsForTheDestination() = checkAlarms(metro, bus)
+    @Test
+    fun busToMetroChangesOnceAndThenRingsForTheDestination() = checkAlarms(bus, metro)
 
     /** Replays a duplicate leg-end event after dismissal, then confirms the real destination. */
     private fun checkAlarms(first: TripLeg, last: TripLeg) {
@@ -54,7 +56,11 @@ class MixedRideAlarmIntegrationTest {
             val host = object : RideHost {
                 override val context = app
                 override val settings = AppSettings(
-                    alarmSound = false, alarmSpeak = false, alarmVibrate = false, alarmNotify = false, alarmFullScreen = false,
+                    alarmSound = false,
+                    alarmSpeak = false,
+                    alarmVibrate = false,
+                    alarmNotify = false,
+                    alarmFullScreen = false,
                 )
                 override val reference = ref
                 override val tripOn = true
@@ -69,7 +75,12 @@ class MixedRideAlarmIntegrationTest {
                 override fun legEnded(destinationId: Int): Boolean {
                     val arrival = timeline.arrived(destinationId, trip.destinationId)
                     arrival.next?.let {
-                        events.ringLegTransfer(ref.network, destinationId, it.leg, it.finalDestination)
+                        events.ringLegTransfer(
+                            ref.network,
+                            destinationId,
+                            it.leg,
+                            it.finalDestination
+                        )
                         controller.publish { state -> state.copy(transit = it.leg.mode) }
                     }
                     return arrival.handled
@@ -77,8 +88,15 @@ class MixedRideAlarmIntegrationTest {
             }
             val log = RideLog(container.journal, container.appScope, { host.settings })
             events = RideEvents(
-                host, controller, log, session, alarm, ArrivalAlerts(app, overlay, speaker), WarningAlerts(app),
-                BrtWatch(container.journal, container.appScope, log), ScheduleWatch(controller, log) { emptyList() },
+                host,
+                controller,
+                log,
+                session,
+                alarm,
+                ArrivalAlerts(app, overlay, speaker),
+                WarningAlerts(app),
+                BrtWatch(container.journal, container.appScope, log),
+                ScheduleWatch(controller, log) { emptyList() },
                 RideRecorder(container.history, container.appScope),
             )
             try {

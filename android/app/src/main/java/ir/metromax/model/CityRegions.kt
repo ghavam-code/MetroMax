@@ -13,12 +13,13 @@ internal class CityRegions(private val regions: Map<City, List<List<BoundarySegm
     fun cityAt(fix: GpsFix, now: Long): City? {
         if (now - fix.timeMillis !in 0..RecentFix.MAX_AGE_MS ||
             fix.accuracyM !in 0f..RecentFix.MAX_ACCURACY_M ||
-            fix.lat !in -90.0..90.0 || fix.lon !in -180.0..180.0) return null
+            fix.lat !in -90.0..90.0 || fix.lon !in -180.0..180.0
+        ) return null
         val metresPerLon = METERS_PER_DEGREE_LAT * cos(Math.toRadians(fix.lat))
         return regions.entries.singleOrNull { (_, boundaries) ->
             boundaries.any { boundary ->
                 boundary.count { it.crossesEastOf(fix) } % 2 == 1 &&
-                    boundary.none { it.touches(fix, metresPerLon) }
+                        boundary.none { it.touches(fix, metresPerLon) }
             }
         }?.key
     }
@@ -28,7 +29,12 @@ internal class CityRegions(private val regions: Map<City, List<List<BoundarySegm
         if (fix.lat !in -90.0..90.0 || fix.lon !in -180.0..180.0) return false
         val metresPerLon = METERS_PER_DEGREE_LAT * cos(Math.toRadians(fix.lat))
         return regions.values.flatten().none { boundary ->
-            boundary.count { it.crossesEastOf(fix) } % 2 == 1 || boundary.any { it.touches(fix, metresPerLon) }
+            boundary.count { it.crossesEastOf(fix) } % 2 == 1 || boundary.any {
+                it.touches(
+                    fix,
+                    metresPerLon
+                )
+            }
         }
     }
 
@@ -43,28 +49,30 @@ internal class CityRegions(private val regions: Map<City, List<List<BoundarySegm
         )
 
         /** Reads the existing municipal ways. A boundary with unmatched ends is unsafe to use for containment. */
-        fun read(assetText: (City) -> String): CityRegions = CityRegions(City.entries.associateWith { city ->
-            val items = Json.parseToJsonElement(assetText(city)).jsonObject.getValue("items").jsonArray
-            items.map { it.jsonObject }.filter {
-                it.getValue("k").jsonPrimitive.content == "city" &&
-                    it.getValue("n").jsonPrimitive.content in names.getValue(city)
-            }.map { item ->
-                val ways = item.getValue("w").jsonArray.map { way ->
-                    val coordinates = way.jsonArray.map { it.jsonPrimitive.int }
-                    require(coordinates.size >= 4 && coordinates.size % 2 == 0)
-                    var latitude = 0
-                    var longitude = 0
-                    coordinates.chunked(2).map { (lat, lon) ->
-                        latitude += lat
-                        longitude += lon
-                        BoundaryPoint(latitude / COORDINATE_SCALE, longitude / COORDINATE_SCALE)
+        fun read(assetText: (City) -> String): CityRegions =
+            CityRegions(City.entries.associateWith { city ->
+                val items =
+                    Json.parseToJsonElement(assetText(city)).jsonObject.getValue("items").jsonArray
+                items.map { it.jsonObject }.filter {
+                    it.getValue("k").jsonPrimitive.content == "city" &&
+                            it.getValue("n").jsonPrimitive.content in names.getValue(city)
+                }.map { item ->
+                    val ways = item.getValue("w").jsonArray.map { way ->
+                        val coordinates = way.jsonArray.map { it.jsonPrimitive.int }
+                        require(coordinates.size >= 4 && coordinates.size % 2 == 0)
+                        var latitude = 0
+                        var longitude = 0
+                        coordinates.chunked(2).map { (lat, lon) ->
+                            latitude += lat
+                            longitude += lon
+                            BoundaryPoint(latitude / COORDINATE_SCALE, longitude / COORDINATE_SCALE)
+                        }
                     }
-                }
-                require(ways.flatMap { listOf(it.first(), it.last()) }.groupingBy { it }
-                    .eachCount().values.all { it % 2 == 0 })
-                ways.flatMap { it.zipWithNext(::BoundarySegment) }
-            }.also { require(it.size == names.getValue(city).size) }
-        })
+                    require(ways.flatMap { listOf(it.first(), it.last()) }.groupingBy { it }
+                        .eachCount().values.all { it % 2 == 0 })
+                    ways.flatMap { it.zipWithNext(::BoundarySegment) }
+                }.also { require(it.size == names.getValue(city).size) }
+            })
     }
 }
 
@@ -83,7 +91,8 @@ internal data class BoundarySegment(val a: BoundaryPoint, val b: BoundaryPoint) 
         val dx = (b.lon - a.lon) * metresPerLon
         val dy = (b.lat - a.lat) * METERS_PER_DEGREE_LAT
         val lengthSquared = dx * dx + dy * dy
-        val t = if (lengthSquared > 0) (-(x * dx + y * dy) / lengthSquared).coerceIn(0.0, 1.0) else 0.0
+        val t =
+            if (lengthSquared > 0) (-(x * dx + y * dy) / lengthSquared).coerceIn(0.0, 1.0) else 0.0
         val nearestX = x + t * dx
         val nearestY = y + t * dy
         return nearestX * nearestX + nearestY * nearestY <= fix.accuracyM.toDouble() * fix.accuracyM

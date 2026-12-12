@@ -16,31 +16,50 @@ class Speaker(private val context: Context) {
     enum class Phrase(val file: String) { DESTINATION("p_dest"), TRANSFER("p_transfer"), NEXT("p_next") }
 
     /** @param alarmStream play on the alarm volume (comes through a silent ringer) instead of the media volume. */
-    fun say(stationId: Int, phrase: Phrase? = null, alarmStream: Boolean = true, volumePercent: Int = 100) {
+    fun say(
+        stationId: Int,
+        phrase: Phrase? = null,
+        alarmStream: Boolean = true,
+        volumePercent: Int = 100
+    ) {
         val clips = listOfNotNull(phrase?.file, "s$stationId").filter { exists(it) }
         if (clips.isEmpty()) return
         stop()
         // The voice plays on the alarm stream at the app's own loudness, not the phone's media or ringer level.
         if (alarmStream) volume.apply(volumePercent, holdMs = 15_000L)
         val attributes = if (alarmStream) Notifications.alarmAudio else AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         play(clips, 0, attributes, AppVolume.gain(volumePercent))
     }
 
-    private fun exists(name: String) = runCatching { context.assets.openFd("voice/$name.mp3").close() }.isSuccess
+    private fun exists(name: String) =
+        runCatching { context.assets.openFd("voice/$name.mp3").close() }.isSuccess
 
     private fun play(clips: List<String>, index: Int, attrs: AudioAttributes, gain: Float) {
-        if (index >= clips.size) { stop(); return }
+        if (index >= clips.size) {
+            stop(); return
+        }
         var mp: MediaPlayer? = null
         runCatching {
             val fd = context.assets.openFd("voice/${clips[index]}.mp3")
             val made = MediaPlayer().also { mp = it }
             made.setAudioAttributes(attrs)
             made.setVolume(gain, gain)
-            try { made.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) } finally { fd.close() }
+            try {
+                made.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+            } finally {
+                fd.close()
+            }
             val mp = made
-            mp.setOnCompletionListener { done -> done.release(); if (player === done) { player = null; play(clips, index + 1, attrs, gain) } }
-            mp.setOnErrorListener { bad, _, _ -> bad.release(); if (player === bad) player = null; true }
+            mp.setOnCompletionListener { done ->
+                done.release(); if (player === done) {
+                player = null; play(clips, index + 1, attrs, gain)
+            }
+            }
+            mp.setOnErrorListener { bad, _, _ ->
+                bad.release(); if (player === bad) player = null; true
+            }
             mp.setOnPreparedListener { it.start() }
             player = mp
             mp.prepareAsync()

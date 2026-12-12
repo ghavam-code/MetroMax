@@ -30,21 +30,32 @@ object DeviceIntegrity {
         return withContext(Dispatchers.IO) { policy.refusing(found(context, policy.watched)) }
     }
 
-    private fun found(context: Context, which: Set<Risk>): Set<Risk> = probe(context, which).filterValues { it.isNotEmpty() }.keys
+    private fun found(context: Context, which: Set<Risk>): Set<Risk> =
+        probe(context, which).filterValues { it.isNotEmpty() }.keys
 
     /** The traces of each wanted risk. */
-    private fun probe(context: Context, which: Set<Risk>): Map<Risk, List<String>> = which.associateWith { risk ->
-        runCatching {
-            when (risk) {
-                Risk.ROOT -> IntegrityRules.rootTraces(Build.TAGS) { File(it).exists() }
-                Risk.DEBUGGER -> debuggerTraces(context)
-                Risk.EMULATOR -> IntegrityRules.emulatorTraces(
-                    BuildFields(Build.FINGERPRINT, Build.MODEL, Build.MANUFACTURER, Build.BRAND, Build.DEVICE, Build.PRODUCT, Build.HARDWARE),
-                )
-                Risk.DEVELOPER_MODE -> developerModeTraces(context)
-            }
-        }.getOrDefault(emptyList())
-    }
+    private fun probe(context: Context, which: Set<Risk>): Map<Risk, List<String>> =
+        which.associateWith { risk ->
+            runCatching {
+                when (risk) {
+                    Risk.ROOT -> IntegrityRules.rootTraces(Build.TAGS) { File(it).exists() }
+                    Risk.DEBUGGER -> debuggerTraces(context)
+                    Risk.EMULATOR -> IntegrityRules.emulatorTraces(
+                        BuildFields(
+                            Build.FINGERPRINT,
+                            Build.MODEL,
+                            Build.MANUFACTURER,
+                            Build.BRAND,
+                            Build.DEVICE,
+                            Build.PRODUCT,
+                            Build.HARDWARE
+                        ),
+                    )
+
+                    Risk.DEVELOPER_MODE -> developerModeTraces(context)
+                }
+            }.getOrDefault(emptyList())
+        }
 
     private fun debuggerTraces(context: Context): List<String> = buildList {
         if (Debug.isDebuggerConnected()) add("debugger_connected")
@@ -52,7 +63,9 @@ object DeviceIntegrity {
         if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) add("debuggable_build")
         runCatching { File("/proc/self/status").readText() }.getOrNull()
             ?.let(IntegrityRules::tracerPid)?.takeIf { it != 0 }?.let { add("traced_by_$it") }
-        runCatching { File("/proc/self/maps").useLines { IntegrityRules.hookTraces(it) } }.getOrDefault(emptyList()).forEach { add("hook_$it") }
+        runCatching { File("/proc/self/maps").useLines { IntegrityRules.hookTraces(it) } }.getOrDefault(
+            emptyList()
+        ).forEach { add("hook_$it") }
         // Looked up by name only: the class is there only when the Xposed framework put it there.
         if (runCatching { Class.forName("de.robv.android.xposed.XposedBridge") }.isSuccess) add("hook_xposed_bridge")
     }
@@ -61,7 +74,9 @@ object DeviceIntegrity {
         val global = context.contentResolver
         fun on(name: String) = Settings.Global.getInt(global, name, 0)
         return IntegrityRules.developerModeTraces(
-            on(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED), on(Settings.Global.ADB_ENABLED), on("adb_wifi_enabled"),
+            on(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+            on(Settings.Global.ADB_ENABLED),
+            on("adb_wifi_enabled"),
         )
     }
 }

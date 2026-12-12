@@ -1,11 +1,11 @@
 package ir.metromax.online
 
 import android.content.Context
-import kotlinx.coroutines.sync.withLock
+import ir.metromax.BuildConfig
 import ir.metromax.data.reference.ReferenceDatabase
 import ir.metromax.data.reference.ReferenceImport
-import ir.metromax.BuildConfig
 import ir.metromax.security.Signatures
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
@@ -25,19 +25,30 @@ class ReferenceUpdates(private val context: Context, private val token: suspend 
 
     /** Serializes initial activation and refresh; imports verified rows straight into SQLCipher. */
     suspend fun check(): Boolean = lock.withLock {
-        val have = if (ReferenceDatabase.available(context)) ReferenceDatabase.installedVersion(context) ?: 0 else 0
+        val have =
+            if (ReferenceDatabase.available(context)) ReferenceDatabase.installedVersion(context)
+                ?: 0 else 0
         val args = buildJsonObject {
             put("p_token", token() ?: return false)
             put("p_have", have)
             put("p_app_version", BuildConfig.VERSION_CODE)
         }
-        val answer = (ServerApi.call("verified_reference", args) as? ServerResult.Ok)?.value as? JsonObject ?: return false
+        val answer =
+            (ServerApi.call("verified_reference", args) as? ServerResult.Ok)?.value as? JsonObject
+                ?: return false
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val version = answer.getValue("version").jsonPrimitive.longOrNull ?: return@withContext false
+            val version =
+                answer.getValue("version").jsonPrimitive.longOrNull ?: return@withContext false
             val checksum = answer.getValue("checksum_sha256").jsonPrimitive.content
-            val minApp = answer.getValue("min_app_version").jsonPrimitive.intOrNull ?: return@withContext false
+            val minApp = answer.getValue("min_app_version").jsonPrimitive.intOrNull
+                ?: return@withContext false
             check(version > have && minApp <= BuildConfig.VERSION_CODE)
-            check(Signatures.verify(message(DATASET, version, checksum, minApp), answer.getValue("signature").jsonPrimitive.content))
+            check(
+                Signatures.verify(
+                    message(DATASET, version, checksum, minApp),
+                    answer.getValue("signature").jsonPrimitive.content
+                )
+            )
             val bytes = Signatures.hex(answer.getValue("data").jsonPrimitive.content)
             check(sha256(bytes) == checksum)
             ReferenceImport.install(context, version, bytes)
@@ -47,7 +58,10 @@ class ReferenceUpdates(private val context: Context, private val token: suspend 
 
     companion object {
         const val DATASET = "network_rows_v1"
-        fun message(dataset: String, version: Long, checksum: String, minApp: Int) = "metromax-bundle-v1|$dataset|$version|$checksum|$minApp"
-        fun sha256(data: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+        fun message(dataset: String, version: Long, checksum: String, minApp: Int) =
+            "metromax-bundle-v1|$dataset|$version|$checksum|$minApp"
+
+        fun sha256(data: ByteArray): String =
+            MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
     }
 }

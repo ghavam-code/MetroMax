@@ -1,8 +1,7 @@
 package ir.metromax.data.history
 
-import ir.metromax.data.crypto.EncryptedDatabases.encrypted
-import androidx.room.AutoMigration
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -16,6 +15,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 
 /*
  * The person's own rides, kept on this phone for good: never exported, sent or cleared with the recordings
@@ -34,7 +34,12 @@ data class RideEntity(
 
 @Entity(
     tableName = "visit",
-    foreignKeys = [ForeignKey(RideEntity::class, ["id"], ["ride_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [ForeignKey(
+        RideEntity::class,
+        ["id"],
+        ["ride_id"],
+        onDelete = ForeignKey.CASCADE
+    )],
     indices = [Index("ride_id"), Index("station_id")],
 )
 data class VisitEntity(
@@ -55,9 +60,12 @@ data class LineBadgeEntity(
 @Dao
 interface HistoryDao {
     /** -1 when the ride is already there. */
-    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertRide(ride: RideEntity): Long
-    @Insert suspend fun insertVisit(visit: VisitEntity)
-    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertBadge(badge: LineBadgeEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertRide(ride: RideEntity): Long
+    @Insert
+    suspend fun insertVisit(visit: VisitEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBadge(badge: LineBadgeEntity)
 
     @Query("UPDATE ride SET destination_id = :destinationId, origin_id = COALESCE(origin_id, :originId) WHERE id = :id")
     suspend fun plan(id: String, originId: Int?, destinationId: Int)
@@ -65,20 +73,30 @@ interface HistoryDao {
     @Query("UPDATE ride SET reached = 1 WHERE id = :id")
     suspend fun reached(id: String)
 
-    @Query("SELECT * FROM ride ORDER BY started_at") suspend fun rides(): List<RideEntity>
-    @Query("SELECT * FROM ride WHERE id = :id") suspend fun ride(id: String): RideEntity?
-    @Query("SELECT * FROM visit WHERE ride_id = :rideId ORDER BY t, id") suspend fun visitsOf(rideId: String): List<VisitEntity>
-    @Query("SELECT * FROM visit ORDER BY t, id") suspend fun visits(): List<VisitEntity>
-    @Query("SELECT DISTINCT station_id FROM visit") suspend fun visitedStations(): List<Int>
-    @Query("SELECT COUNT(*) FROM visit") suspend fun visitCount(): Int
+    @Query("SELECT * FROM ride ORDER BY started_at")
+    suspend fun rides(): List<RideEntity>
+    @Query("SELECT * FROM ride WHERE id = :id")
+    suspend fun ride(id: String): RideEntity?
+    @Query("SELECT * FROM visit WHERE ride_id = :rideId ORDER BY t, id")
+    suspend fun visitsOf(rideId: String): List<VisitEntity>
+    @Query("SELECT * FROM visit ORDER BY t, id")
+    suspend fun visits(): List<VisitEntity>
+    @Query("SELECT DISTINCT station_id FROM visit")
+    suspend fun visitedStations(): List<Int>
+    @Query("SELECT COUNT(*) FROM visit")
+    suspend fun visitCount(): Int
+
     /** Rides that reached two stations or more. */
     @Query("SELECT COUNT(*) FROM (SELECT ride_id FROM visit GROUP BY ride_id HAVING COUNT(DISTINCT station_id) >= 2)")
     suspend fun tripCount(): Int
 
-    @Query("SELECT * FROM line_badge") suspend fun badges(): List<LineBadgeEntity>
+    @Query("SELECT * FROM line_badge")
+    suspend fun badges(): List<LineBadgeEntity>
 
-    @Query("DELETE FROM ride") suspend fun deleteRides()
-    @Query("DELETE FROM line_badge") suspend fun deleteBadges()
+    @Query("DELETE FROM ride")
+    suspend fun deleteRides()
+    @Query("DELETE FROM line_badge")
+    suspend fun deleteBadges()
 
     @Transaction
     suspend fun deleteAll() {
@@ -109,6 +127,7 @@ abstract class HistoryDatabase : RoomDatabase() {
     companion object {
         // The person's own data (the design's user.db): a later version must always migrate, never wipe. Encrypted.
         fun open(context: Context): HistoryDatabase =
-            Room.databaseBuilder(context, HistoryDatabase::class.java, "history.db").encrypted(context).build()
+            Room.databaseBuilder(context, HistoryDatabase::class.java, "history.db")
+                .encrypted(context).build()
     }
 }

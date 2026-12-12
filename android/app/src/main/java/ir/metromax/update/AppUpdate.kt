@@ -36,7 +36,8 @@ data class UpdateInfo(
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
-        fun parse(text: String): UpdateInfo? = runCatching { json.decodeFromString(serializer(), text) }.getOrNull()
+        fun parse(text: String): UpdateInfo? =
+            runCatching { json.decodeFromString(serializer(), text) }.getOrNull()
     }
 }
 
@@ -60,7 +61,11 @@ class AppUpdater(private val context: Context) {
         if (!configured) return@withContext UpdateCheck.NotConfigured
         val text = runCatching {
             open(BuildConfig.UPDATE_MANIFEST_URL).run {
-                try { inputStream.bufferedReader().use { it.readText().take(MAX_MANIFEST_CHARS) } } finally { disconnect() }
+                try {
+                    inputStream.bufferedReader().use { it.readText().take(MAX_MANIFEST_CHARS) }
+                } finally {
+                    disconnect()
+                }
             }
         }.getOrNull() ?: return@withContext UpdateCheck.Failed
         val info = UpdateInfo.parse(text) ?: return@withContext UpdateCheck.Failed
@@ -68,36 +73,41 @@ class AppUpdater(private val context: Context) {
     }
 
     /** Downloads [info] and checks it; null when anything is off (the file is then deleted). */
-    suspend fun download(info: UpdateInfo, onProgress: (Float) -> Unit): File? = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
-        val file = File(dir, "update-${info.versionCode}.apk")
-        val ok = runCatching {
-            val digest = MessageDigest.getInstance("SHA-256")
-            val conn = open(info.url)
-            try {
-                val total = conn.contentLengthLong
-                var done = 0L
-                conn.inputStream.use { input ->
-                    file.outputStream().use { out ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            done += n
-                            if (done > MAX_APK_BYTES) error("too large")
-                            out.write(buffer, 0, n)
-                            digest.update(buffer, 0, n)
-                            if (total > 0) onProgress((done.toFloat() / total).coerceIn(0f, 1f))
+    suspend fun download(info: UpdateInfo, onProgress: (Float) -> Unit): File? =
+        withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val file = File(dir, "update-${info.versionCode}.apk")
+            val ok = runCatching {
+                val digest = MessageDigest.getInstance("SHA-256")
+                val conn = open(info.url)
+                try {
+                    val total = conn.contentLengthLong
+                    var done = 0L
+                    conn.inputStream.use { input ->
+                        file.outputStream().use { out ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                done += n
+                                if (done > MAX_APK_BYTES) error("too large")
+                                out.write(buffer, 0, n)
+                                digest.update(buffer, 0, n)
+                                if (total > 0) onProgress((done.toFloat() / total).coerceIn(0f, 1f))
+                            }
                         }
                     }
+                } finally {
+                    conn.disconnect()
                 }
-            } finally { conn.disconnect() }
-            val hex = digest.digest().joinToString("") { "%02x".format(it) }
-            hex.equals(info.sha256, ignoreCase = true) && isThisAppNewer(file)
-        }.getOrDefault(false)
-        if (ok) file else { file.delete(); null }
-    }
+                val hex = digest.digest().joinToString("") { "%02x".format(it) }
+                hex.equals(info.sha256, ignoreCase = true) && isThisAppNewer(file)
+            }.getOrDefault(false)
+            if (ok) file else {
+                file.delete(); null
+            }
+        }
 
     /** The file is this app (same package) and newer than the installed one. */
     private fun isThisAppNewer(file: File): Boolean {
@@ -110,15 +120,25 @@ class AppUpdater(private val context: Context) {
     fun install(file: File): Boolean {
         if (!context.packageManager.canRequestPackageInstalls()) {
             runCatching {
-                context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${context.packageName}")
+                    )
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
             }
             return false
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         return runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW).setDataAndType(
+                    uri,
+                    "application/vnd.android.package-archive"
+                )
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
         }.isSuccess
     }
 
@@ -154,9 +174,14 @@ object Integrity {
 
     fun signerSha256(context: Context): String? = runCatching {
         val pm = context.packageManager
-        val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo ?: return null
-        val signatures = if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+        val info = pm.getPackageInfo(
+            context.packageName,
+            PackageManager.GET_SIGNING_CERTIFICATES
+        ).signingInfo ?: return null
+        val signatures =
+            if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
         val first = signatures?.firstOrNull() ?: return null
-        MessageDigest.getInstance("SHA-256").digest(first.toByteArray()).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("SHA-256").digest(first.toByteArray())
+            .joinToString("") { "%02x".format(it) }
     }.getOrNull()
 }

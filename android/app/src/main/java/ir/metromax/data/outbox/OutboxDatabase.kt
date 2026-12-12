@@ -1,6 +1,5 @@
 package ir.metromax.data.outbox
 
-import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 import android.content.Context
 import androidx.room.ColumnInfo
 import androidx.room.Dao
@@ -12,10 +11,12 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 
 /** Kinds of [OutboxEntity]; each has its server function (see SyncWorker). */
 object OutboxType {
     const val RIDE = "ride"
+
     /** A claimed mission or a right quiz answer (online/PointsOutbox). */
     const val POINTS = "points"
 }
@@ -37,13 +38,18 @@ data class OutboxEntity(
 
 @Dao
 interface OutboxDao {
-    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun add(item: OutboxEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun add(item: OutboxEntity)
+
     /** The oldest items still worth sending: one the server failed [maxAttempts] times is kept but parked. */
     @Query("SELECT * FROM outbox WHERE type = :type AND attempts < :maxAttempts ORDER BY created_at LIMIT :limit")
     suspend fun next(type: String, limit: Int, maxAttempts: Int): List<OutboxEntity>
-    @Query("DELETE FROM outbox WHERE id IN (:ids)") suspend fun remove(ids: List<String>)
-    @Query("UPDATE outbox SET attempts = attempts + 1, last_error = :error WHERE id IN (:ids)") suspend fun failed(ids: List<String>, error: String)
-    @Query("SELECT COUNT(*) FROM outbox") suspend fun count(): Int
+    @Query("DELETE FROM outbox WHERE id IN (:ids)")
+    suspend fun remove(ids: List<String>)
+    @Query("UPDATE outbox SET attempts = attempts + 1, last_error = :error WHERE id IN (:ids)")
+    suspend fun failed(ids: List<String>, error: String)
+    @Query("SELECT COUNT(*) FROM outbox")
+    suspend fun count(): Int
 }
 
 @Database(entities = [OutboxEntity::class], version = 1, exportSchema = true)
@@ -51,6 +57,8 @@ abstract class OutboxDatabase : RoomDatabase() {
     abstract fun dao(): OutboxDao
 
     companion object {
-        fun open(context: Context): OutboxDatabase = Room.databaseBuilder(context, OutboxDatabase::class.java, "outbox.db").encrypted(context).build()
+        fun open(context: Context): OutboxDatabase =
+            Room.databaseBuilder(context, OutboxDatabase::class.java, "outbox.db")
+                .encrypted(context).build()
     }
 }

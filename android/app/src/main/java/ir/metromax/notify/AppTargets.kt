@@ -16,6 +16,7 @@ object AlarmScreenArgs {
     const val TEXT = "text"
     const val QUIZ = "quiz"
     const val TEST = "test"
+
     /** The settings' test only: a station to show (a real alarm's station comes from the tracking state). */
     const val STATION = "station"
 }

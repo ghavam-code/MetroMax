@@ -41,29 +41,41 @@ object EventType {
     const val FEEDBACK_CORRECTION = "feedback_correction"
     const val FEEDBACK_TIMEOUT = "feedback_timeout"
     const val ERROR = "error"
+
     /** The scheduled train the ride was matched to (detail: trip, delay). */
     const val TRAIN = "train"
+
     /** The train probably passed this station without stopping (value: seconds to the next station). */
     const val PASSED = "passed"
+
     /** Something the user wrote during the ride (detail: the text). */
     const val NOTE = "note"
+
     /** A trip's origin was ignored because the cells clearly placed the user elsewhere. */
     const val ORIGIN_IGNORED = "origin_ignored"
+
     /** The user started / stopped walking (value: cadence, detail: step source). */
     const val WALK_START = "walk_start"
     const val WALK_STOP = "walk_stop"
+
     /** Walking at a station before the destination: warned that this is not the stop. */
     const val GOT_OFF_EARLY = "got_off_early"
+
     /** A message the user sent in the ride chat (detail: text). */
     const val CHAT = "chat"
+
     /** Tracking stopped by itself: the destination was reached and the user left the metro. */
     const val AUTO_STOP = "auto_stop"
+
     /** Scan interval changed by the pacer (value = seconds; slower away from the metro). */
     const val SCAN_PACE = "scan_pace"
+
     /** Metro <-> BRT switch (detail: the new mode and the fix's accuracy). */
     const val TRANSIT_MODE = "transit_mode"
+
     /** The BRT engine started (detail: stations, how many located, learned cells). */
     const val BRT_READY = "brt_ready"
+
     /** A marked BRT station's GPS position (value = accuracy m, detail: lat/lon). */
     const val BRT_STATION_FIX = "brt_station_fix"
 }
@@ -85,7 +97,12 @@ data class SessionEntity(
 
 @Entity(
     tableName = "scan",
-    foreignKeys = [ForeignKey(SessionEntity::class, ["id"], ["session_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [ForeignKey(
+        SessionEntity::class,
+        ["id"],
+        ["session_id"],
+        onDelete = ForeignKey.CASCADE
+    )],
     indices = [Index("session_id")],
 )
 data class ScanEntity(
@@ -111,7 +128,12 @@ data class ScanEntity(
 
 @Entity(
     tableName = "scan_cell",
-    foreignKeys = [ForeignKey(ScanEntity::class, ["id"], ["scan_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [ForeignKey(
+        ScanEntity::class,
+        ["id"],
+        ["scan_id"],
+        onDelete = ForeignKey.CASCADE
+    )],
     indices = [Index("scan_id")],
 )
 data class ScanCellEntity(
@@ -132,7 +154,12 @@ data class ScanCellEntity(
 
 @Entity(
     tableName = "mark",
-    foreignKeys = [ForeignKey(SessionEntity::class, ["id"], ["session_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [ForeignKey(
+        SessionEntity::class,
+        ["id"],
+        ["session_id"],
+        onDelete = ForeignKey.CASCADE
+    )],
     indices = [Index("session_id")],
 )
 data class MarkEntity(
@@ -151,7 +178,12 @@ data class MarkEntity(
  */
 @Entity(
     tableName = "event",
-    foreignKeys = [ForeignKey(SessionEntity::class, ["id"], ["session_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [ForeignKey(
+        SessionEntity::class,
+        ["id"],
+        ["session_id"],
+        onDelete = ForeignKey.CASCADE
+    )],
     indices = [Index("session_id")],
 )
 data class EventEntity(

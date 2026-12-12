@@ -41,14 +41,21 @@ data class MissionProgressEntity(
 
 /** An event already counted for the missions (never counted twice); [position] keeps their order. */
 @Entity(tableName = "mission_seen")
-data class MissionSeenEntity(@PrimaryKey val position: Int, @ColumnInfo(name = "event_id") val eventId: String)
+data class MissionSeenEntity(
+    @PrimaryKey val position: Int,
+    @ColumnInfo(name = "event_id") val eventId: String
+)
 
 @Dao
 interface UserStateDao {
-    @Query("SELECT * FROM favourite_trip ORDER BY id") fun favourites(): Flow<List<FavouriteTripEntity>>
-    @Query("SELECT * FROM favourite_trip ORDER BY id") suspend fun favouritesNow(): List<FavouriteTripEntity>
-    @Query("DELETE FROM favourite_trip") suspend fun clearFavourites()
-    @Insert suspend fun addFavourites(rows: List<FavouriteTripEntity>)
+    @Query("SELECT * FROM favourite_trip ORDER BY id")
+    fun favourites(): Flow<List<FavouriteTripEntity>>
+    @Query("SELECT * FROM favourite_trip ORDER BY id")
+    suspend fun favouritesNow(): List<FavouriteTripEntity>
+    @Query("DELETE FROM favourite_trip")
+    suspend fun clearFavourites()
+    @Insert
+    suspend fun addFavourites(rows: List<FavouriteTripEntity>)
 
     @Transaction
     suspend fun replaceFavourites(rows: List<FavouriteTripEntity>) {
@@ -56,17 +63,28 @@ interface UserStateDao {
         addFavourites(rows)
     }
 
-    @Query("SELECT * FROM mission_progress") fun progress(): Flow<List<MissionProgressEntity>>
-    @Query("SELECT * FROM mission_seen ORDER BY position") fun seen(): Flow<List<MissionSeenEntity>>
-    @Query("SELECT * FROM mission_progress") suspend fun progressNow(): List<MissionProgressEntity>
-    @Query("SELECT * FROM mission_seen ORDER BY position") suspend fun seenNow(): List<MissionSeenEntity>
-    @Query("DELETE FROM mission_progress") suspend fun clearProgress()
-    @Query("DELETE FROM mission_seen") suspend fun clearSeen()
-    @Insert suspend fun addProgress(rows: List<MissionProgressEntity>)
-    @Insert suspend fun addSeen(rows: List<MissionSeenEntity>)
+    @Query("SELECT * FROM mission_progress")
+    fun progress(): Flow<List<MissionProgressEntity>>
+    @Query("SELECT * FROM mission_seen ORDER BY position")
+    fun seen(): Flow<List<MissionSeenEntity>>
+    @Query("SELECT * FROM mission_progress")
+    suspend fun progressNow(): List<MissionProgressEntity>
+    @Query("SELECT * FROM mission_seen ORDER BY position")
+    suspend fun seenNow(): List<MissionSeenEntity>
+    @Query("DELETE FROM mission_progress")
+    suspend fun clearProgress()
+    @Query("DELETE FROM mission_seen")
+    suspend fun clearSeen()
+    @Insert
+    suspend fun addProgress(rows: List<MissionProgressEntity>)
+    @Insert
+    suspend fun addSeen(rows: List<MissionSeenEntity>)
 
     @Transaction
-    suspend fun replaceMissions(progress: List<MissionProgressEntity>, seen: List<MissionSeenEntity>) {
+    suspend fun replaceMissions(
+        progress: List<MissionProgressEntity>,
+        seen: List<MissionSeenEntity>
+    ) {
         clearProgress()
         clearSeen()
         addProgress(progress)

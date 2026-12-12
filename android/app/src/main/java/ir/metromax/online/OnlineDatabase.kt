@@ -4,9 +4,9 @@ import ir.metromax.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.InputStream
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.io.OutputStream
 
 /**
  * The online database (Supabase, PostgREST API) with the publishable key: it may read the public metro tables and
@@ -38,36 +38,42 @@ object OnlineDatabase {
             }
             val code = c.responseCode
             val stream = if (code in 200..299) c.inputStream else c.errorStream
-            HttpResult(code, stream?.use { readBoundedResponseBody(it, MAX_RESPONSE_BYTES, code) }.orEmpty(), c.getHeaderField("Content-Range"))
+            HttpResult(
+                code,
+                stream?.use { readBoundedResponseBody(it, MAX_RESPONSE_BYTES, code) }.orEmpty(),
+                c.getHeaderField("Content-Range")
+            )
         } finally {
             c.disconnect()
         }
     }
 
     /** Adds one row to [table]; [writeBody] writes its JSON. True when the server took it. */
-    suspend fun insert(table: String, writeBody: (OutputStream) -> Unit): Boolean = withContext(Dispatchers.IO) {
-        val c = open("rest/v1/$table", "POST")
-        c.setRequestProperty("Content-Type", "application/json")
-        c.setRequestProperty("Prefer", "return=minimal")
-        c.doOutput = true
-        c.setChunkedStreamingMode(64 * 1024)
-        try {
-            c.outputStream.buffered().use(writeBody)
-            c.responseCode in 200..299
-        } finally {
-            c.disconnect()
+    suspend fun insert(table: String, writeBody: (OutputStream) -> Unit): Boolean =
+        withContext(Dispatchers.IO) {
+            val c = open("rest/v1/$table", "POST")
+            c.setRequestProperty("Content-Type", "application/json")
+            c.setRequestProperty("Prefer", "return=minimal")
+            c.doOutput = true
+            c.setChunkedStreamingMode(64 * 1024)
+            try {
+                c.outputStream.buffered().use(writeBody)
+                c.responseCode in 200..299
+            } finally {
+                c.disconnect()
+            }
         }
-    }
 
     /** Reads rows of a public table ([query] is PostgREST's, e.g. "select=*&order=station_id"). */
-    suspend fun <T> select(table: String, query: String, read: (InputStream) -> T): T? = withContext(Dispatchers.IO) {
-        val c = open("rest/v1/$table?$query", "GET")
-        try {
-            if (c.responseCode in 200..299) c.inputStream.use(read) else null
-        } finally {
-            c.disconnect()
+    suspend fun <T> select(table: String, query: String, read: (InputStream) -> T): T? =
+        withContext(Dispatchers.IO) {
+            val c = open("rest/v1/$table?$query", "GET")
+            try {
+                if (c.responseCode in 200..299) c.inputStream.use(read) else null
+            } finally {
+                c.disconnect()
+            }
         }
-    }
 
     private fun open(path: String, method: String): HttpURLConnection =
         (URL(BuildConfig.SUPABASE_URL.trimEnd('/') + "/" + path).openConnection() as HttpURLConnection).apply {

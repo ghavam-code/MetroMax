@@ -57,11 +57,16 @@ data class GuideData(
     val facilitiesOf: Map<Int, List<Facility>> by lazy { facilities.groupBy { it.s } }
 
     /** Stations that have [kind]. */
-    fun stationsWith(kind: FacilityKind): Set<Int> = facilities.filter { it.k == kind.key }.mapTo(HashSet()) { it.s }
+    fun stationsWith(kind: FacilityKind): Set<Int> =
+        facilities.filter { it.k == kind.key }.mapTo(HashSet()) { it.s }
 }
 
 /** Category with its 3D icon (Microsoft Fluent Emoji 3D, MIT licence). */
-enum class AttractionCategory(val key: String, @param:DrawableRes val icon: Int, @param:StringRes val label: Int) {
+enum class AttractionCategory(
+    val key: String,
+    @param:DrawableRes val icon: Int,
+    @param:StringRes val label: Int
+) {
     MUSEUM("museum", R.drawable.poi_museum, R.string.cat_museum),
     PALACE("palace", R.drawable.poi_palace, R.string.cat_palace),
     HISTORIC("historic_house", R.drawable.poi_historic_house, R.string.cat_historic),
@@ -82,6 +87,7 @@ enum class AttractionCategory(val key: String, @param:DrawableRes val icon: Int,
     MALL("mall", R.drawable.poi_mall, R.string.cat_mall),
     SCIENCE("science", R.drawable.poi_science, R.string.cat_science),
     DOLPHIN("dolphin", R.drawable.poi_dolphin, R.string.cat_dolphin),
+
     // Places of every kind on the metro's posters (owner, Nov 2026), each with its own icon.
     HOSPITAL("hospital", R.drawable.poi_hospital, R.string.cat_hospital),
     OFFICE("office", R.drawable.poi_office, R.string.cat_office),
@@ -100,7 +106,8 @@ enum class AttractionCategory(val key: String, @param:DrawableRes val icon: Int,
         /** Merged categories (owner, Nov 2026): jewels are museums, cinema goes with theatre. */
         private val MERGED = mapOf("jewel" to "museum", "cinema" to "theater")
 
-        fun of(key: String): AttractionCategory = (MERGED[key] ?: key).let { k -> entries.firstOrNull { it.key == k } } ?: OTHER
+        fun of(key: String): AttractionCategory =
+            (MERGED[key] ?: key).let { k -> entries.firstOrNull { it.key == k } } ?: OTHER
     }
 }
 
@@ -111,7 +118,8 @@ class GuideRepository(private val context: Context) {
 
     suspend fun get(): GuideData = lock.withLock {
         cached ?: withContext(Dispatchers.IO) {
-            context.assets.open("guide/attractions.json").bufferedReader().use { json.decodeFromString(GuideData.serializer(), it.readText()) }
+            context.assets.open("guide/attractions.json").bufferedReader()
+                .use { json.decodeFromString(GuideData.serializer(), it.readText()) }
         }.also { cached = it }
     }
 }

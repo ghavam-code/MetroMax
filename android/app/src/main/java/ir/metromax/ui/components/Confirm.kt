@@ -27,10 +27,18 @@ fun rememberConfirm(title: Int, text: Int, confirm: Int): (() -> Unit) -> Unit {
             text = { Text(stringResource(text)) },
             confirmButton = {
                 TextButton(onClick = { pending = null; action() }) {
-                    Text(stringResource(confirm), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(confirm),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.confirm_keep)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    pending = null
+                }) { Text(stringResource(R.string.confirm_keep)) }
+            },
         )
     }
     return remember { { action -> pending = action } }

@@ -4,5 +4,6 @@ package ir.metromax.profile
 object ProDays {
     private const val DAY_MS = 24L * 3600 * 1000
 
-    fun left(proUntil: Long, now: Long): Int = if (proUntil <= now) 0 else ((proUntil - now + DAY_MS - 1) / DAY_MS).toInt()
+    fun left(proUntil: Long, now: Long): Int =
+        if (proUntil <= now) 0 else ((proUntil - now + DAY_MS - 1) / DAY_MS).toInt()
 }

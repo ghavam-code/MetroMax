@@ -1,14 +1,13 @@
 package ir.metromax.ui.guide
 
-import ir.metromax.ui.components.permissions.PermissionNeed
-import ir.metromax.ui.components.permissions.rememberPermissionGate
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,8 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -41,18 +40,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
 import ir.metromax.data.guide.AttractionCategory
 import ir.metromax.data.guide.FacilityKind
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import ir.metromax.data.guide.GuideData
 import ir.metromax.model.MetroNetwork
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.SectionTitle
-import ir.metromax.util.format.persianDigits
+import ir.metromax.ui.components.permissions.PermissionNeed
+import ir.metromax.ui.components.permissions.rememberPermissionGate
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.BoardInk
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
+import ir.metromax.util.format.persianDigits
 
 /**
  * Station guide: what is worth seeing near each station (curated from published guides),
@@ -67,14 +66,21 @@ fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Un
     val network = reference?.network ?: return
     // The guide's places are Tehran's: another city (Settings) shows only those at its own stations.
     val data = remember(guide, network) {
-        guide?.let { g -> GuideData(g.version, g.sources, g.places.filter { it.s in network.stationById }, g.facilities.filter { it.s in network.stationById }) }
+        guide?.let { g ->
+            GuideData(
+                g.version,
+                g.sources,
+                g.places.filter { it.s in network.stationById },
+                g.facilities.filter { it.s in network.stationById })
+        }
     } ?: return
     var stationId by rememberSaveable { mutableStateOf<Int?>(null) }
 
     val open = stationId
     if (open != null) {
         BackHandler { stationId = null }
-        StationPage(vm, network, data, open, onBack = { stationId = null }, onOpenShops = onOpenShops,
+        StationPage(
+            vm, network, data, open, onBack = { stationId = null }, onOpenShops = onOpenShops,
             onRoute = { gate(PermissionNeed.TRIP) { vm.startTrip(open, null); onRoute() } })
     } else {
         GuideHome(network, data, state.estimate.stationId, onStation = { stationId = it })
@@ -83,23 +89,46 @@ fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Un
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GuideHome(network: MetroNetwork, data: GuideData, here: Int?, onStation: (Int) -> Unit) {
+private fun GuideHome(
+    network: MetroNetwork,
+    data: GuideData,
+    here: Int?,
+    onStation: (Int) -> Unit
+) {
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var lineFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var facility by rememberSaveable { mutableStateOf<String?>(null) }
     val cat = category?.let(AttractionCategory::of)
     val service = FacilityKind.entries.firstOrNull { it.key == facility }
-    val usedCategories = remember(data) { AttractionCategory.entries.filter { c -> data.places.any { it.category == c } } }
+    val usedCategories =
+        remember(data) { AttractionCategory.entries.filter { c -> data.places.any { it.category == c } } }
 
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         item {
-            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(BoardBg).padding(18.dp)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large)
+                    .background(BoardBg)
+                    .padding(18.dp)
+            ) {
                 // Only the title (owner, Nov 2026: more room for the list); another city with nothing gathered yet says so.
-                Text(stringResource(R.string.guide_title), style = MaterialTheme.typography.headlineSmall, color = OnBoard)
+                Text(
+                    stringResource(R.string.guide_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = OnBoard
+                )
                 if (data.places.isEmpty()) {
                     Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.guide_city_soon), style = MaterialTheme.typography.bodyMedium, color = OnBoardMuted)
+                    Text(
+                        stringResource(R.string.guide_city_soon),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnBoardMuted
+                    )
                 }
             }
         }
@@ -115,22 +144,37 @@ private fun GuideHome(network: MetroNetwork, data: GuideData, here: Int?, onStat
             // The chosen one moves to the front (the right edge in this layout) and the row scrolls back there.
             val categoryRow = rememberLazyListState()
             LaunchedEffect(category) { categoryRow.scrollToItem(0) }
-            val ordered = remember(usedCategories, cat) { usedCategories.sortedByDescending { it == cat } }
+            val ordered =
+                remember(usedCategories, cat) { usedCategories.sortedByDescending { it == cat } }
             LazyRow(state = categoryRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(ordered, key = { it.key }) { c ->
-                    CategoryTile(c, selected = cat == c) { category = if (cat == c) null else c.key }
+                    CategoryTile(c, selected = cat == c) {
+                        category = if (cat == c) null else c.key
+                    }
                 }
             }
         }
         item {
             val lineRow = rememberLazyListState()
             LaunchedEffect(lineFilter) { lineRow.scrollToItem(0) }
-            val orderedLines = remember(network, lineFilter) { network.lines.sortedByDescending { it.id == lineFilter } }
+            val orderedLines = remember(
+                network,
+                lineFilter
+            ) { network.lines.sortedByDescending { it.id == lineFilter } }
             LazyRow(state = lineRow, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(orderedLines, key = { it.id }) { l ->
-                    FilterChip(selected = lineFilter == l.id, onClick = { lineFilter = if (lineFilter == l.id) null else l.id },
-                        label = { Text(l.nameFa) }, colors = yellowChip(),
-                        leadingIcon = { Box(Modifier.size(10.dp).background(lineColor(l.color), RoundedCornerShape(5.dp))) })
+                    FilterChip(
+                        selected = lineFilter == l.id,
+                        onClick = { lineFilter = if (lineFilter == l.id) null else l.id },
+                        label = { Text(l.nameFa) },
+                        colors = yellowChip(),
+                        leadingIcon = {
+                            Box(
+                                Modifier
+                                    .size(10.dp)
+                                    .background(lineColor(l.color), RoundedCornerShape(5.dp))
+                            )
+                        })
                 }
             }
         }
@@ -139,9 +183,16 @@ private fun GuideHome(network: MetroNetwork, data: GuideData, here: Int?, onStat
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FacilityKind.entries.forEach { k ->
                     val on = service == k
-                    FilterChip(selected = on, onClick = { facility = if (on) null else k.key },
+                    FilterChip(
+                        selected = on, onClick = { facility = if (on) null else k.key },
                         label = { Text(stringResource(facilityLabel(k))) }, colors = yellowChip(),
-                        leadingIcon = { FacilityMark(k, 18.dp, if (on) BoardInk else MaterialTheme.colorScheme.onSurfaceVariant) })
+                        leadingIcon = {
+                            FacilityMark(
+                                k,
+                                18.dp,
+                                if (on) BoardInk else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        })
                 }
             }
         }
@@ -149,26 +200,54 @@ private fun GuideHome(network: MetroNetwork, data: GuideData, here: Int?, onStat
         // Near you: sights at the current station.
         val nearby = here?.let { data.byStation[it] }.orEmpty()
         if (nearby.isNotEmpty() && cat == null && service == null && query.isBlank()) {
-            item { SectionTitle(stringResource(R.string.guide_near_you, network.stationById[here]?.nameFa.orEmpty())) }
+            item {
+                SectionTitle(
+                    stringResource(
+                        R.string.guide_near_you,
+                        network.stationById[here]?.nameFa.orEmpty()
+                    )
+                )
+            }
             items(nearby) { AttractionCard(it, network, showStation = false) }
         }
 
         val q = query.trim()
         if (cat != null) {
             // A category: the places themselves, across all stations.
-            val list = data.places.filter { it.category == cat && matches(network, it.s, lineFilter, q) }
+            val list =
+                data.places.filter { it.category == cat && matches(network, it.s, lineFilter, q) }
             item { SectionTitle(stringResource(cat.label) + " • " + persianDigits(list.size)) }
-            items(list) { a -> AttractionCard(a, network, showStation = true, onStation = { onStation(a.s) }) }
+            items(list) { a ->
+                AttractionCard(
+                    a,
+                    network,
+                    showStation = true,
+                    onStation = { onStation(a.s) })
+            }
         } else {
             val withService = service?.let(data::stationsWith)
             // Stations with places first (most first), then those with only a toilet or bike parking (owner, Dec 2026:
             // they were missing from the list unless a service was chosen).
             val stations = (withService ?: (data.byStation.keys + data.facilitiesOf.keys))
                 .filter { matches(network, it, lineFilter, q) }
-                .sortedWith(compareByDescending<Int> { data.byStation[it]?.size ?: 0 }.thenBy { network.stationById[it]?.nameFa })
-            item { SectionTitle(stringResource(R.string.guide_stations, persianDigits(stations.size))) }
+                .sortedWith(compareByDescending<Int> {
+                    data.byStation[it]?.size ?: 0
+                }.thenBy { network.stationById[it]?.nameFa })
+            item {
+                SectionTitle(
+                    stringResource(
+                        R.string.guide_stations,
+                        persianDigits(stations.size)
+                    )
+                )
+            }
             items(stations, key = { it }) { id ->
-                StationRow(network, id, data.byStation[id].orEmpty(), data.facilitiesOf[id].orEmpty()) { onStation(id) }
+                StationRow(
+                    network,
+                    id,
+                    data.byStation[id].orEmpty(),
+                    data.facilitiesOf[id].orEmpty()
+                ) { onStation(id) }
             }
         }
     }

@@ -35,23 +35,48 @@ fun TravelScreen(vm: TravelViewModel) {
     val catalog by vm.catalog.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refresh() }
     val all = catalog ?: return
-    page?.let { TravelContent(it, all::stationName, { id -> all.network.lineById[id] }, onDelete = vm::deleteAll) }
+    page?.let {
+        TravelContent(
+            it,
+            all::stationName,
+            { id -> all.network.lineById[id] },
+            onDelete = vm::deleteAll
+        )
+    }
 }
 
 /** [page] drawn; [name] and [line] give a station's name and a line (null: no longer in the data). */
 @Composable
-internal fun TravelContent(page: TravelPage, name: (Int) -> String?, line: (String) -> Line?, onDelete: () -> Unit) {
+internal fun TravelContent(
+    page: TravelPage,
+    name: (Int) -> String?,
+    line: (String) -> Line?,
+    onDelete: () -> Unit
+) {
     var period by rememberSaveable { mutableStateOf(Period.YEAR) }
     val view = page.of(period)
     val year = page.of(Period.YEAR).stats
-    val ask = rememberConfirm(R.string.travel_delete_title, R.string.travel_delete_text, R.string.travel_delete_confirm)
+    val ask = rememberConfirm(
+        R.string.travel_delete_title,
+        R.string.travel_delete_text,
+        R.string.travel_delete_confirm
+    )
 
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         if (!page.hasRides) {
             Banner(stringResource(R.string.travel_empty))
         } else {
             ChoiceRow(
-                options = listOf(stringResource(R.string.travel_month), stringResource(R.string.travel_year), stringResource(R.string.travel_all)),
+                options = listOf(
+                    stringResource(R.string.travel_month),
+                    stringResource(R.string.travel_year),
+                    stringResource(R.string.travel_all)
+                ),
                 selected = period.ordinal,
                 onSelect = { period = Period.entries[it] },
             )
@@ -71,6 +96,10 @@ internal fun TravelContent(page: TravelPage, name: (Int) -> String?, line: (Stri
                 Text(stringResource(R.string.travel_delete), textAlign = TextAlign.Center)
             }
         }
-        Text(stringResource(R.string.travel_kept_here), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.travel_kept_here),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

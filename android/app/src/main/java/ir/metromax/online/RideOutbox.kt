@@ -16,17 +16,39 @@ import java.time.Instant
  * Puts finished rides in the outbox for the server (which works out their points and medals: the phone's count is a
  * preview). Rides kept before this existed are put in once.
  */
-class RideOutbox(context: Context, private val outbox: () -> OutboxDao, private val history: HistoryRepository) {
+class RideOutbox(
+    context: Context,
+    private val outbox: () -> OutboxDao,
+    private val history: HistoryRepository
+) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     suspend fun enqueue(rideId: String) {
-        history.record(rideId)?.let { outbox().add(OutboxEntity(it.id, OutboxType.RIDE, payload(it).toString(), System.currentTimeMillis())) }
+        history.record(rideId)?.let {
+            outbox().add(
+                OutboxEntity(
+                    it.id,
+                    OutboxType.RIDE,
+                    payload(it).toString(),
+                    System.currentTimeMillis()
+                )
+            )
+        }
     }
 
     /** The rides recorded before the outbox existed, once. */
     suspend fun backfill() {
         if (prefs.getBoolean(KEY_BACKFILLED, false)) return
-        history.records().forEach { outbox().add(OutboxEntity(it.id, OutboxType.RIDE, payload(it).toString(), System.currentTimeMillis())) }
+        history.records().forEach {
+            outbox().add(
+                OutboxEntity(
+                    it.id,
+                    OutboxType.RIDE,
+                    payload(it).toString(),
+                    System.currentTimeMillis()
+                )
+            )
+        }
         prefs.edit().putBoolean(KEY_BACKFILLED, true).apply()
     }
 

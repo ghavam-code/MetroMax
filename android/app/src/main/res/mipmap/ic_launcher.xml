@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher icon for Android 5-7 (no adaptive icons there): the same yellow square and black train. -->
+<?xml version="1.0" encoding="utf-8"?><!-- Launcher icon for Android 5-7 (no adaptive icons there): the same yellow square and black train. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">

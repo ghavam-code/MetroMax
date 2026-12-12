@@ -29,7 +29,8 @@ class StoryRepository(private val context: Context) {
 
     suspend fun get(): StoryBook = lock.withLock {
         cached ?: withContext(Dispatchers.IO) {
-            context.assets.open("guide/stories.json").bufferedReader().use { json.decodeFromString(StoryBook.serializer(), it.readText()) }
+            context.assets.open("guide/stories.json").bufferedReader()
+                .use { json.decodeFromString(StoryBook.serializer(), it.readText()) }
         }.also { cached = it }
     }
 }

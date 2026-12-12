@@ -20,13 +20,25 @@ class AlarmScenarioTest {
     private val mohammadiyeh = 68
     private val molavi = 67
 
-    private fun destination(quiz: Boolean = false) = AlarmSpecs.destination(helalAhmar, quiz, "t", "x")
-    private fun transfer() = AlarmSpecs.transfer(mahdiyeh, beryanak, setOf(mahdiyeh, helalAhmar, beryanak), quiz = false, "t", "x")
-    private fun wrongWay(at: Int, wayBack: Set<Int>) = AlarmSpecs.wrongWay(at, helalAhmar, wayBack, "t", "x")
+    private fun destination(quiz: Boolean = false) =
+        AlarmSpecs.destination(helalAhmar, quiz, "t", "x")
+
+    private fun transfer() = AlarmSpecs.transfer(
+        mahdiyeh,
+        beryanak,
+        setOf(mahdiyeh, helalAhmar, beryanak),
+        quiz = false,
+        "t",
+        "x"
+    )
+
+    private fun wrongWay(at: Int, wayBack: Set<Int>) =
+        AlarmSpecs.wrongWay(at, helalAhmar, wayBack, "t", "x")
 
     // ---- A: the wrong-way alarm
 
-    @Test fun a2_the_wrong_way_alarm_always_asks_to_plan_again_and_never_has_the_question() {
+    @Test
+    fun a2_the_wrong_way_alarm_always_asks_to_plan_again_and_never_has_the_question() {
         val s = AlarmSession()
         val spec = wrongWay(mohammadiyeh, setOf(mohammadiyeh, mahdiyeh, helalAhmar))
         assertFalse(spec.quiz)
@@ -38,7 +50,8 @@ class AlarmScenarioTest {
         assertEquals(mohammadiyeh, s.rerouteFrom(ask.missed))
     }
 
-    @Test fun a2_going_on_the_wrong_way_counts_and_turning_back_stops_it_by_itself() {
+    @Test
+    fun a2_going_on_the_wrong_way_counts_and_turning_back_stops_it_by_itself() {
         val s = AlarmSession()
         s.start(wrongWay(mohammadiyeh, setOf(mohammadiyeh, mahdiyeh, helalAhmar)))
         assertEquals(Arrival.COUNTED, s.onArrived(molavi, stops = true, ringing = true))
@@ -46,7 +59,8 @@ class AlarmScenarioTest {
         assertEquals(Arrival.BACK_ON_ROUTE, s.onArrived(mahdiyeh, stops = true, ringing = true))
     }
 
-    @Test fun a6_no_means_no_more_wrong_way_alarms_until_the_trip_changes() {
+    @Test
+    fun a6_no_means_no_more_wrong_way_alarms_until_the_trip_changes() {
         val s = AlarmSession()
         s.muteWrongWay()
         s.clear()
@@ -57,20 +71,26 @@ class AlarmScenarioTest {
 
     // ---- B: the line change
 
-    @Test fun b2_answered_at_the_change_station_nothing_more_happens() {
+    @Test
+    fun b2_answered_at_the_change_station_nothing_more_happens() {
         val s = AlarmSession()
         s.start(transfer())
         assertEquals(Outcome.Plain(endsTrip = false), s.onStop(tracking = true, hereId = mahdiyeh))
     }
 
-    @Test fun b3_unanswered_and_the_right_train_the_alarm_stops_by_itself() {
+    @Test
+    fun b3_unanswered_and_the_right_train_the_alarm_stops_by_itself() {
         val s = AlarmSession()
         s.start(transfer())
-        assertEquals(Arrival.COUNTED, s.onArrived(mahdiyeh, stops = true, ringing = true))   // its own station
+        assertEquals(
+            Arrival.COUNTED,
+            s.onArrived(mahdiyeh, stops = true, ringing = true)
+        )   // its own station
         assertEquals(Arrival.BACK_ON_ROUTE, s.onArrived(helalAhmar, stops = true, ringing = true))
     }
 
-    @Test fun b4_unanswered_and_the_wrong_train_it_counts_and_then_asks() {
+    @Test
+    fun b4_unanswered_and_the_wrong_train_it_counts_and_then_asks() {
         val s = AlarmSession()
         s.start(transfer())
         assertEquals(Arrival.COUNTED, s.onArrived(mohammadiyeh, stops = true, ringing = true))
@@ -81,7 +101,8 @@ class AlarmScenarioTest {
         assertEquals(molavi, s.rerouteFrom(ask.missed))
     }
 
-    @Test fun b5_the_11_nov_ride_wrong_station_back_to_the_change_then_the_right_one() {
+    @Test
+    fun b5_the_11_nov_ride_wrong_station_back_to_the_change_then_the_right_one() {
         val s = AlarmSession()
         s.start(transfer())
         assertEquals(Arrival.COUNTED, s.onArrived(mohammadiyeh, stops = true, ringing = true))
@@ -89,7 +110,8 @@ class AlarmScenarioTest {
         assertEquals(Arrival.BACK_ON_ROUTE, s.onArrived(helalAhmar, stops = true, ringing = true))
     }
 
-    @Test fun b6_a_station_run_through_on_the_right_way_counts_as_back_on_route() {
+    @Test
+    fun b6_a_station_run_through_on_the_right_way_counts_as_back_on_route() {
         val s = AlarmSession()
         s.start(transfer())
         assertEquals(Arrival.BACK_ON_ROUTE, s.onArrived(helalAhmar, stops = false, ringing = true))
@@ -97,18 +119,29 @@ class AlarmScenarioTest {
 
     // ---- C: the destination
 
-    @Test fun c1_answered_at_the_destination_ends_the_trip() {
+    @Test
+    fun c1_answered_at_the_destination_ends_the_trip() {
         val s = AlarmSession()
         s.start(destination())
         assertEquals(Outcome.Plain(endsTrip = true), s.onStop(tracking = true, hereId = helalAhmar))
     }
 
-    @Test fun c2_c3_unanswered_it_counts_and_then_asks() {
+    @Test
+    fun c2_c3_unanswered_it_counts_and_then_asks() {
         val s = AlarmSession()
         s.start(destination(quiz = true))
-        assertEquals(Arrival.COUNTED, s.onArrived(beryanak, stops = true, ringing = true))   // never "back on route"
-        assertEquals(Arrival.COUNTED, s.onArrived(beryanak, stops = true, ringing = true))   // each once
-        assertEquals(Arrival.COUNTED, s.onArrived(134, stops = false, ringing = true))       // ran through: not counted
+        assertEquals(
+            Arrival.COUNTED,
+            s.onArrived(beryanak, stops = true, ringing = true)
+        )   // never "back on route"
+        assertEquals(
+            Arrival.COUNTED,
+            s.onArrived(beryanak, stops = true, ringing = true)
+        )   // each once
+        assertEquals(
+            Arrival.COUNTED,
+            s.onArrived(134, stops = false, ringing = true)
+        )       // ran through: not counted
         val ask = s.onStop(tracking = true, hereId = beryanak) as Outcome.Ask
         assertTrue(ask.missed.atDestination)
         assertEquals(listOf(beryanak), ask.missed.passed)
@@ -118,7 +151,8 @@ class AlarmScenarioTest {
 
     // ---- the rest
 
-    @Test fun x1_nothing_counted_without_a_ringing_alarm_and_without_tracking_it_is_plain() {
+    @Test
+    fun x1_nothing_counted_without_a_ringing_alarm_and_without_tracking_it_is_plain() {
         val s = AlarmSession()
         assertEquals(Arrival.NOT_RINGING, s.onArrived(beryanak, stops = true, ringing = true))
         s.start(destination())
@@ -127,7 +161,8 @@ class AlarmScenarioTest {
         assertEquals(Outcome.Plain(endsTrip = false), s.onStop(tracking = false, hereId = beryanak))
     }
 
-    @Test fun x2_a_new_alarm_replaces_the_old_one_and_its_count() {
+    @Test
+    fun x2_a_new_alarm_replaces_the_old_one_and_its_count() {
         val s = AlarmSession()
         s.start(transfer())
         s.onArrived(mohammadiyeh, stops = true, ringing = true)
@@ -136,7 +171,8 @@ class AlarmScenarioTest {
         assertEquals(AlarmKind.DESTINATION, s.spec?.kind)
     }
 
-    @Test fun x6_after_the_destination_alarm_nothing_is_a_wrong_way_until_a_new_trip() {
+    @Test
+    fun x6_after_the_destination_alarm_nothing_is_a_wrong_way_until_a_new_trip() {
         val s = AlarmSession()
         assertFalse(s.destinationRung)
         s.start(destination())

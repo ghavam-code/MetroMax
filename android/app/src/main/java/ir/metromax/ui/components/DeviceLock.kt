@@ -36,8 +36,22 @@ fun DeviceLockedPage(onUnlock: () -> Unit) {
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {
-        Icon(Icons.Default.Lock, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(stringResource(R.string.device_lock_locked), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Button(onClick = onUnlock) { Text(stringResource(R.string.device_lock_open), textAlign = TextAlign.Center) }
+        Icon(
+            Icons.Default.Lock,
+            null,
+            Modifier.size(56.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            stringResource(R.string.device_lock_locked),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center
+        )
+        Button(onClick = onUnlock) {
+            Text(
+                stringResource(R.string.device_lock_open),
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }

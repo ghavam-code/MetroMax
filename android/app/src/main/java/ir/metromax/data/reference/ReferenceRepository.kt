@@ -3,8 +3,8 @@ package ir.metromax.data.reference
 import ir.metromax.engine.CellKnowledge
 import ir.metromax.engine.StationLikelihood
 import ir.metromax.model.City
-import ir.metromax.model.MapPlane
 import ir.metromax.model.Line
+import ir.metromax.model.MapPlane
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.NeighborKey
 import ir.metromax.model.Rat
@@ -21,6 +21,70 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.Boolean
+import kotlin.Long
+import kotlin.String
+import kotlin.also
+import kotlin.apply
+import kotlin.collections.HashSet
+import kotlin.collections.List
+import kotlin.collections.Map
+import kotlin.collections.addAll
+import kotlin.collections.associate
+import kotlin.collections.component1
+import kotlin.collections.component2
+import kotlin.collections.contains
+import kotlin.collections.emptyList
+import kotlin.collections.emptyMap
+import kotlin.collections.filter
+import kotlin.collections.filterValues
+import kotlin.collections.first
+import kotlin.collections.firstOrNull
+import kotlin.collections.flatMapTo
+import kotlin.collections.flatten
+import kotlin.collections.forEach
+import kotlin.collections.groupBy
+import kotlin.collections.isEmpty
+import kotlin.collections.isNotEmpty
+import kotlin.collections.map
+import kotlin.collections.mapNotNull
+import kotlin.collections.mapTo
+import kotlin.collections.mapValues
+import kotlin.collections.orEmpty
+import kotlin.collections.plusAssign
+import kotlin.collections.sortedBy
+import kotlin.collections.toIntArray
+import kotlin.compareTo
+import kotlin.let
+import kotlin.map
+import kotlin.ranges.contains
+import kotlin.ranges.first
+import kotlin.sequences.associate
+import kotlin.sequences.filter
+import kotlin.sequences.first
+import kotlin.sequences.flatMapTo
+import kotlin.sequences.flatten
+import kotlin.sequences.groupBy
+import kotlin.sequences.map
+import kotlin.sequences.mapNotNull
+import kotlin.sequences.mapTo
+import kotlin.sequences.sortedBy
+import kotlin.takeIf
+import kotlin.text.associate
+import kotlin.text.contains
+import kotlin.text.filter
+import kotlin.text.first
+import kotlin.text.flatMapTo
+import kotlin.text.get
+import kotlin.text.groupBy
+import kotlin.text.isEmpty
+import kotlin.text.lines
+import kotlin.text.map
+import kotlin.text.mapNotNull
+import kotlin.text.mapTo
+import kotlin.text.removePrefix
+import kotlin.text.toLongOrNull
+import kotlin.to
 
 /**
  * Everything static the app knows: the network and the verified cell mappings.
@@ -77,17 +141,25 @@ object ReferenceBuilder {
             .map(::stationModel)
         val openRoutes = rows.routes.filter { it.lineId in activeLines }
         val openRouteIds = openRoutes.mapTo(HashSet()) { it.id }
-        val stopsByRoute = rows.routeStops.filter { it.routeId in openRouteIds && it.stationId in activeStations }
-            .sortedBy { it.seq }.groupBy { it.routeId }
+        val stopsByRoute =
+            rows.routeStops.filter { it.routeId in openRouteIds && it.stationId in activeStations }
+                .sortedBy { it.seq }.groupBy { it.routeId }
         val routes = openRoutes.map { r ->
             val stops = stopsByRoute[r.id].orEmpty()
-            Route(r.id, r.lineId, r.nameFa, r.nameEn, stops.map { it.stationId },
+            Route(
+                r.id, r.lineId, r.nameFa, r.nameEn, stops.map { it.stationId },
                 passStationIds = stops.filter { it.service == 0 }.mapTo(HashSet()) { it.stationId },
-                surfaceStationIds = stops.filter { it.surface == 1 }.mapTo(HashSet()) { it.stationId })
+                surfaceStationIds = stops.filter { it.surface == 1 }
+                    .mapTo(HashSet()) { it.stationId })
         }
         val serving = rows.cellStations.mapNotNull { e ->
             val rat = parseRat(e.rat) ?: return@mapNotNull null
-            ServingKey(e.mcc, e.mnc, rat, e.cid) to StationLikelihood(e.stationId, e.p, e.lineId, e.routeId)
+            ServingKey(e.mcc, e.mnc, rat, e.cid) to StationLikelihood(
+                e.stationId,
+                e.p,
+                e.lineId,
+                e.routeId
+            )
         }.groupBy({ it.first }, { it.second })
         val neighbor = rows.neighborStations.mapNotNull { e ->
             val rat = parseRat(e.rat) ?: return@mapNotNull null
@@ -106,29 +178,52 @@ object ReferenceBuilder {
         // along its real course. (Adding its whole route again drew a second, straight dashed line over the real one.)
         val closedRoutes = rows.routes.filter { r -> r.lineId !in activeLines }
         val closedRouteIds = closedRoutes.mapTo(HashSet()) { it.id }
-        val closedStops = rows.routeStops.filter { it.routeId in closedRouteIds }.sortedBy { it.seq }.groupBy { it.routeId }
-        val unopened = rows.routeStops.filter { it.routeId in openRouteIds && it.stationId !in activeStations }.mapTo(HashSet()) { it.stationId }
-        val closedIds = closedStops.values.flatten().mapTo(HashSet()) { it.stationId }.apply { addAll(unopened) }
+        val closedStops =
+            rows.routeStops.filter { it.routeId in closedRouteIds }.sortedBy { it.seq }
+                .groupBy { it.routeId }
+        val unopened =
+            rows.routeStops.filter { it.routeId in openRouteIds && it.stationId !in activeStations }
+                .mapTo(HashSet()) { it.stationId }
+        val closedIds = closedStops.values.flatten().mapTo(HashSet()) { it.stationId }
+            .apply { addAll(unopened) }
         val closed = if (closedIds.isEmpty()) null else MetroNetwork(
             closedLines.map(::lineModel),
             rows.stations.filter { it.id in closedIds }.map(::stationModel),
-            closedRoutes.map { r -> Route(r.id, r.lineId, r.nameFa, r.nameEn, closedStops[r.id].orEmpty().map { it.stationId }) },
+            closedRoutes.map { r ->
+                Route(
+                    r.id,
+                    r.lineId,
+                    r.nameFa,
+                    r.nameEn,
+                    closedStops[r.id].orEmpty().map { it.stationId })
+            },
         )
         val metro = network.subnetwork(TransitMode.METRO)
         val brt = network.subnetwork(TransitMode.BRT).takeIf { it.lines.isNotEmpty() }
         val brtIds = brt?.stations?.mapTo(HashSet()) { it.id }.orEmpty()
         fun <K> split(m: Map<K, List<StationLikelihood>>, inBrt: Boolean) =
-            m.mapValues { (_, l) -> l.filter { (it.stationId in brtIds) == inBrt } }.filterValues { it.isNotEmpty() }
+            m.mapValues { (_, l) -> l.filter { (it.stationId in brtIds) == inBrt } }
+                .filterValues { it.isNotEmpty() }
         return ReferenceData(
             network = network,
-            knowledge = if (brtIds.isEmpty()) CellKnowledge(serving, neighbor) else CellKnowledge(split(serving, false), split(neighbor, false)),
+            knowledge = if (brtIds.isEmpty()) CellKnowledge(serving, neighbor) else CellKnowledge(
+                split(serving, false),
+                split(neighbor, false)
+            ),
             meta = rows.meta.associate { it.key to it.value },
             timetable = timetable(rows, network),
             metro = metro,
             brt = brt,
             brtKnowledge = CellKnowledge(split(serving, true), split(neighbor, true)),
             lineTimes = rows.lineTimes.associate {
-                it.lineId to LineTiming(it.lineId, it.hopS, it.headwayDayS, it.headwayNightS, it.firstS, it.lastS)
+                it.lineId to LineTiming(
+                    it.lineId,
+                    it.hopS,
+                    it.headwayDayS,
+                    it.headwayNightS,
+                    it.firstS,
+                    it.lastS
+                )
             },
             closed = closed,
             city = city,
@@ -141,10 +236,12 @@ object ReferenceBuilder {
             .map(::lineModel)
         val lineIds = lines.mapTo(HashSet()) { it.id }
         val open = rows.stations.filter { it.active == 1 }.mapTo(HashSet()) { it.id }
-        val stops = rows.routeStops.filter { it.stationId in open }.sortedBy { it.seq }.groupBy { it.routeId }
+        val stops = rows.routeStops.filter { it.stationId in open }.sortedBy { it.seq }
+            .groupBy { it.routeId }
         val routes = rows.routes.filter { it.lineId in lineIds }.map { r ->
             val of = stops[r.id].orEmpty()
-            Route(r.id, r.lineId, r.nameFa, r.nameEn, of.map { it.stationId },
+            Route(
+                r.id, r.lineId, r.nameFa, r.nameEn, of.map { it.stationId },
                 passStationIds = of.filter { it.service == 0 }.mapTo(HashSet()) { it.stationId })
         }
         val used = routes.flatMapTo(HashSet()) { it.stationIds }
@@ -168,11 +265,19 @@ object ReferenceBuilder {
         val patterns = rows.ttPatterns.filter { it.routeId in routeIds }
         val patternIds = patterns.mapTo(HashSet()) { it.id }
         return ReferenceRows(
-            lines, rows.stations.filter { it.id in stationIds }, routes, stops,
-            rows.cellStations.filter { it.stationId in stationIds }, rows.neighborStations.filter { it.stationId in stationIds },
-            rows.meta, rows.trackBends.filter { it.lineId in lineIds },
-            patterns, rows.ttPatternStops.filter { it.patternId in patternIds }, rows.ttTrips.filter { it.patternId in patternIds },
-            rows.lineTimes.filter { it.lineId in lineIds }, rows.geoTracks.filter { it.lineId in lineIds },
+            lines,
+            rows.stations.filter { it.id in stationIds },
+            routes,
+            stops,
+            rows.cellStations.filter { it.stationId in stationIds },
+            rows.neighborStations.filter { it.stationId in stationIds },
+            rows.meta,
+            rows.trackBends.filter { it.lineId in lineIds },
+            patterns,
+            rows.ttPatternStops.filter { it.patternId in patternIds },
+            rows.ttTrips.filter { it.patternId in patternIds },
+            rows.lineTimes.filter { it.lineId in lineIds },
+            rows.geoTracks.filter { it.lineId in lineIds },
         )
     }
 
@@ -182,11 +287,20 @@ object ReferenceBuilder {
         val lineOfRoute = network.routes.associate { it.id to it.lineId }
         return Timetable(rows.ttPatterns.mapNotNull { p ->
             val line = lineOfRoute[p.routeId] ?: return@mapNotNull null
-            val ps = stops[p.id].orEmpty().sortedBy { it.seq }.map { PatternStop(it.stationId, it.offsetS) }
+            val ps = stops[p.id].orEmpty().sortedBy { it.seq }
+                .map { PatternStop(it.stationId, it.offsetS) }
             val ts = trips[p.id].orEmpty().sortedBy { it.startS }
             if (ps.size < 2 || ts.isEmpty()) return@mapNotNull null
-            SchedulePattern(p.id, p.routeId, line, p.dayType, ps,
-                ts.map { it.tripNo }.toIntArray(), ts.map { it.startS }.toIntArray(), express = p.express == 1)
+            SchedulePattern(
+                p.id,
+                p.routeId,
+                line,
+                p.dayType,
+                ps,
+                ts.map { it.tripNo }.toIntArray(),
+                ts.map { it.startS }.toIntArray(),
+                express = p.express == 1
+            )
         })
     }
 
@@ -198,7 +312,16 @@ object ReferenceBuilder {
 
     /** Keeps station coordinates and surface flags consistent across reference views. */
     private fun stationModel(row: StationEntity): Station =
-        Station(row.id, row.nameFa, row.nameEn, row.lat, row.lon, row.mapX, row.mapY, row.surface == 1)
+        Station(
+            row.id,
+            row.nameFa,
+            row.nameEn,
+            row.lat,
+            row.lon,
+            row.mapX,
+            row.mapY,
+            row.surface == 1
+        )
 
     private fun parseColor(hex: String): Long =
         hex.removePrefix("#").toLongOrNull(16)?.let { 0xFF000000 or it } ?: 0xFF888888

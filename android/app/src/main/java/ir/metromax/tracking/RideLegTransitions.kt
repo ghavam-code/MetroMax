@@ -13,7 +13,13 @@ internal class RideLegTransitions {
     val onMiddleLeg: Boolean get() = way?.isLast == false
 
     /** Describes the leg to follow and the original trip information needed for transfer notices. */
-    data class LegStart(val trip: Trip, val leg: TripLeg, val number: Int, val total: Int, val finalDestination: Int)
+    data class LegStart(
+        val trip: Trip,
+        val leg: TripLeg,
+        val number: Int,
+        val total: Int,
+        val finalDestination: Int
+    )
 
     /** Keeps ordinary destination handling separate from a leg transfer or an unrelated arrival. */
     data class Arrival(val handled: Boolean, val next: LegStart? = null)
@@ -35,7 +41,8 @@ internal class RideLegTransitions {
     /** Hands over from bus tracking at the latest confirmed stop of the following metro leg. */
     fun metroReached(events: List<EngineEvent>): LegStart? {
         val mixed = way ?: return null
-        val arrival = events.filterIsInstance<EngineEvent.Arrived>().lastOrNull { it.stops } ?: return null
+        val arrival =
+            events.filterIsInstance<EngineEvent.Arrived>().lastOrNull { it.stops } ?: return null
         return if (mixed.metroReached(arrival.stationId)) mixed.start(arrival.stationId) else null
     }
 

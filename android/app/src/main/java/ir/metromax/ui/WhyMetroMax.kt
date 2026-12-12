@@ -14,12 +14,27 @@ import ir.metromax.ui.components.SectionCard
 /** Explains each passenger benefit alongside the setting or access it depends on. */
 @Composable
 internal fun WhyMetroMax() {
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.scene_all_cities), null,
-            Modifier.fillMaxWidth().height(160.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        for ((title, body) in listOf(R.string.why_sleep to R.string.why_sleep_body, R.string.why_film to R.string.why_film_body,
-            R.string.why_music to R.string.why_music_body, R.string.why_city to R.string.why_city_body,
-            R.string.why_guide to R.string.why_guide_body)) {
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(R.drawable.scene_all_cities),
+            null,
+            Modifier
+                .fillMaxWidth()
+                .height(160.dp),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
+        for ((title, body) in listOf(
+            R.string.why_sleep to R.string.why_sleep_body,
+            R.string.why_film to R.string.why_film_body,
+            R.string.why_music to R.string.why_music_body,
+            R.string.why_city to R.string.why_city_body,
+            R.string.why_guide to R.string.why_guide_body
+        )) {
             SectionCard(stringResource(title)) {
                 Text(stringResource(body))
                 when (title) {

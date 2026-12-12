@@ -25,7 +25,9 @@ class ModeArbiter(private val confirmScans: Int = 2) {
         return mode
     }
 
-    fun reset() { mode = TransitMode.METRO; brtVotes = 0; metroVotes = 0 }
+    fun reset() {
+        mode = TransitMode.METRO; brtVotes = 0; metroVotes = 0
+    }
 
     companion object {
         /** A fix this close to a BRT station (and this precise) counts as "on the BRT". */
@@ -33,7 +35,11 @@ class ModeArbiter(private val confirmScans: Int = 2) {
         const val PRECISE_M = 25f
 
         fun nearBrt(gps: GpsPositioning?, fix: GpsFix?, now: Long): Boolean {
-            if (gps == null || fix == null || !gps.usable(fix, now) || fix.accuracyM > PRECISE_M) return false
+            if (gps == null || fix == null || !gps.usable(
+                    fix,
+                    now
+                ) || fix.accuracyM > PRECISE_M
+            ) return false
             return (gps.nearest(fix)?.second ?: Double.MAX_VALUE) <= NEAR_BRT_M
         }
     }

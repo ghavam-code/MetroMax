@@ -26,22 +26,26 @@ class SignalMotion(
     private val window = ArrayDeque<Sample>()
     var state: MotionState = MotionState.UNKNOWN
         private set
+
     /** When [state] last changed. */
     var sinceMillis: Long = 0
         private set
 
     fun update(snapshot: RadioSnapshot): MotionState {
         val now = snapshot.timeMillis
-        val cells = snapshot.cells.filter { it.registered }.associate { it.slot to (it.cid to it.rsrp) }
+        val cells =
+            snapshot.cells.filter { it.registered }.associate { it.slot to (it.cid to it.rsrp) }
         window.addLast(Sample(now, cells))
         while (window.isNotEmpty() && now - window.first().t > windowMillis) window.removeFirst()
 
-        val changed = window.any { s -> (s.cells.keys + cells.keys).any { slot -> s.cells[slot]?.first != cells[slot]?.first } }
+        val changed =
+            window.any { s -> (s.cells.keys + cells.keys).any { slot -> s.cells[slot]?.first != cells[slot]?.first } }
         var dropped = false
         var spread = 0
         for ((slot, cur) in cells) {
             val (cid, rsrp) = cur
-            val levels = window.mapNotNull { s -> s.cells[slot]?.takeIf { it.first == cid }?.second }
+            val levels =
+                window.mapNotNull { s -> s.cells[slot]?.takeIf { it.first == cid }?.second }
             if (rsrp == null || levels.size < 3) continue
             spread = maxOf(spread, levels.max() - levels.min())
             if (levels.max() - rsrp >= dropDb) dropped = true

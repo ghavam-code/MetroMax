@@ -24,19 +24,23 @@ import androidx.core.content.ContextCompat
 fun rememberDeviceAuth(): (String, () -> Unit) -> Unit {
     val context = LocalContext.current
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        if (r.resultCode == Activity.RESULT_OK) pending?.invoke()
-        pending = null
-    }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            if (r.resultCode == Activity.RESULT_OK) pending?.invoke()
+            pending = null
+        }
     return remember(launcher) {
         { title, onOk ->
             val intent = deviceCredentialIntent(context, title)
-            if (intent == null) onOk() else { pending = onOk; launcher.launch(intent) }
+            if (intent == null) onOk() else {
+                pending = onOk; launcher.launch(intent)
+            }
         }
     }
 }
 
 /** The system's own screen-lock check titled [title], or null when the phone has no lock (nothing to ask). */
 fun deviceCredentialIntent(context: Context, title: String): Intent? =
-    ContextCompat.getSystemService(context, KeyguardManager::class.java)?.takeIf { it.isDeviceSecure }
+    ContextCompat.getSystemService(context, KeyguardManager::class.java)
+        ?.takeIf { it.isDeviceSecure }
         ?.createConfirmDeviceCredentialIntent(title, null)

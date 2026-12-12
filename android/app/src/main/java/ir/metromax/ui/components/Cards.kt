@@ -17,8 +17,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,7 +25,11 @@ import ir.metromax.ui.theme.MetroYellow
 
 /** A card with a signage-style heading: short yellow bar, bold title. */
 @Composable
-fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun SectionCard(
+    title: String? = null,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -46,7 +48,11 @@ fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(width = 4.dp, height = 18.dp).background(MetroYellow, RoundedCornerShape(2.dp)))
+        Box(
+            Modifier
+                .size(width = 4.dp, height = 18.dp)
+                .background(MetroYellow, RoundedCornerShape(2.dp))
+        )
         Spacer(Modifier.width(8.dp))
         Text(title, style = MaterialTheme.typography.titleMedium)
     }
@@ -54,7 +60,11 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier) {
 
 /** A coloured hint card (warnings, empty states). */
 @Composable
-fun Banner(text: String, color: Color = MaterialTheme.colorScheme.tertiaryContainer, action: (@Composable () -> Unit)? = null) {
+fun Banner(
+    text: String,
+    color: Color = MaterialTheme.colorScheme.tertiaryContainer,
+    action: (@Composable () -> Unit)? = null
+) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = color)) {
         Column(Modifier.padding(14.dp)) {
             Text(text, style = MaterialTheme.typography.bodyMedium)

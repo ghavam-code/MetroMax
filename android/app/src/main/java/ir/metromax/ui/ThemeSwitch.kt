@@ -1,28 +1,32 @@
 package ir.metromax.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.data.settings.ThemeMode
-import ir.metromax.ui.theme.MetroYellow
-import ir.metromax.ui.theme.OnBoard
+import ir.metromax.ui.components.LocalReducedMotion
 
 private val ThemeMode.icon: ImageVector
     get() = when (this) {
@@ -39,27 +43,45 @@ private val ThemeMode.label: Int
         ThemeMode.DARK -> R.string.theme_dark
     }
 
-/** Light, dark or as the phone: an icon in the menu's header that drops the three choices (owner, Dec 2026). */
+/** Keep all three themes visible so switching back to automatic takes a single tap. */
 @Composable
-internal fun ThemeSwitch(current: ThemeMode, onChoose: (ThemeMode) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(current.icon, stringResource(R.string.theme_choose, stringResource(current.label)), tint = OnBoard)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            // Automatic first, then the moon and the sun.
-            listOf(ThemeMode.SYSTEM, ThemeMode.DARK, ThemeMode.LIGHT).forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(mode.label)) },
-                    leadingIcon = { Icon(mode.icon, null) },
-                    trailingIcon = if (mode == current) ({ Icon(Icons.Default.Check, null, tint = MetroYellow) }) else null,
-                    onClick = {
-                        open = false
-                        onChoose(mode)
-                    },
-                )
-            }
+internal fun ThemeSwitch(current: ThemeMode, onChoose: (ThemeMode, Offset) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(colors.surfaceContainer)
+            .padding(4.dp)
+            .selectableGroup()
+    ) {
+        listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM).forEach { mode ->
+            val selected = mode == current
+            var center by remember { mutableStateOf(Offset.Zero) }
+            val emphasis by animateFloatAsState(
+                if (selected) 1f else 0f,
+                tween(if (LocalReducedMotion.current) 0 else 240), label = "theme icon"
+            )
+            Tab(
+                selected = selected, onClick = { if (!selected) onChoose(mode, center) },
+                modifier = Modifier
+                    .weight(1f)
+                    .onGloballyPositioned {
+                        center =
+                            it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
+                    }
+                    .clip(MaterialTheme.shapes.small)
+                    .background(if (selected) colors.primaryContainer else colors.surfaceContainer),
+                selectedContentColor = colors.onPrimaryContainer,
+                unselectedContentColor = colors.onSurfaceVariant,
+                icon = {
+                    Icon(mode.icon, stringResource(mode.label), Modifier.graphicsLayer {
+                        scaleX = 0.92f + 0.16f * emphasis
+                        scaleY = scaleX
+                        rotationZ = (1f - emphasis) * -10f
+                    })
+                },
+            )
         }
     }
 }

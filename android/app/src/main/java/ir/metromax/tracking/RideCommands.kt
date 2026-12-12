@@ -25,24 +25,34 @@ class RideCommands(
     private val gps: GpsTracker,
 ) {
     suspend fun handle(command: TrackingCommand, metro: TrackingEngine) {
-        val eng = (command as? TrackingCommand.Feedback)?.stationId?.let(host::engineOf) ?: host.activeEngine() ?: metro
+        val eng = (command as? TrackingCommand.Feedback)?.stationId?.let(host::engineOf)
+            ?: host.activeEngine() ?: metro
         when (command) {
             is TrackingCommand.Feedback -> feedback(command, eng)
             is TrackingCommand.Note -> {
                 val estimate = eng.currentEstimate()
-                rideLog.log(EventType.NOTE, estimate.stationId, estimate.lineId, detail = command.text.take(NOTE_MAX_CHARS))
+                rideLog.log(
+                    EventType.NOTE,
+                    estimate.stationId,
+                    estimate.lineId,
+                    detail = command.text.take(NOTE_MAX_CHARS)
+                )
                 controller.publish { it.copy(notes = it.notes + 1) }
             }
+
             is TrackingCommand.SurveyLine -> {
-                host.surveyOnBrtLine = command.lineId?.let { host.reference?.network?.lineById?.get(it)?.mode } == TransitMode.BRT
+                host.surveyOnBrtLine =
+                    command.lineId?.let { host.reference?.network?.lineById?.get(it)?.mode } == TransitMode.BRT
             }
+
             is TrackingCommand.Mark -> mark(command)
         }
     }
 
     private suspend fun feedback(command: TrackingCommand.Feedback, eng: TrackingEngine) {
         val sid = rideLog.sessionId
-        val line = controller.state.value.pendingFeedback?.takeIf { it.stationId == command.stationId }?.lineId
+        val line =
+            controller.state.value.pendingFeedback?.takeIf { it.stationId == command.stationId }?.lineId
         arrivals.cancel()
         if (command.correct) {
             rideLog.log(EventType.FEEDBACK_YES, command.stationId, line)
@@ -53,11 +63,20 @@ class RideCommands(
             eng.rejectArrival(command.stationId)
         }
         command.correctedStationId?.let { real ->
-            rideLog.log(EventType.FEEDBACK_CORRECTION, real, detail = "instead_of=${command.stationId}")
+            rideLog.log(
+                EventType.FEEDBACK_CORRECTION,
+                real,
+                detail = "instead_of=${command.stationId}"
+            )
             sid?.let { journal.mark(it, real, MarkKind.CONFIRM_YES, null) }
             events.handle((host.engineOf(real) ?: eng).confirmStation(real))
         }
-        controller.publish { it.copy(pendingFeedback = null, estimate = host.currentEstimate() ?: it.estimate) }
+        controller.publish {
+            it.copy(
+                pendingFeedback = null,
+                estimate = host.currentEstimate() ?: it.estimate
+            )
+        }
         schedule.publish(host.currentEstimate())
         host.refreshNotification()
     }
@@ -65,7 +84,11 @@ class RideCommands(
     /** Records the survey label without feeding it back into the live estimate. */
     private suspend fun mark(command: TrackingCommand.Mark) {
         rideLog.sessionId?.let { journal.mark(it, command.stationId, command.kind, command.lineId) }
-        if (command.kind != MarkKind.CONFIRM_NO) brt.learnStationPosition(command.stationId, host.reference?.brt, gps.latest)
+        if (command.kind != MarkKind.CONFIRM_NO) brt.learnStationPosition(
+            command.stationId,
+            host.reference?.brt,
+            gps.latest
+        )
         controller.publish {
             it.copy(
                 marks = it.marks + 1,

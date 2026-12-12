@@ -17,7 +17,10 @@ import java.time.LocalDate
  */
 class ScheduleTest {
     private val network = MetroNetwork(
-        lines = listOf(Line("l1", "1", "خط ۱", "Line 1", 0xFFFF0000), Line("l2", "2", "خط ۲", "Line 2", 0xFF0000FF)),
+        lines = listOf(
+            Line("l1", "1", "خط ۱", "Line 1", 0xFFFF0000),
+            Line("l2", "2", "خط ۲", "Line 2", 0xFF0000FF)
+        ),
         stations = listOf(1, 2, 3, 4, 10, 11).map { Station(it, "S$it", "S$it", null, null) },
         routes = listOf(
             Route("l1a", "l1", "", "", listOf(1, 2, 3, 4)),
@@ -26,7 +29,16 @@ class ScheduleTest {
         ),
     )
 
-    private fun pattern(id: Int, route: String, line: String, stations: List<Int>, hop: Int, first: Int, every: Int, n: Int) =
+    private fun pattern(
+        id: Int,
+        route: String,
+        line: String,
+        stations: List<Int>,
+        hop: Int,
+        first: Int,
+        every: Int,
+        n: Int
+    ) =
         SchedulePattern(
             id, route, line, "weekday",
             stations.mapIndexed { i, s -> PatternStop(s, i * hop) },
@@ -34,10 +46,12 @@ class ScheduleTest {
         )
 
     private val h6 = 6 * 3600
-    private val timetable = Timetable(listOf(
-        pattern(1, "l1a", "l1", listOf(1, 2, 3, 4), 120, h6, 600, 20),
-        pattern(2, "l2a", "l2", listOf(10, 3, 11), 180, h6 + 300, 900, 10),
-    ))
+    private val timetable = Timetable(
+        listOf(
+            pattern(1, "l1a", "l1", listOf(1, 2, 3, 4), 120, h6, 600, 20),
+            pattern(2, "l2a", "l2", listOf(10, 3, 11), 180, h6 + 300, 900, 10),
+        )
+    )
     private val day = DayType.WEEKDAY
 
     @Test
@@ -53,7 +67,8 @@ class ScheduleTest {
         val deps = timetable.departures(3, day, h6 + 250)
         assertEquals(listOf(h6 + 480, h6 + 840, h6 + 1380), deps.take(3).map { it.timeS })
         // From C, only line 2 reaches Y.
-        assertTrue(timetable.departures(3, day, h6, mustServe = 11).all { it.train.routeId == "l2a" })
+        assertTrue(
+            timetable.departures(3, day, h6, mustServe = 11).all { it.train.routeId == "l2a" })
         // D is the last stop of l1a: nothing departs from there.
         assertTrue(timetable.departures(4, day, h6).isEmpty())
     }
@@ -62,11 +77,13 @@ class ScheduleTest {
     fun positionsInterpolateBetweenStations() {
         // Trip 0 of l1a: published at B 06:02, at C 06:04. On the map it stands at B 06:02:15-06:02:30 (TrainMovement)
         // and reaches C at 06:04:15, so at 06:03 it is 30 of the 105 seconds from B to C.
-        val pos = timetable.positions(day, h6 + 180).single { it.train.routeId == "l1a" && it.train.index == 0 }
+        val pos = timetable.positions(day, h6 + 180)
+            .single { it.train.routeId == "l1a" && it.train.index == 0 }
         assertEquals(2, pos.fromStation)
         assertEquals(3, pos.toStation)
         assertEquals(30.0 / 105, pos.fraction, 1e-9)
-        val standing = timetable.positions(day, h6 + 140).single { it.train.routeId == "l1a" && it.train.index == 0 }
+        val standing = timetable.positions(day, h6 + 140)
+            .single { it.train.routeId == "l1a" && it.train.index == 0 }
         assertEquals(2, standing.fromStation)
         assertEquals(0.0, standing.fraction, 1e-9)
     }

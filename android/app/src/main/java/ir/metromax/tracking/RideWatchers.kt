@@ -22,6 +22,7 @@ class PassDetector(private val maxHopS: Int = PASS_MAX_S) {
 
     /** Last arrival (station, time). */
     private var last: Pair<Int, Long>? = null
+
     /** The last arrival came from a previous station (false: where the session started). */
     private var lastRode = false
 
@@ -30,7 +31,12 @@ class PassDetector(private val maxHopS: Int = PASS_MAX_S) {
      * station before, [previousStationId] is the engine's idea of it. The run-through station,
      * if the one before was one.
      */
-    fun onArrival(stationId: Int, previousStopped: Boolean?, previousStationId: Int?, now: Long): Passed? {
+    fun onArrival(
+        stationId: Int,
+        previousStopped: Boolean?,
+        previousStationId: Int?,
+        now: Long
+    ): Passed? {
         val prior = last
         val rodeIntoPrevious = lastRode
         last = stationId to now
@@ -44,9 +50,13 @@ class PassDetector(private val maxHopS: Int = PASS_MAX_S) {
         return if (previousStopped == false && tookS < maxHopS) Passed(prev, tookS) else null
     }
 
-    fun reset() { last = null; lastRode = false }
+    fun reset() {
+        last = null; lastRode = false
+    }
 
-    companion object { const val PASS_MAX_S = 120 }
+    companion object {
+        const val PASS_MAX_S = 120
+    }
 }
 
 /**
@@ -59,7 +69,9 @@ class LeftMetroWatchdog(val limitMs: Long = LEFT_METRO_MS) {
 
     /** True once the metro has been silent for the limit. */
     fun onScan(knownServing: Int, now: Long): Boolean {
-        if (knownServing > 0) { since = 0L; return false }
+        if (knownServing > 0) {
+            since = 0L; return false
+        }
         if (since == 0L) since = now
         return now - since >= limitMs
     }
@@ -67,9 +79,13 @@ class LeftMetroWatchdog(val limitMs: Long = LEFT_METRO_MS) {
     /** How long no known metro cell has been heard (0 while one is). */
     fun silentMs(now: Long): Long = if (since == 0L) 0L else now - since
 
-    fun reset() { since = 0L }
+    fun reset() {
+        since = 0L
+    }
 
-    companion object { const val LEFT_METRO_MS = 20 * 60_000L }
+    companion object {
+        const val LEFT_METRO_MS = 20 * 60_000L
+    }
 }
 
 /**
@@ -106,26 +122,44 @@ class WalkWatcher(private val walkMs: Long = GOT_OFF_WALK_MS) {
     private var walking = false
     private var warnedAt: Int? = null
 
-    fun onScan(estimate: Estimate, steps: WalkReading, network: MetroNetwork?, nowElapsed: Long): Verdict {
+    fun onScan(
+        estimate: Estimate,
+        steps: WalkReading,
+        network: MetroNetwork?,
+        nowElapsed: Long
+    ): Verdict {
         val changed = if (steps.walking != walking) steps.walking.also { walking = it } else null
         return Verdict(changed, gotOffEarly(estimate, steps, network, nowElapsed))
     }
 
-    private fun gotOffEarly(estimate: Estimate, steps: WalkReading, network: MetroNetwork?, nowElapsed: Long): Int? {
+    private fun gotOffEarly(
+        estimate: Estimate,
+        steps: WalkReading,
+        network: MetroNetwork?,
+        nowElapsed: Long
+    ): Int? {
         network ?: return null
         val trip = estimate.trip ?: return null
         val here = estimate.stationId ?: return null
         if (!steps.walking || nowElapsed - steps.sinceElapsed < walkMs) return null
         // Only off a train that stopped here, mid-trip: not at the origin, the transfer or the destination.
         if (!estimate.stoppedHere || estimate.previousStationId == null || warnedAt == here) return null
-        if (here == trip.trip.destinationId || here == TransferGuide.next(network, trip.plan)?.stationId) return null
+        if (here == trip.trip.destinationId || here == TransferGuide.next(
+                network,
+                trip.plan
+            )?.stationId
+        ) return null
         warnedAt = here
         return here
     }
 
-    fun reset() { walking = false; warnedAt = null }
+    fun reset() {
+        walking = false; warnedAt = null
+    }
 
-    companion object { const val GOT_OFF_WALK_MS = 12_000L }
+    companion object {
+        const val GOT_OFF_WALK_MS = 12_000L
+    }
 }
 
 /**
@@ -148,7 +182,9 @@ class StallWatch(private val minLimitMs: Long = STALL_MIN_MS) {
         return Stall(gap, first)
     }
 
-    companion object { const val STALL_MIN_MS = 20_000L }
+    companion object {
+        const val STALL_MIN_MS = 20_000L
+    }
 }
 
 /** Lets a notification through only when what it shows changed (each re-post wakes the system UI). */
@@ -163,5 +199,7 @@ class ChangeGate<K> {
         return true
     }
 
-    fun reset() { last = null; any = false }
+    fun reset() {
+        last = null; any = false
+    }
 }

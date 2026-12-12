@@ -13,7 +13,8 @@ object VersionReminder {
         return parts.joinToString("") { it.padStart(WIDTH, '0') }
     }
 
-    fun valid(value: String?): Boolean = value != null && value.length == PARTS * WIDTH && value.all { it in '0'..'9' }
+    fun valid(value: String?): Boolean =
+        value != null && value.length == PARTS * WIDTH && value.all { it in '0'..'9' }
 
     fun below(installed: String, minimum: String?): Boolean {
         val current = code(installed) ?: return false
@@ -21,5 +22,6 @@ object VersionReminder {
         return current < required
     }
 
-    fun display(code: String): String = if (valid(code)) code.chunked(WIDTH).joinToString(".") { it.toInt().toString() } else code
+    fun display(code: String): String =
+        if (valid(code)) code.chunked(WIDTH).joinToString(".") { it.toInt().toString() } else code
 }

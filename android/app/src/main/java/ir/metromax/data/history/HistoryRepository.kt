@@ -38,7 +38,12 @@ class HistoryRepository(
             rides += RideEntity(session, list.first().t, reached = session in reached)
             var last: Int? = null
             for (a in list) {
-                if (a.stationId != last) visits += VisitEntity(rideId = session, t = a.t, stationId = a.stationId, lineId = a.lineId)
+                if (a.stationId != last) visits += VisitEntity(
+                    rideId = session,
+                    t = a.t,
+                    stationId = a.stationId,
+                    lineId = a.lineId
+                )
                 last = a.stationId
             }
         }
@@ -49,8 +54,11 @@ class HistoryRepository(
     override suspend fun ride(ride: RideEntity) {
         dao().insertRide(ride)
     }
+
     override suspend fun visit(visit: VisitEntity) = dao().insertVisit(visit)
-    override suspend fun plan(rideId: String, originId: Int?, destinationId: Int) = dao().plan(rideId, originId, destinationId)
+    override suspend fun plan(rideId: String, originId: Int?, destinationId: Int) =
+        dao().plan(rideId, originId, destinationId)
+
     override suspend fun reached(rideId: String) = dao().reached(rideId)
 
     suspend fun rides(): List<Ride> {
@@ -58,7 +66,13 @@ class HistoryRepository(
         val visits = dao().visits().groupBy { it.rideId }
         return dao().rides().mapNotNull { r ->
             val reached = visits[r.id] ?: return@mapNotNull null
-            Ride(reached.map { Visit(it.stationId, it.t, it.lineId) }, r.originId, r.destinationId, r.reached, r.byBus)
+            Ride(
+                reached.map { Visit(it.stationId, it.t, it.lineId) },
+                r.originId,
+                r.destinationId,
+                r.reached,
+                r.byBus
+            )
         }
     }
 
@@ -75,9 +89,17 @@ class HistoryRepository(
         return dao().rides().mapNotNull { recordOf(it, visits[it.id].orEmpty()) }
     }
 
-    private fun recordOf(r: RideEntity, visits: List<VisitEntity>): RideRecord? = visits.takeIf { it.isNotEmpty() }?.let {
-        RideRecord(r.id, r.startedAt, r.originId, r.destinationId, r.reached, r.byBus, it.map { v -> Visit(v.stationId, v.t, v.lineId) })
-    }
+    private fun recordOf(r: RideEntity, visits: List<VisitEntity>): RideRecord? =
+        visits.takeIf { it.isNotEmpty() }?.let {
+            RideRecord(
+                r.id,
+                r.startedAt,
+                r.originId,
+                r.destinationId,
+                r.reached,
+                r.byBus,
+                it.map { v -> Visit(v.stationId, v.t, v.lineId) })
+        }
 
     suspend fun visitedStations(): Set<Int> {
         ready()
@@ -93,7 +115,10 @@ class HistoryRepository(
     suspend fun badges(): Map<String, Long> = dao().badges().associate { it.lineId to it.earnedAt }
 
     /** Gives the badge of every line of [network] that is now complete; returns all badges held. */
-    suspend fun awardLines(network: MetroNetwork, now: Long = System.currentTimeMillis()): Map<String, Long> {
+    suspend fun awardLines(
+        network: MetroNetwork,
+        now: Long = System.currentTimeMillis()
+    ): Map<String, Long> {
         val visited = visitedStations()
         StationCollection.of(network, visited).filter { it.complete }
             .forEach { dao().insertBadge(LineBadgeEntity(it.line.id, now)) }

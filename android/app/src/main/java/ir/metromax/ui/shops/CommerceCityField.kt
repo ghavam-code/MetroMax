@@ -13,7 +13,11 @@ import ir.metromax.model.City
 @Composable
 internal fun CommerceCityField(city: City) {
     OutlinedTextField(
-        city.nameFa, onValueChange = {}, readOnly = true, singleLine = true,
-        label = { Text(stringResource(R.string.commerce_city)) }, modifier = Modifier.fillMaxWidth(),
+        city.nameFa,
+        onValueChange = {},
+        readOnly = true,
+        singleLine = true,
+        label = { Text(stringResource(R.string.commerce_city)) },
+        modifier = Modifier.fillMaxWidth(),
     )
 }

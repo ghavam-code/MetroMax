@@ -1,9 +1,5 @@
 package ir.metromax.ui.profile
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,17 +9,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +35,8 @@ import ir.metromax.profile.AvatarGroup
 import ir.metromax.profile.Avatars
 import ir.metromax.ui.components.Banner
 import ir.metromax.ui.components.SectionCard
-import ir.metromax.util.format.persianDigits
 import ir.metromax.ui.theme.MetroYellow
+import ir.metromax.util.format.persianDigits
 
 /** 100 avatars in families; locked ones dimmed with a lock until Pro. */
 @Composable
@@ -44,10 +44,18 @@ internal fun AvatarCard(selected: Int, pro: Boolean, onPick: (Int) -> Unit) {
     var hint by remember { mutableStateOf(false) }
     var open by rememberSaveable { mutableStateOf(false) }
     SectionCard(stringResource(R.string.profile_avatars, persianDigits(Avatars.COUNT))) {
-        Text(stringResource(R.string.profile_avatars_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.profile_avatars_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         // Closed at first: the profile opens at once and holds one picture, not a hundred.
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             AvatarView(Avatars.get(selected), 56.dp)
             Spacer(Modifier.width(12.dp))
             OutlinedButton(onClick = { open = !open }, modifier = Modifier.weight(1f)) {
@@ -62,15 +70,32 @@ internal fun AvatarCard(selected: Int, pro: Boolean, onPick: (Int) -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { a ->
                         val allowed = Avatars.allowed(a.id, pro)
-                        Column(Modifier.weight(1f).clickable { if (allowed) onPick(a.id) else hint = true },
-                            horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .clickable { if (allowed) onPick(a.id) else hint = true },
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
                             Box(contentAlignment = Alignment.Center) {
-                                AvatarView(a, 72.dp, dim = !allowed,
-                                    modifier = if (a.id == selected) Modifier.border(3.dp, MetroYellow, RoundedCornerShape(22.dp)) else Modifier)
-                                if (!allowed) Icon(Icons.Default.Lock, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                                AvatarView(
+                                    a, 72.dp, dim = !allowed,
+                                    modifier = if (a.id == selected) Modifier.border(
+                                        3.dp,
+                                        MetroYellow,
+                                        RoundedCornerShape(22.dp)
+                                    ) else Modifier
+                                )
+                                if (!allowed) Icon(
+                                    Icons.Default.Lock,
+                                    null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
                             }
-                            Text(a.title, style = MaterialTheme.typography.labelSmall, maxLines = 1,
-                                color = if (a.id == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                a.title, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                color = if (a.id == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                     repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }

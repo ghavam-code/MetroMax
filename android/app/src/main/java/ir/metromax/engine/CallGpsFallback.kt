@@ -21,7 +21,10 @@ data class CallGpsConfig(
  * no station the train only runs through. When the call ends the service stops asking and [reset] forgets it all, so
  * the cells (and, at ground-level stations, the usual GPS share) decide as before. Pure: no Android.
  */
-class CallGpsFallback(private val network: MetroNetwork, private val config: CallGpsConfig = CallGpsConfig()) {
+class CallGpsFallback(
+    private val network: MetroNetwork,
+    private val config: CallGpsConfig = CallGpsConfig()
+) {
     private val announced = HashSet<Int>()
 
     /**
@@ -31,7 +34,8 @@ class CallGpsFallback(private val network: MetroNetwork, private val config: Cal
     fun stationFor(trip: TripProgress?, fix: GpsFix?, now: Long): Int? {
         if (trip == null || fix == null) return null
         if (now - fix.timeMillis > config.maxAgeMs || fix.accuracyM > config.maxAccuracyM) return null
-        val ahead = trip.plan.drop(1).filter { network.isStop(it.lineId, it.stationId) && it.stationId !in announced }
+        val ahead = trip.plan.drop(1)
+            .filter { network.isStop(it.lineId, it.stationId) && it.stationId !in announced }
         val nearest = ahead.mapNotNull { stop ->
             val station = network.stationById[stop.stationId] ?: return@mapNotNull null
             val lat = station.lat ?: return@mapNotNull null

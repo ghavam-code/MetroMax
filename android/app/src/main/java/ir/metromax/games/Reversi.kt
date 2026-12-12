@@ -34,7 +34,13 @@ data class Reversi(
         val other = turn.other
         return when {
             movesFor(next, other).isNotEmpty() -> Reversi(next, other, lastCell = cell)
-            movesFor(next, turn).isNotEmpty() -> Reversi(next, turn, passed = other, lastCell = cell)
+            movesFor(next, turn).isNotEmpty() -> Reversi(
+                next,
+                turn,
+                passed = other,
+                lastCell = cell
+            )
+
             else -> Reversi(next, turn, over = true, lastCell = cell)
         }
     }

@@ -47,9 +47,21 @@ class RideLegTransitionsTest {
         assertFalse(tracker.arrived(140, 140).handled)
     }
 
-    @Test fun onlyAConfirmedMetroStopCanTakeOverFromTheBus() {
+    @Test
+    fun onlyAConfirmedMetroStopCanTakeOverFromTheBus() {
         tracker.reset(Trip(140, 2, 5063, listOf(bus, metro)))
-        assertNull(tracker.metroReached(listOf(EngineEvent.Arrived(141, null, null, stops = false))))
+        assertNull(
+            tracker.metroReached(
+                listOf(
+                    EngineEvent.Arrived(
+                        141,
+                        null,
+                        null,
+                        stops = false
+                    )
+                )
+            )
+        )
 
         val next = tracker.metroReached(listOf(EngineEvent.Arrived(141, null, null)))
         assertEquals(Trip(140, 2, 141), next?.trip)
@@ -58,7 +70,8 @@ class RideLegTransitionsTest {
         assertFalse(tracker.onMiddleLeg)
     }
 
-    @Test fun busHandoverWaitsForRepeatedFixesAtThePlannedStop() {
+    @Test
+    fun busHandoverWaitsForRepeatedFixesAtThePlannedStop() {
         tracker.reset(Trip(5062, 2, 142, listOf(metro, bus)))
         assertNull(tracker.busReached(5063, 30_000, 30_000, 0))
         assertNull(tracker.busReached(5063, 35_000, 35_000, 0))

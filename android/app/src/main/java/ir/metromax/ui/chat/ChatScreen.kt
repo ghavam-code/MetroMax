@@ -1,9 +1,7 @@
 package ir.metromax.ui.chat
 
-import ir.metromax.profile.can
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import ir.metromax.ui.components.rememberConfirm
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,28 +44,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.metromax.R
 import ir.metromax.chat.ChatRoom
+import ir.metromax.profile.Avatars
+import ir.metromax.profile.Feature
+import ir.metromax.profile.can
 import ir.metromax.schedule.TehranClock
 import ir.metromax.ui.components.Banner
 import ir.metromax.ui.components.LineBadge
-import ir.metromax.util.format.persianDigits
-import ir.metromax.ui.theme.BoardInk
-import ir.metromax.ui.theme.MetroYellow
-import ir.metromax.ui.theme.BoardAccent
-import ir.metromax.ui.theme.BoardBg
-import ir.metromax.ui.theme.OnBoard
-import ir.metromax.ui.theme.OnBoardMuted
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import ir.metromax.profile.Avatars
-import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.metromax.ui.components.rememberConfirm
 import ir.metromax.ui.games.DuelGame
 import ir.metromax.ui.games.DuelMenuCard
 import ir.metromax.ui.games.DuelScreen
 import ir.metromax.ui.games.GamesViewModel
-import ir.metromax.profile.Feature
 import ir.metromax.ui.profile.AvatarView
+import ir.metromax.ui.theme.BoardAccent
+import ir.metromax.ui.theme.BoardBg
+import ir.metromax.ui.theme.OnBoard
+import ir.metromax.ui.theme.OnBoardMuted
+import ir.metromax.util.format.persianDigits
+import kotlinx.coroutines.delay
 
 /**
  * Chat with the people on the same train (room = line + scheduled train + day), or at the
@@ -98,13 +96,26 @@ fun ChatScreen(vm: ChatViewModel) {
     val canSend = profile.can(Feature.CHAT_SEND) && server.chatEnabled
     val canPlay = profile.can(Feature.GAMES_PLAY)
     val companions = profile.can(Feature.COMPANIONS) && server.companionCount > 0
-    val messages = if (!connected && companions && room != null && server.chatEnabled && profile.can(Feature.LOCAL_CHAT)) {
-        val localTurns = passengerMessages.filter { it.mine && it.serverId == null }
-        (passengerMessages + roomCompanionMessages(room!!.id, localTurns, server.companionCount)).sortedBy { it.sentAt }
-    } else passengerMessages
-    val askReport = rememberConfirm(R.string.chat_report_title, R.string.chat_report_text, R.string.chat_report_action)
+    val messages =
+        if (!connected && companions && room != null && server.chatEnabled && profile.can(Feature.LOCAL_CHAT)) {
+            val localTurns = passengerMessages.filter { it.mine && it.serverId == null }
+            (passengerMessages + roomCompanionMessages(
+                room!!.id,
+                localTurns,
+                server.companionCount
+            )).sortedBy { it.sentAt }
+        } else passengerMessages
+    val askReport = rememberConfirm(
+        R.string.chat_report_title,
+        R.string.chat_report_text,
+        R.string.chat_report_action
+    )
     var wait by remember { mutableStateOf(0) }
-    LaunchedEffect(wait > 0) { while (wait > 0) { delay(1_000); wait = vm.chatWaitSeconds() } }
+    LaunchedEffect(wait > 0) {
+        while (wait > 0) {
+            delay(1_000); wait = vm.chatWaitSeconds()
+        }
+    }
     // The newest message: after the three header items (room, notices, game).
     LaunchedEffect(messages.lastOrNull(), room?.id) {
         val size = list.layoutInfo.totalItemsCount
@@ -134,37 +145,72 @@ fun ChatScreen(vm: ChatViewModel) {
         return
     }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier
+        .fillMaxSize()
+        .imePadding()) {
         // Everything but the writing box scrolls together: the room's sign, notices, the game and the messages.
         // (Kept above the list, they left no room for the messages at a large font on a small phone.)
         val closing by vm.closingAt.collectAsStateWithLifecycle()
         LazyColumn(
             state = list,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val roomId = room?.id
-            if (canPlay && roomId != null && server.int(ir.metromax.online.BaseSettings.CHAT_ONLINE, 0) == 1L) {
+            if (canPlay && roomId != null && server.int(
+                    ir.metromax.online.BaseSettings.CHAT_ONLINE,
+                    0
+                ) == 1L
+            ) {
                 item(key = "online-duel-$roomId") { OnlineDuel(roomId, vm, companions) }
             }
-            item(key = "duels") { if (canPlay) DuelMenuCard({ opponentChoice = it.name }, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
+            item(key = "duels") {
+                if (canPlay) DuelMenuCard(
+                    { opponentChoice = it.name },
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
+                )
+            }
             item(key = "room") {
                 // The room, as a small station sign.
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp).clip(MaterialTheme.shapes.medium).background(BoardBg).padding(14.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(BoardBg)
+                        .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val line = room?.lineId?.let { network?.lineById?.get(it) }
-                    if (line != null) LineBadge(line, 30) else Icon(Icons.Default.Forum, null, tint = BoardAccent)
+                    if (line != null) LineBadge(line, 30) else Icon(
+                        Icons.Default.Forum,
+                        null,
+                        tint = BoardAccent
+                    )
                     Spacer(Modifier.size(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.chat_room_label), style = MaterialTheme.typography.labelMedium, color = OnBoardMuted)
+                        Text(
+                            stringResource(R.string.chat_room_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = OnBoardMuted
+                        )
                         Text(
                             when (room?.kind) {
-                                ChatRoom.Kind.TRAIN -> stringResource(R.string.chat_room_train, line?.nameFa.orEmpty(), persianDigits(room?.tripNo ?: 0))
-                                ChatRoom.Kind.STATION -> stringResource(R.string.chat_room_station,
-                                    room?.stationId?.let { network?.stationById?.get(it)?.nameFa }.orEmpty())
+                                ChatRoom.Kind.TRAIN -> stringResource(
+                                    R.string.chat_room_train,
+                                    line?.nameFa.orEmpty(),
+                                    persianDigits(room?.tripNo ?: 0)
+                                )
+
+                                ChatRoom.Kind.STATION -> stringResource(
+                                    R.string.chat_room_station,
+                                    room?.stationId?.let { network?.stationById?.get(it)?.nameFa }
+                                        .orEmpty()
+                                )
+
                                 null -> stringResource(R.string.chat_room_none)
                             },
                             style = MaterialTheme.typography.titleMedium, color = OnBoard,
@@ -172,7 +218,12 @@ fun ChatScreen(vm: ChatViewModel) {
                     }
                     // Leaving is only ever the user's choice (the ride may end, the room stays).
                     if (room != null) {
-                        TextButton(onClick = vm::leaveRoom) { Text(stringResource(R.string.chat_leave), color = OnBoardMuted) }
+                        TextButton(onClick = vm::leaveRoom) {
+                            Text(
+                                stringResource(R.string.chat_leave),
+                                color = OnBoardMuted
+                            )
+                        }
                     }
                 }
             }
@@ -181,10 +232,19 @@ fun ChatScreen(vm: ChatViewModel) {
                     // The ride ended: everything still works, and the room closes (and is emptied) when the time is up.
                     closing?.let { at ->
                         var now by remember { mutableStateOf(System.currentTimeMillis()) }
-                        LaunchedEffect(at) { while (true) { now = System.currentTimeMillis(); delay(1_000) } }
+                        LaunchedEffect(at) {
+                            while (true) {
+                                now = System.currentTimeMillis(); delay(1_000)
+                            }
+                        }
                         val left = ((at - now) / 1000).coerceAtLeast(0).toInt()
                         Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            Banner(stringResource(R.string.chat_closing, persianDigits("%d:%02d".format(left / 60, left % 60)))) {
+                            Banner(
+                                stringResource(
+                                    R.string.chat_closing,
+                                    persianDigits("%d:%02d".format(left / 60, left % 60))
+                                )
+                            ) {
                                 TextButton(onClick = vm::leaveRoom) { Text(stringResource(R.string.chat_close_now)) }
                             }
                         }
@@ -208,30 +268,60 @@ fun ChatScreen(vm: ChatViewModel) {
             item(key = "games") {
                 Column {
                     // Chat and games belong to a room (a train, or a station): without one they are off.
-                    if (room != null) GameCard(vm, profile.quizPoints, canPlay = profile.can(Feature.GAMES_PLAY) && server.gamesEnabled)
-                    if (!server.chatEnabled) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Banner(stringResource(R.string.server_chat_off)) }
-                    else if (!canSend) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Banner(stringResource(R.string.chat_view_only)) }
+                    if (room != null) GameCard(
+                        vm,
+                        profile.quizPoints,
+                        canPlay = profile.can(Feature.GAMES_PLAY) && server.gamesEnabled
+                    )
+                    if (!server.chatEnabled) Box(
+                        Modifier.padding(
+                            horizontal = 16.dp,
+                            vertical = 4.dp
+                        )
+                    ) { Banner(stringResource(R.string.server_chat_off)) }
+                    else if (!canSend) Box(
+                        Modifier.padding(
+                            horizontal = 16.dp,
+                            vertical = 4.dp
+                        )
+                    ) { Banner(stringResource(R.string.chat_view_only)) }
                 }
             }
             if (messages.isEmpty()) {
                 item {
                     Text(
                         stringResource(if (room == null) R.string.chat_start_tracking else R.string.chat_empty),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 24.dp),
                     )
                 }
             }
-            items(messages, key = { m -> m.serverId?.let { "s$it" } ?: "p${m.sentAt}:${m.text.hashCode()}" }) { m ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = if (m.mine) Arrangement.Start else Arrangement.End) {
+            items(
+                messages,
+                key = { m ->
+                    m.serverId?.let { "s$it" } ?: "p${m.sentAt}:${m.text.hashCode()}"
+                }) { m ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = if (m.mine) Arrangement.Start else Arrangement.End
+                ) {
                     // Someone else's message that reached the server: a long press reports it.
                     val reportable = canSend && !m.mine && m.serverId != null
                     val reportLabel = stringResource(R.string.chat_report_label)
                     Column(
-                        Modifier.widthIn(max = 300.dp)
+                        Modifier
+                            .widthIn(max = 300.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .then(if (reportable) Modifier.combinedClickable(onClick = {}, onLongClickLabel = reportLabel,
-                                onLongClick = { askReport { vm.reportMessage(m) } }) else Modifier)
+                            .then(
+                                if (reportable) Modifier.combinedClickable(
+                                    onClick = {}, onLongClickLabel = reportLabel,
+                                    onLongClick = { askReport { vm.reportMessage(m) } }) else Modifier
+                            )
                             .background(if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
@@ -239,9 +329,15 @@ fun ChatScreen(vm: ChatViewModel) {
                             AvatarView(Avatars.get(m.avatar), 28.dp)
                             Spacer(Modifier.size(8.dp))
                             Column {
-                                Text(m.sender, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                if (m.rankTitle.isNotBlank()) Text(m.rankTitle, style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    m.sender,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                if (m.rankTitle.isNotBlank()) Text(
+                                    m.rankTitle, style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                         Spacer(Modifier.height(4.dp))
@@ -249,15 +345,21 @@ fun ChatScreen(vm: ChatViewModel) {
                         Spacer(Modifier.height(2.dp))
                         Text(
                             persianDigits(TehranClock.hhmm(TehranClock.secondOfDay(m.sentAt))) +
-                                if (m.pending) " • " + stringResource(R.string.chat_pending) else "",
-                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    if (m.pending) " • " + stringResource(R.string.chat_pending) else "",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             val send = {
                 if (text.isNotBlank() && room != null) {
                     if (vm.sendChat(text)) text = ""
@@ -266,11 +368,22 @@ fun ChatScreen(vm: ChatViewModel) {
             }
             OutlinedTextField(
                 value = text, onValueChange = { text = it.take(CHAT_MAX_CHARS) },
-                supportingText = { Text(persianDigits(text.length) + "/" + persianDigits(CHAT_MAX_CHARS)) },
+                supportingText = {
+                    Text(
+                        persianDigits(text.length) + "/" + persianDigits(
+                            CHAT_MAX_CHARS
+                        )
+                    )
+                },
                 modifier = Modifier.weight(1f),
                 enabled = room != null && canSend,
                 placeholder = {
-                    Text(if (wait > 0) stringResource(R.string.chat_wait, persianDigits(wait)) else stringResource(R.string.chat_placeholder))
+                    Text(
+                        if (wait > 0) stringResource(
+                            R.string.chat_wait,
+                            persianDigits(wait)
+                        ) else stringResource(R.string.chat_placeholder)
+                    )
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { send() }),
@@ -279,7 +392,10 @@ fun ChatScreen(vm: ChatViewModel) {
                 leadingIcon = if (!connected) ({ Icon(Icons.Default.CloudOff, null) }) else null,
             )
             Spacer(Modifier.size(8.dp))
-            FilledIconButton(onClick = send, enabled = canSend && room != null && text.isNotBlank() && wait == 0) {
+            FilledIconButton(
+                onClick = send,
+                enabled = canSend && room != null && text.isNotBlank() && wait == 0
+            ) {
                 Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.chat_send))
             }
         }

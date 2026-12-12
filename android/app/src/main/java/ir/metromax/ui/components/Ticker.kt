@@ -3,14 +3,14 @@ package ir.metromax.ui.components
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
@@ -49,7 +49,13 @@ fun ProvideReducedMotion(content: @Composable () -> Unit) {
 }
 
 private fun animationsOff(context: Context): Boolean =
-    runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        ) == 0f
+    }
         .getOrDefault(false)
 
 /**
@@ -62,11 +68,19 @@ private fun animationsOff(context: Context): Boolean =
  * whole window a redraw: 9 frames a second kept a core at 19 % with the map open, Nov 2026).
  */
 @Composable
-fun rememberPulse(active: Boolean, periodMs: Long = 1_600, fps: Int = 6, rest: Float = 0f, everyMs: Long = periodMs): State<Float> {
+fun rememberPulse(
+    active: Boolean,
+    periodMs: Long = 1_600,
+    fps: Int = 6,
+    rest: Float = 0f,
+    everyMs: Long = periodMs
+): State<Float> {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val run = active && !LocalReducedMotion.current
     return produceState(rest, run, periodMs, fps, rest, everyMs, lifecycle) {
-        if (!run) { value = rest; return@produceState }
+        if (!run) {
+            value = rest; return@produceState
+        }
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             val frame = 1_000L / fps
             val every = maxOf(everyMs, periodMs)

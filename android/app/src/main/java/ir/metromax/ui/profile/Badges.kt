@@ -30,9 +30,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.metromax.profile.Avatar
-import ir.metromax.ui.components.rememberPulse
 import ir.metromax.profile.Rank
 import ir.metromax.profile.Rarity
+import ir.metromax.ui.components.rememberPulse
 import ir.metromax.util.format.persianDigits
 
 private val GLEAM_MIN_SIZE = 80.dp
@@ -59,7 +59,9 @@ fun AvatarView(avatar: Avatar, size: Dp, modifier: Modifier = Modifier, dim: Boo
     val gleamPhase = rememberPulse(legendary && size >= GLEAM_MIN_SIZE, periodMs = 3_200, fps = 12)
     val gleams = legendary && size >= GLEAM_MIN_SIZE
     Box(
-        modifier.size(size).clip(shape)
+        modifier
+            .size(size)
+            .clip(shape)
             .background(Brush.radialGradient(listOf(lerp(back, light, 0.25f), back)))
             .border(size * 0.045f, Brush.linearGradient(listOf(light, deep, light)), shape)
             .drawWithContent {
@@ -67,20 +69,37 @@ fun AvatarView(avatar: Avatar, size: Dp, modifier: Modifier = Modifier, dim: Boo
                 if (gleams) {
                     // Read here, while drawing: the gleam redraws the card, it never recomposes it.
                     val x = this.size.width * (gleamPhase.value * 3f - 1f)
-                    drawRect(Brush.linearGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent),
-                        start = Offset(x - this.size.width * 0.3f, 0f), end = Offset(x + this.size.width * 0.3f, this.size.height),
-                    ))
+                    drawRect(
+                        Brush.linearGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.28f),
+                                Color.Transparent
+                            ),
+                            start = Offset(x - this.size.width * 0.3f, 0f),
+                            end = Offset(x + this.size.width * 0.3f, this.size.height),
+                        )
+                    )
                 }
                 if (dim) drawRect(Color.Black.copy(alpha = 0.45f))
             },
         contentAlignment = Alignment.Center,
     ) {
-        Image(painterResource(avatar.image), avatar.title, Modifier.fillMaxSize().padding(size * 0.12f))
+        Image(
+            painterResource(avatar.image),
+            avatar.title,
+            Modifier
+                .fillMaxSize()
+                .padding(size * 0.12f)
+        )
         if (avatar.emblem != 0) {
             Box(
-                Modifier.align(Alignment.BottomStart).padding(size * 0.05f).size(size * 0.36f)
-                    .background(Color(0xCC000000), CircleShape).border(1.dp, light, CircleShape),
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(size * 0.05f)
+                    .size(size * 0.36f)
+                    .background(Color(0xCC000000), CircleShape)
+                    .border(1.dp, light, CircleShape),
                 contentAlignment = Alignment.Center,
             ) { Image(painterResource(avatar.emblem), null, Modifier.padding(size * 0.04f)) }
         }
@@ -100,20 +119,36 @@ fun RankEmblem(rank: Rank, size: Dp, modifier: Modifier = Modifier, locked: Bool
         Image(
             painterResource(rank.medal), null, Modifier.fillMaxSize(),
             alpha = if (locked) 0.45f else 1f,
-            colorFilter = if (locked) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+            colorFilter = if (locked) ColorFilter.colorMatrix(ColorMatrix().apply {
+                setToSaturation(
+                    0f
+                )
+            }) else null,
         )
         // Number ribbon on the foot of the medal.
         Box(
-            Modifier.align(Alignment.BottomCenter).offset(y = size * 0.01f)
-                .clip(RoundedCornerShape(size * 0.08f)).background(Brush.horizontalGradient(listOf(deep, lerp(deep, light, 0.5f), deep)))
+            Modifier
+                .align(Alignment.BottomCenter)
+                .offset(y = size * 0.01f)
+                .clip(RoundedCornerShape(size * 0.08f))
+                .background(Brush.horizontalGradient(listOf(deep, lerp(deep, light, 0.5f), deep)))
                 .border(1.dp, light, RoundedCornerShape(size * 0.08f))
                 .padding(horizontal = size * 0.08f),
         ) {
             val fs = (size.value * 0.15f).sp
             // Tight line box: the ribbon hugs the number at every size.
-            Text(persianDigits(rank.level), color = Color.White, fontWeight = FontWeight.Black,
-                style = TextStyle(fontSize = fs, lineHeight = fs, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)),
-                modifier = Modifier.padding(vertical = size * 0.01f))
+            Text(
+                persianDigits(rank.level), color = Color.White, fontWeight = FontWeight.Black,
+                style = TextStyle(
+                    fontSize = fs,
+                    lineHeight = fs,
+                    lineHeightStyle = LineHeightStyle(
+                        LineHeightStyle.Alignment.Center,
+                        LineHeightStyle.Trim.Both
+                    )
+                ),
+                modifier = Modifier.padding(vertical = size * 0.01f)
+            )
         }
     }
 }

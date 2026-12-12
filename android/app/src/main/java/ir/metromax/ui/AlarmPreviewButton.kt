@@ -15,9 +15,14 @@ import ir.metromax.util.openSafely
 internal fun AlarmPreviewButton() {
     val context = LocalContext.current
     OutlinedButton(onClick = {
-        context.openSafely(Intent(context, AlarmActivity::class.java)
-            .putExtra(AlarmScreenArgs.TEST, true)
-            .putExtra(AlarmScreenArgs.TITLE, context.getString(R.string.settings_alarm_screen_test))
-            .putExtra(AlarmScreenArgs.TEXT, context.getString(R.string.alarm_text)))
+        context.openSafely(
+            Intent(context, AlarmActivity::class.java)
+                .putExtra(AlarmScreenArgs.TEST, true)
+                .putExtra(
+                    AlarmScreenArgs.TITLE,
+                    context.getString(R.string.settings_alarm_screen_test)
+                )
+                .putExtra(AlarmScreenArgs.TEXT, context.getString(R.string.alarm_text))
+        )
     }) { Text(stringResource(R.string.settings_alarm_screen_test)) }
 }

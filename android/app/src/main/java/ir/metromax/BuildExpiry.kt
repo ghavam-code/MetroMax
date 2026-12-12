@@ -15,7 +15,8 @@ object BuildExpiry {
     private const val PREFS = "build_expiry"
     private const val KEY_LAST_SEEN = "last_seen"
 
-    @Volatile private var lastSeen = 0L
+    @Volatile
+    private var lastSeen = 0L
 
     /** The clock this check trusts: never earlier than any time seen before. Call with a context once, early. */
     fun now(context: Context? = null): Long {
@@ -30,5 +31,6 @@ object BuildExpiry {
         return trusted
     }
 
-    fun expired(context: Context? = null): Boolean = !BuildConfig.DEBUG && now(context) >= EXPIRES_AT_MS
+    fun expired(context: Context? = null): Boolean =
+        !BuildConfig.DEBUG && now(context) >= EXPIRES_AT_MS
 }

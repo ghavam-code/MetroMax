@@ -20,8 +20,16 @@ object ProIcon {
             state(pm, context, off) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         ) return
         // Enable the new one first: never leave the app without a launcher entry.
-        pm.setComponentEnabledSetting(ComponentName(context, on), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-        pm.setComponentEnabledSetting(ComponentName(context, off), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+        pm.setComponentEnabledSetting(
+            ComponentName(context, on),
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP
+        )
+        pm.setComponentEnabledSetting(
+            ComponentName(context, off),
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP
+        )
     }
 
     private fun state(pm: PackageManager, context: Context, name: String): Int {

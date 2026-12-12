@@ -43,13 +43,16 @@ object UserCode {
     private val LRI = Char(0x2066).toString()
     private val PDI = Char(0x2069).toString()
 
-    private fun isBidiMark(c: Char) = c.code in 0x2066..0x2069 || c.code == 0x200E || c.code == 0x200F
+    private fun isBidiMark(c: Char) =
+        c.code in 0x2066..0x2069 || c.code == 0x200E || c.code == 0x200F
 
     private fun checkDigit(body: String): Int {
         var sum = 0
         body.reversed().forEachIndexed { i, ch ->
             var d = ch - '0'
-            if (i % 2 == 0) { d *= 2; if (d > 9) d -= 9 }
+            if (i % 2 == 0) {
+                d *= 2; if (d > 9) d -= 9
+            }
             sum += d
         }
         return (10 - sum % 10) % 10
@@ -67,7 +70,13 @@ object TransitCards {
 
 data class Recipient(val code: String, val name: String, val verified: Boolean)
 
-data class Transaction(val id: String, val at: Long, val title: String, val amount: Long, val incoming: Boolean)
+data class Transaction(
+    val id: String,
+    val at: Long,
+    val title: String,
+    val amount: Long,
+    val incoming: Boolean
+)
 
 sealed interface WalletResult<out T> {
     data class Ok<T>(val value: T) : WalletResult<T>
@@ -79,8 +88,10 @@ interface WalletService {
     val online: Boolean
     suspend fun balance(): WalletResult<Long>
     suspend fun history(): WalletResult<List<Transaction>>
+
     /** Adds money through the payment gateway. */
     suspend fun topUp(amount: Long): WalletResult<Unit>
+
     /** Who owns [code] (shown before paying, so the payer sees the name). */
     suspend fun resolve(code: String): WalletResult<Recipient>
     suspend fun pay(code: String, amount: Long, note: String): WalletResult<Transaction>
@@ -94,5 +105,6 @@ class LocalWalletService : WalletService {
     override suspend fun topUp(amount: Long) = WalletResult.NeedsServer
     override suspend fun resolve(code: String) = WalletResult.NeedsServer
     override suspend fun pay(code: String, amount: Long, note: String) = WalletResult.NeedsServer
-    override suspend fun chargeTransitCard(cardNumber: String, amount: Long) = WalletResult.NeedsServer
+    override suspend fun chargeTransitCard(cardNumber: String, amount: Long) =
+        WalletResult.NeedsServer
 }

@@ -8,7 +8,13 @@ internal class SurfaceStopHold {
     private var anchoredAt = 0L
 
     /** True only while still at the same station and the last platform fix is temporarily unavailable. */
-    fun update(station: Int?, motion: MotionState, now: Long, usableFixAt: Long?, onPlatform: Boolean): Boolean {
+    fun update(
+        station: Int?,
+        motion: MotionState,
+        now: Long,
+        usableFixAt: Long?,
+        onPlatform: Boolean
+    ): Boolean {
         if (station == null || motion != MotionState.STILL) {
             anchoredStation = null
             return false

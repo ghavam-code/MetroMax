@@ -42,12 +42,23 @@ import ir.metromax.util.format.persianDigits
 /** A line's medal picture: lit when [earned], locked until then. */
 @Composable
 fun MedalImage(line: LineCollection, earned: Boolean, size: Dp, modifier: Modifier = Modifier) {
-    val description = stringResource(if (earned) R.string.medal_earned_of else R.string.medal_locked_of, line.line.nameFa)
+    val description = stringResource(
+        if (earned) R.string.medal_earned_of else R.string.medal_locked_of,
+        line.line.nameFa
+    )
     val medal = LineMedals.of(line.line.id)
     if (medal != null) {
-        Image(painterResource(if (earned) medal.unlocked else medal.locked), description, modifier.size(size))
+        Image(
+            painterResource(if (earned) medal.unlocked else medal.locked),
+            description,
+            modifier.size(size)
+        )
     } else {
-        Icon(if (earned) Icons.Default.WorkspacePremium else Icons.Default.Lock, description, modifier.size(size))
+        Icon(
+            if (earned) Icons.Default.WorkspacePremium else Icons.Default.Lock,
+            description,
+            modifier.size(size)
+        )
     }
 }
 
@@ -58,7 +69,10 @@ fun MedalImage(line: LineCollection, earned: Boolean, size: Dp, modifier: Modifi
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CityDrawer(collections: Collections, city: CityCollection, content: @Composable () -> Unit) {
-    var open by rememberSaveable(city.city.id, collections.current.id) { mutableStateOf(city.city == collections.current) }
+    var open by rememberSaveable(
+        city.city.id,
+        collections.current.id
+    ) { mutableStateOf(city.city == collections.current) }
     val earned = collections.earned(city)
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -66,18 +80,41 @@ fun CityDrawer(collections: Collections, city: CityCollection, content: @Composa
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-            Row(Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { open = !open }
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text(city.city.nameFa, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.medals_city_count, persianDigits(earned.size), persianDigits(city.lines.size)),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(
+                            R.string.medals_city_count,
+                            persianDigits(earned.size),
+                            persianDigits(city.lines.size)
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(
+                    if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             // The medals won stay in sight with the drawer shut.
             if (!open && earned.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { earned.forEach { MedalImage(it, true, 40.dp) } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    earned.forEach {
+                        MedalImage(
+                            it,
+                            true,
+                            40.dp
+                        )
+                    }
+                }
             }
             if (open) content()
         }

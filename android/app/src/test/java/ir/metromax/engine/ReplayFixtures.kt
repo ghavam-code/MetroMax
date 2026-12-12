@@ -15,13 +15,28 @@ internal object ReplayFixtures {
 
     /** The simulated rides (`python -m metro_tools simulate`), sorted by name; empty when none were made. */
     fun simulatedRides(repo: File): List<File> =
-        File(repo, "data/simulated").listFiles { f -> f.name.endsWith(".json") }?.sortedBy { it.name }.orEmpty()
+        File(repo, "data/simulated").listFiles { f -> f.name.endsWith(".json") }
+            ?.sortedBy { it.name }.orEmpty()
 
-    fun sessionsOf(file: File): List<ExportSession> = json.decodeFromString(ExportDoc.serializer(), file.readText()).sessions
+    fun sessionsOf(file: File): List<ExportSession> =
+        json.decodeFromString(ExportDoc.serializer(), file.readText()).sessions
 
     /** One scan as the engine receives it; [timeMillis] lets a short ride be played again later in time. */
-    fun snapshot(scan: ExportScan, timeMillis: Long = scan.t) = RadioSnapshot(timeMillis, emptyList(), scan.cells.mapNotNull { c ->
-        val rat = Rat.entries.firstOrNull { it.name == c.rat } ?: return@mapNotNull null
-        CellObservation(c.slot, c.mcc, c.mnc, rat, c.reg, c.area, c.cid, c.pci, c.arfcn, c.rsrp, c.rsrq)
-    })
+    fun snapshot(scan: ExportScan, timeMillis: Long = scan.t) =
+        RadioSnapshot(timeMillis, emptyList(), scan.cells.mapNotNull { c ->
+            val rat = Rat.entries.firstOrNull { it.name == c.rat } ?: return@mapNotNull null
+            CellObservation(
+                c.slot,
+                c.mcc,
+                c.mnc,
+                rat,
+                c.reg,
+                c.area,
+                c.cid,
+                c.pci,
+                c.arfcn,
+                c.rsrp,
+                c.rsrq
+            )
+        })
 }

@@ -22,7 +22,8 @@ class AppAccount(context: Context, private val deviceId: suspend () -> String) {
     suspend fun token(): String? = lock.withLock {
         prefs.getString(KEY_TOKEN, null)?.let(SecretBox::open)?.let { return@withLock it }
         val edition = BuildConfig.APPLICATION_ID
-        val (id, token) = ServerApi.register(deviceId(), BuildConfig.VERSION_CODE, edition) ?: return@withLock null
+        val (id, token) = ServerApi.register(deviceId(), BuildConfig.VERSION_CODE, edition)
+            ?: return@withLock null
         prefs.edit().putLong(KEY_USER, id).putString(KEY_TOKEN, SecretBox.seal(token)).apply()
         token
     }

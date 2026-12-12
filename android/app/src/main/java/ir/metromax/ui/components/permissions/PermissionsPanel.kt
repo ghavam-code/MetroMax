@@ -1,12 +1,5 @@
 package ir.metromax.ui.components.permissions
 
-import ir.metromax.ui.components.SectionCard
-import ir.metromax.ui.components.backgroundguide.BackgroundGuideDialog
-import ir.metromax.ui.components.backgroundguide.oemBackgroundText
-import ir.metromax.ui.components.backgroundguide.openOemWithHint
-import ir.metromax.util.openSafely
-import androidx.compose.runtime.mutableStateOf
-import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,8 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,8 +30,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ir.metromax.R
+import ir.metromax.ui.components.SectionCard
+import ir.metromax.ui.components.backgroundguide.BackgroundGuideDialog
+import ir.metromax.ui.components.backgroundguide.oemBackgroundText
+import ir.metromax.ui.components.backgroundguide.openOemWithHint
 import ir.metromax.util.Access
 import ir.metromax.util.Permissions
+import ir.metromax.util.openSafely
 
 /**
  * [ok] = null: Android cannot tell (manufacturer setting) - offer the button and let the
@@ -70,18 +69,21 @@ fun PermissionsPanel(
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     val resumeTick = rememberResumeTick()
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        tick++
-        // Permanently denied: the dialog no longer appears, so send the user to app settings.
-        if (result.values.any { !it } && !Permissions.hasLocation(context)) {
-            context.openSafely(Permissions.appSettingsIntent(context))
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            tick++
+            // Permanently denied: the dialog no longer appears, so send the user to app settings.
+            if (result.values.any { !it } && !Permissions.hasLocation(context)) {
+                context.openSafely(Permissions.appSettingsIntent(context))
+            }
         }
-    }
     val request = { launcher.launch(Permissions.runtime()) }
     val turnOnLocation = rememberLocationSwitch()
     var oemGuide by remember { mutableStateOf<Intent?>(null) }
     oemGuide?.let { intent ->
-        BackgroundGuideDialog(onOpen = { oemGuide = null; openOemWithHint(context, intent) }, onDismiss = { oemGuide = null })
+        BackgroundGuideDialog(
+            onOpen = { oemGuide = null; openOemWithHint(context, intent) },
+            onDismiss = { oemGuide = null })
     }
 
     val rows = remember(tick, resumeTick) {
@@ -101,12 +103,16 @@ fun PermissionsPanel(
     }
     // An access that is given leaves the list (and returns if it is taken back); the manufacturer's
     // background screen always stays, since Android cannot tell whether it is set.
-    val visible = (if (showAll) rows else rows.filter { it.essential }).filter { it.ok != true || it.confirm != null }
+    val visible =
+        (if (showAll) rows else rows.filter { it.essential }).filter { it.ok != true || it.confirm != null }
     if (visible.isEmpty()) return
 
     SectionCard(stringResource(R.string.perm_title)) {
         Text(stringResource(R.string.perm_explain), style = MaterialTheme.typography.bodySmall)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(top = 8.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(top = 8.dp)
+        ) {
             visible.forEach { row ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -122,25 +128,42 @@ fun PermissionsPanel(
                             null -> MaterialTheme.colorScheme.tertiary
                         },
                     )
-                    if (row.label == R.string.perm_oem_background) Text(oemBackgroundText(), Modifier.weight(1f).padding(horizontal = 8.dp))
-                    else Text(stringResource(row.label), Modifier.weight(1f).padding(horizontal = 8.dp))
+                    if (row.label == R.string.perm_oem_background) Text(
+                        oemBackgroundText(),
+                        Modifier
+                            .weight(1f)
+                            .padding(horizontal = 8.dp)
+                    )
+                    else Text(
+                        stringResource(row.label),
+                        Modifier
+                            .weight(1f)
+                            .padding(horizontal = 8.dp)
+                    )
                     when (row.ok) {
                         false -> TextButton(onClick = row.fix) { Text(stringResource(R.string.perm_fix)) }
                         null -> Column {
                             TextButton(onClick = row.fix) { Text(stringResource(R.string.perm_setup)) }
                             row.confirm?.let { TextButton(onClick = it) { Text(stringResource(R.string.perm_done)) } }
                         }
+
                         true -> Unit
                     }
                 }
             }
         }
         if (Permissions.isBackgroundRestricted(context)) {
-            Text(stringResource(R.string.perm_background_restricted), color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+            Text(
+                stringResource(R.string.perm_background_restricted),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
         if (!showAll) {
-            Button(onClick = request, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Button(onClick = request, modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)) {
                 Text(stringResource(R.string.perm_grant))
             }
         }

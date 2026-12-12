@@ -18,7 +18,10 @@ object StationCollection {
             val stations = network.routesOfLine(line.id).sortedByDescending { it.stationIds.size }
                 .flatMap { it.stopIds }.distinct()
             if (stations.isEmpty()) null
-            else LineCollection(line, stations, stations.filterTo(LinkedHashSet()) { it in visited })
+            else LineCollection(
+                line,
+                stations,
+                stations.filterTo(LinkedHashSet()) { it in visited })
         }.sortedBy { it.line.ref }
 
     /** Stations of the whole network: (stamped, all). An interchange counts once. */

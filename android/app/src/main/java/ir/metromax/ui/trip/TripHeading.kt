@@ -16,10 +16,17 @@ import ir.metromax.R
 @Composable
 internal fun TripHeading(destinationName: String, onStop: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.trip_to, destinationName), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(
+            stringResource(R.string.trip_to, destinationName),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
         Button(
             onClick = { onStop() },
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError
+            ),
         ) { Text(stringResource(R.string.trip_cancel)) }
     }
 }

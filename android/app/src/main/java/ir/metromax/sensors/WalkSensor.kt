@@ -5,6 +5,7 @@ package ir.metromax.sensors
 enum class StepSource {
     /** The phone's step-detector chip: nearly free on battery (newer phones). */
     HARDWARE,
+
     /** Step pattern found in the accelerometer by the app (phones without the chip). */
     ACCELEROMETER,
     NONE,

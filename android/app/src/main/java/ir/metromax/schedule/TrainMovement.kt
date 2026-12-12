@@ -1,5 +1,8 @@
 package ir.metromax.schedule
 
+import ir.metromax.schedule.TrainMovement.MIN_RUN_S
+
+
 /**
  * How a scheduled train moves on the live map (owner, Nov 2026): at every station it calls at it stands [DWELL_S]
  * seconds. The timetable's minute (14:12) is taken as the middle of the stop: the train arrives at 14:12:15 and leaves
@@ -37,7 +40,10 @@ object TrainMovement {
             when {
                 t < leave -> return Located(i, 0.0)
                 t < reach -> return Located(i, (t - leave).toDouble() / (reach - leave))
-                t <= nextLeave -> return if (i + 1 == stops.lastIndex) Located(i, 1.0) else Located(i + 1, 0.0)
+                t <= nextLeave -> return if (i + 1 == stops.lastIndex) Located(i, 1.0) else Located(
+                    i + 1,
+                    0.0
+                )
             }
         }
         return Located(stops.lastIndex - 1, 1.0)

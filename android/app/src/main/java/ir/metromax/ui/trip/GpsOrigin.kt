@@ -15,6 +15,12 @@ internal fun gpsOrigin(ref: ReferenceData, enabled: Boolean, trackingFix: GpsFix
     if (!enabled || !ir.metromax.util.Permissions.hasLocation(androidx.compose.ui.platform.LocalContext.current)) return null
     val fix = rememberPhoneFix(enabled = trackingFix == null, maxAgeMs = RecentFix.MAX_AGE_MS)
     val now = System.currentTimeMillis()
-    val accurate = listOfNotNull(trackingFix, fix).firstOrNull { RecentFix.usableOrigin(it, ref.city.map, now) }
+    val accurate = listOfNotNull(trackingFix, fix).firstOrNull {
+        RecentFix.usableOrigin(
+            it,
+            ref.city.map,
+            now
+        )
+    }
     return accurate?.let { Place(stringResource(R.string.place_here), it.lat, it.lon) }
 }

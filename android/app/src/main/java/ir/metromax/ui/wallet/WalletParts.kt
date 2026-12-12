@@ -1,6 +1,5 @@
 package ir.metromax.ui.wallet
 
-import ir.metromax.util.format.toman
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
@@ -34,19 +33,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import ir.metromax.R
 import ir.metromax.profile.Validators
 import ir.metromax.ui.components.Banner
 import ir.metromax.ui.theme.OnBoardMuted
+import ir.metromax.util.format.toman
 import ir.metromax.wallet.WalletResult
-import androidx.core.content.ContextCompat
 
 @Composable
 internal fun CopyButton(text: String) {
     val context = LocalContext.current
     val copied = stringResource(R.string.settings_copied)
     IconButton(onClick = {
-        ContextCompat.getSystemService(context, ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("code", text))
+        ContextCompat.getSystemService(context, ClipboardManager::class.java)
+            ?.setPrimaryClip(ClipData.newPlainText("code", text))
         Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
     }) { Icon(Icons.Default.ContentCopy, null, tint = OnBoardMuted) }
 }
@@ -56,18 +57,30 @@ internal fun CopyButton(text: String) {
 internal fun AmountField(amount: Long?, onChange: (Long?) -> Unit, quick: List<Long>) {
     var text by remember { mutableStateOf(amount?.toString().orEmpty()) }
     OutlinedTextField(
-        text, { t -> text = t.take(12); onChange(Validators.latin(t).filter { it.isDigit() }.toLongOrNull()) },
-        label = { Text(stringResource(R.string.wallet_amount)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        text,
+        { t ->
+            text = t.take(12); onChange(Validators.latin(t).filter { it.isDigit() }.toLongOrNull())
+        },
+        label = { Text(stringResource(R.string.wallet_amount)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         supportingText = { amount?.let { Text(stringResource(R.string.shops_price, toman(it))) } },
     )
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(quick) { q -> FilterChip(selected = amount == q, onClick = { text = q.toString(); onChange(q) }, label = { Text(toman(q)) }) }
+        items(quick) { q ->
+            FilterChip(
+                selected = amount == q,
+                onClick = { text = q.toString(); onChange(q) },
+                label = { Text(toman(q)) })
+        }
     }
 }
 
 @Composable
-internal fun Result(message: String?) { message?.let { Banner(it) } }
+internal fun Result(message: String?) {
+    message?.let { Banner(it) }
+}
 
 internal fun <T> WalletResult<T>.message(needsServer: String, ok: String): String = when (this) {
     is WalletResult.Ok -> ok

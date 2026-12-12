@@ -11,7 +11,10 @@ class IranHolidaysTest {
     fun jalaliConversion() {
         assertEquals(LocalDate.of(2026, 3, 21), JalaliDate(1405, 1, 1).toGregorian())
         assertEquals(LocalDate.of(2026, 11, 2), JalaliDate(1405, 8, 11).toGregorian())
-        assertEquals(LocalDate.of(2025, 3, 20), JalaliDate(1403, 12, 30).toGregorian())   // 1403 is leap
+        assertEquals(
+            LocalDate.of(2025, 3, 20),
+            JalaliDate(1403, 12, 30).toGregorian()
+        )   // 1403 is leap
         assertEquals(LocalDate.of(2027, 3, 21), JalaliDate(1406, 1, 1).toGregorian())
         assertEquals(LocalDate.of(2029, 3, 20), JalaliDate(1408, 1, 1).toGregorian())
         assertEquals(JalaliDate(1405, 10, 2), JalaliDate.of(LocalDate.of(2026, 12, 23)))
@@ -27,12 +30,28 @@ class IranHolidaysTest {
     @Test
     fun officialHolidaysOf1405() {
         val holidays = listOf(
-            LocalDate.of(2026, 3, 21), LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 2),   // Nowruz, 12-13 Farvardin
-            LocalDate.of(2026, 6, 24), LocalDate.of(2026, 6, 25),                             // Tasua, Ashura
-            LocalDate.of(2026, 12, 23),                                                       // 2 Dey
-            LocalDate.of(2027, 1, 6),                                                         // 16 Dey, Mab'ath
-            LocalDate.of(2027, 2, 11),                                                        // 22 Bahman
-            LocalDate.of(2027, 3, 10), LocalDate.of(2027, 3, 11),                             // Eid al-Fitr
+            LocalDate.of(2026, 3, 21),
+            LocalDate.of(2026, 4, 1),
+            LocalDate.of(2026, 4, 2),   // Nowruz, 12-13 Farvardin
+            LocalDate.of(2026, 6, 24),
+            LocalDate.of(2026, 6, 25),                             // Tasua, Ashura
+            LocalDate.of(
+                2026,
+                12,
+                23
+            ),                                                       // 2 Dey
+            LocalDate.of(
+                2027,
+                1,
+                6
+            ),                                                         // 16 Dey, Mab'ath
+            LocalDate.of(
+                2027,
+                2,
+                11
+            ),                                                        // 22 Bahman
+            LocalDate.of(2027, 3, 10),
+            LocalDate.of(2027, 3, 11),                             // Eid al-Fitr
         )
         holidays.forEach { assertTrue(it.toString(), IranHolidays.isHoliday(it)) }
         // A computed Hijri calendar would put these a day early; the official list wins.

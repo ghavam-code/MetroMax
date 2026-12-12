@@ -19,11 +19,15 @@ class TransferReminder(private val delayMs: Long = 5 * 60_000L) {
     /** The station and the words to say now, or null. [currentStation]: where the engine places the person. */
     fun due(currentStation: Int?, now: Long): Pair<Int, String>? {
         val at = station ?: return null
-        if (currentStation != at) { reset(); return null }
+        if (currentStation != at) {
+            reset(); return null
+        }
         if (now - armedAt < delayMs) return null
         reset()
         return at to text
     }
 
-    fun reset() { station = null }
+    fun reset() {
+        station = null
+    }
 }

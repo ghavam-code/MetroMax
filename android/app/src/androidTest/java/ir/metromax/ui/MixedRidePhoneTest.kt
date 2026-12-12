@@ -1,46 +1,66 @@
 package ir.metromax.ui
 
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import ir.metromax.MetroApp
 import ir.metromax.R
-import ir.metromax.engine.*
+import ir.metromax.engine.BrtTracker
+import ir.metromax.engine.EngineEvent
+import ir.metromax.engine.GpsPositioning
+import ir.metromax.engine.Trip
+import ir.metromax.engine.TripLeg
+import ir.metromax.engine.WayLegs
 import ir.metromax.model.TransitMode
 import ir.metromax.tracking.alarm.AlarmKind
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 /** Feeds controlled states to the installed alarm activity without recording a synthetic passenger journey. */
 class MixedRidePhoneTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule
+    val compose = createEmptyComposeRule()
     private val app get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MetroApp
 
-    @Test fun transferStaysBlueUntilDismissed() = checkTransfer(true)
-    @Test fun unattendedTransferDoesNotBecomeDestination() = checkTransfer(false)
+    @Test
+    fun transferStaysBlueUntilDismissed() = checkTransfer(true)
+    @Test
+    fun unattendedTransferDoesNotBecomeDestination() = checkTransfer(false)
 
     private fun checkTransfer(touch: Boolean) {
         val controller = app.container.tracking
         val before = controller.state.value
         try {
-            controller.publish { it.copy(alarmRinging = true, alarmKind = AlarmKind.TRANSFER, alarmStationId = 94) }
+            controller.publish {
+                it.copy(
+                    alarmRinging = true,
+                    alarmKind = AlarmKind.TRANSFER,
+                    alarmStationId = 94
+                )
+            }
             ActivityScenario.launch(AlarmActivity::class.java).use {
                 val blue = compose.onNodeWithText(app.getString(R.string.ring_kind_transfer))
                 blue.assertExists()
-                if (touch) compose.onNodeWithText(app.getString(R.string.alarm_dismiss)).performClick()
+                if (touch) compose.onNodeWithText(app.getString(R.string.alarm_dismiss))
+                    .performClick()
                 else android.os.SystemClock.sleep(1200)
                 controller.publish { it.copy(alarmRinging = false, alarmKind = null) }
-                compose.onNodeWithText(app.getString(R.string.ring_kind_destination)).assertDoesNotExist()
+                compose.onNodeWithText(app.getString(R.string.ring_kind_destination))
+                    .assertDoesNotExist()
             }
-        } finally { controller.publish { before } }
+        } finally {
+            controller.publish { before }
+        }
     }
 
-    @Test fun artworkAppearsOnlyAtLaunchAndExpiresAfterOneSecond() {
+    @Test
+    fun artworkAppearsOnlyAtLaunchAndExpiresAfterOneSecond() {
         compose.mainClock.autoAdvance = false
         ActivityScenario.launch(MainActivity::class.java).use { activity ->
             val artwork = compose.onNodeWithTag("opening_artwork")
@@ -57,11 +77,19 @@ class MixedRidePhoneTest {
         }
     }
 
-    @Test fun stablePlannedBusFixesStartAtMahalati() {
-        val route = WayLegs(Trip(5064, legs = listOf(TripLeg(TransitMode.METRO, listOf(101, 142)),
-            TripLeg(TransitMode.BRT, listOf(5062, 5063, 5064)))))
+    @Test
+    fun stablePlannedBusFixesStartAtMahalati() {
+        val route = WayLegs(
+            Trip(
+                5064, legs = listOf(
+                    TripLeg(TransitMode.METRO, listOf(101, 142)),
+                    TripLeg(TransitMode.BRT, listOf(5062, 5063, 5064))
+                )
+            )
+        )
         val bus = kotlinx.coroutines.runBlocking { app.container.reference.get() }.brt!!
-        val positions = bus.stations.filter { it.lat != null && it.lon != null }.associate { it.id to (it.lat!! to it.lon!!) }
+        val positions = bus.stations.filter { it.lat != null && it.lon != null }
+            .associate { it.id to (it.lat!! to it.lon!!) }
         val positioning = GpsPositioning(positions)
         fun fix(id: Int, at: Long) = positions.getValue(id).let { (lat, lon) ->
             ir.metromax.model.GpsFix(at, lat, lon, 85f)

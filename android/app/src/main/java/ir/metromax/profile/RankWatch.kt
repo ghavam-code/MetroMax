@@ -38,13 +38,29 @@ class RankWatch(private val context: Context, private val inbox: InboxCenter) {
         val step = RankNews.step(prefs.getInt(KEY_ANNOUNCED, -1), points)
         val editor = prefs.edit().putInt(KEY_ANNOUNCED, step.announced)
         val rank = step.gained
-        if (rank == null) { editor.apply(); return null }
+        if (rank == null) {
+            editor.apply(); return null
+        }
         editor.putInt(KEY_CELEBRATE, rank.level).apply()
         val title = context.getString(R.string.rank_up_title)
-        val text = context.getString(R.string.rank_up_text, rank.title, persianDigits(rank.level), rank.tier.title)
+        val text = context.getString(
+            R.string.rank_up_text,
+            rank.title,
+            persianDigits(rank.level),
+            rank.tier.title
+        )
         inbox.add("rank_${rank.level}", InboxKind.INFO, title, text)
-        Notifications.post(context, Notifications.ID_RANK,
-            Notifications.builder(context, Notifications.CHANNEL_NEWS, title, text, priority = NotificationCompat.PRIORITY_DEFAULT, category = null))
+        Notifications.post(
+            context, Notifications.ID_RANK,
+            Notifications.builder(
+                context,
+                Notifications.CHANNEL_NEWS,
+                title,
+                text,
+                priority = NotificationCompat.PRIORITY_DEFAULT,
+                category = null
+            )
+        )
         return rank
     }
 

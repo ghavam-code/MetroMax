@@ -1,7 +1,5 @@
 package ir.metromax.ui.trip
 
-import ir.metromax.profile.can
-import ir.metromax.profile.Feature
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,6 +41,8 @@ import ir.metromax.data.reference.ReferenceData
 import ir.metromax.planner.FavouriteTrip
 import ir.metromax.planner.FavouriteTrips
 import ir.metromax.planner.Place
+import ir.metromax.profile.Feature
+import ir.metromax.profile.can
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.SectionTitle
 import ir.metromax.ui.components.rememberConfirm
@@ -72,40 +72,77 @@ internal fun FavouriteTripsPanel(vm: MainViewModel, ref: ReferenceData) {
 
 @Composable
 internal fun FavouriteList(
-    trips: List<FavouriteTrip>, full: Boolean, onAdd: () -> Unit, onUse: (FavouriteTrip) -> Unit, onDelete: (Long) -> Unit,
+    trips: List<FavouriteTrip>,
+    full: Boolean,
+    onAdd: () -> Unit,
+    onUse: (FavouriteTrip) -> Unit,
+    onDelete: (Long) -> Unit,
 ) {
-    val confirm = rememberConfirm(R.string.favourite_delete_title, R.string.favourite_delete_text, R.string.favourite_delete_yes)
+    val confirm = rememberConfirm(
+        R.string.favourite_delete_title,
+        R.string.favourite_delete_text,
+        R.string.favourite_delete_yes
+    )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (trips.isNotEmpty()) SectionTitle(stringResource(R.string.favourite_title))
         trips.forEach { trip ->
-            OutlinedCard(Modifier.fillMaxWidth().clickable { onUse(trip) }) {
-                Row(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedCard(Modifier
+                .fillMaxWidth()
+                .clickable { onUse(trip) }) {
+                Row(
+                    Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(Icons.Default.Star, null, tint = MetroYellow)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(trip.name, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.travel_way, trip.origin?.name ?: stringResource(R.string.trip_origin_auto), trip.destination.name),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(
+                                R.string.travel_way,
+                                trip.origin?.name ?: stringResource(R.string.trip_origin_auto),
+                                trip.destination.name
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     IconButton(onClick = { confirm { onDelete(trip.id) } }) {
-                        Icon(Icons.Default.Delete, stringResource(R.string.favourite_delete, trip.name))
+                        Icon(
+                            Icons.Default.Delete,
+                            stringResource(R.string.favourite_delete, trip.name)
+                        )
                     }
                 }
             }
         }
-        OutlinedButton(onClick = onAdd, enabled = !full, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        OutlinedButton(
+            onClick = onAdd,
+            enabled = !full,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+        ) {
             Icon(Icons.Default.Add, null)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.favourite_add), textAlign = TextAlign.Center)
         }
-        if (full) Text(stringResource(R.string.favourite_full, persianDigits(FavouriteTrips.MAX_PER_CITY)),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (full) Text(
+            stringResource(R.string.favourite_full, persianDigits(FavouriteTrips.MAX_PER_CITY)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 /** A destination and short name suffice; an optional fixed origin overrides detection. */
 @Composable
-private fun FavouriteDialog(vm: MainViewModel, ref: ReferenceData, onDismiss: () -> Unit, onSave: (String, Place?, Place) -> Unit) {
+private fun FavouriteDialog(
+    vm: MainViewModel,
+    ref: ReferenceData,
+    onDismiss: () -> Unit,
+    onSave: (String, Place?, Place) -> Unit
+) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
     // A new favourite always starts in automatic-origin mode.
@@ -116,20 +153,42 @@ private fun FavouriteDialog(vm: MainViewModel, ref: ReferenceData, onDismiss: ()
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.favourite_add)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 PlaceField(
-                    stringResource(R.string.trip_origin), origin, ref.network, ref.mapPlane, stringResource(R.string.trip_origin_auto),
-                    onPick = { origin = it }, pins = settings.pinnedOrigins,
+                    R.string.trip_origin,
+                    origin,
+                    ref.network,
+                    ref.mapPlane,
+                    stringResource(R.string.trip_origin_auto),
+                    onPick = { origin = it },
+                    pins = settings.pinnedOrigins,
                     onPinsChange = { list -> vm.updateSettings { it.copy(pinnedOrigins = list) } },
                 )
                 PlaceField(
-                    stringResource(R.string.trip_destination), destination, ref.network, ref.mapPlane, stringResource(R.string.trip_choose),
-                    onPick = { destination = it }, pins = settings.pinnedDestinations,
+                    R.string.trip_destination,
+                    destination,
+                    ref.network,
+                    ref.mapPlane,
+                    stringResource(R.string.trip_choose),
+                    onPick = { destination = it },
+                    pins = settings.pinnedDestinations,
                     onPinsChange = { list -> vm.updateSettings { it.copy(pinnedDestinations = list) } },
                 )
                 OutlinedTextField(
-                    value = name, onValueChange = { name = FavouriteTrips.cleanName(it) }, singleLine = true,
-                    label = { Text(stringResource(R.string.favourite_name, persianDigits(FavouriteTrips.NAME_MAX))) },
+                    value = name,
+                    onValueChange = { name = FavouriteTrips.cleanName(it) },
+                    singleLine = true,
+                    label = {
+                        Text(
+                            stringResource(
+                                R.string.favourite_name,
+                                persianDigits(FavouriteTrips.NAME_MAX)
+                            )
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

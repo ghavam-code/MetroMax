@@ -1,6 +1,5 @@
 package ir.metromax.ui.trip
 
-import ir.metromax.tracking.contract.TrackingState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.engine.TransferGuide
 import ir.metromax.model.MetroNetwork
+import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.ui.theme.lineColor
 
 /**
@@ -55,6 +55,7 @@ fun RideAlertStrip(state: TrackingState, network: MetroNetwork) {
                 towards?.let { append(" " + stringResource(R.string.jv_towards, it)) }
             },
         )
+
         transfer != null && toLine != null && transfer.stationId == next -> Triple(
             Icons.Default.SwapHoriz, lineColor(toLine.color),
             buildAnnotatedString {
@@ -62,12 +63,25 @@ fun RideAlertStrip(state: TrackingState, network: MetroNetwork) {
                 withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(toLine.nameFa) }
             },
         )
-        trip.stopsLeft == 1 -> Triple(Icons.Default.Flag, Color(0xFF2E7D32),
-            buildAnnotatedString { append(stringResource(R.string.alert_destination_next, name(trip.trip.destinationId))) })
+
+        trip.stopsLeft == 1 -> Triple(
+            Icons.Default.Flag, Color(0xFF2E7D32),
+            buildAnnotatedString {
+                append(
+                    stringResource(
+                        R.string.alert_destination_next,
+                        name(trip.trip.destinationId)
+                    )
+                )
+            })
+
         else -> return
     }
     Row(
-        Modifier.fillMaxWidth().background(color).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier
+            .fillMaxWidth()
+            .background(color)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp))

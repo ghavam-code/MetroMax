@@ -34,6 +34,7 @@ internal fun DeviceLockCard(on: Boolean, onChange: (Boolean) -> Unit) {
                     needsLock = true
                     context.openSafely(Intent(Settings.ACTION_SECURITY_SETTINGS))
                 }
+
                 else -> ask(title) { onChange(want) }
             }
         }

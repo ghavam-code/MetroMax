@@ -1,12 +1,12 @@
 package ir.metromax.data.journal
 
-import ir.metromax.model.GpsFix
-import ir.metromax.model.Rat
-import ir.metromax.model.ServingKey
 import android.os.Build
 import ir.metromax.engine.Estimate
+import ir.metromax.model.GpsFix
 import ir.metromax.model.MotionReading
 import ir.metromax.model.RadioSnapshot
+import ir.metromax.model.Rat
+import ir.metromax.model.ServingKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -30,20 +30,32 @@ class JournalRepository(private val dao: JournalDao) {
         return id
     }
 
-    suspend fun endSession(id: String, now: Long = System.currentTimeMillis()) = dao.endSession(id, now)
+    suspend fun endSession(id: String, now: Long = System.currentTimeMillis()) =
+        dao.endSession(id, now)
 
     /** Scans without any cell are recorded too: they show coverage gaps (vs. a frozen app). */
     suspend fun record(
-        sessionId: String, snapshot: RadioSnapshot, motion: MotionReading, pressure: Float?, estimate: Estimate? = null,
+        sessionId: String,
+        snapshot: RadioSnapshot,
+        motion: MotionReading,
+        pressure: Float?,
+        estimate: Estimate? = null,
         gps: GpsFix? = null,
     ) {
         val scan = ScanEntity(
-            sessionId = sessionId, t = snapshot.timeMillis, motion = motion.state.name,
-            motionLevel = motion.level, pressure = pressure,
+            sessionId = sessionId,
+            t = snapshot.timeMillis,
+            motion = motion.state.name,
+            motionLevel = motion.level,
+            pressure = pressure,
             estStationId = estimate?.stationId,
-            estProbability = estimate?.probability?.toFloat()?.takeIf { estimate.stationId != null },
+            estProbability = estimate?.probability?.toFloat()
+                ?.takeIf { estimate.stationId != null },
             estLineId = estimate?.lineId,
-            gpsLat = gps?.lat, gpsLon = gps?.lon, gpsAccuracy = gps?.accuracyM, gpsSpeed = gps?.speedMps,
+            gpsLat = gps?.lat,
+            gpsLon = gps?.lon,
+            gpsAccuracy = gps?.accuracyM,
+            gpsSpeed = gps?.speedMps,
             gpsAgeMs = gps?.let { (snapshot.timeMillis - it.timeMillis).coerceAtLeast(0) },
         )
         val cells = snapshot.cells.map {
@@ -59,11 +71,19 @@ class JournalRepository(private val dao: JournalDao) {
     suspend fun event(
         sessionId: String, type: String, stationId: Int? = null, lineId: String? = null,
         value: Double? = null, detail: String? = null, now: Long = System.currentTimeMillis(),
-    ) = dao.insertEvent(EventEntity(sessionId = sessionId, t = now, type = type, stationId = stationId,
-        lineId = lineId, value = value, detail = detail))
+    ) = dao.insertEvent(
+        EventEntity(
+            sessionId = sessionId, t = now, type = type, stationId = stationId,
+            lineId = lineId, value = value, detail = detail
+        )
+    )
 
     /** [cells] were heard at BRT [stationId] while the GPS placed the phone there. */
-    suspend fun learnCells(stationId: Int, cells: List<ServingKey>, now: Long = System.currentTimeMillis()) =
+    suspend fun learnCells(
+        stationId: Int,
+        cells: List<ServingKey>,
+        now: Long = System.currentTimeMillis()
+    ) =
         cells.forEach { dao.learnCell(it.mcc, it.mnc, it.rat.name, it.cid, stationId, now) }
 
     suspend fun learnStation(stationId: Int, fix: GpsFix, now: Long = System.currentTimeMillis()) =
@@ -73,15 +93,32 @@ class JournalRepository(private val dao: JournalDao) {
     suspend fun forgetLearnedCells() = dao.forgetLearnedCells()
 
     suspend fun learnedCells(): Map<ServingKey, Map<Int, Int>> = dao.learnedCells()
-        .mapNotNull { e -> Rat.entries.firstOrNull { it.name == e.rat }?.let { ServingKey(e.mcc, e.mnc, it, e.cid) to e } }
+        .mapNotNull { e ->
+            Rat.entries.firstOrNull { it.name == e.rat }
+                ?.let { ServingKey(e.mcc, e.mnc, it, e.cid) to e }
+        }
         .groupBy({ it.first }, { it.second })
         .mapValues { (_, rows) -> rows.associate { it.stationId to it.samples } }
 
     suspend fun learnedStations(): Map<Int, Pair<Double, Double>> =
         dao.learnedStations().associate { it.stationId to (it.lat to it.lon) }
 
-    suspend fun mark(sessionId: String, stationId: Int, kind: String, lineId: String?, now: Long = System.currentTimeMillis()) =
-        dao.insertMark(MarkEntity(sessionId = sessionId, t = now, stationId = stationId, kind = kind, lineId = lineId))
+    suspend fun mark(
+        sessionId: String,
+        stationId: Int,
+        kind: String,
+        lineId: String?,
+        now: Long = System.currentTimeMillis()
+    ) =
+        dao.insertMark(
+            MarkEntity(
+                sessionId = sessionId,
+                t = now,
+                stationId = stationId,
+                kind = kind,
+                lineId = lineId
+            )
+        )
 
     /**
      * Writes all finished, not yet exported sessions to [dir] and flags them as exported.
@@ -90,8 +127,13 @@ class JournalRepository(private val dao: JournalDao) {
      */
     @OptIn(ExperimentalSerializationApi::class)
     suspend fun export(
-        dir: File, deviceId: String, appVersion: String, referenceDataVersion: String?, activeSessionId: String?,
-        stationName: (Int) -> String? = { null }, lineName: (String) -> String? = { null },
+        dir: File,
+        deviceId: String,
+        appVersion: String,
+        referenceDataVersion: String?,
+        activeSessionId: String?,
+        stationName: (Int) -> String? = { null },
+        lineName: (String) -> String? = { null },
     ): File? =
         withContext(Dispatchers.IO) {
             // A survey cut short by a killed process has no end time yet; close it so it is exported.
@@ -103,7 +145,11 @@ class JournalRepository(private val dao: JournalDao) {
                 exportedAt = now,
                 appVersion = appVersion,
                 referenceDataVersion = referenceDataVersion,
-                device = ExportDevice(deviceId, "${Build.MANUFACTURER} ${Build.MODEL}", Build.VERSION.SDK_INT),
+                device = ExportDevice(
+                    deviceId,
+                    "${Build.MANUFACTURER} ${Build.MODEL}",
+                    Build.VERSION.SDK_INT
+                ),
                 sessions = sessions.map { exportSession(it, stationName, lineName) },
             )
             dir.mkdirs()
@@ -113,7 +159,8 @@ class JournalRepository(private val dao: JournalDao) {
             // Written beside the final name and renamed: a kill or a full disk never leaves a half file that looks done,
             // and the sessions are flagged exported only after the whole file is on disk.
             val partial = File(dir, file.name + ".part")
-            partial.outputStream().buffered().use { json.encodeToStream(ExportDoc.serializer(), doc, it) }
+            partial.outputStream().buffered()
+                .use { json.encodeToStream(ExportDoc.serializer(), doc, it) }
             check(partial.renameTo(file)) { "export file could not be completed" }
             dao.markExported(sessions.map { it.id }, now)
             file
@@ -121,7 +168,11 @@ class JournalRepository(private val dao: JournalDao) {
 
     suspend fun deleteExported(): Int = dao.deleteExported()
 
-    private suspend fun exportSession(session: SessionEntity, stationName: (Int) -> String?, lineName: (String) -> String?): ExportSession {
+    private suspend fun exportSession(
+        session: SessionEntity,
+        stationName: (Int) -> String?,
+        lineName: (String) -> String?
+    ): ExportSession {
         val cellsByScan = dao.cellsOf(session.id).groupBy { it.scanId }
         return ExportSession(
             id = session.id,
@@ -130,26 +181,59 @@ class JournalRepository(private val dao: JournalDao) {
             endedAt = session.endedAt,
             scans = dao.scansOf(session.id).map { scan ->
                 ExportScan(
-                    t = scan.t, motion = scan.motion, motionLevel = scan.motionLevel, pressure = scan.pressure,
+                    t = scan.t,
+                    motion = scan.motion,
+                    motionLevel = scan.motionLevel,
+                    pressure = scan.pressure,
                     cells = cellsByScan[scan.id].orEmpty().map {
-                        ExportCell(it.slot, it.mcc, it.mnc, it.rat, it.registered, it.areaCode, it.cid,
-                            it.pci, it.arfcn, it.rsrp, it.rsrq)
+                        ExportCell(
+                            it.slot, it.mcc, it.mnc, it.rat, it.registered, it.areaCode, it.cid,
+                            it.pci, it.arfcn, it.rsrp, it.rsrq
+                        )
                     },
-                    estStationId = scan.estStationId, estProbability = scan.estProbability, estLineId = scan.estLineId,
-                    estStationName = scan.estStationId?.let(stationName), estLineName = scan.estLineId?.let(lineName),
+                    estStationId = scan.estStationId,
+                    estProbability = scan.estProbability,
+                    estLineId = scan.estLineId,
+                    estStationName = scan.estStationId?.let(stationName),
+                    estLineName = scan.estLineId?.let(lineName),
                     gps = if (scan.gpsLat != null && scan.gpsLon != null && scan.gpsAccuracy != null)
-                        ExportGps(scan.gpsLat, scan.gpsLon, scan.gpsAccuracy, scan.gpsSpeed, scan.gpsAgeMs) else null,
+                        ExportGps(
+                            scan.gpsLat,
+                            scan.gpsLon,
+                            scan.gpsAccuracy,
+                            scan.gpsSpeed,
+                            scan.gpsAgeMs
+                        ) else null,
                 )
             },
-            marks = dao.marksOf(session.id).map { ExportMark(it.t, it.stationId, it.kind, it.lineId, stationName(it.stationId), it.lineId?.let(lineName)) },
+            marks = dao.marksOf(session.id).map {
+                ExportMark(
+                    it.t,
+                    it.stationId,
+                    it.kind,
+                    it.lineId,
+                    stationName(it.stationId),
+                    it.lineId?.let(lineName)
+                )
+            },
             events = dao.eventsOf(session.id).map {
-                ExportEvent(it.t, it.type, it.stationId, it.lineId, it.value, it.detail, it.stationId?.let(stationName), it.lineId?.let(lineName))
+                ExportEvent(
+                    it.t,
+                    it.type,
+                    it.stationId,
+                    it.lineId,
+                    it.value,
+                    it.detail,
+                    it.stationId?.let(stationName),
+                    it.lineId?.let(lineName)
+                )
             },
         )
     }
 
     private companion object {
         val json = Json { explicitNulls = false; encodeDefaults = true }
+
         /** A shared export file is kept this long (three days), then removed with the next export. */
         const val EXPORT_KEEP_MS = 3 * 24 * 3600 * 1000L
     }

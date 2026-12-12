@@ -40,6 +40,7 @@ data class Profile(
     val licenseSubmitted: Boolean = false,
 ) {
     val displayName: String get() = "$firstName $lastName".trim()
+
     /** Pro by subscription (bought, invite, points, or the 14 welcome days the server gives a first install). */
     fun isPro(now: Long = System.currentTimeMillis()) = devAccess?.pro ?: (proUntil > now)
 
@@ -54,10 +55,13 @@ data class Profile(
      * word both ways (an administrator may undo it); the documents of 2 and 3 live on the phone, so only raised here.
      */
     fun withServerKyc(level: Int): Profile = copy(
-        mobileVerified = level >= 1, identityVerified = level >= 1,
-        idCardSubmitted = idCardSubmitted || level >= 2, licenseSubmitted = licenseSubmitted || level >= 3,
+        mobileVerified = level >= 1,
+        identityVerified = level >= 1,
+        idCardSubmitted = idCardSubmitted || level >= 2,
+        licenseSubmitted = licenseSubmitted || level >= 3,
     )
 
     /** Mobile confirmed by SMS and national code matched to it: needed for invites, Pro and the wallet. */
-    val verified: Boolean get() = devAccess?.let { it.kyc >= 1 } ?: (mobileVerified && identityVerified)
+    val verified: Boolean
+        get() = devAccess?.let { it.kyc >= 1 } ?: (mobileVerified && identityVerified)
 }

@@ -12,13 +12,29 @@ import java.time.ZonedDateTime
 
 class MissionEngineTest {
     private val tehran = ZoneId.of("Asia/Tehran")
-    private fun at(y: Int, m: Int, d: Int, h: Int = 12) = ZonedDateTime.of(y, m, d, h, 0, 0, 0, tehran).toInstant().toEpochMilli()
+    private fun at(y: Int, m: Int, d: Int, h: Int = 12) =
+        ZonedDateTime.of(y, m, d, h, 0, 0, 0, tehran).toInstant().toEpochMilli()
+
     private val noon = at(2026, 11, 9)
     private val chatDaily = Missions.byId("chat_daily")!!
     private val chatWeekly = Missions.byId("chat_weekly")!!
 
-    private fun chats(state: MissionState, n: Int, now: Long, level: Access = Access(true, 1), from: Int = 0): MissionState =
-        (from until from + n).fold(state) { s, i -> MissionEngine.record(s, MissionKind.CHAT_MESSAGE, "m$i", level, now) }
+    private fun chats(
+        state: MissionState,
+        n: Int,
+        now: Long,
+        level: Access = Access(true, 1),
+        from: Int = 0
+    ): MissionState =
+        (from until from + n).fold(state) { s, i ->
+            MissionEngine.record(
+                s,
+                MissionKind.CHAT_MESSAGE,
+                "m$i",
+                level,
+                now
+            )
+        }
 
     @Test
     fun progress_counts_up_to_the_target_and_no_further() {
@@ -31,7 +47,9 @@ class MissionEngineTest {
     @Test
     fun the_same_event_is_never_counted_twice() {
         var s = MissionState()
-        repeat(5) { s = MissionEngine.record(s, MissionKind.CHAT_MESSAGE, "same", Access(true, 1), noon) }
+        repeat(5) {
+            s = MissionEngine.record(s, MissionKind.CHAT_MESSAGE, "same", Access(true, 1), noon)
+        }
         assertEquals(1, MissionEngine.view(s, chatDaily, Access(true, 1), noon).count)
     }
 
@@ -42,7 +60,10 @@ class MissionEngineTest {
         assertEquals(0, MissionEngine.view(s, chatDaily, Access(true, 1), tomorrow).count)
         assertEquals(3, MissionEngine.view(s, chatWeekly, Access(true, 1), tomorrow).count)
         // Late evening Tehran is still the same day, whatever UTC says.
-        assertEquals(3, MissionEngine.view(s, chatDaily, Access(true, 1), at(2026, 11, 9, 23)).count)
+        assertEquals(
+            3,
+            MissionEngine.view(s, chatDaily, Access(true, 1), at(2026, 11, 9, 23)).count
+        )
     }
 
     @Test
@@ -70,17 +91,68 @@ class MissionEngineTest {
     fun a_role_below_the_missions_level_gets_no_progress_and_no_claim() {
         val pay = Missions.byId("wallet_weekly")!!
         // Wallet payment needs level 1 AND the server: nothing counts today, whatever the role.
-        val s = MissionEngine.record(MissionState(), MissionKind.WALLET_PAY, "p1", Access(true, 3), noon)
+        val s = MissionEngine.record(
+            MissionState(),
+            MissionKind.WALLET_PAY,
+            "p1",
+            Access(true, 3),
+            noon
+        )
         assertEquals(0, MissionEngine.view(s, pay, Access(true, 3), noon).count)
         assertFalse(MissionEngine.view(s, pay, Access(true, 3), noon).claimable)
         // A mission with no server need, for a role that lacks its feature level, is locked.
         val locked = Missions.all.map { it.copy(needsServer = false) }
-        val s2 = MissionEngine.record(MissionState(), MissionKind.WALLET_PAY, "p2", Access(true, 0), noon, locked)
-        assertEquals(0, MissionEngine.view(s2, locked.first { it.id == "wallet_weekly" }, Access(true, 0), noon).count)
-        val s4 = MissionEngine.record(MissionState(), MissionKind.WALLET_PAY, "p4", Access(false, 1), noon, locked)
-        assertEquals(1, MissionEngine.view(s4, locked.first { it.id == "wallet_weekly" }, Access(false, 1), noon).count)
-        val s3 = MissionEngine.record(MissionState(), MissionKind.WALLET_PAY, "p3", Access(true, 1), noon, locked)
-        assertEquals(1, MissionEngine.view(s3, locked.first { it.id == "wallet_weekly" }, Access(true, 1), noon).count)
+        val s2 = MissionEngine.record(
+            MissionState(),
+            MissionKind.WALLET_PAY,
+            "p2",
+            Access(true, 0),
+            noon,
+            locked
+        )
+        assertEquals(
+            0,
+            MissionEngine.view(
+                s2,
+                locked.first { it.id == "wallet_weekly" },
+                Access(true, 0),
+                noon
+            ).count
+        )
+        val s4 = MissionEngine.record(
+            MissionState(),
+            MissionKind.WALLET_PAY,
+            "p4",
+            Access(false, 1),
+            noon,
+            locked
+        )
+        assertEquals(
+            1,
+            MissionEngine.view(
+                s4,
+                locked.first { it.id == "wallet_weekly" },
+                Access(false, 1),
+                noon
+            ).count
+        )
+        val s3 = MissionEngine.record(
+            MissionState(),
+            MissionKind.WALLET_PAY,
+            "p3",
+            Access(true, 1),
+            noon,
+            locked
+        )
+        assertEquals(
+            1,
+            MissionEngine.view(
+                s3,
+                locked.first { it.id == "wallet_weekly" },
+                Access(true, 1),
+                noon
+            ).count
+        )
     }
 
     @Test
@@ -91,7 +163,14 @@ class MissionEngineTest {
             assertEquals(0, MissionEngine.view(s, chatDaily, level, noon).count)
             assertFalse(MissionEngine.view(s, chatDaily, level, noon).unlocked)
         }
-        assertTrue(MissionEngine.view(chats(MissionState(), 3, noon), chatDaily, Access(true, 1), noon).claimable)
+        assertTrue(
+            MissionEngine.view(
+                chats(MissionState(), 3, noon),
+                chatDaily,
+                Access(true, 1),
+                noon
+            ).claimable
+        )
     }
 
     @Test

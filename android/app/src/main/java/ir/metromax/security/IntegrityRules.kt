@@ -42,7 +42,8 @@ data class BuildFields(
 object IntegrityRules {
     /** The process id tracing this one (`TracerPid` of /proc/self/status): 0 = nobody. */
     fun tracerPid(status: String): Int =
-        status.lineSequence().firstOrNull { it.startsWith("TracerPid:") }?.substringAfter(':')?.trim()?.toIntOrNull() ?: 0
+        status.lineSequence().firstOrNull { it.startsWith("TracerPid:") }?.substringAfter(':')
+            ?.trim()?.toIntOrNull() ?: 0
 
     /** Libraries of the well-known hooking tools in the memory map of this process. */
     fun hookTraces(mapsLines: Sequence<String>): List<String> {
@@ -66,25 +67,44 @@ object IntegrityRules {
         val product = b.product.lowercase()
         val hardware = b.hardware.lowercase()
         if (hardware == "goldfish" || hardware == "ranchu") add("hardware=$hardware")
-        if (fingerprint.startsWith("generic") || "emulator" in fingerprint || "sdk_gphone" in fingerprint) add("fingerprint")
+        if (fingerprint.startsWith("generic") || "emulator" in fingerprint || "sdk_gphone" in fingerprint) add(
+            "fingerprint"
+        )
         if ("emulator" in model || "android sdk built for" in model || "sdk_gphone" in model) add("model")
         if (b.manufacturer.equals("Genymotion", ignoreCase = true)) add("manufacturer")
         if (product.startsWith("sdk") || "emulator" in product || "simulator" in product) add("product")
-        if (b.brand.startsWith("generic", ignoreCase = true) && b.device.startsWith("generic", ignoreCase = true)) add("brand+device")
+        if (b.brand.startsWith("generic", ignoreCase = true) && b.device.startsWith(
+                "generic",
+                ignoreCase = true
+            )
+        ) add("brand+device")
     }
 
     /** Developer options switched on, USB or wireless debugging allowed (the three system switches, 0 = off). */
-    fun developerModeTraces(developerOptions: Int, adb: Int, wirelessAdb: Int): List<String> = buildList {
-        if (developerOptions != 0) add("developer_options")
-        if (adb != 0) add("usb_debugging")
-        if (wirelessAdb != 0) add("wireless_debugging")
-    }
+    fun developerModeTraces(developerOptions: Int, adb: Int, wirelessAdb: Int): List<String> =
+        buildList {
+            if (developerOptions != 0) add("developer_options")
+            if (adb != 0) add("usb_debugging")
+            if (wirelessAdb != 0) add("wireless_debugging")
+        }
 
-    private val HOOK_LIBRARIES = listOf("frida", "gum-js-loop", "xposed", "lspd", "substrate", "zygisk")
+    private val HOOK_LIBRARIES =
+        listOf("frida", "gum-js-loop", "xposed", "lspd", "substrate", "zygisk")
 
     private val ROOT_PATHS = listOf(
-        "/system/app/Superuser.apk", "/sbin/su", "/system/bin/su", "/system/xbin/su", "/data/local/xbin/su",
-        "/data/local/bin/su", "/data/local/su", "/system/sd/xbin/su", "/system/bin/failsafe/su", "/su/bin/su",
-        "/system/xbin/daemonsu", "/sbin/.magisk", "/data/adb/magisk", "/data/adb/modules",
+        "/system/app/Superuser.apk",
+        "/sbin/su",
+        "/system/bin/su",
+        "/system/xbin/su",
+        "/data/local/xbin/su",
+        "/data/local/bin/su",
+        "/data/local/su",
+        "/system/sd/xbin/su",
+        "/system/bin/failsafe/su",
+        "/su/bin/su",
+        "/system/xbin/daemonsu",
+        "/sbin/.magisk",
+        "/data/adb/magisk",
+        "/data/adb/modules",
     )
 }

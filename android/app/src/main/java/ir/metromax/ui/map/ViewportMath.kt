@@ -18,7 +18,12 @@ internal fun fitScale(bounds: Rect, size: Size): Float {
 }
 
 /** The smallest rectangle holding both. */
-internal fun unionOf(a: Rect, b: Rect) = Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
+internal fun unionOf(a: Rect, b: Rect) = Rect(
+    minOf(a.left, b.left),
+    minOf(a.top, b.top),
+    maxOf(a.right, b.right),
+    maxOf(a.bottom, b.bottom)
+)
 
 /**
  * Limits a hand pan to the map's extent [bounds]: the screen's centre stays inside it, so its edge can be brought to
@@ -80,7 +85,10 @@ internal fun openingView(
         else -> coreScale
     }
     val openAt = if (fitBounds == null && geographic) startAt else null
-    val middle = if (openAt != null && windowHeight > 0) Offset(size.width / 2, windowHeight / 2f - canvasTop) else Offset(size.width / 2, size.height / 2)
+    val middle = if (openAt != null && windowHeight > 0) Offset(
+        size.width / 2,
+        windowHeight / 2f - canvasTop
+    ) else Offset(size.width / 2, size.height / 2)
     // A city without a start square (Mashhad, ...): its whole network in the middle.
     val whole = if (geographic && startAt == null) bounds else coreBounds
     return ViewPlacement(scale, middle - (openAt ?: (fitBounds ?: whole).center) * scale)

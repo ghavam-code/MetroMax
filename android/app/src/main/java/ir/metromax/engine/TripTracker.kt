@@ -1,8 +1,8 @@
 package ir.metromax.engine
 
 import ir.metromax.model.MetroNetwork
-import ir.metromax.model.TransitMode
 import ir.metromax.model.PlannedStop
+import ir.metromax.model.TransitMode
 
 /** What the user asked for: where to go and how early to be warned. */
 data class Trip(
@@ -40,11 +40,13 @@ data class TripProgress(
 sealed interface TripEvent {
     data class PreAlarm(val destinationId: Int, val stopsLeft: Int) : TripEvent
     data class DestinationReached(val destinationId: Int) : TripEvent
+
     /**
      * Arrived somewhere the plan did not expect. [wrongDirection] = the train is going the
      * opposite way (a neighbour of where we were that is not the planned next stop).
      */
-    data class OffRoute(val stationId: Int, val expectedNextId: Int?, val wrongDirection: Boolean) : TripEvent
+    data class OffRoute(val stationId: Int, val expectedNextId: Int?, val wrongDirection: Boolean) :
+        TripEvent
 }
 
 /** Follows the user along the planned journey; replans when they leave it. */
@@ -90,7 +92,7 @@ class TripTracker(private val network: MetroNetwork) {
     fun onArrived(stationId: Int, timeMillis: Long? = null): List<TripEvent> {
         val trip = trip ?: return emptyList()
         val rapidCorrection = stationId == precedingArrivalId && timeMillis != null &&
-            lastArrivalTime?.let { timeMillis - it in 0 until CORRECTION_WINDOW_MS } == true
+                lastArrivalTime?.let { timeMillis - it in 0 until CORRECTION_WINDOW_MS } == true
         if (stationId != lastArrivalId) {
             precedingArrivalId = lastArrivalId
             lastArrivalId = stationId
@@ -160,7 +162,9 @@ class TripTracker(private val network: MetroNetwork) {
         return countStops(plan, pos + 1)
     }
 
-    private companion object { const val CORRECTION_WINDOW_MS = 240_000L }
+    private companion object {
+        const val CORRECTION_WINDOW_MS = 240_000L
+    }
 
     private fun isStop(stop: PlannedStop) = network.isStop(stop.lineId, stop.stationId)
 

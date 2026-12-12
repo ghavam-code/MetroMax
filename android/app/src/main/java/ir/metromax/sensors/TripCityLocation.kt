@@ -30,7 +30,7 @@ internal class TripCityLocation(context: Context) {
         val bounds = withContext(Dispatchers.IO) { regions } ?: return@withContext null
         val latest = fixes.filter {
             now - it.timeMillis in 0..ir.metromax.model.RecentFix.MAX_AGE_MS &&
-                it.accuracyM in 0f..ir.metromax.model.RecentFix.MAX_ACCURACY_M
+                    it.accuracyM in 0f..ir.metromax.model.RecentFix.MAX_ACCURACY_M
         }.maxWithOrNull(compareBy<GpsFix> { it.timeMillis }.thenByDescending { it.accuracyM })
         latest?.let { Result(bounds.cityAt(it, now), bounds.isOutside(it)) }
     }

@@ -66,7 +66,12 @@ private enum class RingLook(val background: Color, val icon: ImageVector, val ch
  */
 @Composable
 internal fun RingScreen(
-    title: String, text: String, quiz: Boolean, overshoot: List<Int>, network: MetroNetwork?, onDismiss: () -> Unit,
+    title: String,
+    text: String,
+    quiz: Boolean,
+    overshoot: List<Int>,
+    network: MetroNetwork?,
+    onDismiss: () -> Unit,
     /** The trip's destination: once it is behind, the screen says where the person is now and how far past it. */
     destinationId: Int? = null,
     /** Why it rings: the words for stations passed follow it (a line change has no "destination behind"). */
@@ -91,7 +96,8 @@ internal fun RingScreen(
         else -> RingLook.DESTINATION
     }
     val shown = here ?: station(stationId)
-    val toLine = transfer?.takeIf { look == RingLook.TRANSFER }?.let { network?.lineById?.get(it.toLineId) }
+    val toLine =
+        transfer?.takeIf { look == RingLook.TRANSFER }?.let { network?.lineById?.get(it.toLineId) }
 
     val ahead = approaching && look == RingLook.DESTINATION
     val headline = when {
@@ -102,7 +108,12 @@ internal fun RingScreen(
         else -> stringResource(R.string.ring_get_off)
     }
     val detail = when {
-        passedIt -> stringResource(R.string.alarm_passed_text, destination?.nameFa.orEmpty(), persianDigits(overshoot.size))
+        passedIt -> stringResource(
+            R.string.alarm_passed_text,
+            destination?.nameFa.orEmpty(),
+            persianDigits(overshoot.size)
+        )
+
         away -> stringResource(R.string.alarm_away_text, persianDigits(overshoot.size))
         ahead -> text
         shown != null && look == RingLook.DESTINATION -> stringResource(R.string.ring_destination_detail)
@@ -112,11 +123,19 @@ internal fun RingScreen(
     }
 
     Surface(Modifier.fillMaxSize(), color = look.background, contentColor = Color.White) {
-        CenteredPage(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 28.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        CenteredPage(
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 28.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
             KindChip(look.icon, stringResource(if (ahead) R.string.ring_kind_near else look.chip))
 
-            Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
                 if (shown != null) {
                     StationSign(
                         shown.nameFa,
@@ -124,21 +143,53 @@ internal fun RingScreen(
                         network?.linesOf(shown.id).orEmpty(),
                     )
                 }
-                Text(headline, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Text(
+                    headline,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Black,
+                    textAlign = TextAlign.Center
+                )
                 if (detail != null) {
-                    Text(detail, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center)
+                    Text(
+                        detail,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White.copy(alpha = 0.9f),
+                        textAlign = TextAlign.Center
+                    )
                 }
-                if (toLine != null) BoardLineCard(toLine, station(transfer?.towardsStationId)?.nameFa)
+                if (toLine != null) BoardLineCard(
+                    toLine,
+                    station(transfer?.towardsStationId)?.nameFa
+                )
             }
 
             if (quiz) {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(16.dp),
-                    contentAlignment = Alignment.Center) { Quiz(onSolved = onDismiss) }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color.Black.copy(alpha = 0.35f))
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) { Quiz(onSolved = onDismiss) }
             } else {
-                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = RoundedCornerShape(20.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = BoardInk)) {
-                    Text(stringResource(R.string.alarm_dismiss), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black,
-                        textAlign = TextAlign.Center)
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 68.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = BoardInk
+                    )
+                ) {
+                    Text(
+                        stringResource(R.string.alarm_dismiss),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -147,11 +198,21 @@ internal fun RingScreen(
 
 @Composable
 private fun KindChip(icon: ImageVector, label: String) {
-    Row(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 18.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.16f))
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Icon(icon, null, Modifier.size(24.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(
+            label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -159,16 +220,51 @@ private fun KindChip(icon: ImageVector, label: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StationSign(name: String, caption: String, lines: List<Line>) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().height(12.dp)) {
-            if (lines.isEmpty()) Box(Modifier.weight(1f).height(12.dp).background(BoardInk))
-            else lines.forEach { Box(Modifier.weight(1f).height(12.dp).background(lineColor(it.color))) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(Modifier
+            .fillMaxWidth()
+            .height(12.dp)) {
+            if (lines.isEmpty()) Box(Modifier
+                .weight(1f)
+                .height(12.dp)
+                .background(BoardInk))
+            else lines.forEach {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(12.dp)
+                        .background(lineColor(it.color))
+                )
+            }
         }
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(caption, style = MaterialTheme.typography.labelLarge, color = BoardInk.copy(alpha = 0.6f), textAlign = TextAlign.Center)
-            Text(name, style = MaterialTheme.typography.displaySmall, color = BoardInk, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-            if (lines.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                caption,
+                style = MaterialTheme.typography.labelLarge,
+                color = BoardInk.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                name,
+                style = MaterialTheme.typography.displaySmall,
+                color = BoardInk,
+                fontWeight = FontWeight.Black,
+                textAlign = TextAlign.Center
+            )
+            if (lines.isNotEmpty()) FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 lines.forEach { LineBadge(it, 28) }
             }
         }
@@ -178,14 +274,28 @@ private fun StationSign(name: String, caption: String, lines: List<Line>) {
 /** The line to board at a line change, with the direction written on the platform signs. */
 @Composable
 private fun BoardLineCard(line: Line, towards: String?) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.14f)).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.White.copy(alpha = 0.14f))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         LineBadge(line, 44)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.ring_board, line.nameFa), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(R.string.ring_board, line.nameFa),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
             if (towards != null) {
-                Text(stringResource(R.string.ring_towards, towards), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                Text(
+                    stringResource(R.string.ring_towards, towards),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black
+                )
             }
         }
     }

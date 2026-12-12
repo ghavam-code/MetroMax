@@ -15,7 +15,18 @@ object ShopStatus {
 }
 
 object ShopCategory {
-    val all = listOf("food", "cafe", "bakery", "books", "clothes", "accessories", "mobile", "pharmacy", "flowers", "other")
+    val all = listOf(
+        "food",
+        "cafe",
+        "bakery",
+        "books",
+        "clothes",
+        "accessories",
+        "mobile",
+        "pharmacy",
+        "flowers",
+        "other"
+    )
 }
 
 @Entity(tableName = "shop", indices = [Index("station_id")])
@@ -65,7 +76,12 @@ data class ShopEntity(
 
 @Entity(
     tableName = "product",
-    foreignKeys = [ForeignKey(ShopEntity::class, ["id"], ["shop_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [ForeignKey(
+        ShopEntity::class,
+        ["id"],
+        ["shop_id"],
+        onDelete = ForeignKey.CASCADE
+    )],
     indices = [Index("shop_id")],
 )
 
@@ -82,7 +98,12 @@ data class ProductEntity(
 
 @Entity(
     tableName = "review",
-    foreignKeys = [ForeignKey(ShopEntity::class, ["id"], ["shop_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [ForeignKey(
+        ShopEntity::class,
+        ["id"],
+        ["shop_id"],
+        onDelete = ForeignKey.CASCADE
+    )],
     indices = [Index("shop_id")],
 )
 
@@ -129,7 +150,8 @@ object ShopDiscount {
     fun valid(percent: Int) = percent in OPTIONS
 
     /** [price] after [percent] off, in toman (rounded down: the seller never loses a fraction). */
-    fun discounted(price: Long, percent: Int): Long = if (valid(percent)) price - price * percent / 100 else price
+    fun discounted(price: Long, percent: Int): Long =
+        if (valid(percent)) price - price * percent / 100 else price
 }
 
 /**

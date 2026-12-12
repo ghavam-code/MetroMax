@@ -24,16 +24,18 @@ import ir.metromax.R
 import ir.metromax.data.settings.ThemeMode
 
 /*
- * Design: metro signage. Ink black and signal yellow (the app icon), line colours for the
+ * Design: metro signage. Ocean blue and signal yellow (the app icon), line colours for the
  * lines and nothing else. Fixed colours instead of the phone's dynamic palette, so the app
  * looks the same on a new phone and an old one; Vazirmatn is bundled because older phones
  * render Persian in a thin fallback font.
  */
 
 /** Golden yellow of the icon, buttons and badges (every yellow of the app is this one). */
-val MetroYellow = Color(0xFFF5B800)
+val MetroYellow = Color(0xFFFFC43D)
+
 /** The same gold, deeper: text and icons on the light theme's grey. */
-private val DeepGold = Color(0xFF9A6B00)
+private val DeepGold = Color(0xFF805500)
+
 /** Ink on yellow (buttons, the logo): black in both themes. */
 val BoardInk = Color(0xFF141414)
 
@@ -42,10 +44,34 @@ val BoardInk = Color(0xFF141414)
  * theme, white cards with black text in the light one. Yellow text is unreadable on
  * white, so the light theme's accent is a dark amber.
  */
-data class BoardColors(val bg: Color, val soft: Color, val on: Color, val muted: Color, val accent: Color, val track: Color, val dark: Boolean)
+data class BoardColors(
+    val bg: Color,
+    val soft: Color,
+    val on: Color,
+    val muted: Color,
+    val accent: Color,
+    val track: Color,
+    val dark: Boolean
+)
 
-private val DarkBoard = BoardColors(BoardInk, Color(0xFF242424), Color(0xFFF5F5F0), Color(0xFFB5B2A8), MetroYellow, Color(0xFF2B2B2B), dark = true)
-private val LightBoard = BoardColors(Color.White, Color(0xFFF1F0EB), Color(0xFF111111), Color(0xFF55544D), DeepGold, Color(0xFFE2E1DB), dark = false)
+private val DarkBoard = BoardColors(
+    Color(0xFF193859),
+    Color(0xFF28486A),
+    Color(0xFFF6FAFF),
+    Color(0xFFC5D7EC),
+    MetroYellow,
+    Color(0xFF426082),
+    dark = true
+)
+private val LightBoard = BoardColors(
+    Color.White,
+    Color(0xFFEAF3FF),
+    Color(0xFF102641),
+    Color(0xFF435B75),
+    DeepGold,
+    Color(0xFFD2E2F3),
+    dark = false
+)
 
 val LocalBoard = staticCompositionLocalOf { DarkBoard }
 
@@ -53,40 +79,42 @@ val BoardBg: Color @Composable @ReadOnlyComposable get() = LocalBoard.current.bg
 val BoardInkSoft: Color @Composable @ReadOnlyComposable get() = LocalBoard.current.soft
 val OnBoard: Color @Composable @ReadOnlyComposable get() = LocalBoard.current.on
 val OnBoardMuted: Color @Composable @ReadOnlyComposable get() = LocalBoard.current.muted
+
 /** Accent text and icons on boards (yellow on dark, amber on light). */
 val BoardAccent: Color @Composable @ReadOnlyComposable get() = LocalBoard.current.accent
 val BoardTrack: Color @Composable @ReadOnlyComposable get() = LocalBoard.current.track
+
 /** Stop tracking: the same strong red in light and dark. */
 val StopRed = Color(0xFFD32F2F)
 
 private val LightColors = lightColorScheme(
-    // White cards on a soft warm off-white, ink text. Buttons are a rich gold with black text; links,
-    // switches and icons take a deeper gold that still reads on white (yellow itself does not).
-    primary = Color(0xFFB98500),
-    onPrimary = Color.Black,
-    primaryContainer = Color(0xFFFFE9A8),
-    onPrimaryContainer = Color(0xFF231A00),
-    secondary = Color(0xFF2A2A2A),
+    // White cards on mist blue. The trip action keeps the logo gold; links,
+    // switches and icons take a deeper blue that still reads on white (yellow itself does not).
+    primary = Color(0xFF205A90),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFF0BF),
+    onPrimaryContainer = Color(0xFF392B04),
+    secondary = Color(0xFF274968),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEFEBE0),
-    onSecondaryContainer = Color(0xFF1E1C17),
+    secondaryContainer = Color(0xFFE0EDFB),
+    onSecondaryContainer = Color(0xFF133555),
     tertiary = Color(0xFF00796B),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFD7F1EC),
     onTertiaryContainer = Color(0xFF00201C),
-    background = Color(0xFFF5F4F0),
-    onBackground = Color(0xFF111111),
-    surface = Color(0xFFF5F4F0),
-    onSurface = Color(0xFF111111),
-    surfaceVariant = Color(0xFFEAE9E4),
-    onSurfaceVariant = Color(0xFF4A4943),
+    background = Color(0xFFEDF5FE),
+    onBackground = Color(0xFF102641),
+    surface = Color(0xFFEDF5FE),
+    onSurface = Color(0xFF102641),
+    surfaceVariant = Color(0xFFDFEAFA),
+    onSurfaceVariant = Color(0xFF415972),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFBFAF7),
+    surfaceContainerLow = Color(0xFFF6FAFF),
     surfaceContainer = Color.White,
-    surfaceContainerHigh = Color(0xFFF0EFEA),
-    surfaceContainerHighest = Color(0xFFE7E6E0),
-    outline = Color(0xFF8A8982),
-    outlineVariant = Color(0xFFE0DFD9),
+    surfaceContainerHigh = Color(0xFFE6F0FC),
+    surfaceContainerHighest = Color(0xFFDAE9FB),
+    outline = Color(0xFF667E99),
+    outlineVariant = Color(0xFFCEDFF0),
     error = Color(0xFFC62828),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
@@ -95,29 +123,29 @@ private val LightColors = lightColorScheme(
 private val DarkColors = darkColorScheme(
     primary = MetroYellow,
     onPrimary = Color(0xFF1A1400),
-    primaryContainer = Color(0xFF4D3A00),
-    onPrimaryContainer = Color(0xFFFFE08A),
-    secondary = Color(0xFFE6E2D7),
-    onSecondary = Color(0xFF1B1B19),
-    secondaryContainer = Color(0xFF34332F),
-    onSecondaryContainer = Color(0xFFE9E5D9),
+    primaryContainer = Color(0xFF51421F),
+    onPrimaryContainer = Color(0xFFFFE39A),
+    secondary = Color(0xFFC9E2FF),
+    onSecondary = Color(0xFF132940),
+    secondaryContainer = Color(0xFF2B4E73),
+    onSecondaryContainer = Color(0xFFE2EFFF),
     tertiary = Color(0xFF6FD5C4),
     onTertiary = Color(0xFF003731),
     tertiaryContainer = Color(0xFF0D4F46),
     onTertiaryContainer = Color(0xFFD3EFEA),
-    background = Color(0xFF0E0E0E),
-    onBackground = Color(0xFFECEAE3),
-    surface = Color(0xFF0E0E0E),
-    onSurface = Color(0xFFECEAE3),
-    surfaceVariant = Color(0xFF2A2927),
-    onSurfaceVariant = Color(0xFFC8C5BB),
-    surfaceContainerLowest = Color(0xFF090909),
-    surfaceContainerLow = Color(0xFF151515),
-    surfaceContainer = Color(0xFF1A1A1A),
-    surfaceContainerHigh = Color(0xFF222221),
-    surfaceContainerHighest = Color(0xFF2B2B29),
-    outline = Color(0xFF85827A),
-    outlineVariant = Color(0xFF3D3C38),
+    background = Color(0xFF102944),
+    onBackground = Color(0xFFF4F8FF),
+    surface = Color(0xFF102944),
+    onSurface = Color(0xFFF4F8FF),
+    surfaceVariant = Color(0xFF274668),
+    onSurfaceVariant = Color(0xFFC4D7EF),
+    surfaceContainerLowest = Color(0xFF0B2039),
+    surfaceContainerLow = Color(0xFF163352),
+    surfaceContainer = Color(0xFF1E3D60),
+    surfaceContainerHigh = Color(0xFF284B70),
+    surfaceContainerHighest = Color(0xFF33577E),
+    outline = Color(0xFF91AAC6),
+    outlineVariant = Color(0xFF406083),
     error = Color(0xFFFFB4AB),
     errorContainer = Color(0xFF8C1D18),
     onErrorContainer = Color(0xFFFFDAD6),
@@ -133,16 +161,27 @@ val Vazirmatn = FontFamily(
 private fun Typography.withFont(family: FontFamily): Typography {
     fun TextStyle.f() = copy(fontFamily = family)
     return copy(
-        displayLarge = displayLarge.f(), displayMedium = displayMedium.f(), displaySmall = displaySmall.f(),
-        headlineLarge = headlineLarge.f().copy(fontWeight = FontWeight.Black, fontSize = 32.sp, lineHeight = 44.sp),
-        headlineMedium = headlineMedium.f().copy(fontWeight = FontWeight.Bold),
-        headlineSmall = headlineSmall.f().copy(fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.f().copy(fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.f().copy(fontWeight = FontWeight.Bold),
+        displayLarge = displayLarge.f(),
+        displayMedium = displayMedium.f(),
+        displaySmall = displaySmall.f(),
+        headlineLarge = headlineLarge.f()
+            .copy(fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 36.sp),
+        headlineMedium = headlineMedium.f()
+            .copy(fontWeight = FontWeight.Medium, fontSize = 23.sp, lineHeight = 32.sp),
+        headlineSmall = headlineSmall.f()
+            .copy(fontWeight = FontWeight.Medium, fontSize = 21.sp, lineHeight = 30.sp),
+        titleLarge = titleLarge.f()
+            .copy(fontWeight = FontWeight.Medium, fontSize = 18.sp, lineHeight = 27.sp),
+        titleMedium = titleMedium.f()
+            .copy(fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 24.sp),
         titleSmall = titleSmall.f().copy(fontWeight = FontWeight.Medium),
-        bodyLarge = bodyLarge.f(), bodyMedium = bodyMedium.f(), bodySmall = bodySmall.f(),
-        labelLarge = labelLarge.f().copy(fontWeight = FontWeight.Bold),
-        labelMedium = labelMedium.f(), labelSmall = labelSmall.f(),
+        bodyLarge = bodyLarge.f(),
+        bodyMedium = bodyMedium.f(),
+        bodySmall = bodySmall.f(),
+        labelLarge = labelLarge.f()
+            .copy(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 23.sp),
+        labelMedium = labelMedium.f(),
+        labelSmall = labelSmall.f(),
     )
 }
 

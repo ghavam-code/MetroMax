@@ -13,15 +13,24 @@ import org.junit.Test
 class CommerceCitiesTest {
     private val tehran = Line("tehran-line", "1", "", "", 0, "متروی تهران")
     private val mashhad = Line("mashhad-line", "1", "", "", 0, "متروی مشهد")
-    private val catalog = MetroCatalog(MetroNetwork(
-        listOf(tehran, mashhad), listOf(Station(1, "", "", null, null), Station(1001, "", "", null, null)),
-        listOf(Route("t", tehran.id, "", "", listOf(1)), Route("m", mashhad.id, "", "", listOf(1001))),
-    ))
+    private val catalog = MetroCatalog(
+        MetroNetwork(
+            listOf(tehran, mashhad),
+            listOf(Station(1, "", "", null, null), Station(1001, "", "", null, null)),
+            listOf(
+                Route("t", tehran.id, "", "", listOf(1)),
+                Route("m", mashhad.id, "", "", listOf(1001))
+            ),
+        )
+    )
 
     @Test
     fun infers_only_an_unambiguous_legacy_city() {
         assertEquals(City.TEHRAN, CommerceCities.resolve("", catalog, listOf(1)))
-        assertEquals(City.MASHHAD, CommerceCities.resolve("", catalog, emptyList(), listOf(mashhad.id)))
+        assertEquals(
+            City.MASHHAD,
+            CommerceCities.resolve("", catalog, emptyList(), listOf(mashhad.id))
+        )
         assertNull(CommerceCities.resolve("", catalog, listOf(1, 1001)))
         assertNull(CommerceCities.resolve("", catalog, listOf(1, 9999)))
         assertNull(CommerceCities.resolve("", catalog, emptyList()))

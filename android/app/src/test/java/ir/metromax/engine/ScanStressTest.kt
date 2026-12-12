@@ -23,7 +23,12 @@ class ScanStressTest {
         val total = EIGHT_HOURS_MS / SCAN_EVERY_MS
         val t0 = scans.first().t
         // One warm-up round, so class loading and the first hops are not counted as growth.
-        for (i in scans.indices) engine.onScan(ReplayFixtures.snapshot(scans[i], t0 + i * SCAN_EVERY_MS))
+        for (i in scans.indices) engine.onScan(
+            ReplayFixtures.snapshot(
+                scans[i],
+                t0 + i * SCAN_EVERY_MS
+            )
+        )
         val before = usedMemoryMb()
         val started = System.nanoTime()
         for (i in 0 until total.toInt()) {

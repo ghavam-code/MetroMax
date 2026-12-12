@@ -6,9 +6,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
-import android.os.Bundle
 import android.location.LocationManager
-import android.os.Handler
+import android.os.Bundle
 import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Log
@@ -24,7 +23,8 @@ import ir.metromax.model.GpsFix
 class GpsTracker(private val context: Context) {
     private val manager = ContextCompat.getSystemService(context, LocationManager::class.java)
     private var thread: HandlerThread? = null
-    @Volatile var latest: GpsFix? = null
+    @Volatile
+    var latest: GpsFix? = null
         private set
     var isOn = false
         private set
@@ -32,7 +32,10 @@ class GpsTracker(private val context: Context) {
     // Every method spelled out: before Android 11 the other three have no default body, and Android 5-10 call
     // onStatusChanged/onProviderEnabled/onProviderDisabled too - a lambda listener crashed the app there (Nov 2026).
     private val listener = object : LocationListener {
-        override fun onLocationChanged(location: Location) { latest = location.toFix() }
+        override fun onLocationChanged(location: Location) {
+            latest = location.toFix()
+        }
+
         @Deprecated("Deprecated in Android")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
         override fun onProviderEnabled(provider: String) = Unit
@@ -40,7 +43,9 @@ class GpsTracker(private val context: Context) {
     }
 
     /** Turns the receiver on or off; does nothing without the location permission. */
-    fun setWanted(wanted: Boolean) { if (wanted) start() else stop() }
+    fun setWanted(wanted: Boolean) {
+        if (wanted) start() else stop()
+    }
 
     @SuppressLint("MissingPermission")
     private fun start() {
@@ -48,10 +53,17 @@ class GpsTracker(private val context: Context) {
         if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) return
         val t = thread ?: HandlerThread("metromax-gps").also { it.start(); thread = it }
         try {
-            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, INTERVAL_MS, 0f, listener, t.looper)
+            manager.requestLocationUpdates(
+                LocationManager.GPS_PROVIDER,
+                INTERVAL_MS,
+                0f,
+                listener,
+                t.looper
+            )
             isOn = true
             // A restarted receiver may take long for its first fix: start from the last one it had (callers check its age).
-            if (latest == null) manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { latest = it.toFix() }
+            if (latest == null) manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                ?.let { latest = it.toFix() }
         } catch (e: RuntimeException) {
             Log.w(TAG, "GPS unavailable", e)
         }
@@ -85,7 +97,10 @@ class GpsTracker(private val context: Context) {
     }
 
     private fun granted() =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
 
     private fun Location.toFix(): GpsFix {
         // The fix's age from the monotonic clock: GPS time and the phone's clock can differ.
@@ -100,6 +115,7 @@ class GpsTracker(private val context: Context) {
 
     private companion object {
         const val TAG = "GpsTracker"
+
         /** One fix every two seconds: the scans come every three. */
         const val INTERVAL_MS = 2_000L
     }

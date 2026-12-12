@@ -26,7 +26,13 @@ internal object AvatarCatalog {
         Avatar(18, "منیژه", AvatarGroup.IRAN, R.drawable.avc_018, R.drawable.em_tulip),
         Avatar(19, "بیژن", AvatarGroup.IRAN, R.drawable.avc_019, R.drawable.em_crescent_moon),
         Avatar(20, "گیو", AvatarGroup.IRAN, R.drawable.avc_020, R.drawable.em_horse),
-        Avatar(21, "پوریای ولی", AvatarGroup.IRAN, R.drawable.avc_021, R.drawable.em_military_medal),
+        Avatar(
+            21,
+            "پوریای ولی",
+            AvatarGroup.IRAN,
+            R.drawable.avc_021,
+            R.drawable.em_military_medal
+        ),
         Avatar(22, "گرشاسب", AvatarGroup.IRAN, R.drawable.avc_022, R.drawable.em_dragon_face),
         Avatar(23, "ضحاک ماردوش", AvatarGroup.IRAN, R.drawable.avc_023, R.drawable.em_snake),
         Avatar(24, "دیو سپید", AvatarGroup.IRAN, R.drawable.avc_024, R.drawable.em_cloud),
@@ -39,7 +45,13 @@ internal object AvatarCatalog {
         Avatar(31, "مهر", AvatarGroup.IRAN, R.drawable.avc_031, R.drawable.em_sun),
         Avatar(32, "آناهیتا", AvatarGroup.IRAN, R.drawable.avc_032, R.drawable.em_water_wave),
         Avatar(33, "ابرقهرمان", AvatarGroup.WORLD, R.drawable.avc_033, R.drawable.em_high_voltage),
-        Avatar(34, "بانوی ابرقهرمان", AvatarGroup.WORLD, R.drawable.avc_034, R.drawable.em_high_voltage),
+        Avatar(
+            34,
+            "بانوی ابرقهرمان",
+            AvatarGroup.WORLD,
+            R.drawable.avc_034,
+            R.drawable.em_high_voltage
+        ),
         Avatar(35, "ابرشرور", AvatarGroup.WORLD, R.drawable.avc_035, R.drawable.em_comet),
         Avatar(36, "بانوی ابرشرور", AvatarGroup.WORLD, R.drawable.avc_036, R.drawable.em_comet),
         Avatar(37, "جادوگر", AvatarGroup.WORLD, R.drawable.avc_037, R.drawable.em_magic_wand),
@@ -47,7 +59,13 @@ internal object AvatarCatalog {
         Avatar(39, "غول چراغ", AvatarGroup.WORLD, R.drawable.avc_039, 0),
         Avatar(40, "بانوی چراغ", AvatarGroup.WORLD, R.drawable.avc_040, 0),
         Avatar(41, "خون‌آشام", AvatarGroup.WORLD, R.drawable.avc_041, R.drawable.em_crescent_moon),
-        Avatar(42, "کنتس خون‌آشام", AvatarGroup.WORLD, R.drawable.avc_042, R.drawable.em_crescent_moon),
+        Avatar(
+            42,
+            "کنتس خون‌آشام",
+            AvatarGroup.WORLD,
+            R.drawable.avc_042,
+            R.drawable.em_crescent_moon
+        ),
         Avatar(43, "الف جنگل", AvatarGroup.WORLD, R.drawable.avc_043, R.drawable.em_bow_and_arrow),
         Avatar(44, "بانوی الف", AvatarGroup.WORLD, R.drawable.avc_044, R.drawable.em_sparkles),
         Avatar(45, "پری", AvatarGroup.WORLD, R.drawable.avc_045, R.drawable.em_sparkles),
@@ -56,7 +74,13 @@ internal object AvatarCatalog {
         Avatar(48, "بانوی زامبی", AvatarGroup.WORLD, R.drawable.avc_048, 0),
         Avatar(49, "نینجا", AvatarGroup.WORLD, R.drawable.avc_049, R.drawable.em_dagger),
         Avatar(50, "فضانورد", AvatarGroup.WORLD, R.drawable.avc_050, R.drawable.em_rocket),
-        Avatar(51, "فضانورد کهکشان", AvatarGroup.WORLD, R.drawable.avc_051, R.drawable.em_shooting_star),
+        Avatar(
+            51,
+            "فضانورد کهکشان",
+            AvatarGroup.WORLD,
+            R.drawable.avc_051,
+            R.drawable.em_shooting_star
+        ),
         Avatar(52, "کارآگاه", AvatarGroup.WORLD, R.drawable.avc_052, R.drawable.em_key),
         Avatar(53, "خلبان", AvatarGroup.WORLD, R.drawable.avc_053, R.drawable.em_compass),
         Avatar(54, "جنتلمن", AvatarGroup.WORLD, R.drawable.avc_054, R.drawable.em_rose),
@@ -77,7 +101,13 @@ internal object AvatarCatalog {
         Avatar(69, "بوکسور", AvatarGroup.SPORT, R.drawable.avc_069, R.drawable.em_boxing_glove),
         Avatar(70, "فوتبالیست", AvatarGroup.SPORT, R.drawable.avc_070, R.drawable.em_soccer_ball),
         Avatar(71, "ژیمناست", AvatarGroup.SPORT, R.drawable.avc_071, 0),
-        Avatar(72, "قهرمان المپیک", AvatarGroup.SPORT, R.drawable.avc_072, R.drawable.em_sports_medal),
+        Avatar(
+            72,
+            "قهرمان المپیک",
+            AvatarGroup.SPORT,
+            R.drawable.avc_072,
+            R.drawable.em_sports_medal
+        ),
         Avatar(73, "آتش‌نشان", AvatarGroup.WORK, R.drawable.avc_073, R.drawable.em_fire),
         Avatar(74, "پلیس", AvatarGroup.WORK, R.drawable.avc_074, R.drawable.em_shield),
         Avatar(75, "امدادگر", AvatarGroup.WORK, R.drawable.avc_075, 0),
@@ -105,7 +135,13 @@ internal object AvatarCatalog {
         Avatar(97, "گوریل", AvatarGroup.CREATURE, R.drawable.avc_096, 0),
         Avatar(98, "کوسه", AvatarGroup.CREATURE, R.drawable.avc_097, 0),
         Avatar(99, "ربات", AvatarGroup.CREATURE, R.drawable.avc_098, R.drawable.em_high_voltage),
-        Avatar(100, "بیگانه", AvatarGroup.CREATURE, R.drawable.avc_099, R.drawable.em_shooting_star),
+        Avatar(
+            100,
+            "بیگانه",
+            AvatarGroup.CREATURE,
+            R.drawable.avc_099,
+            R.drawable.em_shooting_star
+        ),
     )
 
 }

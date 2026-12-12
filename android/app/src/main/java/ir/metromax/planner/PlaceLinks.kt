@@ -1,17 +1,20 @@
 package ir.metromax.planner
 
+import ir.metromax.planner.PlaceLinks.SHORT_HOSTS
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.net.URLDecoder
-import java.io.IOException
 
 /** What a shared link or text holds. */
 sealed interface LinkResult {
     /** A point (and a name, when the link carries one). */
     data class Found(val lat: Double, val lon: Double, val name: String? = null) : LinkResult
+
     /** A short link: the point is behind its redirect (see [PlaceLinks.resolve]). */
     data class Short(val url: String) : LinkResult
+
     /** Nothing that is a place. */
     data object None : LinkResult
 }
@@ -23,7 +26,15 @@ sealed interface LinkResult {
  */
 object PlaceLinks {
     /** Hosts whose short links are followed to find the place. */
-    private val SHORT_HOSTS = setOf("maps.app.goo.gl", "goo.gl", "g.co", "nshn.ir", "balad.ir", "waze.com", "www.waze.com")
+    private val SHORT_HOSTS = setOf(
+        "maps.app.goo.gl",
+        "goo.gl",
+        "g.co",
+        "nshn.ir",
+        "balad.ir",
+        "waze.com",
+        "www.waze.com"
+    )
 
     private val NUM = "-?\\d{1,3}(?:\\.\\d+)?"
     private val PAIR = Regex("($NUM)\\s*[,،]\\s*($NUM)")
@@ -32,52 +43,81 @@ object PlaceLinks {
         val raw = text.trim()
         if (raw.isEmpty()) return LinkResult.None
         // A shared text is often "Place name https://link": take the first link.
-        val url = Regex("(?:https?|geo):[^\\s]+").find(raw)?.value?.trimEnd('.', ',', '،')?.let { u ->
-            // A closing bracket the link does not open ("(see https://...)") is not part of it; "(Home)" is.
-            if (u.endsWith(")") && u.count { it == ')' } > u.count { it == '(' }) u.dropLast(1) else u
-        }
+        val url =
+            Regex("(?:https?|geo):[^\\s]+").find(raw)?.value?.trimEnd('.', ',', '،')?.let { u ->
+                // A closing bracket the link does not open ("(see https://...)") is not part of it; "(Home)" is.
+                if (u.endsWith(")") && u.count { it == ')' } > u.count { it == '(' }) u.dropLast(1) else u
+            }
         if (url != null) {
-            val name = raw.substringBefore(url).trim().takeIf { it.length in 2..80 && !it.startsWith("http") }
+            val name = raw.substringBefore(url).trim()
+                .takeIf { it.length in 2..80 && !it.startsWith("http") }
             fromUrl(url, name)?.let { return it }
             val host = runCatching { URI(url).host?.removePrefix("www.") }.getOrNull().orEmpty()
-            if (url.startsWith("http") && (host in SHORT_HOSTS || "www.$host" in SHORT_HOSTS)) return LinkResult.Short(url)
+            if (url.startsWith("http") && (host in SHORT_HOSTS || "www.$host" in SHORT_HOSTS)) return LinkResult.Short(
+                url
+            )
             return LinkResult.None
         }
         // Plain coordinates, as copied from a map.
-        PAIR.find(raw)?.let { m -> point(m.groupValues[1], m.groupValues[2])?.let { return LinkResult.Found(it.first, it.second) } }
+        PAIR.find(raw)?.let { m ->
+            point(
+                m.groupValues[1],
+                m.groupValues[2]
+            )?.let { return LinkResult.Found(it.first, it.second) }
+        }
         return LinkResult.None
     }
 
     private fun fromUrl(url: String, name: String?): LinkResult.Found? {
         val decoded = runCatching { URLDecoder.decode(url, "UTF-8") }.getOrDefault(url)
-        fun found(lat: String, lon: String, label: String? = name) = point(lat, lon)?.let { LinkResult.Found(it.first, it.second, label) }
+        fun found(lat: String, lon: String, label: String? = name) =
+            point(lat, lon)?.let { LinkResult.Found(it.first, it.second, label) }
 
         // geo:lat,lon  and  geo:0,0?q=lat,lon(label)
         if (decoded.startsWith("geo:")) {
-            Regex("[?&]q=($NUM),($NUM)(?:\\(([^)]*)\\))?").find(decoded)?.let { return found(it.groupValues[1], it.groupValues[2], it.groupValues[3].ifBlank { name }) }
-            Regex("^geo:($NUM),($NUM)").find(decoded)?.takeIf { it.groupValues[1] != "0" || it.groupValues[2] != "0" }
+            Regex("[?&]q=($NUM),($NUM)(?:\\(([^)]*)\\))?").find(decoded)?.let {
+                return found(
+                    it.groupValues[1],
+                    it.groupValues[2],
+                    it.groupValues[3].ifBlank { name })
+            }
+            Regex("^geo:($NUM),($NUM)").find(decoded)
+                ?.takeIf { it.groupValues[1] != "0" || it.groupValues[2] != "0" }
                 ?.let { return found(it.groupValues[1], it.groupValues[2]) }
             return null
         }
         // Google's pin (!3d..!4d..) is the place itself; @lat,lon is only where the view is centred.
-        Regex("!3d($NUM)!4d($NUM)").find(decoded)?.let { return found(it.groupValues[1], it.groupValues[2]) }
+        Regex("!3d($NUM)!4d($NUM)").find(decoded)
+            ?.let { return found(it.groupValues[1], it.groupValues[2]) }
         for (key in listOf("q", "ll", "query", "destination", "daddr", "center", "sll")) {
-            Regex("[?&]$key=($NUM)\\s*,\\s*($NUM)").find(decoded)?.let { return found(it.groupValues[1], it.groupValues[2]) }
+            Regex("[?&]$key=($NUM)\\s*,\\s*($NUM)").find(decoded)
+                ?.let { return found(it.groupValues[1], it.groupValues[2]) }
         }
         // Waze, Balad, Neshan and others: separate latitude and longitude parameters.
         val lat = Regex("[?&](?:lat|latitude|mlat)=($NUM)").find(decoded)?.groupValues?.get(1)
-        val lon = Regex("[?&](?:lng|lon|long|longitude|mlon)=($NUM)").find(decoded)?.groupValues?.get(1)
+        val lon =
+            Regex("[?&](?:lng|lon|long|longitude|mlon)=($NUM)").find(decoded)?.groupValues?.get(1)
         if (lat != null && lon != null) return found(lat, lon)
         // Neshan: .../maps/...#c35.680-51.413-9z-0p
-        Regex("#c($NUM)-($NUM)-").find(decoded)?.let { return found(it.groupValues[1], it.groupValues[2]) }
+        Regex("#c($NUM)-($NUM)-").find(decoded)
+            ?.let { return found(it.groupValues[1], it.groupValues[2]) }
         // OpenStreetMap: #map=17/35.70/51.40
-        Regex("#map=\\d+/($NUM)/($NUM)").find(decoded)?.let { return found(it.groupValues[1], it.groupValues[2]) }
+        Regex("#map=\\d+/($NUM)/($NUM)").find(decoded)
+            ?.let { return found(it.groupValues[1], it.groupValues[2]) }
         // Waze's geohash short link: waze.com/ul/h<geohash>
-        Regex("waze\\.com/ul/h([0-9b-hjkmnp-z]{4,12})", RegexOption.IGNORE_CASE).find(decoded)?.let { m ->
-            geohash(m.groupValues[1].lowercase())?.let { (a, b) -> return LinkResult.Found(a, b, name) }
-        }
+        Regex("waze\\.com/ul/h([0-9b-hjkmnp-z]{4,12})", RegexOption.IGNORE_CASE).find(decoded)
+            ?.let { m ->
+                geohash(m.groupValues[1].lowercase())?.let { (a, b) ->
+                    return LinkResult.Found(
+                        a,
+                        b,
+                        name
+                    )
+                }
+            }
         // Last resort: the view centre of a Google-style link.
-        Regex("@($NUM),($NUM)").find(decoded)?.let { return found(it.groupValues[1], it.groupValues[2]) }
+        Regex("@($NUM),($NUM)").find(decoded)
+            ?.let { return found(it.groupValues[1], it.groupValues[2]) }
         return null
     }
 
@@ -97,8 +137,13 @@ object PlaceLinks {
             val v = alphabet.indexOf(c).takeIf { it >= 0 } ?: return null
             for (bit in 4 downTo 0) {
                 val on = (v shr bit) and 1 == 1
-                if (even) { val mid = (lon.first + lon.second) / 2; lon = if (on) mid to lon.second else lon.first to mid }
-                else { val mid = (lat.first + lat.second) / 2; lat = if (on) mid to lat.second else lat.first to mid }
+                if (even) {
+                    val mid = (lon.first + lon.second) / 2; lon =
+                        if (on) mid to lon.second else lon.first to mid
+                } else {
+                    val mid = (lat.first + lat.second) / 2; lat =
+                        if (on) mid to lat.second else lat.first to mid
+                }
                 even = !even
             }
         }
@@ -115,7 +160,10 @@ object PlaceLinks {
         repeat(MAX_HOPS) {
             val uri = runCatching { URI(current) }.getOrNull() ?: return null
             val host = uri.host?.lowercase() ?: return null
-            if (uri.scheme != "https" || (host !in SHORT_HOSTS && host.removePrefix("www.") !in SHORT_HOSTS && !host.contains("google.") && !host.endsWith("neshan.org") && !host.endsWith("balad.ir"))) return null
+            if (uri.scheme != "https" || (host !in SHORT_HOSTS && host.removePrefix("www.") !in SHORT_HOSTS && !host.contains(
+                    "google."
+                ) && !host.endsWith("neshan.org") && !host.endsWith("balad.ir"))
+            ) return null
             (fromUrl(current, null))?.let { return it }
             val conn = (URL(current).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
@@ -132,7 +180,12 @@ object PlaceLinks {
                 } else {
                     // No redirect: the page itself may carry the place in its address-bearing link tags.
                     val head = conn.inputStream.bufferedReader().use { it.readText().take(60_000) }
-                    Regex("!3d($NUM)!4d($NUM)").find(head)?.let { m -> point(m.groupValues[1], m.groupValues[2])?.let { return LinkResult.Found(it.first, it.second) } }
+                    Regex("!3d($NUM)!4d($NUM)").find(head)?.let { m ->
+                        point(
+                            m.groupValues[1],
+                            m.groupValues[2]
+                        )?.let { return LinkResult.Found(it.first, it.second) }
+                    }
                     return null
                 }
             } catch (e: IOException) {

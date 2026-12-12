@@ -1,29 +1,42 @@
 package ir.metromax.data.reference
 
-import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 import android.content.Context
-import ir.metromax.BuildConfig
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import ir.metromax.BuildConfig
+import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 
 @Dao
 interface ReferenceDao {
-    @Query("SELECT * FROM line ORDER BY ref") suspend fun lines(): List<LineEntity>
-    @Query("SELECT * FROM station") suspend fun stations(): List<StationEntity>
-    @Query("SELECT * FROM route") suspend fun routes(): List<RouteEntity>
-    @Query("SELECT * FROM route_stop ORDER BY route_id, seq") suspend fun routeStops(): List<RouteStopEntity>
-    @Query("SELECT * FROM cell_station") suspend fun cellStations(): List<CellStationEntity>
-    @Query("SELECT * FROM neighbor_station") suspend fun neighborStations(): List<NeighborStationEntity>
-    @Query("SELECT * FROM meta") suspend fun meta(): List<MetaEntity>
-    @Query("SELECT * FROM track_bend ORDER BY line_id, station_a, station_b, seq") suspend fun trackBends(): List<TrackBendEntity>
-    @Query("SELECT * FROM tt_pattern") suspend fun ttPatterns(): List<TtPatternEntity>
-    @Query("SELECT * FROM tt_pattern_stop ORDER BY pattern_id, seq") suspend fun ttPatternStops(): List<TtPatternStopEntity>
-    @Query("SELECT * FROM tt_trip ORDER BY pattern_id, start_s") suspend fun ttTrips(): List<TtTripEntity>
-    @Query("SELECT * FROM line_time") suspend fun lineTimes(): List<LineTimeEntity>
-    @Query("SELECT * FROM geo_track ORDER BY line_id, station_a, station_b, seq") suspend fun geoTracks(): List<GeoTrackEntity>
+    @Query("SELECT * FROM line ORDER BY ref")
+    suspend fun lines(): List<LineEntity>
+    @Query("SELECT * FROM station")
+    suspend fun stations(): List<StationEntity>
+    @Query("SELECT * FROM route")
+    suspend fun routes(): List<RouteEntity>
+    @Query("SELECT * FROM route_stop ORDER BY route_id, seq")
+    suspend fun routeStops(): List<RouteStopEntity>
+    @Query("SELECT * FROM cell_station")
+    suspend fun cellStations(): List<CellStationEntity>
+    @Query("SELECT * FROM neighbor_station")
+    suspend fun neighborStations(): List<NeighborStationEntity>
+    @Query("SELECT * FROM meta")
+    suspend fun meta(): List<MetaEntity>
+    @Query("SELECT * FROM track_bend ORDER BY line_id, station_a, station_b, seq")
+    suspend fun trackBends(): List<TrackBendEntity>
+    @Query("SELECT * FROM tt_pattern")
+    suspend fun ttPatterns(): List<TtPatternEntity>
+    @Query("SELECT * FROM tt_pattern_stop ORDER BY pattern_id, seq")
+    suspend fun ttPatternStops(): List<TtPatternStopEntity>
+    @Query("SELECT * FROM tt_trip ORDER BY pattern_id, start_s")
+    suspend fun ttTrips(): List<TtTripEntity>
+    @Query("SELECT * FROM line_time")
+    suspend fun lineTimes(): List<LineTimeEntity>
+    @Query("SELECT * FROM geo_track ORDER BY line_id, station_a, station_b, seq")
+    suspend fun geoTracks(): List<GeoTrackEntity>
 }
 
 @Database(
@@ -45,28 +58,36 @@ abstract class ReferenceDatabase : RoomDatabase() {
         private const val ACTIVE = "encrypted_filename"
 
         fun installedVersion(context: Context): Long? =
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(INSTALLED, null)?.toLongOrNull()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(INSTALLED, null)
+                ?.toLongOrNull()
 
         /** Upgrades can use their existing database offline; a missing reference requires activation. */
         fun available(context: Context): Boolean {
             if (BuildConfig.DEBUG) return true
-            val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(ACTIVE, LEGACY_NAME)!!
+            val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(ACTIVE, LEGACY_NAME)!!
             return context.getDatabasePath(name).isFile
         }
 
         /** Old downloads were replaceable cleartext copies. Only retire them after the live database is readable. */
         internal fun retireOldDownloads(context: Context) {
             val directory = java.io.File(context.filesDir, "reference_update")
-            directory.listFiles()?.filter { it.name == "metro-staged.db" || it.name.matches(Regex("metro-[0-9]+\\.db\\.part")) }
+            directory.listFiles()
+                ?.filter { it.name == "metro-staged.db" || it.name.matches(Regex("metro-[0-9]+\\.db\\.part")) }
                 ?.forEach { file -> java.nio.file.Files.deleteIfExists(file.toPath()) }
         }
 
         fun open(context: Context): ReferenceDatabase {
-            if (BuildConfig.DEBUG) return Room.databaseBuilder(context, ReferenceDatabase::class.java, "reference-debug.db")
+            if (BuildConfig.DEBUG) return Room.databaseBuilder(
+                context,
+                ReferenceDatabase::class.java,
+                "reference-debug.db"
+            )
                 .createFromAsset("database/debug-reference.db")
                 .setJournalMode(JournalMode.TRUNCATE)
                 .build()
-            val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(ACTIVE, LEGACY_NAME)!!
+            val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(ACTIVE, LEGACY_NAME)!!
             check(available(context)) { "Reference activation required" }
             return encryptedRoom(context, name)
         }
@@ -77,8 +98,10 @@ abstract class ReferenceDatabase : RoomDatabase() {
 
         /** Publishes a fully closed and validated database in one preferences transaction. */
         internal fun activate(context: Context, name: String, version: Long) {
-            check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString(ACTIVE, name).putString(INSTALLED, version.toString()).commit())
+            check(
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putString(ACTIVE, name).putString(INSTALLED, version.toString()).commit()
+            )
         }
     }
 }

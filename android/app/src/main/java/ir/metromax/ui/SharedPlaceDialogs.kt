@@ -1,7 +1,6 @@
 package ir.metromax.ui
 
 import androidx.compose.foundation.layout.Column
-import ir.metromax.model.distanceM
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -12,9 +11,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
+import ir.metromax.model.distanceM
 import ir.metromax.planner.Place
-import ir.metromax.util.format.persianDigits
 import ir.metromax.ui.trip.pointPlace
+import ir.metromax.util.format.persianDigits
 import java.util.Locale
 
 /**
@@ -33,7 +33,11 @@ fun SharedPlaceDialogs(vm: MainViewModel, onTrip: () -> Unit) {
 
     shared?.let { found ->
         val network = reference?.network
-        val place = network?.let { pointPlace(it, found, point, near) } ?: Place(point, found.lat, found.lon)
+        val place = network?.let { pointPlace(it, found, point, near) } ?: Place(
+            point,
+            found.lat,
+            found.lon
+        )
         // Destination by default; with a destination already chosen, this one is the origin.
         val originFirst = places.destination != null && places.origin == null
         fun choose(asOrigin: Boolean) {
@@ -53,7 +57,16 @@ fun SharedPlaceDialogs(vm: MainViewModel, onTrip: () -> Unit) {
             text = {
                 Column {
                     Text(place.name)
-                    Text(persianDigits(String.format(Locale.US, "%.5f ، %.5f", found.lat, found.lon)))
+                    Text(
+                        persianDigits(
+                            String.format(
+                                Locale.US,
+                                "%.5f ، %.5f",
+                                found.lat,
+                                found.lon
+                            )
+                        )
+                    )
                     if (!inCity) Text(stringResource(R.string.place_outside))
                 }
             },

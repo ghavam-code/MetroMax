@@ -1,7 +1,5 @@
 package ir.metromax.ui.components.backgroundguide
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -16,8 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,7 +38,9 @@ fun BackgroundGuideDialog(onOpen: () -> Unit, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.oem_guide_title)) },
         text = {
             Box(
-                Modifier.fillMaxWidth().heightIn(max = GuideGeometry.MAX_CONTENT_HEIGHT.dp)
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = GuideGeometry.MAX_CONTENT_HEIGHT.dp)
                     .verticalScroll(rememberScrollState()),
             ) { PhoneScene(progress) }
         },

@@ -46,17 +46,38 @@ class ServerChatTransport(
     override val connected: StateFlow<Boolean> = _connected.asStateFlow()
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     override val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
+
     /** A sent message and the room read back are merged one at a time, so one's own message is never shown twice. */
     private val merge = Mutex()
     private var poll: Job? = null
 
-    override fun send(room: ChatRoom, text: String, sender: String, avatar: Int, rankTitle: String) {
-        val message = ChatMessage(room.id, text, System.currentTimeMillis(), mine = true, sender = sender, pending = true, avatar = avatar, rankTitle = rankTitle)
+    override fun send(
+        room: ChatRoom,
+        text: String,
+        sender: String,
+        avatar: Int,
+        rankTitle: String
+    ) {
+        val message = ChatMessage(
+            room.id,
+            text,
+            System.currentTimeMillis(),
+            mine = true,
+            sender = sender,
+            pending = true,
+            avatar = avatar,
+            rankTitle = rankTitle
+        )
         _messages.update { capPerRoom(it + message) }
         scope.launch {
             if (!canSend()) return@launch
             val t = token() ?: return@launch
-            val args = ServerApi.args(t, "p_room" to roomJson(room, cityId()), "p_alias" to JsonPrimitive(sender.take(30)), "p_body" to JsonPrimitive(text))
+            val args = ServerApi.args(
+                t,
+                "p_room" to roomJson(room, cityId()),
+                "p_alias" to JsonPrimitive(sender.take(30)),
+                "p_body" to JsonPrimitive(text)
+            )
             merge.withLock {
                 when (val r = ServerApi.call("chat_send", args)) {
                     is ServerResult.Ok -> {
@@ -67,14 +88,24 @@ class ServerChatTransport(
                             _messages.update { list ->
                                 // Read back already (a poll in between): keep that copy only.
                                 if (list.any { it.serverId == id }) list.filter { it !== message }
-                                else list.map { if (it === message) it.copy(pending = false, serverId = id) else it }
+                                else list.map {
+                                    if (it === message) it.copy(
+                                        pending = false,
+                                        serverId = id
+                                    ) else it
+                                }
                             }
                         } else {
                             // Kept on the phone, marked pending (the screen has no place for the reason yet).
-                            Log.w(TAG, "message refused: ${o["reason"]?.jsonPrimitive?.contentOrNull}")
+                            Log.w(
+                                TAG,
+                                "message refused: ${o["reason"]?.jsonPrimitive?.contentOrNull}"
+                            )
                         }
                     }
-                    ServerResult.SessionEnded, ServerResult.Offline, is ServerResult.Failed -> _connected.value = false
+
+                    ServerResult.SessionEnded, ServerResult.Offline, is ServerResult.Failed -> _connected.value =
+                        false
                 }
             }
         }
@@ -97,8 +128,13 @@ class ServerChatTransport(
 
     private suspend fun fetch(room: ChatRoom, after: Long): Long {
         val t = token() ?: return after
-        val r = ServerApi.call("chat_messages", ServerApi.args(t, "p_room" to JsonPrimitive(room.id), "p_after" to JsonPrimitive(after)))
-        if (r !is ServerResult.Ok) { _connected.value = false; return after }
+        val r = ServerApi.call(
+            "chat_messages",
+            ServerApi.args(t, "p_room" to JsonPrimitive(room.id), "p_after" to JsonPrimitive(after))
+        )
+        if (r !is ServerResult.Ok) {
+            _connected.value = false; return after
+        }
         _connected.value = true
         val fresh = parseMessages(room.id, r.value as? JsonArray ?: return after)
         if (fresh.isEmpty()) return after
@@ -113,14 +149,25 @@ class ServerChatTransport(
         scope.launch {
             if (!canSend()) return@launch
             val t = token() ?: return@launch
-            val r = ServerApi.call("chat_report_message", ServerApi.args(t, "p_message" to JsonPrimitive(id), "p_reason" to JsonPrimitive("user")))
+            val r = ServerApi.call(
+                "chat_report_message",
+                ServerApi.args(
+                    t,
+                    "p_message" to JsonPrimitive(id),
+                    "p_reason" to JsonPrimitive("user")
+                )
+            )
             if (r !is ServerResult.Ok) Log.w(TAG, "report not sent: $r")
         }
     }
 
-    override fun clearAll() { _messages.value = emptyList() }
+    override fun clearAll() {
+        _messages.value = emptyList()
+    }
 
-    override fun clearRoom(roomId: String) { _messages.update { list -> list.filter { it.roomId != roomId } } }
+    override fun clearRoom(roomId: String) {
+        _messages.update { list -> list.filter { it.roomId != roomId } }
+    }
 
     companion object {
         private const val RETENTION_MS = 15 * 60_000L
@@ -147,27 +194,31 @@ class ServerChatTransport(
             var result = list
             for (m in fresh) {
                 if (m.serverId in known) continue
-                val waiting = if (m.mine) result.indexOfFirst { it.mine && it.serverId == null && it.roomId == m.roomId && it.text == m.text } else -1
-                result = if (waiting >= 0) result.toMutableList().also { it[waiting] = it[waiting].copy(pending = false, serverId = m.serverId) }
+                val waiting =
+                    if (m.mine) result.indexOfFirst { it.mine && it.serverId == null && it.roomId == m.roomId && it.text == m.text } else -1
+                result = if (waiting >= 0) result.toMutableList()
+                    .also { it[waiting] = it[waiting].copy(pending = false, serverId = m.serverId) }
                 else result + m
             }
             return capPerRoom(result)
         }
 
         /** chat_messages' answer; a row that cannot be read is left out. */
-        fun parseMessages(roomId: String, rows: JsonArray): List<ChatMessage> = rows.mapNotNull { row ->
-            runCatching {
-                val o = row.jsonObject
-                ChatMessage(
-                    roomId = roomId,
-                    text = o["body"]!!.jsonPrimitive.content,
-                    sentAt = OffsetDateTime.parse(o["created_at"]!!.jsonPrimitive.content).toInstant().toEpochMilli(),
-                    mine = o["mine"]?.jsonPrimitive?.booleanOrNull == true,
-                    sender = o["alias"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-                    pending = false,
-                    serverId = o["message_id"]!!.jsonPrimitive.longOrNull!!,
-                )
-            }.getOrNull()
-        }
+        fun parseMessages(roomId: String, rows: JsonArray): List<ChatMessage> =
+            rows.mapNotNull { row ->
+                runCatching {
+                    val o = row.jsonObject
+                    ChatMessage(
+                        roomId = roomId,
+                        text = o["body"]!!.jsonPrimitive.content,
+                        sentAt = OffsetDateTime.parse(o["created_at"]!!.jsonPrimitive.content)
+                            .toInstant().toEpochMilli(),
+                        mine = o["mine"]?.jsonPrimitive?.booleanOrNull == true,
+                        sender = o["alias"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        pending = false,
+                        serverId = o["message_id"]!!.jsonPrimitive.longOrNull!!,
+                    )
+                }.getOrNull()
+            }
     }
 }

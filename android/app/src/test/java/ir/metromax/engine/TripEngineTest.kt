@@ -1,14 +1,9 @@
 package ir.metromax.engine
 
-import ir.metromax.model.CellObservation
-import ir.metromax.model.Line
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.MotionState
 import ir.metromax.model.Rat
-import ir.metromax.model.RadioSnapshot
-import ir.metromax.model.Route
 import ir.metromax.model.ServingKey
-import ir.metromax.model.Station
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -61,7 +56,10 @@ class TripEngineTest : EngineFixture() {
         val events = (2..5).flatMap { visit(engine, it) }
         val pre = events.filterIsInstance<EngineEvent.PreAlarm>().single()
         assertEquals(1, pre.stopsLeft)
-        assertEquals(5, events.filterIsInstance<EngineEvent.DestinationReached>().single().destinationId)
+        assertEquals(
+            5,
+            events.filterIsInstance<EngineEvent.DestinationReached>().single().destinationId
+        )
         // The pre-alarm comes before the destination alarm.
         assertTrue(events.indexOf(pre) < events.indexOfFirst { it is EngineEvent.DestinationReached })
     }
@@ -115,10 +113,23 @@ class TripEngineTest : EngineFixture() {
     fun platformLineDecidesTheNextStationAtAnInterchange() {
         // Cell 300 is station 3's line-2 platform.
         val withPlatform = CellKnowledge(
-            serving = mapOf(ServingKey("432", "11", Rat.LTE, 300L) to listOf(StationLikelihood(3, 1.0, "l2"))) +
-                listOf(1, 2, 4, 5, 10, 11).associate {
-                    ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(StationLikelihood(it, 1.0))
-                },
+            serving = mapOf(
+                ServingKey("432", "11", Rat.LTE, 300L) to listOf(
+                    StationLikelihood(
+                        3,
+                        1.0,
+                        "l2"
+                    )
+                )
+            ) +
+                    listOf(1, 2, 4, 5, 10, 11).associate {
+                        ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(
+                            StationLikelihood(
+                                it,
+                                1.0
+                            )
+                        )
+                    },
             neighbor = emptyMap(),
         )
         val engine = TrackingEngine(network, withPlatform, relaxed)
@@ -132,13 +143,19 @@ class TripEngineTest : EngineFixture() {
     fun wrongPlatformIsWarnedBeforeBoarding() {
         // Cell 203 = station 3's platform towards A (route l1b), heard by both SIMs.
         val sided = CellKnowledge(
-            serving = listOf("11", "35").associate { ServingKey("432", it, Rat.LTE, 203L) to listOf(StationLikelihood(3, 1.0, "l1", "l1b")) },
+            serving = listOf("11", "35").associate {
+                ServingKey("432", it, Rat.LTE, 203L) to listOf(
+                    StationLikelihood(3, 1.0, "l1", "l1b")
+                )
+            },
             neighbor = emptyMap(),
         )
         val engine = TrackingEngine(network, sided, relaxed)
         engine.startTrip(Trip(destinationId = 5, originId = 3))     // wants 3 -> 4 -> 5
-        val events = (1..3).flatMap { scan(engine, MotionState.STILL, cell(203), cell(203, "35", 1)).events }
-        val warning = events.filterIsInstance<EngineEvent.OffRoute>().single()   // once, not every scan
+        val events =
+            (1..3).flatMap { scan(engine, MotionState.STILL, cell(203), cell(203, "35", 1)).events }
+        val warning =
+            events.filterIsInstance<EngineEvent.OffRoute>().single()   // once, not every scan
         assertTrue(warning.wrongDirection)
         assertEquals(4, warning.expectedNextId)
     }
@@ -146,7 +163,16 @@ class TripEngineTest : EngineFixture() {
     @Test
     fun withOneSimTheWrongPlatformNeedsSeveralScansInARow() {
         val sided = CellKnowledge(
-            serving = mapOf(ServingKey("432", "11", Rat.LTE, 203L) to listOf(StationLikelihood(3, 1.0, "l1", "l1b"))),
+            serving = mapOf(
+                ServingKey("432", "11", Rat.LTE, 203L) to listOf(
+                    StationLikelihood(
+                        3,
+                        1.0,
+                        "l1",
+                        "l1b"
+                    )
+                )
+            ),
             neighbor = emptyMap(),
         )
         val engine = TrackingEngine(network, sided, relaxed)
@@ -163,7 +189,8 @@ class TripEngineTest : EngineFixture() {
         visit(engine, 1)
         engine.startTrip(Trip(destinationId = 3))
         // Cell 999 names no station (the wrong-way station has no data for this operator).
-        val events = (1..130).flatMap { scan(engine, MotionState.MOVING, cell(999)).events }   // 6.5 minutes
+        val events =
+            (1..130).flatMap { scan(engine, MotionState.MOVING, cell(999)).events }   // 6.5 minutes
         val overdue = events.filterIsInstance<EngineEvent.Overdue>().single()
         assertEquals(1, overdue.fromStationId)
         assertEquals(2, overdue.expectedNextId)
@@ -197,8 +224,24 @@ class TripEngineTest : EngineFixture() {
         // Molavi, Nov 2026: a cell wrongly tagged with the opposite direction, heard on a
         // train that had just come from the previous station of the planned direction.
         val sided = CellKnowledge(
-            serving = mapOf(ServingKey("432", "11", Rat.LTE, 203L) to listOf(StationLikelihood(3, 1.0, "l1", "l1b"))) +
-                listOf(1, 2, 4, 5).associate { ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(StationLikelihood(it, 1.0)) },
+            serving = mapOf(
+                ServingKey("432", "11", Rat.LTE, 203L) to listOf(
+                    StationLikelihood(
+                        3,
+                        1.0,
+                        "l1",
+                        "l1b"
+                    )
+                )
+            ) +
+                    listOf(1, 2, 4, 5).associate {
+                        ServingKey(
+                            "432",
+                            "11",
+                            Rat.LTE,
+                            100L + it
+                        ) to listOf(StationLikelihood(it, 1.0))
+                    },
             neighbor = emptyMap(),
         )
         val engine = TrackingEngine(network, sided, relaxed)

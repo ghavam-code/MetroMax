@@ -10,7 +10,8 @@ plugins {
 }
 
 val expiresOn = "2027-03-04"
-val expiresAt = LocalDate.parse(expiresOn).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().toEpochMilli()
+val expiresAt =
+    LocalDate.parse(expiresOn).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().toEpochMilli()
 
 val releaseSigner = providers.gradleProperty("metromaxReleaseSignerSha256")
     .orElse("D2:58:E4:09:10:2A:85:4F:80:40:22:69:26:D2:1D:C1:E5:64:9F:62:69:A1:A5:63:50:04:34:D4:80:DF:C9:F7")
@@ -29,8 +30,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 136
-        versionName = "1.1.130"
+        versionCode = 137
+        versionName = "1.1.131"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -46,7 +47,11 @@ android {
         // The online database (Supabase). The publishable key is meant to be in apps: it can only do what the row level
         // security of each table allows (read the metro data, add uploads). The database password never goes here.
         buildConfigField("String", "SUPABASE_URL", "\"https://$productionSupabaseHost\"")
-        buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_9Ql9D18qwJmA22116MkV7A_9LzrLKtn\"")
+        buildConfigField(
+            "String",
+            "SUPABASE_KEY",
+            "\"sb_publishable_9Ql9D18qwJmA22116MkV7A_9LzrLKtn\""
+        )
         // SHA-256 of the certificate the published APKs are signed with: a copy signed by anyone else refuses to run.
         buildConfigField("String", "SIGNER_SHA256", "\"\"")
     }
@@ -60,7 +65,10 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 
@@ -115,12 +123,17 @@ android {
 
 // Use the checked-in reference for offline development; metro.db itself is ignored in every APK.
 abstract class PrepareDebugReference : DefaultTask() {
-    @get:InputFile abstract val database: RegularFileProperty
-    @get:OutputDirectory abstract val assets: DirectoryProperty
+    @get:InputFile
+    abstract val database: RegularFileProperty
+    @get:OutputDirectory
+    abstract val assets: DirectoryProperty
 
     @TaskAction
     fun copyReference() {
-        database.get().asFile.copyTo(assets.file("database/debug-reference.db").get().asFile, overwrite = true)
+        database.get().asFile.copyTo(
+            assets.file("database/debug-reference.db").get().asFile,
+            overwrite = true
+        )
     }
 }
 
@@ -131,21 +144,28 @@ val prepareDebugReference = tasks.register<PrepareDebugReference>("prepareDebugR
 
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(prepareDebugReference, PrepareDebugReference::assets)
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            prepareDebugReference,
+            PrepareDebugReference::assets
+        )
     }
     onVariants(selector().withBuildType("release")) { variant ->
         val fingerprint = releaseSigner.get()
         require(fingerprint.matches(Regex("[0-9a-fA-F]{64}"))) { "Set a valid metromaxReleaseSignerSha256." }
-        variant.buildConfigFields?.put("SIGNER_SHA256", com.android.build.api.variant.BuildConfigField(
-            "String", "\"$fingerprint\"", null,
-        ))
-        val validateExpiry = tasks.register("validate${variant.name.replaceFirstChar(Char::uppercaseChar)}Expiry") {
-            val expiry = expiresAt
-            doLast { require(expiry > System.currentTimeMillis()) { "Update expiresOn before building a release." } }
-        }
-        tasks.matching { it.name == "generate${variant.name.replaceFirstChar(Char::uppercaseChar)}BuildConfig" }.configureEach {
-            dependsOn(validateExpiry)
-        }
+        variant.buildConfigFields?.put(
+            "SIGNER_SHA256", com.android.build.api.variant.BuildConfigField(
+                "String", "\"$fingerprint\"", null,
+            )
+        )
+        val validateExpiry =
+            tasks.register("validate${variant.name.replaceFirstChar(Char::uppercaseChar)}Expiry") {
+                val expiry = expiresAt
+                doLast { require(expiry > System.currentTimeMillis()) { "Update expiresOn before building a release." } }
+            }
+        tasks.matching { it.name == "generate${variant.name.replaceFirstChar(Char::uppercaseChar)}BuildConfig" }
+            .configureEach {
+                dependsOn(validateExpiry)
+            }
     }
 }
 
@@ -154,7 +174,12 @@ tasks.withType<Test>().configureEach {
     systemProperty("metromax.repo", rootProject.projectDir.parentFile.absolutePath)
     // RideReplayTest: -Dmetromax.ride=<exported ride.json> replays that one file.
     System.getProperty("metromax.ride")?.let { systemProperty("metromax.ride", it) }
-    for (key in listOf("metromax.db", "metromax.rides", "metromax.report", "metromax.flips")) System.getProperty(key)?.let { systemProperty(key, it) }
+    for (key in listOf(
+        "metromax.db",
+        "metromax.rides",
+        "metromax.report",
+        "metromax.flips"
+    )) System.getProperty(key)?.let { systemProperty(key, it) }
 }
 
 room {

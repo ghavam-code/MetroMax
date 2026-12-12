@@ -1,23 +1,20 @@
 package ir.metromax.ui.map
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.AbsoluteAlignment
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.graphicsLayer
 import ir.metromax.ui.components.rememberPulse
 
 /**
@@ -29,8 +26,16 @@ import ir.metromax.ui.components.rememberPulse
  */
 @Composable
 internal fun BoxScope.MarkerLayer(
-    scale: Float, offsetNow: () -> Offset, marker: () -> Offset, hasMarker: Boolean, pulsing: Boolean, heading: Offset,
-    ownPosition: TrackPoint?, ownColor: Color?, dot: Color, gpsPoint: Offset? = null,
+    scaleNow: () -> Float,
+    offsetNow: () -> Offset,
+    marker: () -> Offset,
+    hasMarker: Boolean,
+    pulsing: Boolean,
+    heading: Offset,
+    ownPosition: TrackPoint?,
+    ownColor: Color?,
+    dot: Color,
+    gpsPoint: Offset? = null,
 ) {
     // The GPS dot (a BRT stop): its own colour, and it pulses for as long as it is shown.
     val gpsPulse = rememberPulse(gpsPoint != null, periodMs = 1_200, everyMs = PULSE_EVERY_MS)
@@ -38,9 +43,11 @@ internal fun BoxScope.MarkerLayer(
         val density = LocalDensity.current
         val (base, grow) = with(density) { MARKER_DOT.toPx() to HALO_GROW.toPx() }
         Box(
-            Modifier.align(AbsoluteAlignment.TopLeft).size(with(density) { ((base + grow) * 2).toDp() })
+            Modifier
+                .align(AbsoluteAlignment.TopLeft)
+                .size(with(density) { ((base + grow) * 2).toDp() })
                 .graphicsLayer {
-                    val c = gpsPoint * scale + offsetNow()
+                    val c = gpsPoint * scaleNow() + offsetNow()
                     translationX = c.x - size.width / 2
                     translationY = c.y - size.height / 2
                     val p = gpsPulse.value
@@ -59,9 +66,11 @@ internal fun BoxScope.MarkerLayer(
         val (base, grow) = with(density) { MARKER_DOT.toPx() to HALO_GROW.toPx() }
         val halo = dot.copy(alpha = 0.45f)
         Box(
-            Modifier.align(AbsoluteAlignment.TopLeft).size(with(density) { ((base + grow) * 2).toDp() })
+            Modifier
+                .align(AbsoluteAlignment.TopLeft)
+                .size(with(density) { ((base + grow) * 2).toDp() })
                 .graphicsLayer {
-                    val c = marker() * scale + offsetNow()
+                    val c = marker() * scaleNow() + offsetNow()
                     translationX = c.x - size.width / 2
                     translationY = c.y - size.height / 2
                     val p = pulse.value
@@ -74,13 +83,23 @@ internal fun BoxScope.MarkerLayer(
         )
     }
     val outline = trainOutline(MaterialTheme.colorScheme.surface)
-    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+    Canvas(Modifier
+        .fillMaxSize()
+        .graphicsLayer()) {
         val o = offsetNow()
-        val toScreen = { p: Offset -> p * scale + o }
+        val toScreen = { p: Offset -> p * scaleNow() + o }
         val m = marker()
-        val together = hasMarker && ownPosition != null && (ownPosition.position - m).getDistance() <= OWN_TRAIN_SNAP
+        val together =
+            hasMarker && ownPosition != null && (ownPosition.position - m).getDistance() <= OWN_TRAIN_SNAP
         if (ownPosition != null && ownColor != null && !together) {
-            drawTrain(toScreen(ownPosition.position), ownPosition.direction, 10.dp.toPx(), ownColor, own = true, outline = outline)
+            drawTrain(
+                toScreen(ownPosition.position),
+                ownPosition.direction,
+                10.dp.toPx(),
+                ownColor,
+                own = true,
+                outline = outline
+            )
         }
         gpsPoint?.let { g ->
             val gc = toScreen(g)
@@ -91,7 +110,13 @@ internal fun BoxScope.MarkerLayer(
         val c = toScreen(m)
         val base = MARKER_DOT.toPx()
         if (together && ownColor != null) {
-            drawTrain(c, heading.takeIf { it != Offset.Zero } ?: ownPosition.direction, 14.dp.toPx(), ownColor, own = true, outline = outline)
+            drawTrain(
+                c,
+                heading.takeIf { it != Offset.Zero } ?: ownPosition.direction,
+                14.dp.toPx(),
+                ownColor,
+                own = true,
+                outline = outline)
             drawCircle(Color.White, 5.dp.toPx(), c)
             drawCircle(dot, 4.dp.toPx(), c)
         } else {

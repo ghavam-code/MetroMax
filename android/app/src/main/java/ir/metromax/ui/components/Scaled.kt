@@ -1,22 +1,22 @@
 package ir.metromax.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,11 +60,18 @@ fun TextDisc(
 ) {
     val side = size.withFont()
     Box(
-        modifier.defaultMinSize(minWidth = side, minHeight = side).background(color, shape).padding(horizontal = 4.dp),
+        modifier
+            .defaultMinSize(minWidth = side, minHeight = side)
+            .background(color, shape)
+            .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text, color = textColor, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
+            text,
+            color = textColor,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
             style = MaterialTheme.typography.labelLarge,
         )
     }
@@ -73,7 +80,9 @@ fun TextDisc(
 /** A dot that stays the same size: purely visual marks (no text) never need to grow. */
 @Composable
 fun Dot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) {
-    Box(modifier.size(size).background(color, CircleShape))
+    Box(modifier
+        .size(size)
+        .background(color, CircleShape))
 }
 
 /**
@@ -90,7 +99,11 @@ fun ActionRow(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val need = minWidth.withFont() * actions.size + spacing * (actions.size - 1)
         if (maxWidth >= need) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 actions.forEach { it(Modifier.weight(1f)) }
             }
         } else {
@@ -115,7 +128,11 @@ fun CenteredPage(
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(contentPadding),
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(contentPadding),
             horizontalAlignment = horizontalAlignment,
             verticalArrangement = verticalArrangement,
             content = content,

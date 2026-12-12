@@ -49,16 +49,26 @@ class ScheduleWatch(
         val onBrt = controller.state.value.transit == TransitMode.BRT
         val match = matcher?.currentMatch(nowS)?.takeIf { m ->
             !onBrt && (estimate.lineId == null || estimate.lineId == m.train.lineId) &&
-                (estimate.stationId == null || m.train.pattern.serves(estimate.stationId))
+                    (estimate.stationId == null || m.train.pattern.serves(estimate.stationId))
         }
         // On the BRT: on board once the bus left a station on this ride, else waiting at the stop.
         val ride = if (!onBrt) null else BrtRide(
             onBoard = estimate.previousStationId != null,
             measuredHopsS = brtHops(),
-            sinceDepartS = estimate.departedAtMillis.takeIf { it > 0 }?.let { ((now - it) / 1000).toInt() } ?: 0,
+            sinceDepartS = estimate.departedAtMillis.takeIf { it > 0 }
+                ?.let { ((now - it) / 1000).toInt() } ?: 0,
         )
         return withContext(Dispatchers.Default) {
-            runCatching { adv.info(estimate.trip?.plan, estimate.stationId, match, nowS, TehranClock.dayType(now), ride) }
+            runCatching {
+                adv.info(
+                    estimate.trip?.plan,
+                    estimate.stationId,
+                    match,
+                    nowS,
+                    TehranClock.dayType(now),
+                    ride
+                )
+            }
                 .onFailure { Log.e("ScheduleWatch", "schedule failed", it) }.getOrNull()
         }
     }
@@ -74,10 +84,17 @@ class ScheduleWatch(
     fun onArrival(stationId: Int, estimate: Estimate?) {
         val m = matcher ?: return
         val now = System.currentTimeMillis()
-        val match = m.onArrival(stationId, estimate?.travelRouteId, TehranClock.secondOfDay(now), TehranClock.dayType(now))
+        val match = m.onArrival(
+            stationId,
+            estimate?.travelRouteId,
+            TehranClock.secondOfDay(now),
+            TehranClock.dayType(now)
+        )
             ?: return
-        rideLog.log(EventType.TRAIN, stationId, match.train.lineId, match.delayS.toDouble(),
+        rideLog.log(
+            EventType.TRAIN, stationId, match.train.lineId, match.delayS.toDouble(),
             "trip=${match.train.tripNo} pattern=${match.train.pattern.id} route=${match.train.routeId} " +
-                "n=${match.observations} headway=${match.headwayS} reliable=${match.reliable}")
+                    "n=${match.observations} headway=${match.headwayS} reliable=${match.reliable}"
+        )
     }
 }

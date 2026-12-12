@@ -36,13 +36,22 @@ class KycStore(private val context: Context) {
         runCatching {
             // First only the size, to decode a smaller copy than the camera's full picture.
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            context.contentResolver.openInputStream(source)
+                ?.use { BitmapFactory.decodeStream(it, null, bounds) }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching false
-            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, MAX_SIDE) }
-            val decoded = context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, options) }
+            val options = BitmapFactory.Options()
+                .apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, MAX_SIDE) }
+            val decoded = context.contentResolver.openInputStream(source)
+                ?.use { BitmapFactory.decodeStream(it, null, options) }
                 ?: return@runCatching false
             val (w, h) = scaledSize(decoded.width, decoded.height, MAX_SIDE)
-            val bitmap = if (w == decoded.width && h == decoded.height) decoded else Bitmap.createScaledBitmap(decoded, w, h, true)
+            val bitmap =
+                if (w == decoded.width && h == decoded.height) decoded else Bitmap.createScaledBitmap(
+                    decoded,
+                    w,
+                    h,
+                    true
+                )
             dir.mkdirs()
             val partial = File(dir, doc.fileName + ".part")
             partial.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }
@@ -56,7 +65,9 @@ class KycStore(private val context: Context) {
     }
 
     /** Removes the document (withdrawn, or rejected). */
-    fun delete(doc: KycDoc) { runCatching { file(doc).delete() } }
+    fun delete(doc: KycDoc) {
+        runCatching { file(doc).delete() }
+    }
 
     fun deleteAll() = KycDoc.entries.forEach(::delete)
 

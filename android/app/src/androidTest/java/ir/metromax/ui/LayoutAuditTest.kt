@@ -1,8 +1,6 @@
 package ir.metromax.ui
 
 import android.graphics.Bitmap
-import ir.metromax.model.City
-import ir.metromax.ui.intro.IntroScreen
 import android.os.Build
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -10,6 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,38 +48,37 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ir.metromax.MetroApp
+import ir.metromax.data.reference.MetroCatalog
 import ir.metromax.data.settings.ThemeMode
 import ir.metromax.engine.Candidate
 import ir.metromax.engine.Estimate
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.padding
+import ir.metromax.engine.TransferInstruction
+import ir.metromax.history.Collections
 import ir.metromax.history.Ride
 import ir.metromax.history.StationCollection
-import ir.metromax.history.Collections
-import ir.metromax.data.reference.MetroCatalog
-import ir.metromax.planner.FavouriteTrip
-import ir.metromax.planner.SavedPlace
-import ir.metromax.ui.medals.MedalsContent
-import ir.metromax.ui.trip.FavouriteList
 import ir.metromax.history.TravelPage
 import ir.metromax.history.Visit
-import ir.metromax.ui.guide.StoryCard
-import ir.metromax.ui.history.TravelContent
-import ir.metromax.ui.games.DuelGame
-import ir.metromax.ui.games.DuelScreen
-import ir.metromax.ui.games.GamesViewModel
-import ir.metromax.engine.TransferInstruction
-import ir.metromax.tracking.alarm.AlarmKind
+import ir.metromax.model.City
 import ir.metromax.model.MotionState
+import ir.metromax.planner.FavouriteTrip
+import ir.metromax.planner.SavedPlace
 import ir.metromax.profile.Access
 import ir.metromax.profile.Need
 import ir.metromax.profile.Profile
+import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.ui.components.LocalReducedMotion
 import ir.metromax.ui.components.StationSearchDialog
 import ir.metromax.ui.components.backgroundguide.BackgroundGuideDialog
+import ir.metromax.ui.games.DuelGame
+import ir.metromax.ui.games.DuelScreen
+import ir.metromax.ui.games.GamesViewModel
+import ir.metromax.ui.guide.StoryCard
+import ir.metromax.ui.history.TravelContent
+import ir.metromax.ui.intro.IntroScreen
+import ir.metromax.ui.medals.MedalsContent
 import ir.metromax.ui.theme.MetroTheme
+import ir.metromax.ui.trip.FavouriteList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -122,16 +122,21 @@ class LayoutAuditTest {
     private val targetContext get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val app get() = targetContext.applicationContext as MetroApp
     private val reportFile: File by lazy {
-        File(targetContext.filesDir, "audit").apply { deleteRecursively(); mkdirs() }.resolve("report.txt")
+        File(targetContext.filesDir, "audit").apply { deleteRecursively(); mkdirs() }
+            .resolve("report.txt")
     }
     private val shotDir: File by lazy {
-        File(targetContext.getExternalFilesDir(null) ?: targetContext.filesDir, "audit").apply { deleteRecursively(); mkdirs() }
+        File(
+            targetContext.getExternalFilesDir(null) ?: targetContext.filesDir,
+            "audit"
+        ).apply { deleteRecursively(); mkdirs() }
     }
 
     @Test
     fun everySectionFitsAtEveryFontSize() {
         val only = args.getString("sections")?.split(',')?.map(String::trim)?.toSet()
-        val caseFilter = args.getString("cases")?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.toSet()
+        val caseFilter =
+            args.getString("cases")?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.toSet()
         val runCases = cases.filterIndexed { i, _ -> caseFilter == null || i in caseFilter }
         val screens = allScreens().filter { only == null || it.key in only }
         val shots = args.getString("shots") != "false"
@@ -141,20 +146,40 @@ class LayoutAuditTest {
             key(case, current) {
                 DeviceConfigurationOverride(
                     DeviceConfigurationOverride.FontScale(case.fontScale) then
-                        DeviceConfigurationOverride.ForcedSize(DpSize(case.width.dp, case.height.dp)),
+                            DeviceConfigurationOverride.ForcedSize(
+                                DpSize(
+                                    case.width.dp,
+                                    case.height.dp
+                                )
+                            ),
                 ) {
                     MetroTheme(ThemeMode.DARK) {
                         CompositionLocalProvider(LocalReducedMotion provides true) {
-                            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                            Surface(
+                                Modifier.fillMaxSize(),
+                                color = MaterialTheme.colorScheme.background
+                            ) {
                                 val s = current
                                 if (s.shell) {
                                     // As in AppShell: the bar on top (tracking on, Pro, unread: its tallest form), the section below.
                                     Column(Modifier.fillMaxSize()) {
-                                        BrandBar(sectionOf(s.key.substringBefore('_')), running = true, pro = true, unread = true, onMenu = {})
-                                        Box(Modifier.weight(1f).fillMaxWidth().testTag(SCREEN)) { s.content() }
+                                        BrandBar(
+                                            sectionOf(s.key.substringBefore('_')),
+                                            running = true,
+                                            pro = true,
+                                            unread = true,
+                                            onMenu = {})
+                                        Box(
+                                            Modifier
+                                                .weight(1f)
+                                                .fillMaxWidth()
+                                                .testTag(SCREEN)
+                                        ) { s.content() }
                                     }
                                 } else {
-                                    Box(Modifier.fillMaxSize().testTag(SCREEN)) { s.content() }
+                                    Box(Modifier
+                                        .fillMaxSize()
+                                        .testTag(SCREEN)) { s.content() }
                                 }
                             }
                         }
@@ -174,7 +199,11 @@ class LayoutAuditTest {
                 found += audit()
                 if (shots) shot("${s.key}_${c}_0")
                 found += scrollThrough { page -> if (shots && page < 3) shot("${s.key}_${c}_${page + 1}") }
-            }.onFailure { found += "ERROR ${it.javaClass.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(160)}" }
+            }.onFailure {
+                found += "ERROR ${it.javaClass.simpleName}: ${
+                    it.message?.lineSequence()?.firstOrNull()?.take(160)
+                }"
+            }
             serious += found.count { !it.startsWith("TRUNC") }
             reportFile.appendText(buildString {
                 append("== ${s.key} @ $c (${found.size})\n")
@@ -182,25 +211,45 @@ class LayoutAuditTest {
             })
         }
         reportFile.appendText("serious=$serious\n")
-        if (args.getString("strict") == "true") assertTrue("layout problems: $serious (see files/audit/report.txt)", serious == 0)
+        if (args.getString("strict") == "true") assertTrue(
+            "layout problems: $serious (see files/audit/report.txt)",
+            serious == 0
+        )
     }
 
     /** The alarm with a real network: the station sign, and the line card or the passed station. */
     @Composable
     private fun LongRing(kind: AlarmKind, quiz: Boolean) {
         val network = remember { runBlocking { app.container.reference.get().network } }
-        val long = remember(network) { network.stationById.values.sortedByDescending { it.nameFa.length } }
+        val long =
+            remember(network) { network.stationById.values.sortedByDescending { it.nameFa.length } }
         val line = network.linesOf(long[0].id).first()
-        RingScreen("تعویض خط", "متن هشدار", quiz = quiz,
+        RingScreen(
+            "تعویض خط",
+            "متن هشدار",
+            quiz = quiz,
             overshoot = if (kind == AlarmKind.DESTINATION) listOf(long[1].id) else emptyList(),
-            network = network, onDismiss = {}, destinationId = long[0].id, kind = kind, stationId = long[0].id,
-            transfer = if (kind == AlarmKind.TRANSFER) TransferInstruction(long[0].id, null, line.id, null, long[2].id, null) else null)
+            network = network,
+            onDismiss = {},
+            destinationId = long[0].id,
+            kind = kind,
+            stationId = long[0].id,
+            transfer = if (kind == AlarmKind.TRANSFER) TransferInstruction(
+                long[0].id,
+                null,
+                line.id,
+                null,
+                long[2].id,
+                null
+            ) else null
+        )
     }
 
     /** A game for two, the sudoku already made. */
     @Composable
     private fun DuelDemo(game: DuelGame) {
-        val vm = remember { GamesViewModel().also { if (game == DuelGame.SUDOKU) it.newSudoku(40) } }
+        val vm =
+            remember { GamesViewModel().also { if (game == DuelGame.SUDOKU) it.newSudoku(40) } }
         DuelScreen(game, vm, onClose = {})
     }
 
@@ -208,59 +257,128 @@ class LayoutAuditTest {
     @Composable
     private fun TravelDemo() {
         val network = remember { runBlocking { app.container.reference.get().network } }
-        val long = remember(network) { network.stationById.values.sortedByDescending { it.nameFa.length }.map { it.id } }
+        val long = remember(network) {
+            network.stationById.values.sortedByDescending { it.nameFa.length }.map { it.id }
+        }
         val now = remember { System.currentTimeMillis() }
         val rides = remember(network) {
             (0 until 40).map { i ->
                 val line = network.lines[i % 4].id
-                Ride((0..3).map { k -> Visit(long[(i + k) % 6], now - i * 3_600_000L * 9 + k * 4_000_000L, line) })
+                Ride((0..3).map { k ->
+                    Visit(
+                        long[(i + k) % 6],
+                        now - i * 3_600_000L * 9 + k * 4_000_000L,
+                        line
+                    )
+                })
             }
         }
-        TravelContent(TravelPage.of(rides, now) { _, _ -> 900.0 }, { network.stationById[it]?.nameFa }, { network.lineById[it] }, onDelete = {})
+        TravelContent(
+            TravelPage.of(rides, now) { _, _ -> 900.0 },
+            { network.stationById[it]?.nameFa },
+            { network.lineById[it] },
+            onDelete = {})
     }
 
     private fun demoCollections(catalog: MetroCatalog): Collections {
-        val first = StationCollection.of(catalog.network, emptySet()).first { catalog.cityOf(it.line.id) == City.TEHRAN }
-        return Collections.of(catalog, first.stationIds.toSet(), setOf(first.line.id, "mashhad-1"), City.TEHRAN)
+        val first = StationCollection.of(catalog.network, emptySet())
+            .first { catalog.cityOf(it.line.id) == City.TEHRAN }
+        return Collections.of(
+            catalog,
+            first.stationIds.toSet(),
+            setOf(first.line.id, "mashhad-1"),
+            City.TEHRAN
+        )
     }
 
     @Composable
     private fun MedalsDemo() {
         val catalog = remember { runBlocking { app.container.reference.catalog() } }
         val collections = remember(catalog) { demoCollections(catalog) }
-        MedalsContent(collections, catalog.network.stationById, openLine = collections.badges.first())
+        MedalsContent(
+            collections,
+            catalog.network.stationById,
+            openLine = collections.badges.first()
+        )
     }
 
     /** The saved trips with long names. */
     @Composable
     private fun FavouritesDemo() {
         val place = SavedPlace("فرودگاه مهرآباد ترمینال‌های ۴ و ۶", 35.7, 51.3, 1)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-            FavouriteList((1..3).map { FavouriteTrip(it.toLong(), "tehran", "خانهٔ مادرم", place, place) }, full = false, {}, {}, {})
+        Column(Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)) {
+            FavouriteList((1..3).map {
+                FavouriteTrip(
+                    it.toLong(),
+                    "tehran",
+                    "خانهٔ مادرم",
+                    place,
+                    place
+                )
+            }, full = false, {}, {}, {})
         }
     }
 
     @Composable
     private fun StoryDemo() {
         val book = remember { runBlocking { app.container.stories.get() } }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Column(Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)) {
             StoryCard(book.stories.maxByOrNull { it.story.length }!!)
         }
     }
 
     private fun allScreens(): List<Screen> {
-        val longText = "مترومکس برای این کار باید در پس‌زمینه کار کند؛ اگر گوشی آن را ببندد، رسیدن به ایستگاه مقصد را خبر نمی‌دهد."
-        return AppSections.map { s -> Screen(s.key, true) { val nav = remember { AppNav(s.key) }; s.content(nav) } } + listOf(
+        val longText =
+            "مترومکس برای این کار باید در پس‌زمینه کار کند؛ اگر گوشی آن را ببندد، رسیدن به ایستگاه مقصد را خبر نمی‌دهد."
+        return AppSections.map { s ->
+            Screen(s.key, true) {
+                val nav = remember { AppNav(s.key) }; s.content(nav)
+            }
+        } + listOf(
             // The live and trip sections in the middle of a ride, with the longest station names there are.
-            Screen("live_riding", true) { Riding(); val nav = remember { AppNav(SectionKeys.LIVE) }; sectionOf(SectionKeys.LIVE).content(nav) },
-            Screen("trip_riding", true) { Riding(); val nav = remember { AppNav(SectionKeys.TRIP) }; sectionOf(SectionKeys.TRIP).content(nav) },
+            Screen("live_riding", true) {
+                Riding();
+                val nav =
+                    remember { AppNav(SectionKeys.LIVE) }; sectionOf(SectionKeys.LIVE).content(nav)
+            },
+            Screen("trip_riding", true) {
+                Riding();
+                val nav =
+                    remember { AppNav(SectionKeys.TRIP) }; sectionOf(SectionKeys.TRIP).content(nav)
+            },
             Screen("_menu", false) {
-                MenuSheet(AppSections.first(), Profile(firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد"), admin = true,
-                    unread = 12, inboxUnread = 3, access = Access.NONE) {}
+                MenuSheet(
+                    AppSections.first(),
+                    Profile(firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد"),
+                    admin = true,
+                    unread = 12,
+                    inboxUnread = 3,
+                    access = Access.NONE
+                ) {}
             },
             Screen("_locked", true) { LockedSection(Need.PRO_KYC1, Access.NONE) {} },
-            Screen("_ring", false) { RingScreen("رسیدید: تجریش", "پیاده شوید؛ مقصد شما همین ایستگاه است.", quiz = false, overshoot = emptyList(), network = null, onDismiss = {}) },
-            Screen("_ring_quiz", false) { RingScreen("رسیدید: تجریش", "پیاده شوید؛ مقصد شما همین ایستگاه است.", quiz = true, overshoot = emptyList(), network = null, onDismiss = {}) },
+            Screen("_ring", false) {
+                RingScreen(
+                    "رسیدید: تجریش",
+                    "پیاده شوید؛ مقصد شما همین ایستگاه است.",
+                    quiz = false,
+                    overshoot = emptyList(),
+                    network = null,
+                    onDismiss = {})
+            },
+            Screen("_ring_quiz", false) {
+                RingScreen(
+                    "رسیدید: تجریش",
+                    "پیاده شوید؛ مقصد شما همین ایستگاه است.",
+                    quiz = true,
+                    overshoot = emptyList(),
+                    network = null,
+                    onDismiss = {})
+            },
             Screen("_ring_transfer", false) { LongRing(AlarmKind.TRANSFER, quiz = false) },
             Screen("_ring_passed_quiz", false) { LongRing(AlarmKind.DESTINATION, quiz = true) },
             Screen("_travel", false) { TravelDemo() },
@@ -283,16 +401,28 @@ class LayoutAuditTest {
             // Dialogs: their own window, measured against it.
             Screen("_dialog_confirm", false) {
                 AlertDialog(
-                    onDismissRequest = {}, title = { Text("لغو سفر به ایستگاه شهید بهشتی؟") }, text = { Text(longText) },
+                    onDismissRequest = {},
+                    title = { Text("لغو سفر به ایستگاه شهید بهشتی؟") },
+                    text = { Text(longText) },
                     confirmButton = { TextButton(onClick = {}) { Text("بله، سفر را لغو کن") } },
                     dismissButton = { TextButton(onClick = {}) { Text("نه، ادامه بده") } },
                 )
             },
             Screen("_dialog_station", false) {
                 val network = remember { runBlocking { app.container.reference.get().network } }
-                StationSearchDialog(network, onDismiss = {}, onSelect = {}, modeFilter = true, pins = network.stationById.keys.take(3), onPinsChange = {})
+                StationSearchDialog(
+                    network,
+                    onDismiss = {},
+                    onSelect = {},
+                    modeFilter = true,
+                    pins = network.stationById.keys.take(3),
+                    onPinsChange = {})
             },
-            Screen("_dialog_background", false) { BackgroundGuideDialog(onOpen = {}, onDismiss = {}) },
+            Screen("_dialog_background", false) {
+                BackgroundGuideDialog(
+                    onOpen = {},
+                    onDismiss = {})
+            },
         )
     }
 
@@ -300,15 +430,23 @@ class LayoutAuditTest {
     private fun scrollThrough(onPage: (Int) -> Unit): List<String> {
         val out = mutableListOf<String>()
         val matcher = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)
-        val count = rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).size
+        val count = rule.onAllNodes(matcher, useUnmergedTree = true)
+            .fetchSemanticsNodes(atLeastOneRootRequired = false).size
         for (i in 0 until count) {
             for (page in 0 until MAX_PAGES) {
                 // Looked up again each time: scrolling a list can add or remove other scrollable areas.
-                val node = rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).getOrNull(i) ?: break
-                val range = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: break
+                val node = rule.onAllNodes(matcher, useUnmergedTree = true)
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).getOrNull(i) ?: break
+                val range =
+                    node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: break
                 val before = range.value()
                 if (before >= range.maxValue() - 1f) break
-                rule.runOnUiThread { node.config[SemanticsActions.ScrollBy].action?.invoke(0f, node.size.height * 0.8f) }
+                rule.runOnUiThread {
+                    node.config[SemanticsActions.ScrollBy].action?.invoke(
+                        0f,
+                        node.size.height * 0.8f
+                    )
+                }
                 rule.waitForIdle()
                 out += audit()
                 if (i == 0) onPage(page)
@@ -326,9 +464,13 @@ class LayoutAuditTest {
         TrackingState(
             running = true, trackingOn = true,
             estimate = Estimate.Empty.copy(
-                timeMillis = System.currentTimeMillis(), stationId = here.id, probability = 0.87,
-                previousStationId = longest[1].id, nextStationId = longest[2].id,
-                candidates = listOf(Candidate(here.id, 0.87), Candidate(longest[1].id, 0.1)), motion = MotionState.MOVING,
+                timeMillis = System.currentTimeMillis(),
+                stationId = here.id,
+                probability = 0.87,
+                previousStationId = longest[1].id,
+                nextStationId = longest[2].id,
+                candidates = listOf(Candidate(here.id, 0.87), Candidate(longest[1].id, 0.1)),
+                motion = MotionState.MOVING,
             ),
         )
     }
@@ -346,7 +488,10 @@ class LayoutAuditTest {
     private fun audit(): List<String> {
         val out = mutableListOf<String>()
         val screenNode = rule.onNodeWithTag(SCREEN, useUnmergedTree = true).fetchSemanticsNode()
-        val nodes = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+        val nodes = rule.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+            useUnmergedTree = true
+        )
             .fetchSemanticsNodes(atLeastOneRootRequired = false)
         for (n in nodes) {
             val text = (n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
@@ -355,7 +500,8 @@ class LayoutAuditTest {
             val label = "'${text.replace('\n', ' ').take(60)}'"
             // A dialog is its own window: its texts are measured against that window, the rest against the screen area.
             val top = topOf(n)
-            val screen = if (top.id == topOf(screenNode).id) screenNode.boundsInRoot else top.boundsInRoot
+            val screen =
+                if (top.id == topOf(screenNode).id) screenNode.boundsInRoot else top.boundsInRoot
             val inScroll = scrolls(n)
             overflow(n)?.let { out += "$it $label" }
             val full = Rect(n.positionInRoot, Size(n.size.width.toFloat(), n.size.height.toFloat()))
@@ -380,7 +526,9 @@ class LayoutAuditTest {
         if ((0 until layout.lineCount).any { layout.isLineEllipsized(it) }) return "TRUNC"
         val boxW = n.size.width.toFloat()
         val boxH = n.size.height.toFloat()
-        val widest = (0 until layout.lineCount).maxOfOrNull { layout.getLineRight(it) - layout.getLineLeft(it) } ?: 0f
+        val widest =
+            (0 until layout.lineCount).maxOfOrNull { layout.getLineRight(it) - layout.getLineLeft(it) }
+                ?: 0f
         val tall = layout.getLineBottom(layout.lineCount - 1) - layout.getLineTop(0)
         return when {
             widest > boxW + 2 -> "CLIP(width ${widest.toInt()}>${boxW.toInt()})"
@@ -409,7 +557,8 @@ class LayoutAuditTest {
     private fun shot(name: String) {
         runCatching {
             val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
-            File(shotDir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            File(shotDir, "$name.png").outputStream()
+                .use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
         }
     }
 

@@ -58,20 +58,40 @@ class MapVisualTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private class Case(val name: String, val geographic: Boolean, val stationOf: ((ir.metromax.model.MetroNetwork) -> Int?)? = null, val focus: Boolean = false, val way: Boolean = false)
+    private class Case(
+        val name: String,
+        val geographic: Boolean,
+        val stationOf: ((ir.metromax.model.MetroNetwork) -> Int?)? = null,
+        val focus: Boolean = false,
+        val way: Boolean = false
+    )
 
     private val cases = listOf(
         Case("geographic_opening", geographic = true),
-        Case("geographic_focus_interchange", geographic = true, stationOf = ::interchange, focus = true),
+        Case(
+            "geographic_focus_interchange",
+            geographic = true,
+            stationOf = ::interchange,
+            focus = true
+        ),
         Case("schematic_opening", geographic = false),
-        Case("geographic_way_and_destination", geographic = true, stationOf = ::interchange, focus = true, way = true),
+        Case(
+            "geographic_way_and_destination",
+            geographic = true,
+            stationOf = ::interchange,
+            focus = true,
+            way = true
+        ),
     )
 
     private val args = InstrumentationRegistry.getArguments()
     private val targetContext get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val app get() = targetContext.applicationContext as MetroApp
     private val outDir: File by lazy {
-        File(targetContext.getExternalFilesDir(null) ?: targetContext.filesDir, "mapvisual").apply { mkdirs() }
+        File(
+            targetContext.getExternalFilesDir(null) ?: targetContext.filesDir,
+            "mapvisual"
+        ).apply { mkdirs() }
     }
 
     @Test
@@ -80,26 +100,48 @@ class MapVisualTest {
         val only = args.getString("cases")?.split(',')?.map(String::trim)?.toSet()
         val ref = runBlocking { app.container.reference.get() }
         val network = ref.closed?.let { ref.metro.withClosed(it) } ?: ref.metro
-        val closedOnly = ref.closed?.stations?.map { it.id }?.filter { ref.metro.stationById[it] == null }?.toSet().orEmpty()
+        val closedOnly =
+            ref.closed?.stations?.map { it.id }?.filter { ref.metro.stationById[it] == null }
+                ?.toSet().orEmpty()
         val closedLines = ref.closed?.lines?.mapTo(HashSet()) { it.id }.orEmpty()
         var current by mutableStateOf(cases.first())
         rule.setContent {
             key(current) {
                 val station = current.stationOf?.invoke(network)
-                val geometry = androidx.compose.runtime.remember(current) { MapGeometry(network, ref.mapPlane, current.geographic, closedLines, closedOnly) }
+                val geometry = androidx.compose.runtime.remember(current) {
+                    MapGeometry(
+                        network,
+                        ref.mapPlane,
+                        current.geographic,
+                        closedLines,
+                        closedOnly
+                    )
+                }
                 DeviceConfigurationOverride(
-                    DeviceConfigurationOverride.FontScale(1f) then DeviceConfigurationOverride.ForcedSize(DpSize(400.dp, 700.dp)),
+                    DeviceConfigurationOverride.FontScale(1f) then DeviceConfigurationOverride.ForcedSize(
+                        DpSize(400.dp, 700.dp)
+                    ),
                 ) {
                     MetroTheme(ThemeMode.DARK) {
                         CompositionLocalProvider(LocalReducedMotion provides true) {
-                            Box(Modifier.fillMaxSize().testTag(MAP)) {
+                            Box(Modifier
+                                .fillMaxSize()
+                                .testTag(MAP)) {
                                 MetroMap(
-                                    network = network, geometry = geometry, estimate = Estimate.Empty, riding = false,
+                                    network = network,
+                                    geometry = geometry,
+                                    estimate = Estimate.Empty,
+                                    riding = false,
                                     destinationId = station.takeIf { current.way },
-                                    pathStations = if (current.way) wayAround(network, station) else emptySet(),
+                                    pathStations = if (current.way) wayAround(
+                                        network,
+                                        station
+                                    ) else emptySet(),
                                     selectedStationId = station.takeIf { current.focus },
-                                    onStationTap = {}, modifier = Modifier.fillMaxSize(),
-                                    focus = station?.takeIf { current.focus }?.let { StationFocus(it, 1L) },
+                                    onStationTap = {},
+                                    modifier = Modifier.fillMaxSize(),
+                                    focus = station?.takeIf { current.focus }
+                                        ?.let { StationFocus(it, 1L) },
                                 )
                             }
                         }
@@ -120,7 +162,8 @@ class MapVisualTest {
     /** The most interchange-rich station with the smallest id: the same one for the same data. */
     private fun interchange(network: ir.metromax.model.MetroNetwork): Int? =
         network.stations.filter { network.linesOf(it.id).size >= 3 }.minByOrNull { it.id }?.id
-            ?: network.stations.filter { network.linesOf(it.id).size >= 2 }.minByOrNull { it.id }?.id
+            ?: network.stations.filter { network.linesOf(it.id).size >= 2 }
+                .minByOrNull { it.id }?.id
 
     /** The stations of the first route through [station], as a planned way. */
     private fun wayAround(network: ir.metromax.model.MetroNetwork, station: Int?): Set<Int> =
@@ -134,7 +177,8 @@ class MapVisualTest {
         while (System.currentTimeMillis() < deadline) {
             Thread.sleep(1_000)
             rule.waitForIdle()
-            val now = rule.onNodeWithTag(MAP).captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+            val now = rule.onNodeWithTag(MAP).captureToImage().asAndroidBitmap()
+                .copy(Bitmap.Config.ARGB_8888, false)
             if (last != null && last.sameAs(now)) same++ else same = 0
             last = now
             if (same >= 2) return now
@@ -144,27 +188,57 @@ class MapVisualTest {
 
     /** What is wrong with [actual] against its recorded picture, or nothing. */
     private fun compare(name: String, actual: Bitmap, update: Boolean): List<String> {
-        val actualFile = File(outDir, "$name.png").also { f -> f.outputStream().use { actual.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val actualFile = File(outDir, "$name.png").also { f ->
+            f.outputStream().use { actual.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
         if (update) return emptyList()
         val recorded = runCatching {
-            InstrumentationRegistry.getInstrumentation().context.assets.open("golden/$name.png").use(BitmapFactory::decodeStream)
-        }.getOrNull() ?: return listOf("$name: no recorded picture (the new one is $actualFile; record with -e update true)")
+            InstrumentationRegistry.getInstrumentation().context.assets.open("golden/$name.png")
+                .use(BitmapFactory::decodeStream)
+        }.getOrNull()
+            ?: return listOf("$name: no recorded picture (the new one is $actualFile; record with -e update true)")
         if (recorded.width != actual.width || recorded.height != actual.height) {
             return listOf("$name: size ${actual.width}x${actual.height}, recorded ${recorded.width}x${recorded.height}")
         }
         val diff = Bitmap.createBitmap(actual.width, actual.height, Bitmap.Config.ARGB_8888)
-        val a = IntArray(actual.width * actual.height).also { actual.getPixels(it, 0, actual.width, 0, 0, actual.width, actual.height) }
-        val r = IntArray(a.size).also { recorded.getPixels(it, 0, recorded.width, 0, 0, recorded.width, recorded.height) }
+        val a = IntArray(actual.width * actual.height).also {
+            actual.getPixels(
+                it,
+                0,
+                actual.width,
+                0,
+                0,
+                actual.width,
+                actual.height
+            )
+        }
+        val r = IntArray(a.size).also {
+            recorded.getPixels(
+                it,
+                0,
+                recorded.width,
+                0,
+                0,
+                recorded.width,
+                recorded.height
+            )
+        }
         var different = 0
         for (i in a.indices) {
-            val bad = (0..2).any { shift -> abs(((a[i] shr (8 * shift)) and 0xFF) - ((r[i] shr (8 * shift)) and 0xFF)) > CHANNEL_TOLERANCE }
+            val bad =
+                (0..2).any { shift -> abs(((a[i] shr (8 * shift)) and 0xFF) - ((r[i] shr (8 * shift)) and 0xFF)) > CHANNEL_TOLERANCE }
             if (bad) different++
-            diff.setPixel(i % actual.width, i / actual.width, if (bad) 0xFFFF0000.toInt() else (a[i] and 0x00FFFFFF) or 0x55000000)
+            diff.setPixel(
+                i % actual.width,
+                i / actual.width,
+                if (bad) 0xFFFF0000.toInt() else (a[i] and 0x00FFFFFF) or 0x55000000
+            )
         }
         val share = different.toDouble() / a.size
         Log.i(TAG, "$name: ${"%.3f".format(share * 100)} % of the pixels differ")
         if (share <= PIXEL_SHARE_TOLERANCE) return emptyList()
-        File(outDir, "${name}_diff.png").outputStream().use { diff.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(outDir, "${name}_diff.png").outputStream()
+            .use { diff.compress(Bitmap.CompressFormat.PNG, 100, it) }
         return listOf("$name: ${"%.2f".format(share * 100)} % of the pixels differ (diff: ${outDir}/${name}_diff.png)")
     }
 
@@ -172,8 +246,10 @@ class MapVisualTest {
         const val TAG = "MapVisualTest"
         const val MAP = "map"
         const val SETTLE_TIMEOUT_MS = 30_000L
+
         /** A channel may differ by this much (anti-aliasing of the software GPU). */
         const val CHANNEL_TOLERANCE = 8
+
         /** Share of pixels allowed to differ beyond that. */
         const val PIXEL_SHARE_TOLERANCE = 0.002
     }

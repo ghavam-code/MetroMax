@@ -36,7 +36,8 @@ data class VendorEntity(
     @ColumnInfo(name = "invited_by", defaultValue = "") val invitedBy: String = "",
     @ColumnInfo(name = "city_id", defaultValue = "") val cityId: String = "",
 ) {
-    val lineIds: List<String> get() = (lines.split(',') + listOfNotNull(lineId)).filter { it.isNotBlank() }.distinct()
+    val lineIds: List<String>
+        get() = (lines.split(',') + listOfNotNull(lineId)).filter { it.isNotBlank() }.distinct()
     val stationIds: List<Int> get() = stations.split(',').mapNotNull { it.trim().toIntOrNull() }
     val payable: Boolean get() = active && !removed && status == ShopStatus.APPROVED && ownerCode.isNotEmpty()
 

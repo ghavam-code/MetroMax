@@ -56,16 +56,30 @@ class InboxCenter(private val scope: CoroutineScope, private val context: Contex
     val messages: Flow<List<InboxMessage>> = context.inboxStore.data.map { decode(it[key]).items }
 
     /** How many are not read yet (the badge in the menu). */
-    val unread: StateFlow<Int> = messages.map { list -> list.count { !it.read } }.stateIn(scope, SharingStarted.Eagerly, 0)
+    val unread: StateFlow<Int> =
+        messages.map { list -> list.count { !it.read } }.stateIn(scope, SharingStarted.Eagerly, 0)
 
     /** Adds a message unless one with this [id] exists. Returns true when it was new (the caller may then act on the event once). */
-    suspend fun add(id: String, kind: String, title: String, text: String, now: Long = System.currentTimeMillis()): Boolean {
+    suspend fun add(
+        id: String,
+        kind: String,
+        title: String,
+        text: String,
+        now: Long = System.currentTimeMillis()
+    ): Boolean {
         var added = false
         context.inboxStore.edit { p ->
             val state = decode(p[key])
             if (state.items.any { it.id == id }) return@edit
             added = true
-            p[key] = json.encodeToString(InboxState.serializer(), InboxState((listOf(InboxMessage(id, kind, title, text, now)) + state.items).take(MAX_KEPT)))
+            p[key] = json.encodeToString(
+                InboxState.serializer(),
+                InboxState(
+                    (listOf(InboxMessage(id, kind, title, text, now)) + state.items).take(
+                        MAX_KEPT
+                    )
+                )
+            )
         }
         return added
     }
@@ -76,14 +90,18 @@ class InboxCenter(private val scope: CoroutineScope, private val context: Contex
                 context.inboxStore.edit { p ->
                     val state = decode(p[key])
                     if (state.items.none { !it.read }) return@edit
-                    p[key] = json.encodeToString(InboxState.serializer(), InboxState(state.items.map { it.copy(read = true) }))
+                    p[key] = json.encodeToString(
+                        InboxState.serializer(),
+                        InboxState(state.items.map { it.copy(read = true) })
+                    )
                 }
             }
         }
     }
 
     private fun decode(text: String?): InboxState =
-        text?.let { runCatching { json.decodeFromString(InboxState.serializer(), it) }.getOrNull() } ?: InboxState()
+        text?.let { runCatching { json.decodeFromString(InboxState.serializer(), it) }.getOrNull() }
+            ?: InboxState()
 
     companion object {
         const val MAX_KEPT = 100

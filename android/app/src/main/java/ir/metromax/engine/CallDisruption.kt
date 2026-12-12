@@ -28,12 +28,16 @@ class CallDisruption(
     fun onScan(call: Boolean?, snapshot: RadioSnapshot, now: Long): Verdict {
         val calling = call == true
         if (!calling && inCall) endedAt = now
-        if (calling && !inCall) { warned = false; withoutFresh4g = 0 }
+        if (calling && !inCall) {
+            warned = false; withoutFresh4g = 0
+        }
         inCall = calling
         var warn = false
         if (calling) {
             withoutFresh4g = if (hasFresh4g(snapshot)) 0 else withoutFresh4g + 1
-            if (!warned && withoutFresh4g >= scansBeforeWarning) { warned = true; warn = true }
+            if (!warned && withoutFresh4g >= scansBeforeWarning) {
+                warned = true; warn = true
+            }
         }
         return Verdict(warn, quiet = calling || now - endedAt < quietAfterMs)
     }
@@ -47,7 +51,9 @@ class CallDisruption(
     /** True while the "overdue" warning is to be held back (in a call, or just after one). */
     fun quiet(now: Long): Boolean = inCall || now - endedAt < quietAfterMs
 
-    fun reset() { inCall = false; withoutFresh4g = 0; warned = false; endedAt = Long.MIN_VALUE / 2 }
+    fun reset() {
+        inCall = false; withoutFresh4g = 0; warned = false; endedAt = Long.MIN_VALUE / 2
+    }
 
     internal fun hasFresh4g(snapshot: RadioSnapshot): Boolean =
         snapshot.serving.any { it.rat == Rat.LTE && (it.ageMs == null || it.ageMs <= freshMs) }

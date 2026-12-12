@@ -11,9 +11,11 @@ import ir.metromax.model.RadioSnapshot
 class RouteGuards(private val network: MetroNetwork, private val config: EngineConfig) {
     /** (station, route) already warned about, so the wrong-platform warning fires once. */
     private var warnedPlatform: Pair<Int, String>? = null
+
     /** One SIM: the (station, route) named scan after scan, and for how many scans. */
     private var platformStreak: Pair<Int, String>? = null
     private var platformStreakScans = 0
+
     /** Since when only cells that name no station are heard (0 = not now); the station already warned about. */
     private var unknownSince = 0L
     private var overdueWarnedAt: Int? = null
@@ -30,7 +32,12 @@ class RouteGuards(private val network: MetroNetwork, private val config: EngineC
      * once per platform. [routeId]: the direction the platform's cell tells; [previous]: where we came from.
      */
     fun wrongPlatform(
-        current: Int?, previous: Int?, routeId: String?, progress: TripProgress?, snapshot: RadioSnapshot?, knowledge: CellKnowledge,
+        current: Int?,
+        previous: Int?,
+        routeId: String?,
+        progress: TripProgress?,
+        snapshot: RadioSnapshot?,
+        knowledge: CellKnowledge,
     ): EngineEvent.OffRoute? {
         val cur = current ?: return null
         routeId ?: return null
@@ -47,8 +54,12 @@ class RouteGuards(private val network: MetroNetwork, private val config: EngineC
         if (votes < MIN_PLATFORM_VOTES) {
             // A phone with one SIM has one witness only: it must say the same for several scans in a row.
             val sims = snapshot?.serving?.mapTo(HashSet()) { it.slot }?.size ?: 0
-            if (sims != 1 || votes < 1) { platformStreak = null; return null }
-            if (platformStreak != cur to routeId) { platformStreak = cur to routeId; platformStreakScans = 0 }
+            if (sims != 1 || votes < 1) {
+                platformStreak = null; return null
+            }
+            if (platformStreak != cur to routeId) {
+                platformStreak = cur to routeId; platformStreakScans = 0
+            }
             if (++platformStreakScans < config.singleSimPlatformScans) return null
         }
         val i = route.stationIds.indexOf(cur)
@@ -64,7 +75,12 @@ class RouteGuards(private val network: MetroNetwork, private val config: EngineC
      * stations an operator has no data for (one SIM, or both on the same operator).
      */
     fun overdue(
-        now: Long, current: Int?, plannedNext: Int?, evidence: Evidence, snapshot: RadioSnapshot, knowledge: CellKnowledge,
+        now: Long,
+        current: Int?,
+        plannedNext: Int?,
+        evidence: Evidence,
+        snapshot: RadioSnapshot,
+        knowledge: CellKnowledge,
     ): EngineEvent.Overdue? {
         if (current == null || plannedNext == null || evidence.knownServing > 0 || evidence.unknownServing == 0) {
             unknownSince = 0L

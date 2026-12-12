@@ -28,7 +28,8 @@ class AppVolume(private val context: Context) {
             holding = true
             synchronized(lock) {
                 if (holders++ == 0) {
-                    val current = runCatching { am.getStreamVolume(AudioManager.STREAM_ALARM) }.getOrNull()
+                    val current =
+                        runCatching { am.getStreamVolume(AudioManager.STREAM_ALARM) }.getOrNull()
                     saved = current
                     if (current != null) prefs(context).edit().putInt(KEY_SAVED, current).apply()
                 }
@@ -36,7 +37,13 @@ class AppVolume(private val context: Context) {
         }
         // The stream goes to full: the loudness is then set by the player's own volume ([gain]), so the
         // phone's volume keys cannot change it.
-        runCatching { am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0) }
+        runCatching {
+            am.setStreamVolume(
+                AudioManager.STREAM_ALARM,
+                am.getStreamMaxVolume(AudioManager.STREAM_ALARM),
+                0
+            )
+        }
         handler.removeCallbacks(restoreLater)
         if (holdMs > 0) handler.postDelayed(restoreLater, holdMs)
     }
@@ -62,7 +69,8 @@ class AppVolume(private val context: Context) {
         private var holders = 0
         private var saved: Int? = null
 
-        private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        private fun prefs(context: Context) =
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         /** Player volume (0..1) for the app's percent: a squared curve, as loudness is felt. */
         fun gain(percent: Int): Float = (percent.coerceIn(10, 100) / 100f).let { it * it }
@@ -73,7 +81,10 @@ class AppVolume(private val context: Context) {
             val was = p.getInt(KEY_SAVED, -1).takeIf { it >= 0 } ?: return
             synchronized(lock) {
                 if (holders == 0) {
-                    runCatching { ContextCompat.getSystemService(context, AudioManager::class.java)?.setStreamVolume(AudioManager.STREAM_ALARM, was, 0) }
+                    runCatching {
+                        ContextCompat.getSystemService(context, AudioManager::class.java)
+                            ?.setStreamVolume(AudioManager.STREAM_ALARM, was, 0)
+                    }
                     p.edit().remove(KEY_SAVED).apply()
                 }
             }

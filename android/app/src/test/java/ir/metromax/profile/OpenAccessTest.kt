@@ -8,7 +8,8 @@ import org.junit.Test
 class OpenAccessTest {
     private val now = 1_000_000L
 
-    @Test fun theFreePeriodOpensTheProFeatures() {
+    @Test
+    fun theFreePeriodOpensTheProFeatures() {
         val p = Profile(openAccess = true)
         assertTrue(p.access(now).pro)
         assertTrue(AccessPolicy.allows(p.access(now), Feature.VERIFY_IDENTITY))
@@ -16,23 +17,31 @@ class OpenAccessTest {
         assertFalse(p.isPro(now))
     }
 
-    @Test fun promotionOnlyBypassesSubscription() {
+    @Test
+    fun promotionOnlyBypassesSubscription() {
         val key = ir.metromax.online.BaseSettings.PRO_FOR_ALL
         for (enabled in listOf(0L, 1L)) {
             val settings = ir.metromax.online.BaseSettings(mapOf(key to enabled))
-            val profile = Profile(openAccess = settings.proForAll, rules = mapOf(Feature.GAMES_PLAY to Need.PRO_KYC1))
+            val profile = Profile(
+                openAccess = settings.proForAll,
+                rules = mapOf(Feature.GAMES_PLAY to Need.PRO_KYC1)
+            )
             assertFalse(profile.can(Feature.GAMES_PLAY))
             val verified = profile.withServerKyc(1)
             org.junit.Assert.assertEquals(enabled == 1L, verified.can(Feature.GAMES_PLAY))
-            assertFalse(verified.copy(rules = mapOf(Feature.GAMES_PLAY to null)).can(Feature.GAMES_PLAY))
+            assertFalse(
+                verified.copy(rules = mapOf(Feature.GAMES_PLAY to null)).can(Feature.GAMES_PLAY)
+            )
         }
     }
 
-    @Test fun withoutItNothingOpens() {
+    @Test
+    fun withoutItNothingOpens() {
         assertFalse(Profile().access(now).pro)
     }
 
-    @Test fun stepOneFollowsTheServerBothWays() {
+    @Test
+    fun stepOneFollowsTheServerBothWays() {
         val verified = Profile().withServerKyc(1)
         assertTrue(verified.verified)
         assertFalse(verified.withServerKyc(0).verified)

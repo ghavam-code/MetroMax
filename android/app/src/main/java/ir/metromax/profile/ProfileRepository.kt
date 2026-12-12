@@ -2,25 +2,26 @@ package ir.metromax.profile
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 
-private val Context.profileStore: DataStore<Preferences> by preferencesDataStore(name = "profile",
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }, produceMigrations = { listOf(ProfileSecrets) })
+private val Context.profileStore: DataStore<Preferences> by preferencesDataStore(
+    name = "profile",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+    produceMigrations = { listOf(ProfileSecrets) })
 
 class ProfileRepository(
     private val context: Context,
@@ -65,7 +66,10 @@ class ProfileRepository(
         licenseSubmitted = p[Keys.license] ?: false,
     )
 
-    val profile: Flow<Profile> = combine(context.profileStore.data.map(::read).flowOn(Dispatchers.IO), settings) { p, settings ->
+    val profile: Flow<Profile> = combine(
+        context.profileStore.data.map(::read).flowOn(Dispatchers.IO),
+        settings
+    ) { p, settings ->
         p.copy(openAccess = settings.proForAll, rules = settings.rules)
     }
 
@@ -80,14 +84,23 @@ class ProfileRepository(
                 if (old.mobile.isNotEmpty()) new = new.copy(mobile = old.mobile)
             }
             // A changed number or code is no longer verified.
-            if (new.mobile != old.mobile) new = new.copy(mobileVerified = false, identityVerified = false)
+            if (new.mobile != old.mobile) new =
+                new.copy(mobileVerified = false, identityVerified = false)
             if (new.nationalId != old.nationalId) new = new.copy(identityVerified = false)
             // Pro avatars only while Pro.
             // (the development "as a plain user" switch must not strip a Pro avatar for good)
-            if (!Avatars.allowed(new.avatar, AccessPolicy.allows(new.realAccess(), Feature.PRO_AVATARS))) new = new.copy(avatar = 1)
+            if (!Avatars.allowed(
+                    new.avatar,
+                    AccessPolicy.allows(new.realAccess(), Feature.PRO_AVATARS)
+                )
+            ) new = new.copy(avatar = 1)
             if (new.firstName != old.firstName) ProfileSecrets.write(p, Keys.first, new.firstName)
             if (new.lastName != old.lastName) ProfileSecrets.write(p, Keys.last, new.lastName)
-            if (new.nationalId != old.nationalId) ProfileSecrets.write(p, Keys.nationalId, new.nationalId)
+            if (new.nationalId != old.nationalId) ProfileSecrets.write(
+                p,
+                Keys.nationalId,
+                new.nationalId
+            )
             if (new.mobile != old.mobile) ProfileSecrets.write(p, Keys.mobile, new.mobile)
             p[Keys.avatar] = new.avatar
             p[Keys.mobileVerified] = new.mobileVerified

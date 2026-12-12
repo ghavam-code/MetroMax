@@ -12,7 +12,14 @@ class RideWatchersTest {
     fun passedStationNeedsShortHopAndNoSteadyStop() {
         val d = PassDetector()
         assertNull(d.onArrival(1, null, null, 0))            // where tracking started
-        assertNull(d.onArrival(2, true, 1, 100_000))          // first ridden hop: no verdict on the start
+        assertNull(
+            d.onArrival(
+                2,
+                true,
+                1,
+                100_000
+            )
+        )          // first ridden hop: no verdict on the start
         // Station 2 never went steady and 3 came 70 s later: 2 was run through.
         assertEquals(PassDetector.Passed(2, 70), d.onArrival(3, false, 2, 170_000))
         // Steady at 3: a real stop.

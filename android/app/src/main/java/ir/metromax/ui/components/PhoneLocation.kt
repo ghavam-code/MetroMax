@@ -20,14 +20,20 @@ import kotlinx.coroutines.delay
  * the permission or with location off it simply yields nothing.
  */
 @Composable
-internal fun rememberPhoneFix(enabled: Boolean, maxAgeMs: Long, periodMs: Long = PERIOD_MS): GpsFix? {
+internal fun rememberPhoneFix(
+    enabled: Boolean,
+    maxAgeMs: Long,
+    periodMs: Long = PERIOD_MS
+): GpsFix? {
     val context = LocalContext.current.applicationContext
     // One receiver for the whole process: leaving the live page only stops it, so coming back keeps its last fix
     // instead of starting over without a dot (owner, Nov 2026).
     val tracker = remember(context) { PhoneGps.get(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val fix by produceState<GpsFix?>(null, enabled, tracker, lifecycle, maxAgeMs) {
-        if (!enabled) { tracker.stop(); value = null; return@produceState }
+        if (!enabled) {
+            tracker.stop(); value = null; return@produceState
+        }
         try {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 try {
@@ -35,7 +41,8 @@ internal fun rememberPhoneFix(enabled: Boolean, maxAgeMs: Long, periodMs: Long =
                         tracker.setWanted(true)
                         // The same fix object means nothing changed: no recomposition. A fix grown too old (no new
                         // ones: indoors, location switched off) turns to null, so the dot goes instead of staying.
-                        value = tracker.latest?.takeIf { System.currentTimeMillis() - it.timeMillis <= maxAgeMs }
+                        value =
+                            tracker.latest?.takeIf { System.currentTimeMillis() - it.timeMillis <= maxAgeMs }
                         delay(periodMs)
                     }
                 } finally {
@@ -53,7 +60,10 @@ private const val PERIOD_MS = 3_000L
 
 /** The live page's receiver, kept for the process (stopped, never released, while the page is away). */
 private object PhoneGps {
-    @Volatile private var tracker: GpsTracker? = null
+    @Volatile
+    private var tracker: GpsTracker? = null
     fun get(context: Context): GpsTracker =
-        tracker ?: synchronized(this) { tracker ?: GpsTracker(context.applicationContext).also { tracker = it } }
+        tracker ?: synchronized(this) {
+            tracker ?: GpsTracker(context.applicationContext).also { tracker = it }
+        }
 }

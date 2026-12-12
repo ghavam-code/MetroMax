@@ -55,10 +55,25 @@ class ScanJournal(
     }
 
     /** Writes the scan to the running session; false when there is none or the write failed. */
-    suspend fun record(snapshot: RadioSnapshot, reading: MotionReading, pressureHpa: Float?, estimate: Estimate, fix: GpsFix?): Boolean {
+    suspend fun record(
+        snapshot: RadioSnapshot,
+        reading: MotionReading,
+        pressureHpa: Float?,
+        estimate: Estimate,
+        fix: GpsFix?
+    ): Boolean {
         val session = rideLog.sessionId ?: return false
         rideLog.observe(snapshot, estimate)
-        return runCatching { journal.record(session, snapshot, reading, pressureHpa, estimate, fix) }
+        return runCatching {
+            journal.record(
+                session,
+                snapshot,
+                reading,
+                pressureHpa,
+                estimate,
+                fix
+            )
+        }
             .onFailure { Log.e(TAG, "journal write failed", it) }
             .isSuccess
     }

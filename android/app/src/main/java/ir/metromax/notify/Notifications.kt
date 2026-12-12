@@ -1,5 +1,6 @@
 package ir.metromax.notify
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,12 +8,11 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
-import ir.metromax.R
-import android.app.Notification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import ir.metromax.util.Permissions
 import androidx.core.content.ContextCompat
+import ir.metromax.R
+import ir.metromax.util.Permissions
 
 object Notifications {
     const val CHANNEL_LIVE = "live"
@@ -36,9 +36,14 @@ object Notifications {
      * (actions, colour, full screen) on the result, then [post] it.
      */
     fun builder(
-        context: Context, channel: String, title: String, text: String,
-        priority: Int = NotificationCompat.PRIORITY_HIGH, category: String? = NotificationCompat.CATEGORY_STATUS,
-        timeoutMs: Long = 0L, silent: Boolean = false,
+        context: Context,
+        channel: String,
+        title: String,
+        text: String,
+        priority: Int = NotificationCompat.PRIORITY_HIGH,
+        category: String? = NotificationCompat.CATEGORY_STATUS,
+        timeoutMs: Long = 0L,
+        silent: Boolean = false,
     ): NotificationCompat.Builder = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_stat_metro)
         .setContentTitle(title)
@@ -65,11 +70,23 @@ object Notifications {
     fun createChannels(context: Context) {
         val nm = ContextCompat.getSystemService(context, NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_LIVE, context.getString(R.string.channel_live), NotificationManager.IMPORTANCE_LOW)
-                .apply { description = context.getString(R.string.channel_live_desc); setShowBadge(false) },
+            NotificationChannel(
+                CHANNEL_LIVE,
+                context.getString(R.string.channel_live),
+                NotificationManager.IMPORTANCE_LOW
+            )
+                .apply {
+                    description = context.getString(R.string.channel_live_desc); setShowBadge(
+                    false
+                )
+                },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ARRIVAL, context.getString(R.string.channel_arrival), NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(
+                CHANNEL_ARRIVAL,
+                context.getString(R.string.channel_arrival),
+                NotificationManager.IMPORTANCE_HIGH
+            )
                 .apply {
                     description = context.getString(R.string.channel_arrival_desc)
                     enableVibration(true)
@@ -77,7 +94,11 @@ object Notifications {
                 },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALARM, context.getString(R.string.channel_alarm), NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(
+                CHANNEL_ALARM,
+                context.getString(R.string.channel_alarm),
+                NotificationManager.IMPORTANCE_HIGH
+            )
                 .apply {
                     description = context.getString(R.string.channel_alarm_desc)
                     // The sound itself is played by AlarmPlayer so it can loop and use the alarm stream.
@@ -88,14 +109,22 @@ object Notifications {
         )
         createWarningChannel(context, nm)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_NEWS, context.getString(R.string.channel_news), NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(
+                CHANNEL_NEWS,
+                context.getString(R.string.channel_news),
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
                 .apply { description = context.getString(R.string.channel_news_desc) },
         )
     }
 
     private fun createWarningChannel(context: Context, nm: NotificationManager) {
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_WARNING, context.getString(R.string.channel_warning), NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(
+                CHANNEL_WARNING,
+                context.getString(R.string.channel_warning),
+                NotificationManager.IMPORTANCE_HIGH
+            )
                 .apply {
                     description = context.getString(R.string.channel_warning_desc)
                     enableVibration(true)
@@ -111,11 +140,12 @@ object Notifications {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    fun serviceIntent(context: Context, action: String, requestCode: Int): PendingIntent = PendingIntent.getService(
-        context, requestCode,
-        Intent(context, AppTargets.service).setAction(action),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
+    fun serviceIntent(context: Context, action: String, requestCode: Int): PendingIntent =
+        PendingIntent.getService(
+            context, requestCode,
+            Intent(context, AppTargets.service).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     val speechAudio: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)

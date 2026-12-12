@@ -27,14 +27,20 @@ internal const val SURFACE_APPROACH_ALERT_M = 400.0
 class SurfaceGps(private val network: MetroNetwork, private val config: EngineConfig) {
 
     /** The GPS's opinion on one scan: its [share] and, per ground-level station within reach, how sure it is the user is there. */
-    class GpsView(val share: Double, val at: Map<Int, Double>, private val distances: Map<Int, Double>,
-                  private val platformRadius: Double) {
+    class GpsView(
+        val share: Double, val at: Map<Int, Double>, private val distances: Map<Int, Double>,
+        private val platformRadius: Double
+    ) {
         /** Whether the GPS places this station within the platform's arrival radius. */
-        fun atPlatform(stationId: Int): Boolean = distances[stationId]?.let { it <= platformRadius } == true
+        fun atPlatform(stationId: Int): Boolean =
+            distances[stationId]?.let { it <= platformRadius } == true
 
         /** An approach hint for the expected stop, independent of the arrival thresholds. */
         fun approach(stationId: Int): Candidate? = distances[stationId]?.let { distance ->
-            Candidate(stationId, if (distance <= SURFACE_APPROACH_ALERT_M) STRONG_APPROACH_SCORE else APPROACH_SCORE)
+            Candidate(
+                stationId,
+                if (distance <= SURFACE_APPROACH_ALERT_M) STRONG_APPROACH_SCORE else APPROACH_SCORE
+            )
         }
 
         /** The mixed probability of [id], given the cells' belief [cells] in it. */
@@ -61,7 +67,8 @@ class SurfaceGps(private val network: MetroNetwork, private val config: EngineCo
             if (d > reach) continue
             distances[s.id] = d
             nearest = minOf(nearest, d)
-            at[s.id] = if (d <= platform) 1.0 else ((reach - d) / (reach - platform)).let { it * it }
+            at[s.id] =
+                if (d <= platform) 1.0 else ((reach - d) / (reach - platform)).let { it * it }
         }
         if (at.isEmpty()) return null
         // Two platforms both "at": the fix cannot tell them apart, its opinion is split.

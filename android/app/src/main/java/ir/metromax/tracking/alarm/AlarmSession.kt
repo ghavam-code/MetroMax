@@ -71,16 +71,27 @@ class AlarmSession {
         }
         if (ask) {
             val here = hereId ?: _passed.lastOrNull() ?: spec.stationId
-            return Outcome.Ask(MissedStops(spec.kind, spec.stationId, spec.destinationId, _passed.toList(), here))
+            return Outcome.Ask(
+                MissedStops(
+                    spec.kind,
+                    spec.stationId,
+                    spec.destinationId,
+                    _passed.toList(),
+                    here
+                )
+            )
         }
         return Outcome.Plain(endsTrip = spec.endsTripOnStop)
     }
 
     /** Where to plan again from; null at the destination itself (nothing to plan). */
-    fun rerouteFrom(missed: MissedStops): Int? = missed.hereId?.takeIf { it != missed.destinationId }
+    fun rerouteFrom(missed: MissedStops): Int? =
+        missed.hereId?.takeIf { it != missed.destinationId }
 
     /** The answer "no" to a wrong-way question: the person means it, no more wrong-way alarms on this trip. */
-    fun muteWrongWay() { wrongWayMuted = true }
+    fun muteWrongWay() {
+        wrongWayMuted = true
+    }
 
     /** The alarm is over (answered or given up); the mute stays with the trip. */
     fun clear() {

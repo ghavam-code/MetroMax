@@ -33,7 +33,10 @@ import ir.metromax.util.format.persianDigits
 /** "مترو خط ۳" or "BRT خط ۲". */
 @Composable
 fun lineName(line: Line): String =
-    if (line.mode == TransitMode.BRT) stringResource(R.string.mode_brt_line, persianDigits(line.ref.filter(Char::isDigit)))
+    if (line.mode == TransitMode.BRT) stringResource(
+        R.string.mode_brt_line,
+        persianDigits(line.ref.filter(Char::isDigit))
+    )
     else stringResource(R.string.mode_metro_line, persianDigits(line.ref))
 
 /**
@@ -41,15 +44,34 @@ fun lineName(line: Line): String =
  * walk to the first stop, each ride with its wait, the walks between modes, the last walk.
  */
 @Composable
-fun RoutePlanView(way: PlannedWay, network: MetroNetwork, nowS: Int, tracked: List<Leg.Ride> = emptyList()) {
+fun RoutePlanView(
+    way: PlannedWay,
+    network: MetroNetwork,
+    nowS: Int,
+    tracked: List<Leg.Ride> = emptyList()
+) {
     SectionCard(stringResource(R.string.route_title)) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(persianDigits((way.seconds + 59) / 60), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                persianDigits((way.seconds + 59) / 60),
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.route_minutes), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
+            Text(
+                stringResource(R.string.route_minutes),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
         }
-        Text(stringResource(R.string.route_arrive, persianDigits(TehranClock.hhmm((nowS + way.seconds) % 86_400))),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(
+                R.string.route_arrive,
+                persianDigits(TehranClock.hhmm((nowS + way.seconds) % 86_400))
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
     SectionCard {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -59,10 +81,17 @@ fun RoutePlanView(way: PlannedWay, network: MetroNetwork, nowS: Int, tracked: Li
                         Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(26.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            stringResource(R.string.route_walk, leg.from, leg.to, persianDigits(leg.meters), persianDigits((leg.seconds + 59) / 60)),
+                            stringResource(
+                                R.string.route_walk,
+                                leg.from,
+                                leg.to,
+                                persianDigits(leg.meters),
+                                persianDigits((leg.seconds + 59) / 60)
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
+
                     is Leg.Ride -> {
                         val line = network.lineById[leg.lineId]
                         val first = network.stationById[leg.stations.first()]?.nameFa.orEmpty()
@@ -72,17 +101,33 @@ fun RoutePlanView(way: PlannedWay, network: MetroNetwork, nowS: Int, tracked: Li
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    (line?.let { lineName(it) }.orEmpty()) + " • " + stringResource(R.string.route_stops, persianDigits(leg.stops)),
-                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                                    (line?.let { lineName(it) }.orEmpty()) + " • " + stringResource(
+                                        R.string.route_stops,
+                                        persianDigits(leg.stops)
+                                    ),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
                                 )
-                                Text(stringResource(R.string.route_ride_from_to, first, last), style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    stringResource(R.string.route_ride_times, persianDigits((leg.waitSeconds + 59) / 60), persianDigits((leg.rideSeconds + 59) / 60)),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    stringResource(R.string.route_ride_from_to, first, last),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    stringResource(
+                                        R.string.route_ride_times,
+                                        persianDigits((leg.waitSeconds + 59) / 60),
+                                        persianDigits((leg.rideSeconds + 59) / 60)
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 // The part the app follows (the metro): the rest is only shown.
-                                if (leg in tracked) Text(stringResource(R.string.route_tracked), style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                                if (leg in tracked) Text(
+                                    stringResource(R.string.route_tracked),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
@@ -90,7 +135,10 @@ fun RoutePlanView(way: PlannedWay, network: MetroNetwork, nowS: Int, tracked: Li
             }
         }
     }
-    val note = if (tracked.isEmpty()) R.string.route_estimate_note else R.string.route_estimate_tracked_note
-    Text(stringResource(note), style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
+    val note =
+        if (tracked.isEmpty()) R.string.route_estimate_note else R.string.route_estimate_tracked_note
+    Text(
+        stringResource(note), style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth()
+    )
 }

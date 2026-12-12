@@ -13,11 +13,20 @@ import kotlinx.serialization.json.longOrNull
  * out for this user, so it cannot be made up or stretched on the phone, and only for [RECHECK_MS] after the server
  * gave it (offline longer than that, the server is asked again; docs/DATABASE_DESIGN.md §1).
  */
-data class Entitlement(val userId: Long, val proUntilMs: Long, val serverTimeMs: Long, val signature: String) {
+data class Entitlement(
+    val userId: Long,
+    val proUntilMs: Long,
+    val serverTimeMs: Long,
+    val signature: String
+) {
     val message: String get() = "metromax-entitlement-v1|$userId|$proUntilMs|$serverTimeMs"
 
     /** The Pro end it proves for [user] at [now], or null when it proves nothing. */
-    fun proUntil(user: Long?, now: Long, verify: (String, String) -> Boolean = Signatures::verify): Long? = when {
+    fun proUntil(
+        user: Long?,
+        now: Long,
+        verify: (String, String) -> Boolean = Signatures::verify
+    ): Long? = when {
         user == null || user != userId -> null
         !verify(message, signature) -> null
         // A clock set back before the server's time, or a copy kept too long, proves nothing.
@@ -30,7 +39,11 @@ data class Entitlement(val userId: Long, val proUntilMs: Long, val serverTimeMs:
      * The subscription end the server holds for [user], even one already past (so an ended Pro ends on the phone too),
      * or null when this copy proves nothing (another user, a bad signature, a set-back clock, too old).
      */
-    fun verifiedUntil(user: Long?, now: Long, verify: (String, String) -> Boolean = Signatures::verify): Long? = when {
+    fun verifiedUntil(
+        user: Long?,
+        now: Long,
+        verify: (String, String) -> Boolean = Signatures::verify
+    ): Long? = when {
         user == null || user != userId -> null
         !verify(message, signature) -> null
         now < serverTimeMs - CLOCK_SLACK_MS || now > serverTimeMs + RECHECK_MS -> null
@@ -45,8 +58,10 @@ data class Entitlement(val userId: Long, val proUntilMs: Long, val serverTimeMs:
             val o = Json.parseToJsonElement(text) as JsonObject
             if (o["ok"]?.jsonPrimitive?.booleanOrNull != true) return null
             Entitlement(
-                o["user_id"]!!.jsonPrimitive.longOrNull!!, o["pro_until_ms"]!!.jsonPrimitive.longOrNull!!,
-                o["server_time_ms"]!!.jsonPrimitive.longOrNull!!, o["signature"]!!.jsonPrimitive.contentOrNull!!,
+                o["user_id"]!!.jsonPrimitive.longOrNull!!,
+                o["pro_until_ms"]!!.jsonPrimitive.longOrNull!!,
+                o["server_time_ms"]!!.jsonPrimitive.longOrNull!!,
+                o["signature"]!!.jsonPrimitive.contentOrNull!!,
             )
         }.getOrNull()
     }
