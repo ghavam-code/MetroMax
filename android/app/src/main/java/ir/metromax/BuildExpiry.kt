@@ -30,5 +30,5 @@ object BuildExpiry {
         return trusted
     }
 
-    fun expired(context: Context? = null): Boolean = now(context) >= EXPIRES_AT_MS
+    fun expired(context: Context? = null): Boolean = !BuildConfig.DEBUG && now(context) >= EXPIRES_AT_MS
 }

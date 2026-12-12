@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import ir.metromax.planner.LinkResult
 import ir.metromax.planner.PlaceLinks
 import ir.metromax.AppContainer
+import ir.metromax.BuildConfig
 import ir.metromax.data.guide.GuideData
 import ir.metromax.data.guide.StoryBook
 import ir.metromax.data.reference.MetroCatalog
@@ -44,8 +45,10 @@ class AppSession(private val container: AppContainer) {
     private val _stories = MutableStateFlow<StoryBook?>(null)
     val stories: StateFlow<StoryBook?> = _stories.asStateFlow()
 
+    // Offline Debug can exercise ride features without a server-issued subscription.
     val profile: StateFlow<Profile> = container.profile.profile
-        .stateIn(scope, SharingStarted.Eagerly, Profile())
+        .map { if (BuildConfig.DEBUG) it.copy(openAccess = true) else it }
+        .stateIn(scope, SharingStarted.Eagerly, Profile(openAccess = BuildConfig.DEBUG))
     val isAdmin: StateFlow<Boolean> = deviceId.map { AdminAccess.isAdmin(it) }
         .stateIn(scope, SharingStarted.Eagerly, false)
 

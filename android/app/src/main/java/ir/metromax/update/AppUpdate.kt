@@ -145,8 +145,9 @@ class AppUpdater(private val context: Context) {
  */
 object Integrity {
     fun genuine(context: Context): Boolean {
+        if (BuildConfig.DEBUG) return true
         val expected = BuildConfig.SIGNER_SHA256.replace(":", "").lowercase()
-        if (expected.isEmpty()) return true
+        if (expected.isEmpty()) return false
         val actual = signerSha256(context) ?: return false
         return actual == expected
     }

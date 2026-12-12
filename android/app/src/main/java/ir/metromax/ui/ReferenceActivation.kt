@@ -8,18 +8,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.metromax.R
-import ir.metromax.BuildConfig
-import ir.metromax.online.OnlineDatabase
 import ir.metromax.ui.profile.ProfileScreen
 import kotlinx.coroutines.launch
 
 /** Keeps account verification available before the private reference has been installed. */
 @Composable
 internal fun ReferenceActivation(vm: MainViewModel) {
-    if (BuildConfig.BUILD_TYPE == "dev" && !OnlineDatabase.configured) {
-        Text(stringResource(R.string.settings_dev_reference), modifier = Modifier.padding(16.dp))
-        return
-    }
     var profile by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }

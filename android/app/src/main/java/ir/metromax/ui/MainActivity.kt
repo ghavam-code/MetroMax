@@ -23,10 +23,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.lifecycle.lifecycleScope
 import ir.metromax.security.DeviceIntegrity
 import ir.metromax.security.Risk
-import kotlinx.coroutines.launch
 import ir.metromax.online.SyncWorker
 
 class MainActivity : ComponentActivity() {
@@ -41,7 +39,6 @@ class MainActivity : ComponentActivity() {
         // A ride still being tracked when the trial ends is stopped.
         val genuine = Integrity.genuine(this)
         if (BuildExpiry.expired(this) || !genuine) vm.stopTracking()
-        lifecycleScope.launch { DeviceIntegrity.logVerdict(applicationContext) }
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
             val mode = runCatching { ThemeMode.valueOf(settings.themeMode) }.getOrDefault(ThemeMode.SYSTEM)

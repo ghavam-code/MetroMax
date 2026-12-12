@@ -2,6 +2,7 @@ package ir.metromax.data.reference
 
 import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 import android.content.Context
+import ir.metromax.BuildConfig
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
@@ -48,6 +49,7 @@ abstract class ReferenceDatabase : RoomDatabase() {
 
         /** Upgrades can use their existing database offline; a missing reference requires activation. */
         fun available(context: Context): Boolean {
+            if (BuildConfig.DEBUG) return true
             val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(ACTIVE, LEGACY_NAME)!!
             return context.getDatabasePath(name).isFile
         }
@@ -60,6 +62,10 @@ abstract class ReferenceDatabase : RoomDatabase() {
         }
 
         fun open(context: Context): ReferenceDatabase {
+            if (BuildConfig.DEBUG) return Room.databaseBuilder(context, ReferenceDatabase::class.java, "reference-debug.db")
+                .createFromAsset("database/debug-reference.db")
+                .setJournalMode(JournalMode.TRUNCATE)
+                .build()
             val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(ACTIVE, LEGACY_NAME)!!
             check(available(context)) { "Reference activation required" }
             return encryptedRoom(context, name)

@@ -1,8 +1,5 @@
 import java.time.LocalDate
 import java.time.ZoneId
-import java.security.KeyStore
-import java.security.MessageDigest
-import com.android.build.api.variant.BuildConfigField
 
 plugins {
     alias(libs.plugins.android.application)
@@ -12,12 +9,14 @@ plugins {
     alias(libs.plugins.room)
 }
 
-val productionSupabaseHost = "dhdfumrmiymbyfdnlois.supabase.co"
-val devSupabaseUrl = providers.gradleProperty("metromaxDevSupabaseUrl").orElse("")
-val devSupabaseKey = providers.gradleProperty("metromaxDevSupabaseKey").orElse("")
-val devVerificationKey = providers.gradleProperty("metromaxDevVerificationKey").orElse("")
-val customDevKeystore = providers.gradleProperty("metromaxDevKeystore")
+val expiresOn = "2027-03-04"
+val expiresAt = LocalDate.parse(expiresOn).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().toEpochMilli()
 
+val releaseSigner = providers.gradleProperty("metromaxReleaseSignerSha256")
+    .orElse("D2:58:E4:09:10:2A:85:4F:80:40:22:69:26:D2:1D:C1:E5:64:9F:62:69:A1:A5:63:50:04:34:D4:80:DF:C9:F7")
+    .map { it.trim().replace(":", "") }
+
+val productionSupabaseHost = "dhdfumrmiymbyfdnlois.supabase.co"
 android {
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     namespace = "ir.metromax"
@@ -30,8 +29,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 133
-        versionName = "1.1.127"
+        versionCode = 134
+        versionName = "1.1.128"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -39,12 +38,8 @@ android {
         // MetroMax's own account server (OTP, Shahkar through a licensed provider). Empty = no server yet:
         // the profile says so instead of pretending. Set to the https address once the server is up.
         buildConfigField("String", "ACCOUNT_API_URL", "\"\"")
-        buildConfigField("String", "DEV_VERIFICATION_KEY", "\"\"")
         // Every published version stops working on this day (Tehran time) until the person installs a newer one.
         // Set it with each release; the build fails when it is already past.
-        val expiresOn = "2027-03-04"
-        val expiresAt = LocalDate.parse(expiresOn).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().toEpochMilli()
-        require(expiresAt > System.currentTimeMillis()) { "expiresOn ($expiresOn) is in the past: set the expiry of this version" }
         buildConfigField("long", "EXPIRES_AT_MS", "${expiresAt}L")
         // Where the app looks for a newer version (a JSON file, see update/AppUpdate.kt). Empty = no server yet.
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"\"")
@@ -53,36 +48,19 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"https://$productionSupabaseHost\"")
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_9Ql9D18qwJmA22116MkV7A_9LzrLKtn\"")
         // SHA-256 of the certificate the published APKs are signed with: a copy signed by anyone else refuses to run.
-        // Now the debug key of the build PC (dist/ APKs are signed with it); replace with the release key's when there is one.
-        buildConfigField("String", "SIGNER_SHA256", "\"D2:58:E4:09:10:2A:85:4F:80:40:22:69:26:D2:1D:C1:E5:64:9F:62:69:A1:A5:63:50:04:34:D4:80:DF:C9:F7\"")
+        buildConfigField("String", "SIGNER_SHA256", "\"\"")
     }
 
-    val localDebugSigning = signingConfigs.getByName("debug")
-    val devSigning = customDevKeystore.orNull?.let { path ->
-        signingConfigs.create("localDev") {
-            initWith(localDebugSigning)
-            storeFile = file(path)
-        }
-    } ?: localDebugSigning
-
     buildTypes {
-        create("dev") {
-            initWith(getByName("debug"))
-            applicationIdSuffix = ".dev"
-            signingConfig = devSigning
-            matchingFallbacks += "debug"
+        debug {
+            applicationIdSuffix = ".debug"
+            buildConfigField("String", "SUPABASE_URL", "\"\"")
+            buildConfigField("String", "SUPABASE_KEY", "\"\"")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-        }
-        // Release as users get it (R8, not debuggable), signed with the debug key only so it
-        // installs on the test phone for measuring. Never published.
-        create("benchmark") {
-            initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("debug")
-            matchingFallbacks += "release"
         }
     }
 
@@ -135,45 +113,39 @@ android {
     }
 }
 
-androidComponents {
-    beforeVariants(selector().withBuildType("dev")) { variant ->
-        variant.enable = variant.productFlavors.any { it.second == "user" }
-        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = variant.enable
+// Use the checked-in reference for offline development; metro.db itself is ignored in every APK.
+abstract class PrepareDebugReference : DefaultTask() {
+    @get:InputFile abstract val database: RegularFileProperty
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun copyReference() {
+        database.get().asFile.copyTo(assets.file("database/debug-reference.db").get().asFile, overwrite = true)
     }
-    onVariants(selector().withBuildType("dev")) { variant ->
-        variant.outputs.forEach {
-            it.versionCode.set(133)
-            it.versionName.set("1.1.127")
+}
+
+val prepareDebugReference = tasks.register<PrepareDebugReference>("prepareDebugReference") {
+    database.set(layout.projectDirectory.file("src/main/assets/database/metro.db"))
+    assets.set(layout.buildDirectory.dir("generated/debug-reference/assets"))
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(prepareDebugReference, PrepareDebugReference::assets)
+    }
+    onVariants(selector().withBuildType("release")) { variant ->
+        val fingerprint = releaseSigner.get()
+        require(fingerprint.matches(Regex("[0-9a-fA-F]{64}"))) { "Set a valid metromaxReleaseSignerSha256." }
+        variant.buildConfigFields?.put("SIGNER_SHA256", com.android.build.api.variant.BuildConfigField(
+            "String", "\"$fingerprint\"", null,
+        ))
+        val validateExpiry = tasks.register("validate${variant.name.replaceFirstChar(Char::uppercaseChar)}Expiry") {
+            val expiry = expiresAt
+            doLast { require(expiry > System.currentTimeMillis()) { "Update expiresOn before building a release." } }
         }
-        val url = devSupabaseUrl.get().trim().trimEnd('/')
-        val key = devSupabaseKey.get().trim()
-        require(url.isEmpty() == key.isEmpty()) { "Set both MetroMax development Supabase properties, or leave both empty." }
-        require(url.isEmpty() || (Regex("https://[a-z0-9]+\\.supabase\\.co").matches(url) &&
-            url != "https://$productionSupabaseHost" && Regex("sb_publishable_[A-Za-z0-9_-]+").matches(key))) {
-            "MetroMax development needs a separate Supabase project URL and an sb_publishable_ key."
+        tasks.matching { it.name == "generate${variant.name.replaceFirstChar(Char::uppercaseChar)}BuildConfig" }.configureEach {
+            dependsOn(validateExpiry)
         }
-        val verificationKey = devVerificationKey.get().trim()
-        require(if (url.isEmpty()) verificationKey.isEmpty() else Regex("[0-9a-fA-F]{64}").matches(verificationKey)) {
-            "Set a 32-byte hexadecimal development Ed25519 public key alongside the development Supabase properties."
-        }
-        val fields = requireNotNull(variant.buildConfigFields)
-        fields.put("SUPABASE_URL", BuildConfigField("String", "\"$url\"", null))
-        fields.put("SUPABASE_KEY", BuildConfigField("String", "\"$key\"", null))
-        fields.put("DEV_VERIFICATION_KEY", BuildConfigField("String", "\"$verificationKey\"", null))
-        fields.put("ACCOUNT_API_URL", BuildConfigField("String", "\"\"", null))
-        fields.put("UPDATE_MANIFEST_URL", BuildConfigField("String", "\"\"", null))
-        val keystore = customDevKeystore.orNull?.let(::file) ?: requireNotNull(android.signingConfigs.getByName("debug").storeFile)
-        val certificate = providers.fileContents(layout.projectDirectory.file(keystore.absolutePath)).asBytes
-        fields.put("SIGNER_SHA256", certificate.map { bytes ->
-            val store = KeyStore.getInstance(KeyStore.getDefaultType())
-            store.load(bytes.inputStream(), "android".toCharArray())
-            val signer = requireNotNull(store.getCertificate("androiddebugkey")) { "Missing androiddebugkey in the local development keystore." }
-            val fingerprint = MessageDigest.getInstance("SHA-256").digest(signer.encoded).joinToString("") { "%02x".format(it) }
-            BuildConfigField("String", "\"$fingerprint\"", null)
-        })
-        tasks.matching { it.name == "generateUserDevBuildConfig" }.configureEach { dependsOn("validateSigningUserDev") }
-        variant.resValues.put(variant.makeResValueKey("string", "app_name"),
-            com.android.build.api.variant.ResValue("مترومکس توسعه", null))
     }
 }
 

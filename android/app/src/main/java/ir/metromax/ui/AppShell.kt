@@ -70,14 +70,14 @@ internal fun MetroAppUi(vm: MainViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val server by vm.serverSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    if (server.updateRequired(BuildConfig.VERSION_NAME) || server.minVersion > BuildConfig.VERSION_CODE) {
+    if (server.requiresUpdate(includeVersionCode = true)) {
         ExpiredScreen(outdated = true)
         return
     }
     var reminder by rememberSaveable { mutableStateOf(false) }
     val resumed = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     LaunchedEffect(server.minimumRunnableVersion, resumed.value) {
-        if (resumed.value == Lifecycle.State.RESUMED && vm.claimUpdateReminder(server.minimumRunnableVersion)) reminder = true
+        if (!BuildConfig.DEBUG && resumed.value == Lifecycle.State.RESUMED && vm.claimUpdateReminder(server.minimumRunnableVersion)) reminder = true
     }
     if (reminder) androidx.compose.material3.AlertDialog(
         onDismissRequest = { reminder = false },

@@ -47,6 +47,11 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
         int("local_companions_count", 2).coerceIn(2, 3).toInt() else 0
     val minVersion: Int get() = int(MIN_VERSION, 0).toInt()
     val minimumRunnableVersion: String? get() = texts["min_version_Optional"] ?: texts["min_version_runable_app"]
+    /** Runtime release gate. The optional numeric policy also applies at the main entry point. */
+    fun requiresUpdate(includeVersionCode: Boolean = false): Boolean =
+        !ir.metromax.BuildConfig.DEBUG && (updateRequired(ir.metromax.BuildConfig.VERSION_NAME) ||
+            (includeVersionCode && minVersion > ir.metromax.BuildConfig.VERSION_CODE))
+
     fun updateRequired(version: String): Boolean = VersionReminder.below(version, texts["min_version_Mandatory"])
     val sendRecentBugs: Boolean get() = int("Send_100_Recently_BugApp_to_Server", 0) == 1L
     val chatEnabled: Boolean get() = int("IsActive_ChatGame", int(CHAT_ENABLED, 1)) == 1L

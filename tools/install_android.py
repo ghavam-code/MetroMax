@@ -11,7 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID = ROOT / "android"
-EDITIONS = (("user", "ir.metromax", "MetroMax"), ("admin", "ir.metromax.admin", "MetroMax-Admin"))
+EDITIONS = (("user", "ir.metromax.debug", "MetroMax-Debug"), ("admin", "ir.metromax.admin.debug", "MetroMax-Admin-Debug"))
 
 
 def command(*args, capture=False, cwd=ROOT, env=None):
@@ -43,7 +43,7 @@ def artifacts():
     version = re.search(r'versionName\s*=\s*"(1\.1\.\d+)"', build).group(1)
     code = int(re.search(r"versionCode\s*=\s*(\d+)", build).group(1))
     for flavor, package, name in EDITIONS:
-        directory = ANDROID / "app/build/outputs/apk" / flavor / "benchmark"
+        directory = ANDROID / "app/build/outputs/apk" / flavor / "debug"
         metadata = json.loads((directory / "output-metadata.json").read_text(encoding="utf-8"))
         item, = metadata["elements"]
         apk = directory / item["outputFile"]
@@ -53,7 +53,7 @@ def artifacts():
 
 
 def main():
-    """Build the signed benchmark packages and verify the phone reports the expected version."""
+    """Build the locally signed debug packages and verify the phone reports the expected version."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", help="Target ADB device serial")
     parser.add_argument("--check", action="store_true", help="Also run Python tests, Android unit tests and Lint")
@@ -65,7 +65,7 @@ def main():
             serial = select_device(adb, args.serial)
         env = os.environ.copy()
         env.setdefault("JAVA_HOME", "D:/DevTools/jdk-17")
-        tasks = [":app:assembleUserBenchmark", ":app:assembleAdminBenchmark"]
+        tasks = [":app:assembleUserDebug", ":app:assembleAdminDebug"]
         if args.check:
             command(os.sys.executable, "-m", "unittest", "discover", "-s", "tests", cwd=ROOT / "tools")
             tasks = [":app:testUserDebugUnitTest", ":app:testAdminDebugUnitTest",

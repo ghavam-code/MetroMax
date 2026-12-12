@@ -72,7 +72,6 @@ object OnlineDatabase {
     private fun open(path: String, method: String): HttpURLConnection =
         (URL(BuildConfig.SUPABASE_URL.trimEnd('/') + "/" + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
-            if (BuildConfig.BUILD_TYPE == "dev") instanceFollowRedirects = false
             connectTimeout = 20_000
             readTimeout = 60_000
             setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)

@@ -5,7 +5,6 @@ import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Debug
 import android.provider.Settings
-import android.util.Log
 import ir.metromax.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,14 +15,12 @@ import java.io.File
  * build's [policy]. While no switch is on nothing is read at all.
  */
 object DeviceIntegrity {
-    private const val TAG = "MetroSecurity"
-
     /** The build's switches (all false until the owner turns them on for a release). */
     val policy = IntegrityPolicy(
-        blockRoot = BuildConfig.BLOCK_ROOT,
-        blockDebugger = BuildConfig.BLOCK_DEBUGGER,
-        blockEmulator = BuildConfig.BLOCK_EMULATOR,
-        blockDeveloperMode = BuildConfig.BLOCK_DEVELOPER_MODE,
+        blockRoot = !BuildConfig.DEBUG && BuildConfig.BLOCK_ROOT,
+        blockDebugger = !BuildConfig.DEBUG && BuildConfig.BLOCK_DEBUGGER,
+        blockEmulator = !BuildConfig.DEBUG && BuildConfig.BLOCK_EMULATOR,
+        blockDeveloperMode = !BuildConfig.DEBUG && BuildConfig.BLOCK_DEVELOPER_MODE,
         adminEdition = BuildConfig.ADMIN_EDITION,
     )
 
@@ -31,19 +28,6 @@ object DeviceIntegrity {
     suspend fun refusing(context: Context): Set<Risk> {
         if (!policy.active) return emptySet()
         return withContext(Dispatchers.IO) { policy.refusing(found(context, policy.watched)) }
-    }
-
-    /**
-     * Writes what every probe sees to the log (`adb logcat -s MetroSecurity`), in builds that are not the published
-     * release only: this is how a real phone is checked for false alarms before a switch is turned on.
-     */
-    suspend fun logVerdict(context: Context) {
-        if (BuildConfig.BUILD_TYPE == "release") return
-        withContext(Dispatchers.IO) {
-            val traces = probe(context, Risk.entries.toSet())
-            Log.i(TAG, Risk.entries.joinToString(" ") { "${it.name.lowercase()}=${traces[it].orEmpty()}" } +
-                " | policy=${policy.watched.map { it.name.lowercase() }} edition=${if (BuildConfig.ADMIN_EDITION) "admin" else "user"}")
-        }
     }
 
     private fun found(context: Context, which: Set<Risk>): Set<Risk> = probe(context, which).filterValues { it.isNotEmpty() }.keys

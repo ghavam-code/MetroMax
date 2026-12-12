@@ -77,8 +77,7 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
 - Device checks (`security/`, owner Dec 2026): root, debugger and hooking tools, emulator, developer options / USB debugging.
   Each is a `BLOCK_*` BuildConfig switch in the `user` flavor of `build.gradle.kts`, all `false` while testing; **set them
   `true` before publishing** (the admin edition never refuses). Only `MainActivity` refuses (never the tracking service or an
-  alarm). Non-release builds log what every probe sees: `adb logcat -s MetroSecurity` (check a real phone for false alarms
-  before turning one on). Nothing is read from the phone for a switch that is off.
+  alarm). Debug skips device probes. Nothing is read from the phone for a switch that is off.
 - Logo (owner, Dec 2026): the plain train in the app (`ui/AppMenu.kt` `Logo`); the home-screen icon is plain, or the train with a
   crown and «PRO» while Pro (`profile/ProIcon`, two activity aliases). Selectable logos were tried and dropped. The tour and «درباره ما»
   use the owner's pictures' upper halves without the train (`scene_*`, `python tools/tour_scenes_build.py <work/logo & baner/New folder/MetroMax-WebP-Lower-Layout>`).
@@ -145,13 +144,12 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
 ```bash
 export JAVA_HOME=/d/DevTools/jdk-17
 cd android
-./gradlew.bat --offline :app:testUserDebugUnitTest :app:testAdminDebugUnitTest :app:lintUserDebug :app:lintAdminDebug :app:assembleUserBenchmark :app:assembleAdminBenchmark
-cp app/build/outputs/apk/user/benchmark/app-user-benchmark.apk ../dist/MetroMax-<version>.apk
-cp app/build/outputs/apk/admin/benchmark/app-admin-benchmark.apk ../dist/MetroMax-Admin-<version>.apk
-MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:\ALL_Code\26_Mobile_APP_Metro\dist\MetroMax-<version>.apk"
+./gradlew.bat --offline :app:testUserDebugUnitTest :app:testAdminDebugUnitTest :app:lintUserDebug :app:lintAdminDebug :app:assembleUserDebug :app:assembleAdminDebug
 ```
-- `benchmark` = release (R8) signed with this PC's debug key. `SIGNER_SHA256` in `build.gradle.kts` pins that key:
-  an APK signed elsewhere shows "not genuine". `expiresOn` there is the version's expiry (build fails if past).
+- Debug uses Android Studio's local key, a `.debug` package suffix, and the bundled local reference. The install script
+  builds Debug; see `docs/DEVELOPMENT_SETUP.md` for the four variants and release signing.
+- Release uses R8, the published package IDs, server gates, and the owner-supplied signing certificate. `expiresOn` remains
+  the Tehran-calendar cutoff, and `metromaxReleaseSignerSha256` can set the public certificate fingerprint.
 - Python tools: `cd tools && PYTHONIOENCODING=utf-8 python -m metro_tools <command>`; tests: `python -m unittest discover -s tests`.
 - Data pipeline: `pull` (phone exports) — or, for what the admin app uploaded, `python tools/publish/pull_online.py --yes` (downloads `phone_uploads` into `data/incoming`, nothing online is deleted; `tools/publish/inspect_uploads.py` summarises them read-only) — → `update` (= load-seed, import, label, promote, export-app). After any seed change
   check the timetable is still **71 patterns** (59 before the owner's workbook of Nov 2026: `tools/official/excel_timetable.py <xlsx> [--write]` diffs and replaces the tables; Hashtgerd = line 5: «هشتگرد» = شهید قاسم سلیمانی, «ماموت» = شهید فخری زاده, `official.ALIASES`; times past midnight +24 h; a repeated trip number gets a new one; problems in the sheet: `work/excel_issues.txt`). `repair-brt` fixes BRT positions/order. After `fetch-tracks`, `python tools/fill_tracks.py <overpass rails json>` gives the hops it left straight their real course (see its docstring). Back up `data/metro_master.db` first
@@ -161,7 +159,7 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
   the main dialogs, at 7 font-size/width cases, scrolled through; lists CLIP/TRUNC/OFFSCREEN/BELOW/CUT. Emulators only
   (`MetroMax_API36`, see «Emulators» below; there is no Android 9 system image on this PC): `assemble<Edition>Debug
   assemble<Edition>DebugAndroidTest`, install both with `adb -s emulator-NNNN install -r -t`, then
-  `am instrument -w -e class ir.metromax.ui.LayoutAuditTest [-e sections live,trip] [-e cases 6] ir.metromax[.admin].test/androidx.test.runner.AndroidJUnitRunner`;
+  `am instrument -w -e class ir.metromax.ui.LayoutAuditTest [-e sections live,trip] [-e cases 6] ir.metromax[.admin].debug.test/androidx.test.runner.AndroidJUnitRunner`;
   report: `adb shell run-as <id> cat files/audit/report.txt`; pictures: `/sdcard/Android/data/<id>/files/audit`.
   Never run `connected*AndroidTest` with the phone plugged in (it installs on every device). Known non-problems it
   still lists (about 17 per edition): the guide's line chips `'خط ۱'` as CLIP(width) (a Material chip measuring quirk;
@@ -172,8 +170,8 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
   and for the data they were recorded with: **record them again after `update` / `import-neshan`**. A missing picture fails and
   writes the new one to `files/mapvisual`. Verify: `gradlew --stop`, `assembleUserDebug assembleUserDebugAndroidTest`, boot the
   emulator (`-memory 2048`), install both with `-s emulator-5554 -r -t`, `am instrument -w -e class ir.metromax.ui.map.MapVisualTest
-  ir.metromax.test/androidx.test.runner.AndroidJUnitRunner`; record with `-e update true`, then `adb pull
-  /sdcard/Android/data/ir.metromax/files/mapvisual` and copy the PNGs to the assets folder. It does not cover gestures
+  ir.metromax.debug.test/androidx.test.runner.AndroidJUnitRunner`; record with `-e update true`, then `adb pull
+  /sdcard/Android/data/ir.metromax.debug/files/mapvisual` and copy the PNGs to the assets folder. It does not cover gestures
   (`MapViewStateTest` does, on the JVM).
 - A mark ("I am at station X", `confirmStation`) pins the engine on X and, when it had not announced X yet, announces it at that moment:
   the ride log's `arrived` events carry `by_user=true|false` (since 1.1.78) to tell the engine's own announcements from marks'. To judge
@@ -200,7 +198,7 @@ MSYS_NO_PATHCONV=1 /d/DevTools/Android/sdk/platform-tools/adb.exe install -r "D:
   the device is away for some seconds: wait for the shell before the next command.
 
 ## Pitfalls already paid for
-- After `assemble*Benchmark` check Room's `_Impl` really is in the APK (`grep -c data.journal.JournalDatabase_Impl android/app/build/outputs/mapping/<edition>Benchmark/mapping.txt` must be > 0) and launch the app on the phone: an incremental KSP run once left a variant without generated Room classes (the app crashed at start while build, tests and lint were green). Fix: `./gradlew.bat --offline :app:ksp<Edition>BenchmarkKotlin --rerun`, then assemble again.
+- After assembling a minified Release check Room's `_Impl` really is in the APK (`grep -c data.journal.JournalDatabase_Impl android/app/build/outputs/mapping/<edition>Release/mapping.txt` must be > 0) and launch the app on the phone: an incremental KSP run once left a variant without generated Room classes (the app crashed at start while build, tests and lint were green). Fix: `./gradlew.bat --offline :app:ksp<Edition>ReleaseKotlin --rerun`, then assemble again.
 - Android trims leading/trailing spaces of `<string>` values: wrap a value that needs them in straight double quotes (annotated strings built from several pieces).
 - Android 9-10: a Kotlin lambda `LocationListener { }` crashes (AbstractMethodError on `onStatusChanged`; default
   methods exist only from Android 11): implement all four methods. Lint's NewApi does not catch this.

@@ -143,14 +143,14 @@ class TrackingService : LifecycleService(), RideHost {
         commands = RideCommands(this, controller, dependencies.journal, rideLog, arrivals, brt, schedule, events, gps.tracker)
         lifecycleScope.launch {
             dependencies.baseSettings.settings.collect { current ->
-                if (current.updateRequired(ir.metromax.BuildConfig.VERSION_NAME)) shutdown()
+                if (current.requiresUpdate()) shutdown()
             }
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        if (dependencies.baseSettings.settings.value.updateRequired(ir.metromax.BuildConfig.VERSION_NAME)) {
+        if (dependencies.baseSettings.settings.value.requiresUpdate()) {
             shutdown()
             return START_NOT_STICKY
         }
