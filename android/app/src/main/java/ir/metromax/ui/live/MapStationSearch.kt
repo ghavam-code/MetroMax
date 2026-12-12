@@ -1,0 +1,266 @@
+package ir.metromax.ui.live
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import ir.metromax.R
+import ir.metromax.data.guide.GuideData
+import ir.metromax.data.settings.AppSettings
+import ir.metromax.model.MapPlane
+import ir.metromax.model.MetroNetwork
+import ir.metromax.ui.components.LocalReducedMotion
+import ir.metromax.ui.map.BaseMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Keep typing and selection on the live map. Only read neighbourhoods once the passenger starts typing. */
+@Composable
+internal fun MapStationSearch(
+    network: MetroNetwork,
+    plane: MapPlane,
+    guide: GuideData?,
+    settings: AppSettings,
+    onFind: (Int) -> Unit,
+) = key(plane.city) {
+    var query by remember { mutableStateOf("") }
+    var active by remember { mutableStateOf(false) }
+    var requested by remember { mutableStateOf(false) }
+    val reduced = LocalReducedMotion.current
+    val manager = LocalFocusManager.current
+    val requester = remember { FocusRequester() }
+    val context = LocalContext.current.applicationContext
+    val colors = MaterialTheme.colorScheme
+    val pins = settings.pinnedDestinations + settings.pinnedOrigins
+    val preferred = pins + settings.recentOrigins[plane.city.id].orEmpty()
+    val areas by produceState<List<SearchPoint>?>(null, requested, plane) {
+        if (requested) value = withContext(Dispatchers.IO) {
+            BaseMap.load(context, plane.city, placesOnly = true)?.places.orEmpty()
+                .filter { it.kind >= 2 }
+                .map { SearchPoint(it.name, it.x.toDouble(), it.y.toDouble()) }
+        }
+    }
+    val index by produceState<StationSuggestions?>(null, network, areas, guide) {
+        value = withContext(Dispatchers.Default) {
+            val coordinates = network.stations.mapNotNull { s ->
+                val lon = s.lon ?: return@mapNotNull null
+                val lat = s.lat ?: return@mapNotNull null
+                s.id to SearchPoint(s.nameFa, plane.x(lon), plane.y(lat))
+            }.toMap()
+            StationSuggestions(
+                network,
+                coordinates,
+                areas.orEmpty(),
+                guide?.places.orEmpty().map { it.s to it.n })
+        }
+    }
+    val hits by key(query, active, index, preferred) {
+        produceState<List<StationHit>?>(null) {
+            if (active) value = withContext(Dispatchers.Default) { index?.find(query, preferred) }
+        }
+    }
+
+    fun close() {
+        manager.clearFocus()
+        query = ""
+    }
+
+    fun choose(hit: StationHit) {
+        close()
+        onFind(hit.station.id)
+    }
+    BackHandler(enabled = active) { close() }
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainer,
+        shadowElevation = 4.dp
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (active) {
+                    IconButton(onClick = { close() }) {
+                        Icon(
+                            Icons.Default.Close,
+                            stringResource(R.string.map_close)
+                        )
+                    }
+                } else {
+                    IconButton(onClick = { requester.requestFocus() }) {
+                        Icon(
+                            Icons.Default.Search,
+                            stringResource(R.string.search_station),
+                            tint = colors.primary
+                        )
+                    }
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it; if (it.isNotBlank()) requested = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(requester)
+                        .onFocusChanged { active = it.isFocused },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+                    singleLine = true,
+                    cursorBrush = SolidColor(colors.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = {
+                        hits?.firstOrNull()?.let { choose(it) }
+                    }),
+                    decorationBox = { input ->
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (query.isEmpty()) Text(
+                                stringResource(R.string.map_search_hint),
+                                color = colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            input()
+                        }
+                    },
+                )
+                AnimatedVisibility(
+                    active && query.isNotEmpty(),
+                    enter = if (reduced) EnterTransition.None else fadeIn(tween(130)) + expandHorizontally(
+                        tween(160)
+                    ),
+                    exit = if (reduced) ExitTransition.None else fadeOut(tween(90)) + shrinkHorizontally(
+                        tween(120)
+                    )
+                ) {
+                    IconButton(onClick = { query = ""; requester.requestFocus() }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Backspace,
+                            stringResource(R.string.map_search_clear)
+                        )
+                    }
+                }
+            }
+            var previous by remember { mutableStateOf<List<StationHit>?>(null) }
+            SideEffect { if (active && hits != null) previous = hits }
+            AnimatedVisibility(
+                visible = active,
+                enter = if (reduced) EnterTransition.None else fadeIn(tween(160)) + expandVertically(
+                    tween(210),
+                    Alignment.Top
+                ),
+                exit = if (reduced) ExitTransition.None else fadeOut(tween(90)) + shrinkVertically(
+                    tween(150),
+                    Alignment.Top
+                ),
+            ) {
+                Column {
+                    HorizontalDivider(color = colors.outlineVariant)
+                    val results = hits ?: previous
+                    if (results == null || (results.isEmpty() && requested && areas == null)) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    } else if (results.isEmpty()) {
+                        Text(
+                            stringResource(R.string.map_search_empty),
+                            Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    } else key(results) {
+                        LazyColumn(Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 256.dp)) {
+                            items(results, key = { it.station.id }) { hit ->
+                                SearchResult(
+                                    hit,
+                                    hit.station.id in pins,
+                                    network.isBrtStation(hit.station.id)
+                                ) { if (active && hits != null) choose(hit) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Show why a suggested station matched, distinguishing guide links from geographic proximity. */
+@Composable
+private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = if (bus) colors.tertiaryContainer else colors.secondaryContainer,
+            contentColor = if (bus) colors.onTertiaryContainer else colors.onSecondaryContainer,
+        ) {
+            Row(
+                Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (bus) Icons.Default.DirectionsBus else Icons.Default.DirectionsSubway,
+                    contentDescription = null, modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    stringResource(if (bus) R.string.map_search_bus else R.string.filter_metro),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                hit.station.nameFa,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface
+            )
+            val note = when {
+                hit.area != null -> stringResource(R.string.map_search_area, hit.area)
+                hit.landmark != null -> stringResource(R.string.map_search_place, hit.landmark)
+                else -> hit.station.nameEn
+            }
+            if (note.isNotBlank()) Text(
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+        }
+        if (pinned) Icon(
+            Icons.Default.PushPin, stringResource(R.string.map_search_pin),
+            Modifier.size(18.dp), tint = colors.primary
+        )
+    }
+}
