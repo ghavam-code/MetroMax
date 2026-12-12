@@ -10,8 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -20,8 +20,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import ir.metromax.R
-import ir.metromax.online.OnlineResult
 import ir.metromax.online.OnlineDataDisplay
+import ir.metromax.online.OnlineResult
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.util.format.persianDigits
 
@@ -36,7 +36,9 @@ fun OnlineDataScreen(vm: OnlineDataViewModel) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.runVisible() }
     }
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val current = state
@@ -44,12 +46,22 @@ fun OnlineDataScreen(vm: OnlineDataViewModel) {
             SignInStatus(current.error, signingIn, vm::signIn)
         } else {
             lastRefresh?.let { time ->
-                Text(stringResource(R.string.online_data_last_refresh, OnlineDataDisplay.loadedAt(time)), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(
+                        R.string.online_data_last_refresh,
+                        OnlineDataDisplay.loadedAt(time)
+                    ), style = MaterialTheme.typography.bodySmall
+                )
             }
             when (current) {
-                is OnlineDataState.Tables -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                is OnlineDataState.Tables -> LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(
+                        12.dp
+                    )
+                ) {
                     onlineTables(current, vm::openTable, vm::reload, vm::decideRide)
                 }
+
                 is OnlineDataState.Rows -> OnlineRows(current, vm::tables, vm::page, vm::reload)
                 is OnlineDataState.SignedOut -> Unit
             }
@@ -59,13 +71,19 @@ fun OnlineDataScreen(vm: OnlineDataViewModel) {
 
 /** Explains missing configuration or automatic sign-in, offering a retry only after a classified failure. */
 @Composable
-internal fun SignInStatus(error: OnlineResult.Failure?, loading: Boolean, onSubmit: (String, String) -> Unit) {
+internal fun SignInStatus(
+    error: OnlineResult.Failure?,
+    loading: Boolean,
+    onSubmit: (String, String) -> Unit
+) {
     var email by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     var password by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     SectionCard(stringResource(R.string.online_data_title)) {
-        androidx.compose.material3.OutlinedTextField(email, { email = it }, singleLine = true,
+        androidx.compose.material3.OutlinedTextField(
+            email, { email = it }, singleLine = true,
             label = { Text(stringResource(R.string.online_admin_email)) })
-        androidx.compose.material3.OutlinedTextField(password, { password = it }, singleLine = true,
+        androidx.compose.material3.OutlinedTextField(
+            password, { password = it }, singleLine = true,
             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             label = { Text(stringResource(R.string.online_admin_password)) })
         OnlineError(error)
@@ -83,7 +101,11 @@ internal fun OnlineError(error: OnlineResult.Failure?) {
         OnlineResult.WrongCredentials -> stringResource(R.string.online_data_wrong_credentials)
         OnlineResult.NotAdministrator -> stringResource(R.string.online_data_not_administrator)
         OnlineResult.NoNetwork -> stringResource(R.string.online_data_no_network)
-        is OnlineResult.Server -> stringResource(R.string.online_data_server_error, persianDigits(error.code))
+        is OnlineResult.Server -> stringResource(
+            R.string.online_data_server_error,
+            persianDigits(error.code)
+        )
+
         null -> return
     }
     Text(message, color = MaterialTheme.colorScheme.error)

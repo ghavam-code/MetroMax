@@ -5,16 +5,17 @@ import androidx.lifecycle.viewModelScope
 import ir.metromax.history.TravelPage
 import ir.metromax.model.distanceM
 import ir.metromax.ui.MetroViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** "My trips": the rides kept on this phone. */
 class TravelViewModel(application: Application) : MetroViewModel(application) {
     private val _page = MutableStateFlow<TravelPage?>(null)
+
     /** Null while being read. */
     val page: StateFlow<TravelPage?> = _page.asStateFlow()
 

@@ -18,7 +18,11 @@ object TerminalDepartures {
      * [towardStationId] (its next stop: which way the train leaves).
      */
     data class Next(
-        val routeId: String, val lineId: String, val stationId: Int, val towardStationId: Int, val departS: Int,
+        val routeId: String,
+        val lineId: String,
+        val stationId: Int,
+        val towardStationId: Int,
+        val departS: Int,
         /** The next train is an express (EXP): the sign says so. */
         val express: Boolean = false,
     )
@@ -37,6 +41,7 @@ object TerminalDepartures {
             val known = best[key]
             if (known == null || n.departS < known.departS) best[key] = n
         }
+
         val day = ServiceDays.DAY_S
         // Yesterday's trains after midnight, then today's.
         departures(timetable, days.yesterday, days.nowS + day, -day).forEach(::offer)
@@ -50,19 +55,34 @@ object TerminalDepartures {
     }
 
     /** Each pattern of [day]'s first train at or after [fromS] from its first stop; times shifted by [shiftS]. */
-    private fun departures(timetable: Timetable, day: DayType, fromS: Int, shiftS: Int): List<Next> =
+    private fun departures(
+        timetable: Timetable,
+        day: DayType,
+        fromS: Int,
+        shiftS: Int
+    ): List<Next> =
         timetable.patternsFor(day).mapNotNull { p ->
             val first = p.stops.first()
             val leave = TrainMovement.departureOffset(first.offsetS)
             val k = p.firstAtOrAfter(leave, fromS)
             if (k >= p.starts.size) null
-            else Next(p.routeId, p.lineId, first.stationId, p.stops[1].stationId, p.starts[k] + leave + shiftS, p.express)
+            else Next(
+                p.routeId,
+                p.lineId,
+                first.stationId,
+                p.stops[1].stationId,
+                p.starts[k] + leave + shiftS,
+                p.express
+            )
         }
 
     /** (direction, station) pairs where some trains start but others of the direction pass through (Azadi on line 4). */
     private fun midwayStarts(timetable: Timetable): Set<Pair<String, Int>> {
-        val passed = timetable.patterns.flatMapTo(HashSet()) { p -> p.stops.drop(1).map { p.routeId to it.stationId } }
-        return timetable.patterns.mapTo(HashSet()) { it.routeId to it.stops.first().stationId }.filterTo(HashSet()) { it in passed }
+        val passed = timetable.patterns.flatMapTo(HashSet()) { p ->
+            p.stops.drop(1).map { p.routeId to it.stationId }
+        }
+        return timetable.patterns.mapTo(HashSet()) { it.routeId to it.stops.first().stationId }
+            .filterTo(HashSet()) { it in passed }
     }
 
     /**

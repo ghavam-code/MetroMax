@@ -40,7 +40,8 @@ internal val BoardGround = Color(0xFF17181C)
 internal val BoardLine = Color(0xFF5A5D66)
 
 @Composable
-internal fun playerName(p: Player): String = stringResource(R.string.duel_player, persianDigits(if (p == Player.FIRST) 1 else 2))
+internal fun playerName(p: Player): String =
+    stringResource(R.string.duel_player, persianDigits(if (p == Player.FIRST) 1 else 2))
 
 /** Both players with their numbers; the one whose turn it is stands out. */
 @Composable
@@ -55,23 +56,46 @@ internal fun ScoreBar(first: String, second: String, turn: Player?) {
 private fun PlayerChip(player: Player, detail: String, active: Boolean, modifier: Modifier) {
     val shape = RoundedCornerShape(16.dp)
     Column(
-        modifier.clip(shape).background(if (active) player.color else MaterialTheme.colorScheme.surfaceContainer)
-            .border(2.dp, player.color, shape).padding(horizontal = 10.dp, vertical = 8.dp),
+        modifier
+            .clip(shape)
+            .background(if (active) player.color else MaterialTheme.colorScheme.surfaceContainer)
+            .border(2.dp, player.color, shape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val ink = if (active) BoardInk else MaterialTheme.colorScheme.onSurface
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).background(if (active) BoardInk else player.color, CircleShape))
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .background(if (active) BoardInk else player.color, CircleShape)
+            )
             Spacer(Modifier.width(6.dp))
-            Text(playerName(player), style = MaterialTheme.typography.titleSmall, color = ink, fontWeight = FontWeight.Bold)
+            Text(
+                playerName(player),
+                style = MaterialTheme.typography.titleSmall,
+                color = ink,
+                fontWeight = FontWeight.Bold
+            )
         }
-        Text(detail, style = MaterialTheme.typography.bodyMedium, color = ink, textAlign = TextAlign.Center)
+        Text(
+            detail,
+            style = MaterialTheme.typography.bodyMedium,
+            color = ink,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
 /** What happens now: whose turn, who won. */
 @Composable
 internal fun StatusLine(text: String, color: Color = MaterialTheme.colorScheme.onSurface) {
-    Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, color = color, textAlign = TextAlign.Center,
-        fontWeight = FontWeight.Bold)
+    Text(
+        text,
+        Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.titleMedium,
+        color = color,
+        textAlign = TextAlign.Center,
+        fontWeight = FontWeight.Bold
+    )
 }

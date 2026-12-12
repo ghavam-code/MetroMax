@@ -11,7 +11,10 @@ import org.junit.Test
 class JourneyTimesTest {
     /** Line 7: 1-2-3-4 (4 = Mahdiyeh), line 3: 4-5-6 towards 6 (Azadegan). */
     private val network = MetroNetwork(
-        lines = listOf(Line("l7", "7", "خط ۷", "", 0xFF7700FF), Line("l3", "3", "خط ۳", "", 0xFF00AAFF)),
+        lines = listOf(
+            Line("l7", "7", "خط ۷", "", 0xFF7700FF),
+            Line("l3", "3", "خط ۳", "", 0xFF00AAFF)
+        ),
         stations = (1..6).map { Station(it, "S$it", "S$it", null, null) },
         routes = listOf(
             Route("l7a", "l7", "", "", listOf(1, 2, 3, 4)),
@@ -30,7 +33,8 @@ class JourneyTimesTest {
         assertEquals("l3", t.legs[1].line.id)
         assertEquals(6, t.legs[1].towardsId)          // "towards Azadegan"
         // 3 hops, walk + wait, 2 hops.
-        val expected = 50_000 + 3 * JourneyTimes.HOP_S + JourneyTimes.TRANSFER_WALK_S + JourneyTimes.TYPICAL_WAIT_S + 2 * JourneyTimes.HOP_S
+        val expected =
+            50_000 + 3 * JourneyTimes.HOP_S + JourneyTimes.TRANSFER_WALK_S + JourneyTimes.TYPICAL_WAIT_S + 2 * JourneyTimes.HOP_S
         assertEquals(expected, t.arriveS)
         assertEquals((expected - 50_000 + 59) / 60, t.minutesLeft)
     }

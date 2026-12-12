@@ -1,7 +1,7 @@
 package ir.metromax.radio
 
-import android.os.SystemClock
 import android.os.Build
+import android.os.SystemClock
 import android.telephony.CellIdentityNr
 import android.telephony.CellInfo
 import android.telephony.CellInfoGsm
@@ -20,7 +20,12 @@ import ir.metromax.model.Rat
  */
 object CellInfoMapper {
 
-    fun map(info: CellInfo, slot: Int, fallbackMcc: String?, fallbackMnc: String?): CellObservation? {
+    fun map(
+        info: CellInfo,
+        slot: Int,
+        fallbackMcc: String?,
+        fallbackMnc: String?
+    ): CellObservation? {
         val raw = raw(info) ?: return null
         // Neighbour cells usually omit the operator; they belong to the SIM that heard them.
         val mcc = raw.mcc ?: fallbackMcc ?: return null
@@ -44,7 +49,8 @@ object CellInfoMapper {
     }
 
     /** The operator (MCC, MNC) a cell reports, or nulls. */
-    fun operatorOf(info: CellInfo): Pair<String?, String?> = raw(info)?.let { it.mcc to it.mnc } ?: (null to null)
+    fun operatorOf(info: CellInfo): Pair<String?, String?> =
+        raw(info)?.let { it.mcc to it.mnc } ?: (null to null)
 
     private fun raw(info: CellInfo): Raw? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && info is CellInfoNr) return Nr.raw(info)
@@ -53,18 +59,33 @@ object CellInfoMapper {
                 val id = info.cellIdentity
                 val sig = info.cellSignalStrength
                 Raw(
-                    Rat.LTE, id.mccString, id.mncString, id.tac.valid(), id.ci.valid()?.toLong(), id.pci.valid(),
-                    id.earfcn.valid(), sig.rsrp.valid(), sig.rsrq.valid(),
+                    Rat.LTE,
+                    id.mccString,
+                    id.mncString,
+                    id.tac.valid(),
+                    id.ci.valid()?.toLong(),
+                    id.pci.valid(),
+                    id.earfcn.valid(),
+                    sig.rsrp.valid(),
+                    sig.rsrq.valid(),
                 )
             }
+
             is CellInfoWcdma -> {
                 val id = info.cellIdentity
                 Raw(
-                    Rat.WCDMA, id.mccString, id.mncString, id.lac.valid(), id.cid.valid()?.toLong(), id.psc.valid(),
+                    Rat.WCDMA,
+                    id.mccString,
+                    id.mncString,
+                    id.lac.valid(),
+                    id.cid.valid()?.toLong(),
+                    id.psc.valid(),
                     id.uarfcn.valid(),
-                    info.cellSignalStrength.dbm.valid(), null,
+                    info.cellSignalStrength.dbm.valid(),
+                    null,
                 )
             }
+
             is CellInfoGsm -> {
                 val id = info.cellIdentity
                 Raw(
@@ -73,6 +94,7 @@ object CellInfoMapper {
                     info.cellSignalStrength.dbm.valid(), null,
                 )
             }
+
             else -> null
         }
     }
@@ -99,7 +121,8 @@ object CellInfoMapper {
     private fun Int.valid(): Int? = takeIf { it != Int.MAX_VALUE && it != Int.MIN_VALUE }
 
     /** An operator number as its code with leading zeros ("11", "035"), or null when unknown. */
-    internal fun Int.code(digits: Int): String? = valid()?.takeIf { it >= 0 }?.toString()?.padStart(digits, '0')
+    internal fun Int.code(digits: Int): String? =
+        valid()?.takeIf { it >= 0 }?.toString()?.padStart(digits, '0')
 
     private val SIGNAL_DBM_RANGE = -156..-31
 }

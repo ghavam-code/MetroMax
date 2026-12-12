@@ -1,9 +1,17 @@
 package ir.metromax.ui.components.backgroundguide
 
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Color
-import ir.metromax.ui.components.backgroundguide.GuidePhase.phase
+import kotlin.Float
+import kotlin.collections.minus
+import kotlin.collections.plus
+import kotlin.div
+import kotlin.minus
+import kotlin.plus
+import kotlin.require
+import kotlin.sequences.minus
+import kotlin.sequences.plus
+import kotlin.text.plus
+import kotlin.times
 
 val GuideRed = Color(0xFFD32F2F)
 val GuideGreen = Color(0xFF2E7D32)

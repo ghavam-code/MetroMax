@@ -1,57 +1,67 @@
 package ir.metromax.ui.map
 
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import ir.metromax.ui.components.rememberNow
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import ir.metromax.data.guide.GuideData
 import ir.metromax.engine.Estimate
-import ir.metromax.schedule.TrainMatch
+import ir.metromax.model.MetroNetwork
 import ir.metromax.schedule.ServiceDays
 import ir.metromax.schedule.TehranClock
 import ir.metromax.schedule.Timetable
-import ir.metromax.schedule.TrainPosition
-import ir.metromax.model.MetroNetwork
+import ir.metromax.schedule.TrainMatch
+import ir.metromax.ui.components.LocalReducedMotion
+import ir.metromax.ui.components.rememberNow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * Offline metro map: lines at their real geographic positions, pinch-zoom, pan,
@@ -106,6 +116,7 @@ fun MetroMap(
     fitBounds: Rect? = null,
     /** What the person sees (zoom, position, following, names) and how gestures change it. */
     viewState: MapViewState = rememberMapViewState(),
+    guide: GuideData? = null,
 ) {
     val geographic = !geometry.isSchematic
     val density = LocalDensity.current
@@ -119,7 +130,8 @@ fun MetroMap(
     // Shown at every zoom, drawn at the map's scale (they shrink when zoomed out, like the names).
     val trainsWanted = trainsOn && liveTrainsAllowed
     val showTrains = trainsWanted
-    val trains = rememberTrainPositions(timetable, showTrains)
+    var onScreen by remember { mutableStateOf(true) }
+    val trains = rememberTrainPositions(timetable, geometry, showTrains && onScreen && !hideNetwork)
 
     // The marker moves with time only on a train (or with our train known): only then a clock,
     // once a second and only while visible. Otherwise nothing on the map changes by itself.
@@ -128,7 +140,14 @@ fun MetroMap(
     // Our train where its timetable plus the measured delay puts it.
     val ownPosition = ownTrain?.let { m ->
         timetable?.positionOf(m.train, TehranClock.secondOfDay(now) - m.delayS)
-            ?.let { geometry.pointBetween(m.train.lineId, it.fromStation, it.toStation, it.fraction) }
+            ?.let {
+                geometry.pointBetween(
+                    m.train.lineId,
+                    it.fromStation,
+                    it.toStation,
+                    it.fraction
+                )
+            }
     }
     val runMillis = ownTrain?.train?.let { t ->
         val a = estimate.stationId?.let(t::timeAt)
@@ -148,7 +167,10 @@ fun MetroMap(
     LaunchedEffect(followTarget) {
         when {
             followTarget == null -> markerShown = false
-            !markerShown || (markerAnim.value - followTarget).getDistance() > 3_000f -> { markerAnim.snapTo(followTarget); markerShown = true }
+            !markerShown || (markerAnim.value - followTarget).getDistance() > 3_000f -> {
+                markerAnim.snapTo(followTarget); markerShown = true
+            }
+
             else -> markerAnim.animateTo(followTarget, tween(900, easing = LinearEasing))
         }
     }
@@ -159,14 +181,30 @@ fun MetroMap(
     val cityMap = cityKey.map
     val startAt = cityMap.startStationId?.let { geometry.points[it] }
     val startScale = cityMap.startScale
-    val coreScale = remember(view.size, geometry, fitBounds) { fitScale(fitBounds ?: geometry.coreBounds, view.size) }
+    val coreScale = remember(view.size, geometry, fitBounds) {
+        fitScale(
+            fitBounds ?: geometry.coreBounds,
+            view.size
+        )
+    }
     // The scale at which names can be read.
     val readableScale = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
     if (view.scale == 0f && coreScale > 0f) {
         view.open(
             openingView(
-                view.size, windowHeight, view.canvasTop, geographic, view.showNames, fitBounds, geometry.bounds, geometry.coreBounds,
-                startAt, startScale, fitScale, coreScale, readableScale,
+                view.size,
+                windowHeight,
+                view.canvasTop,
+                geographic,
+                view.showNames,
+                fitBounds,
+                geometry.bounds,
+                geometry.coreBounds,
+                startAt,
+                startScale,
+                fitScale,
+                coreScale,
+                readableScale,
             ),
         )
     }
@@ -174,8 +212,19 @@ fun MetroMap(
     // A function, called while drawing and in gestures, so it reads the latest values.
     val markerVisible by rememberUpdatedState(hasFollow)
     val offsetNow: () -> Offset = {
-        if (view.follow && markerVisible && view.scale > 0f) followOffset(markerAnim.value, view.scale, view.size) else view.offset
+        if (view.follow && markerVisible && view.scale > 0f) followOffset(
+            markerAnim.value,
+            view.scale,
+            view.size
+        ) else view.offset
     }
+
+    val scope = rememberCoroutineScope()
+    val motion = remember(view, cityKey) { CameraMotion(view, scope) }
+    val reduced by rememberUpdatedState(LocalReducedMotion.current)
+    DisposableEffect(motion) { onDispose { motion.stop() } }
+    val cameraOffset = { motion.frame?.offset ?: offsetNow() }
+    val cameraScale = { motion.frame?.scale ?: view.scale }
 
     // Zooming out stops at the whole network: nothing beyond it is drawn.
     // How far a pan may go: the network and (city map) the city's own box (CityMap), the same rule for every city.
@@ -186,7 +235,9 @@ fun MetroMap(
     // A station asked for (the live screen's search): centred, zoomed in enough to read its name.
     LaunchedEffect(focus, view.scale > 0f) {
         val target = focus?.let { geometry.points[it.stationId] } ?: return@LaunchedEffect
-        view.focusOn(target, readableScale, panBounds)
+        motion.move(offsetNow, reduced, duration = 580, highlight = target) {
+            view.focusOn(target, readableScale, panBounds)
+        }
     }
     // The city map zooms down to the streets (a few metres a pixel).
     val maxScale = if (geographic) GEO_MAX_SCALE else fitScale * 90f
@@ -200,7 +251,9 @@ fun MetroMap(
     // Switching between the maps: refit the new one and keep the user's position on screen.
     var shownStyle by remember { mutableStateOf(geographic) }
     LaunchedEffect(geographic) {
-        if (shownStyle != geographic) { shownStyle = geographic; view.refit() }
+        if (shownStyle != geographic) {
+            motion.stop(); shownStyle = geographic; view.refit()
+        }
     }
 
     // First fix of the position: zoom in on it.
@@ -211,81 +264,258 @@ fun MetroMap(
     // Names measured once and placed off the main thread; the roads drawn into a picture once the view settles.
     val emphasiseMetro = brtShown == true && view.showNames
     val labels = rememberMapLabels(network, geometry, emphasiseMetro)
-    val baseImage by rememberBaseImage(baseMap, geographic, { view.size }, { view.scale }, offsetNow)
-    // Pulse only while the map is on screen (the live screen scrolls it out of view).
-    var onScreen by remember { mutableStateOf(true) }
-    Box(modifier.onGloballyPositioned { c -> onScreen = c.boundsInWindow().let { it.width > 0f && it.height > 0f } }) {
-        // Layer 1, the map itself: redrawn on pan, zoom or new data - not every frame. Kept as a picture
-        // (offscreen): while only the pulsing dot above changes, the GPU shows that picture again instead of
-        // re-issuing thousands of lines and names (32 % of a core with tracking on, Nov 2026).
-        Canvas(
+    val baseImage by rememberBaseImage(
+        baseMap,
+        geographic,
+        { view.size },
+        { view.scale },
+        offsetNow
+    )
+    val tints = remember(network, geometry, colors) {
+        geometry.points.keys.associateWith { nameplateTint(network, colors, it) }
+    }
+    // Move one composited map surface on drags. Cap the extra margin on large displays.
+    val pad = (minOf(view.size.width, view.size.height) * 0.14f).toInt().coerceAtMost(160)
+    val recordScale by remember(motion) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            motion.frame?.let { recordingScale(it.scale, motion.minimum) } ?: view.scale
+        }
+    }
+    val anchor by remember(motion, pad) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
+            val center = Offset(view.size.width / 2, view.size.height / 2)
+            renderAnchor(center + (cameraOffset() - center) / zoom, pad.toFloat())
+        }
+    }
+    val moving by remember(motion) { derivedStateOf { motion.frame != null } }
+    Box(modifier.onGloballyPositioned { c ->
+        onScreen = c.boundsInWindow().let { it.width > 0f && it.height > 0f }
+    }) {
+        val layerOffset = { anchor + Offset(pad.toFloat(), pad.toFloat()) }
+        Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .clipToBounds()
                 .onSizeChanged { view.size = Size(it.width.toFloat(), it.height.toFloat()) }
                 .onGloballyPositioned { view.canvasTop = it.positionInWindow().y }
-                .pointerInput(geometry, view) {
-                    detectTransformGestures { centroid, pan, zoom, _ -> view.panZoom(centroid, pan, zoom, offsetNow(), currentLimits) }
+                .pointerInput(geometry, view, motion) {
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        motion.stop()
+                        view.panZoom(centroid, pan, zoom, offsetNow(), currentLimits)
+                    }
                 }
-                .pointerInput(geometry, view) {
-                    detectTapGestures(onDoubleTap = { tap -> view.doubleTap(tap, offsetNow(), currentLimits) }) { tap ->
+                .pointerInput(geometry, view, motion) {
+                    detectTapGestures(onDoubleTap = { tap ->
+                        motion.stop()
+                        motion.move(offsetNow, reduced) {
+                            view.doubleTap(
+                                tap,
+                                offsetNow(),
+                                currentLimits
+                            )
+                        }
+                    }) { tap ->
+                        motion.stop()
                         val radius = with(density) { 28.dp.toPx() }
                         val hit = geometry.points.minByOrNull { (_, p) ->
                             (p * view.scale + offsetNow() - tap).getDistance()
-                        }?.takeIf { (_, p) -> (p * view.scale + offsetNow() - tap).getDistance() <= radius }
+                        }
+                            ?.takeIf { (_, p) -> (p * view.scale + offsetNow() - tap).getDistance() <= radius }
                         if (hit == null) onWorldTap?.invoke((tap - offsetNow()) / view.scale)
                         onStationTap(hit?.key)
                     }
+                }
+                .layout { measurable, constraints ->
+                    val width = constraints.maxWidth
+                    val height = constraints.maxHeight
+                    val layer =
+                        measurable.measure(Constraints.fixed(width + 2 * pad, height + 2 * pad))
+                    layout(width, height) { layer.place(-pad, -pad) }
+                }
+                .graphicsLayer {
+                    val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
+                    val delta =
+                        cameraOffset() - layerOffset() * zoom + Offset(pad.toFloat(), pad.toFloat())
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = zoom
+                    scaleY = zoom
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    translationX = delta.x
+                    translationY = delta.y
                 },
         ) {
-            if (view.scale <= 0f) return@Canvas
-            val o0 = offsetNow()
-            val detail = (view.scale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
-            val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
-            val brtDash = PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
-            drawMap(
-                MapFrame(
-                    network, geometry, colors, view.scale, o0, view.size, geographic, hideNetwork, pathStations, estimate, destinationId,
-                    selectedStationId, passedStations, hasMarker, ownTrain, trains, baseMap, baseImage, borders, labels, view.showNames,
-                    detail, lineWidth, brtDash, overlay,
-                ),
-            )
+            Canvas(Modifier
+                .fillMaxSize()
+                .graphicsLayer {}) {
+                if (recordScale <= 0f) return@Canvas
+                val o0 = layerOffset()
+                val detail = (recordScale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
+                val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
+                val brtDash =
+                    PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
+                drawMap(
+                    MapFrame(
+                        network,
+                        geometry,
+                        colors,
+                        recordScale,
+                        o0,
+                        size,
+                        geographic,
+                        hideNetwork,
+                        pathStations,
+                        estimate,
+                        destinationId,
+                        selectedStationId,
+                        passedStations,
+                        hasMarker,
+                        tints,
+                        baseMap,
+                        baseImage,
+                        borders,
+                        labels,
+                        view.showNames,
+                        detail,
+                        lineWidth,
+                        brtDash,
+                        overlay,
+                    ),
+                )
+            }
+
+            // Read the three-second clock in this draw scope alone. The map stays recorded.
+            if (recordScale > 0f && ((showTrains && !hideNetwork) || overlay != null)) {
+                Canvas(Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {}) {
+                    val offset = layerOffset()
+                    if (showTrains && !hideNetwork) drawTrains(
+                        trains.value,
+                        ownTrain,
+                        network,
+                        recordScale,
+                        offset,
+                        colors.surface
+                    )
+                    if (overlay != null) drawOverlay(
+                        overlay,
+                        recordScale,
+                        offset,
+                        colors,
+                        labels.textMeasurer
+                    )
+                }
+            }
+
+            // The countdown to the next train at every terminus, while the live trains are shown (its own layer: it ticks).
+            if (onScreen && recordScale > 0f && showTrains && timetable != null && !hideNetwork) {
+                TerminalClockLayer(
+                    timetable,
+                    network,
+                    geometry,
+                    labels.takeIf { view.showNames },
+                    recordScale,
+                    layerOffset
+                )
+            }
+
         }
 
-        // The countdown to the next train at every terminus, while the live trains are shown (its own layer: it ticks).
-        if (view.scale > 0f && showTrains && timetable != null && !hideNetwork) {
-            TerminalClockLayer(timetable, network, geometry, labels.takeIf { view.showNames }, view.scale, offsetNow)
+        if (motion.arrival != null) {
+            Canvas(Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .graphicsLayer {}) {
+                val point = motion.arrival ?: return@Canvas
+                val t = motion.ripple
+                drawCircle(
+                    colors.primary.copy(alpha = 0.65f * (1f - t)), (13 + 28 * t).dp.toPx(),
+                    point * cameraScale() + cameraOffset(), style = Stroke(2.dp.toPx())
+                )
+            }
         }
 
         // Layer 2: our train and "you are here". Only this small layer animates every frame.
         if (view.scale > 0f && (hasMarker || ownPosition != null || gpsPoint != null)) {
             // Pulsing while it means something - on the move or just arrived; still otherwise.
-            val pulsing = riding || (estimate.arrivedAtMillis > 0 && System.currentTimeMillis() - estimate.arrivedAtMillis < PULSE_AFTER_ARRIVAL_MS)
+            val pulsing =
+                riding || (estimate.arrivedAtMillis > 0 && System.currentTimeMillis() - estimate.arrivedAtMillis < PULSE_AFTER_ARRIVAL_MS)
             MarkerLayer(
-                scale = view.scale, offsetNow = offsetNow, marker = { markerAnim.value }, hasMarker = hasMarker, pulsing = pulsing && onScreen,
-                heading = markerPoint?.direction ?: Offset.Zero, ownPosition = ownPosition,
-                ownColor = ownTrain?.let { network.lineById[it.train.lineId]?.color?.let { c -> Color(c.toInt()) } },
-                dot = colors.primary, gpsPoint = gpsPoint,
+                scaleNow = cameraScale,
+                offsetNow = cameraOffset,
+                marker = { markerAnim.value },
+                hasMarker = hasMarker,
+                pulsing = pulsing && onScreen,
+                heading = markerPoint?.direction ?: Offset.Zero,
+                ownPosition = ownPosition,
+                ownColor = ownTrain?.let {
+                    network.lineById[it.train.lineId]?.color?.let { c ->
+                        Color(
+                            c.toInt()
+                        )
+                    }
+                },
+                dot = colors.primary,
+                gpsPoint = gpsPoint,
             )
         }
 
+        var discover by rememberSaveable { mutableStateOf(true) }
+        if (guide != null && discover && !hideNetwork && !moving) {
+            DiscoveryLayer(guide, network, geometry, labels, view, offsetNow)
+        }
         MapButtons(
-            showNames = view.showNames, showTrains = trainsWanted, follow = view.follow, hasFollow = hasFollow,
-            hasTimetable = timetable != null && !timetable.isEmpty, liveTrainsAllowed = liveTrainsAllowed,
-            metroShown = metroShown, brtShown = brtShown, geographicStyle = geographicStyle,
-            onZoom = { k -> view.zoom(k, offsetNow(), limits) },
-            onFit = { view.fitAll(fitScale, geometry.bounds) },
+            discovery = discover.takeIf { guide != null },
+            onDiscover = { discover = !discover },
+            showNames = view.showNames,
+            showTrains = trainsWanted,
+            follow = view.follow,
+            hasFollow = hasFollow,
+            hasTimetable = timetable != null && !timetable.isEmpty,
+            liveTrainsAllowed = liveTrainsAllowed,
+            metroShown = metroShown,
+            brtShown = brtShown,
+            geographicStyle = geographicStyle,
+            onZoom = { k -> motion.move(offsetNow, reduced) { view.zoom(k, offsetNow(), limits) } },
+            onFit = {
+                motion.move(offsetNow, reduced, 440) {
+                    view.fitAll(
+                        fitScale,
+                        geometry.bounds
+                    )
+                }
+            },
             // Turning names on while zoomed far out: zoom in until they can be read.
-            onToggleNames = { view.toggleNames(readableScale, offsetNow(), limits) },
-            onToggleMetro = onToggleMetro, onToggleBrt = onToggleBrt,
+            onToggleNames = {
+                motion.move(offsetNow, reduced) {
+                    view.toggleNames(
+                        readableScale,
+                        offsetNow(),
+                        limits
+                    )
+                }
+            },
+            onToggleMetro = onToggleMetro,
+            onToggleBrt = onToggleBrt,
             onTrainsToggle = {
                 val turningOn = !trainsOn
                 onTrainsToggle()
                 // As the names button: switched on while zoomed far out, the map zooms in until they can be seen.
-                if (turningOn && liveTrainsAllowed) view.zoomToReadable(readableScale, offsetNow(), limits)
+                if (turningOn && liveTrainsAllowed) motion.move(
+                    offsetNow,
+                    reduced
+                ) { view.zoomToReadable(readableScale, offsetNow(), limits) }
             },
-            onTrainsLocked = onTrainsLocked, onToggleStyle = onToggleStyle,
-            onFollow = { view.follow = true; view.zoomInTo(followScale) },
+            onTrainsLocked = onTrainsLocked,
+            onToggleStyle = onToggleStyle,
+            onFollow = {
+                motion.move(offsetNow, reduced, 420) {
+                    view.follow = true; view.zoomInTo(
+                    followScale
+                )
+                }
+            },
         )
     }
 }
@@ -303,17 +533,28 @@ private fun cityBox(geometry: MapGeometry): Rect {
  * computed off the main thread (a few thousand trips).
  */
 @Composable
-private fun rememberTrainPositions(timetable: Timetable?, enabled: Boolean): List<TrainPosition> {
+private fun rememberTrainPositions(
+    timetable: Timetable?, geometry: MapGeometry, enabled: Boolean,
+): State<List<ProjectedTrain>> {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val trains by produceState(emptyList<TrainPosition>(), enabled, timetable, lifecycle) {
+    return produceState(emptyList<ProjectedTrain>(), enabled, timetable, lifecycle, geometry) {
         if (enabled && timetable != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 val now = System.currentTimeMillis()
-                value = withContext(Dispatchers.Default) { timetable.positions(ServiceDays.at(now)) }
+                value = withContext(Dispatchers.Default) {
+                    timetable.positions(ServiceDays.at(now)).mapNotNull { pos ->
+                        geometry.pointBetween(
+                            pos.train.lineId,
+                            pos.fromStation,
+                            pos.toStation,
+                            pos.fraction
+                        )
+                            ?.let { ProjectedTrain(pos, it) }
+                    }
+                }
                 delay(3_000)
             }
         }
         value = emptyList()
     }
-    return trains
 }

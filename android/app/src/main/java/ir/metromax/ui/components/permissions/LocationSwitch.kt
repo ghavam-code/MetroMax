@@ -1,6 +1,5 @@
 package ir.metromax.ui.components.permissions
 
-import ir.metromax.util.openSafely
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -21,6 +20,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.LocationSettingsRequest
 import com.google.android.gms.location.Priority
 import ir.metromax.util.Permissions
+import ir.metromax.util.openSafely
 
 /**
  * Switches the phone's location on with as little as possible from the person. No app may switch it on by itself;
@@ -33,11 +33,14 @@ fun rememberLocationSwitch(): ((Boolean) -> Unit) -> Unit {
     val context = LocalContext.current
     var pending by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
     var waitingForSettings by remember { mutableStateOf(false) }
-    val done by rememberUpdatedState { on: Boolean -> val p = pending; pending = null; p?.invoke(on) }
-
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
-        done(Permissions.isLocationEnabled(context))
+    val done by rememberUpdatedState { on: Boolean ->
+        val p = pending; pending = null; p?.invoke(on)
     }
+
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+            done(Permissions.isLocationEnabled(context))
+        }
     // Back from the settings screen (no Google Play services): is it on now?
     LifecycleResumeEffect(Unit) {
         if (waitingForSettings) {
@@ -61,15 +64,28 @@ fun rememberLocationSwitch(): ((Boolean) -> Unit) -> Unit {
                     // Low power is enough: the scans need the switch on, not Google's accuracy service (which a
                     // high-accuracy request would also ask about in the same dialog).
                     val request = LocationSettingsRequest.Builder()
-                        .addLocationRequest(LocationRequest.Builder(Priority.PRIORITY_LOW_POWER, 10_000L).build())
+                        .addLocationRequest(
+                            LocationRequest.Builder(
+                                Priority.PRIORITY_LOW_POWER,
+                                10_000L
+                            ).build()
+                        )
                         .setAlwaysShow(true)
                         .build()
                     LocationServices.getSettingsClient(context).checkLocationSettings(request)
-                        .addOnSuccessListener { if (Permissions.isLocationEnabled(context)) done(true) else openSettings() }
+                        .addOnSuccessListener {
+                            if (Permissions.isLocationEnabled(context)) done(
+                                true
+                            ) else openSettings()
+                        }
                         .addOnFailureListener { e ->
                             val resolvable = e as? ResolvableApiException
                             if (resolvable != null) {
-                                runCatching { launcher.launch(IntentSenderRequest.Builder(resolvable.resolution).build()) }
+                                runCatching {
+                                    launcher.launch(
+                                        IntentSenderRequest.Builder(resolvable.resolution).build()
+                                    )
+                                }
                                     .onFailure { openSettings() }
                             } else openSettings()
                         }
@@ -80,6 +96,7 @@ fun rememberLocationSwitch(): ((Boolean) -> Unit) -> Unit {
 }
 
 private fun hasPlayServices(context: Context): Boolean = runCatching {
-    GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+    GoogleApiAvailability.getInstance()
+        .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
 }.getOrDefault(false)
 

@@ -7,9 +7,9 @@ import android.net.NetworkCapabilities
 import androidx.core.content.ContextCompat
 import androidx.work.*
 import ir.metromax.MetroApp
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 
 /** Refreshes settings independently of uploads and account registration, including after process death. */
 class SettingsSync(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -21,24 +21,34 @@ class SettingsSync(context: Context, params: WorkerParameters) : CoroutineWorker
     companion object {
         private const val PERIODIC = "settings-hourly"
         private const val CONNECTED = "settings-connected"
-        private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        private val online =
+            Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         /** One callback for the application lifetime; capability changes only trigger work on gaining usable internet. */
         fun schedule(app: MetroApp) {
             val manager = WorkManager.getInstance(app)
-            manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
-                PeriodicWorkRequestBuilder<SettingsSync>(SettingsFreshness.BACKGROUND_MS, TimeUnit.MILLISECONDS)
-                    .setConstraints(online).build())
+            manager.enqueueUniquePeriodicWork(
+                PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<SettingsSync>(
+                    SettingsFreshness.BACKGROUND_MS,
+                    TimeUnit.MILLISECONDS
+                )
+                    .setConstraints(online).build()
+            )
             fun soon() {
-                manager.enqueueUniqueWork(CONNECTED, ExistingWorkPolicy.KEEP,
-                    OneTimeWorkRequestBuilder<SettingsSync>().setConstraints(online).build())
+                manager.enqueueUniqueWork(
+                    CONNECTED, ExistingWorkPolicy.KEEP,
+                    OneTimeWorkRequestBuilder<SettingsSync>().setConstraints(online).build()
+                )
             }
             soon()
-            val connectivity = ContextCompat.getSystemService(app, ConnectivityManager::class.java) ?: return
+            val connectivity =
+                ContextCompat.getSystemService(app, ConnectivityManager::class.java) ?: return
             app.container.appScope.launch {
                 while (true) {
                     delay(SettingsFreshness.FOREGROUND_MS)
-                    val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+                    val capabilities =
+                        connectivity.getNetworkCapabilities(connectivity.activeNetwork)
                     if (OnlineDatabase.configured && capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true) {
                         app.container.baseSettings.refresh()
                     }
@@ -47,7 +57,10 @@ class SettingsSync(context: Context, params: WorkerParameters) : CoroutineWorker
             connectivity.registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
                     private var valid: Network? = null
-                    override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    override fun onCapabilitiesChanged(
+                        network: Network,
+                        caps: NetworkCapabilities
+                    ) {
                         if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
                             if (valid != network && OnlineDatabase.configured) app.container.appScope.launch {
                                 // A queued retry may already be in backoff: a newly validated network gets a fresh attempt.
@@ -56,7 +69,10 @@ class SettingsSync(context: Context, params: WorkerParameters) : CoroutineWorker
                             valid = network
                         } else if (valid == network) valid = null
                     }
-                    override fun onLost(network: Network) { if (valid == network) valid = null }
+
+                    override fun onLost(network: Network) {
+                        if (valid == network) valid = null
+                    }
                 })
         }
     }

@@ -30,7 +30,8 @@ data class DotsAndBoxes(
     }
 
     fun draw(line: DotLine): DotsAndBoxes {
-        val onBoard = if (line.across) line.row in 0..size && line.col in 0 until size else line.row in 0 until size && line.col in 0..size
+        val onBoard =
+            if (line.across) line.row in 0..size && line.col in 0 until size else line.row in 0 until size && line.col in 0..size
         if (over || !onBoard || line in lines) return this
         val drawn = lines + (line to turn)
         val owned = boxes.toMutableList()
@@ -39,7 +40,12 @@ data class DotsAndBoxes(
             if (owned[i] != null) continue
             val r = i / size
             val c = i % size
-            val sides = listOf(DotLine(true, r, c), DotLine(true, r + 1, c), DotLine(false, r, c), DotLine(false, r, c + 1))
+            val sides = listOf(
+                DotLine(true, r, c),
+                DotLine(true, r + 1, c),
+                DotLine(false, r, c),
+                DotLine(false, r, c + 1)
+            )
             if (sides.all { it in drawn }) {
                 owned[i] = turn
                 closed = true

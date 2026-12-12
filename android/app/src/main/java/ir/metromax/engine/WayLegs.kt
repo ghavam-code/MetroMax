@@ -8,7 +8,9 @@ import ir.metromax.model.TransitMode
  * never the destination's alarm), and the next leg starts there. Pure: the service asks, this answers.
  */
 class WayLegs(val trip: Trip) {
-    init { require(trip.legs.size >= 2) { "a mixed way has two legs or more" } }
+    init {
+        require(trip.legs.size >= 2) { "a mixed way has two legs or more" }
+    }
 
     var index = 0
         private set
@@ -22,7 +24,8 @@ class WayLegs(val trip: Trip) {
         val bus = next
         if (current.mode != TransitMode.METRO || bus?.mode != TransitMode.BRT || stop == null ||
             stop == bus.toId || stop !in bus.stationIds || fixTime == null ||
-            now - fixTime !in 0..MAX_GAP_MS || now - metroHeardAt < METRO_QUIET_MS) {
+            now - fixTime !in 0..MAX_GAP_MS || now - metroHeardAt < METRO_QUIET_MS
+        ) {
             candidate = null
             return false
         }
@@ -52,8 +55,10 @@ class WayLegs(val trip: Trip) {
      * to its last; only the last leg keeps the person's own warning, the others warn nothing before their end.
      */
     fun legTrip(from: Int? = null): Trip =
-        Trip(current.toId, if (isLast) trip.alarmStopsBefore else 0,
-            from ?: if (index == 0) trip.originId else current.fromId)
+        Trip(
+            current.toId, if (isLast) trip.alarmStopsBefore else 0,
+            from ?: if (index == 0) trip.originId else current.fromId
+        )
 
     /** The current leg ended at [stationId]: true when it was a middle one (the next leg begins); false at the last. */
     fun ended(stationId: Int): Boolean {

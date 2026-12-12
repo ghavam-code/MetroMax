@@ -60,6 +60,7 @@ fun UpdateCard(modifier: Modifier = Modifier, textColor: Color = Color.Unspecifi
             }
         }
     }
+
     fun download(info: UpdateInfo) {
         progress = 0f
         stage = Stage.Downloading(info)
@@ -71,24 +72,68 @@ fun UpdateCard(modifier: Modifier = Modifier, textColor: Color = Color.Unspecifi
 
     Column(modifier.fillMaxWidth()) {
         when (val s = stage) {
-            Stage.Idle -> OutlinedButton(onClick = ::check, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_check)) }
+            Stage.Idle -> OutlinedButton(
+                onClick = ::check,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(R.string.update_check)) }
+
             Stage.Checking -> Text(stringResource(R.string.update_checking), color = textColor)
             is Stage.Found -> {
-                Text(stringResource(R.string.update_found, persianDigits(s.info.versionName)), color = textColor, style = MaterialTheme.typography.titleSmall)
-                if (s.info.notes.isNotBlank()) Text(s.info.notes, color = textColor, style = MaterialTheme.typography.bodySmall)
-                Button(onClick = { download(s.info) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.update_download)) }
+                Text(
+                    stringResource(R.string.update_found, persianDigits(s.info.versionName)),
+                    color = textColor,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                if (s.info.notes.isNotBlank()) Text(
+                    s.info.notes,
+                    color = textColor,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Button(
+                    onClick = { download(s.info) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                ) { Text(stringResource(R.string.update_download)) }
             }
+
             is Stage.Downloading -> {
-                Text(stringResource(R.string.update_downloading, persianDigits((progress * 100).toInt())), color = textColor)
-                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                Text(
+                    stringResource(
+                        R.string.update_downloading,
+                        persianDigits((progress * 100).toInt())
+                    ), color = textColor
+                )
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                )
             }
+
             is Stage.Ready -> {
                 Text(stringResource(R.string.update_ready), color = textColor)
-                Button(onClick = { updater.install(s.file) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.update_install)) }
+                Button(
+                    onClick = { updater.install(s.file) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                ) { Text(stringResource(R.string.update_install)) }
             }
+
             is Stage.Message -> {
-                Text(stringResource(s.text), color = textColor, style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = ::check, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.update_check)) }
+                Text(
+                    stringResource(s.text),
+                    color = textColor,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedButton(
+                    onClick = ::check,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                ) { Text(stringResource(R.string.update_check)) }
             }
         }
     }

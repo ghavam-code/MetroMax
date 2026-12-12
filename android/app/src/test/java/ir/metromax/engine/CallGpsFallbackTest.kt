@@ -25,12 +25,19 @@ class CallGpsFallbackTest : EngineFixture() {
         return trips.progress()!!
     }
 
-    private fun at(network: ir.metromax.model.MetroNetwork, station: Int, t: Long, accuracy: Float = 20f, northM: Double = 0.0): GpsFix {
+    private fun at(
+        network: ir.metromax.model.MetroNetwork,
+        station: Int,
+        t: Long,
+        accuracy: Float = 20f,
+        northM: Double = 0.0
+    ): GpsFix {
         val s = network.stationById.getValue(station)
         return GpsFix(t, s.lat!! + northM / 111_000.0, s.lon!!, accuracy, null)
     }
 
-    @Test fun a_station_ahead_within_400_m_is_announced_once() {
+    @Test
+    fun a_station_ahead_within_400_m_is_announced_once() {
         val net = tehran()
         val fallback = CallGpsFallback(net)
         val progress = trip(net)
@@ -43,19 +50,33 @@ class CallGpsFallbackTest : EngineFixture() {
         assertEquals(137, fallback.stationFor(progress, at(net, 137, 7_000), 7_000))
     }
 
-    @Test fun nothing_far_rough_old_behind_or_off_the_way() {
+    @Test
+    fun nothing_far_rough_old_behind_or_off_the_way() {
         val net = tehran()
         val fallback = CallGpsFallback(net)
         val progress = trip(net)
-        assertNull("500 m away", fallback.stationFor(progress, at(net, 137, 1_000, northM = 500.0), 1_000))
-        assertNull("a rough fix", fallback.stationFor(progress, at(net, 137, 1_000, accuracy = 300f), 1_000))
+        assertNull(
+            "500 m away",
+            fallback.stationFor(progress, at(net, 137, 1_000, northM = 500.0), 1_000)
+        )
+        assertNull(
+            "a rough fix",
+            fallback.stationFor(progress, at(net, 137, 1_000, accuracy = 300f), 1_000)
+        )
         assertNull("an old fix", fallback.stationFor(progress, at(net, 137, 1_000), 20_000))
-        assertNull("the station the train is at is not ahead", fallback.stationFor(progress, at(net, 142, 1_000), 1_000))
-        assertNull("a station off the way (line 1's Shush)", fallback.stationFor(progress, at(net, 69, 1_000), 1_000))
+        assertNull(
+            "the station the train is at is not ahead",
+            fallback.stationFor(progress, at(net, 142, 1_000), 1_000)
+        )
+        assertNull(
+            "a station off the way (line 1's Shush)",
+            fallback.stationFor(progress, at(net, 69, 1_000), 1_000)
+        )
         assertNull("no trip", fallback.stationFor(null, at(net, 137, 1_000), 1_000))
     }
 
-    @Test fun the_gps_arrival_is_the_engines_own_not_a_mark() {
+    @Test
+    fun the_gps_arrival_is_the_engines_own_not_a_mark() {
         val engine = TrackingEngine(network, knowledge, relaxed)
         visit(engine, 1)
         engine.startTrip(Trip(destinationId = 5))

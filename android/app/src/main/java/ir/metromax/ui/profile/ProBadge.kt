@@ -36,7 +36,10 @@ fun ProBadge(modifier: Modifier = Modifier, fontSize: TextUnit = 11.sp) {
         color = if (color.luminance() > 0.5f) Color.Black else Color.White,
         fontSize = fontSize, fontWeight = FontWeight.Black,
         style = MaterialTheme.typography.labelSmall,
-        modifier = modifier.clip(RoundedCornerShape(6.dp)).background(color).padding(horizontal = 6.dp, vertical = 1.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(color)
+            .padding(horizontal = 6.dp, vertical = 1.dp),
     )
 }
 

@@ -6,7 +6,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SelectedOriginWalkTest {
-    @Test fun onlyLocalApproachesAreShown() {
+    @Test
+    fun onlyLocalApproachesAreShown() {
         val station = Place("station", 35.7, 51.4, 1)
         assertNull(walkToSelectedOrigin(station, station))
         assertNotNull(walkToSelectedOrigin(Place("near", 35.71, 51.4), station))

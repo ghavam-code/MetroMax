@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,7 +34,6 @@ import ir.metromax.quiz.Game
 import ir.metromax.quiz.GameRounds
 import ir.metromax.quiz.GameState
 import ir.metromax.quiz.QuizQuestion
-import ir.metromax.util.format.persianDigits
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.BoardInkSoft
@@ -41,7 +41,7 @@ import ir.metromax.ui.theme.BoardTrack
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
-import androidx.compose.material3.Button
+import ir.metromax.util.format.persianDigits
 
 private fun Game.label(): Int = when (this) {
     Game.QUESTIONS -> R.string.game_questions
@@ -63,23 +63,38 @@ fun GameCard(vm: ChatViewModel, totalPoints: Int, canPlay: Boolean = true) {
     val (state, now) = frame?.let { it.state to it.now } ?: run {
         // No game running: one button starts it (it stops again after 3 min away or 5 min of not playing).
         Card(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
             colors = CardDefaults.cardColors(containerColor = BoardBg),
             border = BorderStroke(2.dp, MetroYellow),
         ) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.game_title), style = MaterialTheme.typography.titleMedium, color = OnBoard)
-                    Text(stringResource(R.string.quiz_total, persianDigits(totalPoints)), style = MaterialTheme.typography.labelSmall, color = OnBoardMuted)
+                    Text(
+                        stringResource(R.string.game_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OnBoard
+                    )
+                    Text(
+                        stringResource(R.string.quiz_total, persianDigits(totalPoints)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OnBoardMuted
+                    )
                 }
-                Button(onClick = vm::startGame, enabled = canPlay) { Text(stringResource(R.string.game_start)) }
+                Button(
+                    onClick = vm::startGame,
+                    enabled = canPlay
+                ) { Text(stringResource(R.string.game_start)) }
             }
         }
         return
     }
 
     Card(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
         colors = CardDefaults.cardColors(containerColor = BoardBg),
         border = BorderStroke(2.dp, MetroYellow),
     ) {
@@ -89,7 +104,11 @@ fun GameCard(vm: ChatViewModel, totalPoints: Int, canPlay: Boolean = true) {
                 is GameState.Playing -> Playing(state, now, vm::answerGame)
             }
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.quiz_total, persianDigits(totalPoints)), style = MaterialTheme.typography.labelSmall, color = OnBoardMuted)
+            Text(
+                stringResource(R.string.quiz_total, persianDigits(totalPoints)),
+                style = MaterialTheme.typography.labelSmall,
+                color = OnBoardMuted
+            )
         }
     }
 }
@@ -104,13 +123,25 @@ private fun Voting(state: GameState.Voting, now: Long, onVote: (Game) -> Unit) {
         state.candidates.forEach { game ->
             val mine = state.myVote == game
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(if (mine) MetroYellow.copy(alpha = 0.35f) else BoardInkSoft)
-                    .clickable { onVote(game) }.padding(horizontal = 6.dp, vertical = 12.dp),
+                    .clickable { onVote(game) }
+                    .padding(horizontal = 6.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(game.label()), color = OnBoard, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-                Text(persianDigits(state.votes[game] ?: 0), color = BoardAccent, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    stringResource(game.label()),
+                    color = OnBoard,
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    persianDigits(state.votes[game] ?: 0),
+                    color = BoardAccent,
+                    style = MaterialTheme.typography.titleLarge
+                )
             }
         }
     }
@@ -122,7 +153,11 @@ private fun Playing(state: GameState.Playing, now: Long, onAnswer: (Int) -> Unit
     val reveal = now >= state.endsAt
     val left = ((state.endsAt - now + 999) / 1000).toInt().coerceIn(0, 10)
     Header(
-        stringResource(state.game.label()) + " • " + stringResource(R.string.game_round, persianDigits(state.round), persianDigits(GameRounds.COUNT)),
+        stringResource(state.game.label()) + " • " + stringResource(
+            R.string.game_round,
+            persianDigits(state.round),
+            persianDigits(GameRounds.COUNT)
+        ),
         left,
     )
     Timer(if (reveal) 0f else (state.endsAt - now) / GameRounds.ANSWER_MS.toFloat())
@@ -130,13 +165,19 @@ private fun Playing(state: GameState.Playing, now: Long, onAnswer: (Int) -> Unit
     Text(q.text, style = MaterialTheme.typography.titleMedium, color = OnBoard)
     q.focus?.let {
         Spacer(Modifier.height(6.dp))
-        Text(persianDigits(it), style = MaterialTheme.typography.headlineMedium,
+        Text(
+            persianDigits(it), style = MaterialTheme.typography.headlineMedium,
             color = q.focusColor?.let { c -> Color(c.toInt()) } ?: BoardAccent,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }
     Spacer(Modifier.height(8.dp))
     q.options.chunked(2).forEachIndexed { rowIndex, row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+        ) {
             row.forEachIndexed { j, option ->
                 val i = rowIndex * 2 + j
                 val chosen = state.myAnswer == i
@@ -147,8 +188,13 @@ private fun Playing(state: GameState.Playing, now: Long, onAnswer: (Int) -> Unit
                     else -> BoardInkSoft
                 }
                 Text(
-                    persianDigits(option), color = OnBoard, style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(bg)
+                    persianDigits(option),
+                    color = OnBoard,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(bg)
                         .clickable(enabled = state.myAnswer == null && !reveal) { onAnswer(i) }
                         .padding(horizontal = 10.dp, vertical = 10.dp),
                 )
@@ -158,12 +204,20 @@ private fun Playing(state: GameState.Playing, now: Long, onAnswer: (Int) -> Unit
     Spacer(Modifier.height(4.dp))
     Text(
         when {
-            reveal && state.myAnswer == q.correct -> stringResource(R.string.quiz_won, persianDigits(QuizQuestion.share(1)))
+            reveal && state.myAnswer == q.correct -> stringResource(
+                R.string.quiz_won,
+                persianDigits(QuizQuestion.share(1))
+            )
+
             reveal && state.myAnswer != null -> stringResource(R.string.quiz_lost)
             reveal -> stringResource(R.string.game_no_answer)
             state.myAnswer != null -> stringResource(R.string.quiz_answered)
             else -> stringResource(R.string.quiz_rules, persianDigits(QuizQuestion.POOL))
-        } + " • " + stringResource(R.string.game_score, persianDigits(state.score), persianDigits(GameRounds.COUNT)),
+        } + " • " + stringResource(
+            R.string.game_score,
+            persianDigits(state.score),
+            persianDigits(GameRounds.COUNT)
+        ),
         style = MaterialTheme.typography.labelSmall, color = OnBoardMuted,
     )
 }
@@ -171,9 +225,18 @@ private fun Playing(state: GameState.Playing, now: Long, onAnswer: (Int) -> Unit
 @Composable
 private fun Header(title: String, secondsLeft: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = BoardAccent, modifier = Modifier.weight(1f))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = BoardAccent,
+            modifier = Modifier.weight(1f)
+        )
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.quiz_seconds_left, persianDigits(secondsLeft)), style = MaterialTheme.typography.labelMedium, color = OnBoardMuted)
+        Text(
+            stringResource(R.string.quiz_seconds_left, persianDigits(secondsLeft)),
+            style = MaterialTheme.typography.labelMedium,
+            color = OnBoardMuted
+        )
     }
     Spacer(Modifier.height(6.dp))
 }
@@ -183,6 +246,9 @@ private fun Timer(fraction: Float) {
     LinearProgressIndicator(
         progress = { fraction.coerceIn(0f, 1f) },
         color = BoardAccent, trackColor = BoardTrack, gapSize = 0.dp, drawStopIndicator = {},
-        modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .clip(CircleShape),
     )
 }

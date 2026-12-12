@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <!-- Recorded rides and surveys kept on the phone as JSON, shared by the person on purpose -->
-    <files-path name="recordings" path="recordings/" />
+    <files-path
+        name="recordings"
+        path="recordings/" />
     <!-- Photos attached to a suggestion, until it is sent -->
-    <external-files-path name="feedback" path="feedback/" />
+    <external-files-path
+        name="feedback"
+        path="feedback/" />
     <!-- A downloaded newer version, handed to the installer -->
-    <cache-path name="updates" path="updates/" />
+    <cache-path
+        name="updates"
+        path="updates/" />
     <!-- Pictures the person shares (the year's summary) -->
-    <cache-path name="share" path="share/" />
+    <cache-path
+        name="share"
+        path="share/" />
 </paths>

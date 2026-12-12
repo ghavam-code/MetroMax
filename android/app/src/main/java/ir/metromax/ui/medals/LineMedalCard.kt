@@ -50,24 +50,53 @@ import ir.metromax.util.format.persianDigits
  * shows every station of the line in running order: those ridden to filled, those left outlined.
  */
 @Composable
-internal fun LineMedalCard(line: LineCollection, earned: Boolean, stations: Map<Int, Station>, initiallyOpen: Boolean = false) {
+internal fun LineMedalCard(
+    line: LineCollection,
+    earned: Boolean,
+    stations: Map<Int, Station>,
+    initiallyOpen: Boolean = false
+) {
     var open by rememberSaveable(line.line.id) { mutableStateOf(initiallyOpen) }
     val color = lineColor(line.line.color)
-    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         MedalImage(line, earned, MEDAL_SIZE, Modifier.clickable { open = !open })
-        Text(line.line.nameFa, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(
+            line.line.nameFa,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center
+        )
         if (earned) {
-            Text(stringResource(R.string.collection_badge_earned), style = MaterialTheme.typography.titleSmall, color = MetroYellow)
+            Text(
+                stringResource(R.string.collection_badge_earned),
+                style = MaterialTheme.typography.titleSmall,
+                color = MetroYellow
+            )
         }
         Spacer(Modifier.height(8.dp))
         LinearProgressIndicator(
-            progress = { line.percent / 100f }, color = color, trackColor = MaterialTheme.colorScheme.outlineVariant,
-            gapSize = 0.dp, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
+            progress = { line.percent / 100f },
+            color = color,
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .clip(CircleShape),
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            stringResource(R.string.medal_progress, persianDigits(line.stamped.size), persianDigits(line.stationIds.size - line.stamped.size),
-                persianDigits(line.percent)),
+            stringResource(
+                R.string.medal_progress,
+                persianDigits(line.stamped.size),
+                persianDigits(line.stationIds.size - line.stamped.size),
+                persianDigits(line.percent)
+            ),
             style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
         )
         TextButton(onClick = { open = !open }) {
@@ -84,25 +113,44 @@ internal fun LineMedalCard(line: LineCollection, earned: Boolean, stations: Map<
 private fun Stamps(c: LineCollection, stations: Map<Int, Station>) {
     val color = lineColor(c.line.color)
     FlowRow(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         c.stationIds.forEach { id ->
             val name = stations[id]?.nameFa ?: return@forEach
             val done = id in c.stamped
             val shape = RoundedCornerShape(10.dp)
             Row(
-                Modifier.clip(shape).background(if (done) color else MaterialTheme.colorScheme.surface)
-                    .border(BorderStroke(1.dp, if (done) color else MaterialTheme.colorScheme.outline), shape)
+                Modifier
+                    .clip(shape)
+                    .background(if (done) color else MaterialTheme.colorScheme.surface)
+                    .border(
+                        BorderStroke(
+                            1.dp,
+                            if (done) color else MaterialTheme.colorScheme.outline
+                        ), shape
+                    )
                     .padding(horizontal = 8.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (done) {
-                    Icon(Icons.Default.CheckCircle, stringResource(R.string.collection_stamped), tint = lineInk(color), modifier = Modifier.size(14.dp))
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        stringResource(R.string.collection_stamped),
+                        tint = lineInk(color),
+                        modifier = Modifier.size(14.dp)
+                    )
                     Spacer(Modifier.width(4.dp))
                 }
-                Text(name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                    color = if (done) lineInk(color) else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    name,
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    color = if (done) lineInk(color) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

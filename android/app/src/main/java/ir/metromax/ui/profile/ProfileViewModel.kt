@@ -1,29 +1,29 @@
 package ir.metromax.ui.profile
 
-import kotlinx.coroutines.flow.first
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.viewModelScope
+import ir.metromax.history.Collections
+import ir.metromax.kyc.KycDoc
 import ir.metromax.profile.AccountResult
 import ir.metromax.profile.AccountService
 import ir.metromax.profile.Invites
+import ir.metromax.profile.PointsExchange
 import ir.metromax.profile.ProPlan
 import ir.metromax.profile.ProPlans
 import ir.metromax.profile.Profile
 import ir.metromax.profile.RideStats
 import ir.metromax.ui.MetroViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import android.net.Uri
-import ir.metromax.kyc.KycDoc
-import ir.metromax.history.Collections
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import ir.metromax.profile.PointsExchange
 
 /** The profile, identity, Pro, invites and the competition. */
 class ProfileViewModel(application: Application) : MetroViewModel(application) {
@@ -39,7 +39,9 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
     /** A rank gained and not congratulated on the champions screen yet (its level), or null. */
     private val _celebrate = MutableStateFlow<Int?>(null)
     val celebrate: StateFlow<Int?> = _celebrate.asStateFlow()
-    fun celebrated() { container.rankWatch.celebrated(); _celebrate.value = null }
+    fun celebrated() {
+        container.rankWatch.celebrated(); _celebrate.value = null
+    }
 
     /** Recounts the competition points (rides, stations, data, notes, reviews, shops). */
     fun refreshStats() {
@@ -51,7 +53,14 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
                 val visited = container.history.visitedStations()
                 val badges = container.history.badges().keys
                 val city = container.settings.city()
-                _collections.value = withContext(Dispatchers.Default) { Collections.of(catalog, visited, badges, city) }
+                _collections.value = withContext(Dispatchers.Default) {
+                    Collections.of(
+                        catalog,
+                        visited,
+                        badges,
+                        city
+                    )
+                }
             }
         }
     }
@@ -64,17 +73,28 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
             val p = profile.first()
             val id = container.kyc.exists(KycDoc.ID_CARD)
             val lic = container.kyc.exists(KycDoc.LICENSE)
-            if (p.idCardSubmitted != id || p.licenseSubmitted != lic) updateProfile { it.copy(idCardSubmitted = id, licenseSubmitted = lic) }
+            if (p.idCardSubmitted != id || p.licenseSubmitted != lic) updateProfile {
+                it.copy(
+                    idCardSubmitted = id,
+                    licenseSubmitted = lic
+                )
+            }
         }
     }
 
     /** Keeps the picked image (shrunk, private) and records that it was handed in; [onDone] says whether it worked. */
     fun submitDoc(doc: KycDoc, uri: Uri, onDone: (Boolean) -> Unit) {
         // Only a person who passed the first step may hand documents in.
-        if (!profile.value.verified || (doc == KycDoc.LICENSE && !profile.value.idCardSubmitted)) return onDone(false)
+        if (!profile.value.verified || (doc == KycDoc.LICENSE && !profile.value.idCardSubmitted)) return onDone(
+            false
+        )
         viewModelScope.launch {
             val ok = container.kyc.save(doc, uri)
-            if (ok) updateProfile { if (doc == KycDoc.ID_CARD) it.copy(idCardSubmitted = true) else it.copy(licenseSubmitted = true) }
+            if (ok) updateProfile {
+                if (doc == KycDoc.ID_CARD) it.copy(idCardSubmitted = true) else it.copy(
+                    licenseSubmitted = true
+                )
+            }
             onDone(ok)
         }
     }
@@ -91,7 +111,10 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
     }
 
     /** Runs an account step; [onResult] gets what the server (or its absence) said. */
-    fun account(step: suspend AccountService.() -> AccountResult, onResult: (AccountResult) -> Unit) {
+    fun account(
+        step: suspend AccountService.() -> AccountResult,
+        onResult: (AccountResult) -> Unit
+    ) {
         viewModelScope.launch { onResult(container.account.step()) }
     }
 
@@ -118,6 +141,7 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
     }
 
     private val _exchangeNote = MutableStateFlow<Int?>(null)
+
     /** What the last exchange came to (a string), or null. */
     val exchangeNote: StateFlow<Int?> = _exchangeNote.asStateFlow()
 
@@ -130,6 +154,7 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
     }
 
     private val _kycNote = MutableStateFlow<Int?>(null)
+
     /** What the last verification attempt came to (a string), or null. */
     val kycNote: StateFlow<Int?> = _kycNote.asStateFlow()
     private val _kycBusy = MutableStateFlow(false)
@@ -137,7 +162,11 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
 
     /** A subscription that is not a gift is running, as the server last said (verifying needs one: owner, Dec 2026). */
     val paidPro: StateFlow<Boolean> = container.serverStanding.standing.map { it?.paidPro == true }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), container.serverStanding.standing.value?.paidPro == true)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            container.serverStanding.standing.value?.paidPro == true
+        )
 
     /**
      * Verification step 1: [nationalId] and [mobile] kept in the profile, then checked against each other by Shahkar on
@@ -159,8 +188,14 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
         // Pro needs no verification (owner, Dec 2026: it is the other way round, verifying needs Pro).
         account({ buy(plan, renewal = p.isPro()) }) { r ->
             if (r == AccountResult.Ok) updateProfile {
-                val leftover = ProPlans.applyCredit(plan.price(renewal = p.isPro()), it.inviteCreditDays).second
-                it.copy(proUntil = ProPlans.extend(it.proUntil, plan.months), inviteCreditDays = leftover)
+                val leftover = ProPlans.applyCredit(
+                    plan.price(renewal = p.isPro()),
+                    it.inviteCreditDays
+                ).second
+                it.copy(
+                    proUntil = ProPlans.extend(it.proUntil, plan.months),
+                    inviteCreditDays = leftover
+                )
             }
             onResult(r)
         }

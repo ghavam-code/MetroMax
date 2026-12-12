@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
+<?xml version="1.0" encoding="utf-8"?><!--
   How the app's connections are protected (owner, Dec 2026):
   - nothing ever goes unencrypted (no http);
   - only the phone's own certificate authorities are trusted, never one a user or another app installed (a proxy that

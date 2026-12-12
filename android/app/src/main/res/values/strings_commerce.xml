@@ -229,14 +229,22 @@
     <string name="admin_fixture_failed">نمونه‌های آزمایشی ثبت نشدند.</string>
     <string name="commerce_city">شهر</string>
     <string-array name="admin_fixture_products">
-        <item>نان سبوس‌دار</item><item>کلوچهٔ خرمایی</item>
-        <item>قهوهٔ اسپرسو</item><item>کیک شکلاتی</item>
-        <item>کتاب جیبی داستان</item><item>دفترچهٔ یادداشت</item>
-        <item>کابل شارژ</item><item>هندزفری سیمی</item>
-        <item>ساندویچ سبزیجات</item><item>آب‌میوهٔ پرتقال</item>
+        <item>نان سبوس‌دار</item>
+        <item>کلوچهٔ خرمایی</item>
+        <item>قهوهٔ اسپرسو</item>
+        <item>کیک شکلاتی</item>
+        <item>کتاب جیبی داستان</item>
+        <item>دفترچهٔ یادداشت</item>
+        <item>کابل شارژ</item>
+        <item>هندزفری سیمی</item>
+        <item>ساندویچ سبزیجات</item>
+        <item>آب‌میوهٔ پرتقال</item>
     </string-array>
     <string-array name="admin_fixture_areas">
-        <item>نزدیک ورودی</item><item>راهروی اصلی</item><item>کنار گیت خروج</item>
-        <item>داخل قطار، بعدازظهر</item><item>سالن فروش بلیت</item>
+        <item>نزدیک ورودی</item>
+        <item>راهروی اصلی</item>
+        <item>کنار گیت خروج</item>
+        <item>داخل قطار، بعدازظهر</item>
+        <item>سالن فروش بلیت</item>
     </string-array>
 </resources>

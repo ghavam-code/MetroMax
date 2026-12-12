@@ -39,7 +39,13 @@ data class CellObservation(
 }
 
 /** A SIM that is currently active. */
-data class SimInfo(val slot: Int, val subscriptionId: Int, val mcc: String?, val mnc: String?, val name: String)
+data class SimInfo(
+    val slot: Int,
+    val subscriptionId: Int,
+    val mcc: String?,
+    val mnc: String?,
+    val name: String
+)
 
 /** Result of one scan over all active SIMs. */
 data class RadioSnapshot(

@@ -1,6 +1,5 @@
 package ir.metromax.ui.inbox
 
-import androidx.lifecycle.viewModelScope
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,13 +32,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import ir.metromax.R
 import ir.metromax.inbox.InboxMessage
+import ir.metromax.schedule.JalaliDate
+import ir.metromax.schedule.TehranClock
 import ir.metromax.ui.MetroViewModel
 import ir.metromax.ui.components.Banner
 import ir.metromax.util.format.persianDigits
-import ir.metromax.schedule.JalaliDate
-import ir.metromax.schedule.TehranClock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -58,13 +58,24 @@ fun InboxScreen(vm: InboxViewModel) {
     val messages by vm.messages.collectAsStateWithLifecycle()
     // What was unread when the screen opened stays marked while it is open; it counts as read a moment later.
     var unreadAtOpen by remember { mutableStateOf<Set<String>?>(null) }
-    if (unreadAtOpen == null && messages.isNotEmpty()) unreadAtOpen = messages.filter { !it.read }.map { it.id }.toSet()
+    if (unreadAtOpen == null && messages.isNotEmpty()) unreadAtOpen =
+        messages.filter { !it.read }.map { it.id }.toSet()
     LaunchedEffect(messages.size) { delay(1_200); vm.markAllRead() }
 
-    LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         item { Spacer(Modifier.height(6.dp)) }
         if (messages.isEmpty()) item { Banner(stringResource(R.string.inbox_empty)) }
-        items(messages, key = { it.id }) { m -> MessageCard(m, isNew = m.id in (unreadAtOpen ?: emptySet())) }
+        items(messages, key = { it.id }) { m ->
+            MessageCard(
+                m,
+                isNew = m.id in (unreadAtOpen ?: emptySet())
+            )
+        }
         item { Spacer(Modifier.height(16.dp)) }
     }
 }
@@ -76,16 +87,28 @@ private fun MessageCard(m: InboxMessage, isNew: Boolean) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
-            Box(Modifier.padding(top = 6.dp).size(10.dp).background(if (isNew) Color(0xFFE53935) else Color.Transparent, CircleShape))
+            Box(
+                Modifier
+                    .padding(top = 6.dp)
+                    .size(10.dp)
+                    .background(if (isNew) Color(0xFFE53935) else Color.Transparent, CircleShape)
+            )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(m.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    m.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.height(4.dp))
                 Text(m.text, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    persianDigits(JalaliDate.of(TehranClock.at(m.at).toLocalDate()).label()) + " " + persianDigits(TehranClock.hhmm(TehranClock.secondOfDay(m.at))),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    persianDigits(
+                        JalaliDate.of(TehranClock.at(m.at).toLocalDate()).label()
+                    ) + " " + persianDigits(TehranClock.hhmm(TehranClock.secondOfDay(m.at))),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

@@ -47,12 +47,32 @@ private class Burst(val x: Float, val y: Float, val start: Float)
 @Composable
 internal fun RankCelebration(rank: Rank, onDone: () -> Unit) {
     val colors = remember(rank) {
-        listOf(Color(rank.tier.colors.second), Color(0xFFFFD000), Color(0xFFFF5252), Color(0xFF40C4FF), Color(0xFF69F0AE), Color.White)
+        listOf(
+            Color(rank.tier.colors.second),
+            Color(0xFFFFD000),
+            Color(0xFFFF5252),
+            Color(0xFF40C4FF),
+            Color(0xFF69F0AE),
+            Color.White
+        )
     }
-    val bursts = remember { List(BURSTS) { i -> Burst(0.15f + Random.nextFloat() * 0.7f, 0.12f + Random.nextFloat() * 0.45f, i * BURST_EVERY_S) } }
+    val bursts = remember {
+        List(BURSTS) { i ->
+            Burst(
+                0.15f + Random.nextFloat() * 0.7f,
+                0.12f + Random.nextFloat() * 0.45f,
+                i * BURST_EVERY_S
+            )
+        }
+    }
     val sparks = remember {
         List(BURSTS * SPARKS) { i ->
-            Spark(i / SPARKS, Random.nextFloat() * 6.2832f, 0.35f + Random.nextFloat() * 0.65f, colors[Random.nextInt(colors.size)])
+            Spark(
+                i / SPARKS,
+                Random.nextFloat() * 6.2832f,
+                0.35f + Random.nextFloat() * 0.65f,
+                colors[Random.nextInt(colors.size)]
+            )
         }
     }
     var seconds by remember { mutableFloatStateOf(0f) }
@@ -61,8 +81,16 @@ internal fun RankCelebration(rank: Rank, onDone: () -> Unit) {
         while (seconds < TOTAL_S) seconds = (withFrameNanos { it } - start) / 1e9f
     }
 
-    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(BoardBg.copy(alpha = 0.94f)), contentAlignment = Alignment.Center) {
+    Dialog(
+        onDismissRequest = onDone,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(BoardBg.copy(alpha = 0.94f)),
+            contentAlignment = Alignment.Center
+        ) {
             Canvas(Modifier.fillMaxSize()) {
                 if (seconds >= TOTAL_S) return@Canvas
                 val reach = size.minDimension * 0.42f
@@ -72,18 +100,41 @@ internal fun RankCelebration(rank: Rank, onDone: () -> Unit) {
                     if (t !in 0f..1f) continue
                     // Fast at first, slowing, and sinking a little: a firework's spark.
                     val d = reach * s.speed * (1f - (1f - t) * (1f - t))
-                    val p = Offset(b.x * size.width + cos(s.angle) * d, b.y * size.height + sin(s.angle) * d + reach * 0.25f * t * t)
-                    drawCircle(s.color.copy(alpha = 1f - t), radius = (3.5f - 2f * t) * density, center = p)
+                    val p = Offset(
+                        b.x * size.width + cos(s.angle) * d,
+                        b.y * size.height + sin(s.angle) * d + reach * 0.25f * t * t
+                    )
+                    drawCircle(
+                        s.color.copy(alpha = 1f - t),
+                        radius = (3.5f - 2f * t) * density,
+                        center = p
+                    )
                 }
             }
             Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.rank_up_cheer), style = MaterialTheme.typography.displaySmall, color = Color(0xFFFFD000), fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.rank_up_cheer),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = Color(0xFFFFD000),
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.height(14.dp))
                 RankEmblem(rank, 170.dp)
                 Spacer(Modifier.height(12.dp))
-                Text(rank.title, style = MaterialTheme.typography.headlineMedium, color = Color(rank.tier.colors.second), textAlign = TextAlign.Center)
-                Text(stringResource(R.string.rank_of_100_tier, persianDigits(rank.level), rank.tier.title),
-                    style = MaterialTheme.typography.titleMedium, color = OnBoard)
+                Text(
+                    rank.title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color(rank.tier.colors.second),
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    stringResource(
+                        R.string.rank_of_100_tier,
+                        persianDigits(rank.level),
+                        rank.tier.title
+                    ),
+                    style = MaterialTheme.typography.titleMedium, color = OnBoard
+                )
                 Spacer(Modifier.height(24.dp))
                 Button(onClick = onDone) { Text(stringResource(R.string.rank_up_ok)) }
             }

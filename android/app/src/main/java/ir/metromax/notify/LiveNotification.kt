@@ -1,16 +1,15 @@
 package ir.metromax.notify
 
-import ir.metromax.tracking.contract.TrackingActions
-
-import ir.metromax.tracking.contract.TrackingProblem
-import ir.metromax.tracking.contract.TrackingState
-import ir.metromax.tracking.contract.TrackingMode
 import android.app.Notification
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import ir.metromax.R
 import ir.metromax.model.MetroNetwork
 import ir.metromax.schedule.TehranClock
+import ir.metromax.tracking.contract.TrackingActions
+import ir.metromax.tracking.contract.TrackingMode
+import ir.metromax.tracking.contract.TrackingProblem
+import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.util.format.persianDigits
 
 /**
@@ -42,14 +41,20 @@ class LiveNotification(private val context: Context) {
         val trip = estimate.trip
         // The colour of the line we are on (interchanges have several).
         val lineColor = estimate.stationId?.let { id ->
-            network?.linesOf(id)?.let { lines -> lines.firstOrNull { it.id == estimate.lineId } ?: lines.firstOrNull() }?.color?.toInt()
+            network?.linesOf(id)?.let { lines ->
+                lines.firstOrNull { it.id == estimate.lineId } ?: lines.firstOrNull()
+            }?.color?.toInt()
         }
 
         val title = when {
             state.problem == TrackingProblem.NO_LOCATION_PERMISSION -> context.getString(R.string.live_no_permission)
             state.problem == TrackingProblem.LOCATION_OFF -> context.getString(R.string.warn_location_off_title)
             state.problem == TrackingProblem.AIRPLANE -> context.getString(R.string.warn_airplane_title)
-            station != null && !estimate.stationStops -> context.getString(R.string.live_passing, station.nameFa)
+            station != null && !estimate.stationStops -> context.getString(
+                R.string.live_passing,
+                station.nameFa
+            )
+
             station != null -> context.getString(R.string.live_station, station.nameFa)
             !state.hasCellData -> context.getString(R.string.live_no_cell_data)
             else -> context.getString(R.string.live_searching)
@@ -63,7 +68,12 @@ class LiveNotification(private val context: Context) {
                 add(context.getString(R.string.live_eta, persianDigits(TehranClock.hhmm(it))))
             }
             if (state.mode == TrackingMode.SURVEY) {
-                add(context.getString(R.string.live_survey_count, persianDigits(state.recordedScans)))
+                add(
+                    context.getString(
+                        R.string.live_survey_count,
+                        persianDigits(state.recordedScans)
+                    )
+                )
             }
         }
 
@@ -80,8 +90,10 @@ class LiveNotification(private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(Notifications.openAppIntent(context))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(0, context.getString(R.string.action_stop_tracking),
-                Notifications.serviceIntent(context, TrackingActions.ACTION_STOP, 1))
+            .addAction(
+                0, context.getString(R.string.action_stop_tracking),
+                Notifications.serviceIntent(context, TrackingActions.ACTION_STOP, 1)
+            )
             .setRequestPromotedOngoing(true)
         station?.let { builder.setShortCriticalText(it.nameFa.take(14)) }
         lineColor?.let { builder.setColor(it) }
@@ -92,23 +104,36 @@ class LiveNotification(private val context: Context) {
             builder.setStyle(progressStyle(network, trip.plan.map { it.lineId }, total, left))
         }
         if (state.alarmRinging) {
-            builder.addAction(0, context.getString(R.string.action_stop_alarm),
-                Notifications.serviceIntent(context, TrackingActions.ACTION_STOP_ALARM, 2))
+            builder.addAction(
+                0, context.getString(R.string.action_stop_alarm),
+                Notifications.serviceIntent(context, TrackingActions.ACTION_STOP_ALARM, 2)
+            )
         }
         return builder.build()
     }
 
     /** One segment per remaining stop coloured by its line; travelled part in the first colour. */
-    private fun progressStyle(network: MetroNetwork, remainingLines: List<String?>, total: Int, left: Int)
-        : NotificationCompat.ProgressStyle {
-        val colors = remainingLines.drop(1).map { id -> id?.let { network.lineById[it]?.color?.toInt() } ?: GRAY }
+    private fun progressStyle(
+        network: MetroNetwork,
+        remainingLines: List<String?>,
+        total: Int,
+        left: Int
+    )
+            : NotificationCompat.ProgressStyle {
+        val colors = remainingLines.drop(1)
+            .map { id -> id?.let { network.lineById[it]?.color?.toInt() } ?: GRAY }
         val segments = mutableListOf<NotificationCompat.ProgressStyle.Segment>()
         val done = total - left
-        if (done > 0) segments += NotificationCompat.ProgressStyle.Segment(done).setColor(colors.firstOrNull() ?: GRAY)
+        if (done > 0) segments += NotificationCompat.ProgressStyle.Segment(done)
+            .setColor(colors.firstOrNull() ?: GRAY)
         colors.forEach { segments += NotificationCompat.ProgressStyle.Segment(1).setColor(it) }
         return NotificationCompat.ProgressStyle()
             .setProgressSegments(segments)
-            .setProgressPoints(listOf(NotificationCompat.ProgressStyle.Point(total).setColor(DESTINATION)))
+            .setProgressPoints(
+                listOf(
+                    NotificationCompat.ProgressStyle.Point(total).setColor(DESTINATION)
+                )
+            )
             .setStyledByProgress(true)
             .setProgress(done)
     }

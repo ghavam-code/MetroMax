@@ -1,6 +1,5 @@
 package ir.metromax.data.journal
 
-import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.Dao
@@ -10,6 +9,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import ir.metromax.data.crypto.EncryptedDatabases.encrypted
 import kotlinx.coroutines.flow.Flow
 
 data class JournalStats(
@@ -19,19 +19,31 @@ data class JournalStats(
     val marks: Int,
 )
 
-data class RecordedArrival(val sessionId: String, val t: Long, val stationId: Int, val lineId: String?)
+data class RecordedArrival(
+    val sessionId: String,
+    val t: Long,
+    val stationId: Int,
+    val lineId: String?
+)
 
 @Dao
 interface JournalDao {
-    @Insert suspend fun insertSession(session: SessionEntity)
-    @Insert suspend fun insertScan(scan: ScanEntity): Long
-    @Insert suspend fun insertCells(cells: List<ScanCellEntity>)
-    @Insert suspend fun insertMark(mark: MarkEntity)
-    @Insert suspend fun insertEvent(event: EventEntity)
+    @Insert
+    suspend fun insertSession(session: SessionEntity)
+    @Insert
+    suspend fun insertScan(scan: ScanEntity): Long
+    @Insert
+    suspend fun insertCells(cells: List<ScanCellEntity>)
+    @Insert
+    suspend fun insertMark(mark: MarkEntity)
+    @Insert
+    suspend fun insertEvent(event: EventEntity)
 
     // --- Competition stats (rides and stations are counted from the history, see data/history) ---
-    @Query("SELECT COUNT(*) FROM mark") suspend fun markCount(): Int
-    @Query("SELECT COUNT(*) FROM event WHERE type = 'note'") suspend fun noteCount(): Int
+    @Query("SELECT COUNT(*) FROM mark")
+    suspend fun markCount(): Int
+    @Query("SELECT COUNT(*) FROM event WHERE type = 'note'")
+    suspend fun noteCount(): Int
 
     @Query("SELECT * FROM event WHERE session_id = :sessionId ORDER BY t, id")
     suspend fun eventsOf(sessionId: String): List<EventEntity>
@@ -40,10 +52,12 @@ interface JournalDao {
      * The stations the app itself announced while recording (for the history's one-time import). Whatever the session's
      * mode: arrivals are logged only with tracking on, and a ride with data collection on is a "survey" session.
      */
-    @Query("""SELECT e.session_id AS sessionId, e.t AS t, e.station_id AS stationId, e.line_id AS lineId FROM event e
+    @Query(
+        """SELECT e.session_id AS sessionId, e.t AS t, e.station_id AS stationId, e.line_id AS lineId FROM event e
               WHERE e.type = 'arrived' AND e.station_id IS NOT NULL
                 AND COALESCE(e.detail, '') NOT LIKE '%by_user=true%' AND COALESCE(e.detail, '') NOT LIKE '%stops=false%'
-              ORDER BY e.session_id, e.t, e.id""")
+              ORDER BY e.session_id, e.t, e.id"""
+    )
     suspend fun recordedArrivals(): List<RecordedArrival>
 
     @Query("SELECT DISTINCT session_id FROM event WHERE type = 'destination'")
@@ -83,28 +97,44 @@ interface JournalDao {
 
     // --- Learned on BRT rides (GPS-placed); never exported nor deleted with the sessions ---
 
-    @Query("""INSERT INTO learned_cell (mcc, mnc, rat, cid, station_id, samples, last_seen)
+    @Query(
+        """INSERT INTO learned_cell (mcc, mnc, rat, cid, station_id, samples, last_seen)
               VALUES (:mcc, :mnc, :rat, :cid, :stationId, 1, :now)
-              ON CONFLICT (mcc, mnc, rat, cid, station_id) DO UPDATE SET samples = samples + 1, last_seen = :now""")
-    suspend fun learnCell(mcc: String, mnc: String, rat: String, cid: Long, stationId: Int, now: Long)
+              ON CONFLICT (mcc, mnc, rat, cid, station_id) DO UPDATE SET samples = samples + 1, last_seen = :now"""
+    )
+    suspend fun learnCell(
+        mcc: String,
+        mnc: String,
+        rat: String,
+        cid: Long,
+        stationId: Int,
+        now: Long
+    )
 
-    @Query("SELECT * FROM learned_cell") suspend fun learnedCells(): List<LearnedCellEntity>
+    @Query("SELECT * FROM learned_cell")
+    suspend fun learnedCells(): List<LearnedCellEntity>
 
     /** Nothing is learned from BRT rides any more (owner, Dec 2026: it would spoil the metro's cells); old rows go. */
-    @Query("DELETE FROM learned_cell") suspend fun forgetLearnedCells()
+    @Query("DELETE FROM learned_cell")
+    suspend fun forgetLearnedCells()
 
-    @Query("""INSERT INTO learned_station (station_id, lat, lon, samples, updated_at) VALUES (:stationId, :lat, :lon, 1, :now)
+    @Query(
+        """INSERT INTO learned_station (station_id, lat, lon, samples, updated_at) VALUES (:stationId, :lat, :lon, 1, :now)
               ON CONFLICT (station_id) DO UPDATE SET
                   lat = (lat * samples + :lat) / (samples + 1), lon = (lon * samples + :lon) / (samples + 1),
-                  samples = samples + 1, updated_at = :now""")
+                  samples = samples + 1, updated_at = :now"""
+    )
     suspend fun learnStation(stationId: Int, lat: Double, lon: Double, now: Long)
 
-    @Query("SELECT * FROM learned_station") suspend fun learnedStations(): List<LearnedStationEntity>
+    @Query("SELECT * FROM learned_station")
+    suspend fun learnedStations(): List<LearnedStationEntity>
 
-    @Query("""SELECT (SELECT COUNT(*) FROM session) AS sessions,
+    @Query(
+        """SELECT (SELECT COUNT(*) FROM session) AS sessions,
                      (SELECT COUNT(*) FROM session WHERE exported_at IS NULL) AS unexportedSessions,
                      (SELECT COUNT(*) FROM scan) AS scans,
-                     (SELECT COUNT(*) FROM mark) AS marks""")
+                     (SELECT COUNT(*) FROM mark) AS marks"""
+    )
     fun stats(): Flow<JournalStats>
 }
 
@@ -114,13 +144,17 @@ interface JournalDao {
     version = 4,
     exportSchema = true,
     // The journal holds the user's unsent recordings: always migrate, never wipe.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(
+        from = 2,
+        to = 3
+    ), AutoMigration(from = 3, to = 4)],
 )
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun dao(): JournalDao
 
     companion object {
         fun open(context: Context): JournalDatabase =
-            Room.databaseBuilder(context, JournalDatabase::class.java, "journal.db").encrypted(context).build()
+            Room.databaseBuilder(context, JournalDatabase::class.java, "journal.db")
+                .encrypted(context).build()
     }
 }

@@ -15,9 +15,16 @@ class CityRegionsTest {
         val repo = File(System.getProperty("metromax.repo") ?: "../..")
         val assets = File(repo, "android/app/src/main/assets")
         val regions = CityRegions.read { city ->
-            InflaterInputStream(File(assets, city.map.bordersAsset).inputStream()).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            InflaterInputStream(File(assets, city.map.bordersAsset).inputStream()).bufferedReader(
+                Charsets.UTF_8
+            ).use { it.readText() }
         }
-        City.entries.forEach { city -> assertEquals(city, regions.cityAt(GpsFix(now, city.map.lat0, city.map.lon0, 20f), now)) }
+        City.entries.forEach { city ->
+            assertEquals(
+                city,
+                regions.cityAt(GpsFix(now, city.map.lat0, city.map.lon0, 20f), now)
+            )
+        }
         assertEquals(City.TEHRAN, regions.cityAt(GpsFix(now, 35.835, 50.993, 20f), now))
         assertNull(regions.cityAt(GpsFix(now, 34.6416, 50.8746, 20f), now))
         assertNull(regions.cityAt(GpsFix(now, 35.98, 51.60, 20f), now))
@@ -25,8 +32,10 @@ class CityRegionsTest {
 
     @Test
     fun ignores_stale_inaccurate_future_and_border_fixes() {
-        val ring = listOf(BoundaryPoint(0.0, 0.0), BoundaryPoint(0.0, 1.0), BoundaryPoint(1.0, 1.0),
-            BoundaryPoint(1.0, 0.0), BoundaryPoint(0.0, 0.0))
+        val ring = listOf(
+            BoundaryPoint(0.0, 0.0), BoundaryPoint(0.0, 1.0), BoundaryPoint(1.0, 1.0),
+            BoundaryPoint(1.0, 0.0), BoundaryPoint(0.0, 0.0)
+        )
         val regions = CityRegions(mapOf(City.TEHRAN to listOf(ring.zipWithNext(::BoundarySegment))))
         val fix = GpsFix(now, 0.5, 0.5, 20f)
         assertEquals(City.TEHRAN, regions.cityAt(fix, now))

@@ -17,20 +17,38 @@ class GuideDataTest {
 
     @Test
     fun everyPlaceIsAtARealStationWithAKnownCategory() {
-        val data = Json.decodeFromString(GuideData.serializer(), File(main, "assets/guide/attractions.json").readText())
-        val ids = DriverManager.getConnection("jdbc:sqlite:" + File(main, "assets/database/metro.db").path).use { c ->
-            c.createStatement().executeQuery("SELECT id FROM station").let { rs -> buildSet { while (rs.next()) add(rs.getInt(1)) } }
+        val data = Json.decodeFromString(
+            GuideData.serializer(),
+            File(main, "assets/guide/attractions.json").readText()
+        )
+        val ids = DriverManager.getConnection(
+            "jdbc:sqlite:" + File(
+                main,
+                "assets/database/metro.db"
+            ).path
+        ).use { c ->
+            c.createStatement().executeQuery("SELECT id FROM station")
+                .let { rs -> buildSet { while (rs.next()) add(rs.getInt(1)) } }
         }
         val unknownStations = data.places.filter { it.s !in ids }.map { it.n }
         assertEquals(emptyList<String>(), unknownStations)
-        val unknownCategories = data.places.filter { it.category == AttractionCategory.OTHER && it.c != "other" }.map { it.n }
+        val unknownCategories =
+            data.places.filter { it.category == AttractionCategory.OTHER && it.c != "other" }
+                .map { it.n }
         assertEquals(emptyList<String>(), unknownCategories)
         assertTrue(data.places.all { p -> p.src.all { it.toString() in data.sources } })
     }
 
     @Test
     fun openingHoursAcrossMidnight() {
-        val late = ShopEntity(stationId = 1, name = "x", category = "food", opensMin = 18 * 60, closesMin = 2 * 60, ownerDevice = "")
+        val late = ShopEntity(
+            stationId = 1,
+            name = "x",
+            category = "food",
+            opensMin = 18 * 60,
+            closesMin = 2 * 60,
+            ownerDevice = ""
+        )
         assertTrue(late.isOpenAt(LocalTime.of(23, 30)))
         assertTrue(late.isOpenAt(LocalTime.of(1, 0)))
         assertFalse(late.isOpenAt(LocalTime.of(12, 0)))

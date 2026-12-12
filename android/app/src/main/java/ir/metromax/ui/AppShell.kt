@@ -1,20 +1,8 @@
 package ir.metromax.ui
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import ir.metromax.ui.components.rememberDeviceAuth
-import ir.metromax.ui.components.DeviceLockedPage
-import ir.metromax.ui.components.Banner
-import ir.metromax.BuildConfig
-import ir.metromax.profile.access
-import ir.metromax.data.settings.ThemeMode
-import ir.metromax.ui.components.CenteredPage
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,33 +20,45 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.metromax.BuildConfig
 import ir.metromax.R
-import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.ThemeMode
+import ir.metromax.model.City
+import ir.metromax.profile.access
+import ir.metromax.ui.components.Banner
+import ir.metromax.ui.components.CenteredPage
+import ir.metromax.ui.components.DeviceLockedPage
+import ir.metromax.ui.components.LocalReducedMotion
+import ir.metromax.ui.components.permissions.rememberLocationSwitch
+import ir.metromax.ui.components.rememberDeviceAuth
+import ir.metromax.ui.intro.IntroScreen
+import ir.metromax.ui.settings.UpdateCard
 import ir.metromax.ui.settings.shareExport
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.trip.RideAlertStrip
-import kotlinx.coroutines.launch
-import ir.metromax.ui.settings.UpdateCard
-import ir.metromax.util.openSafely
-import ir.metromax.util.Permissions
-import ir.metromax.ui.components.permissions.rememberLocationSwitch
 import ir.metromax.util.Access
-import ir.metromax.model.City
-import ir.metromax.ui.intro.IntroScreen
+import ir.metromax.util.format.persianDigits
+import ir.metromax.util.openSafely
+import kotlinx.coroutines.launch
 
 /**
  * The first start opens on the welcome (city, then the accesses one by one: ui/intro). An update from a version
@@ -75,21 +75,39 @@ internal fun MetroAppUi(vm: MainViewModel) {
         return
     }
     var reminder by rememberSaveable { mutableStateOf(false) }
-    val resumed = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    val resumed =
+        androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     LaunchedEffect(server.minimumRunnableVersion, resumed.value) {
-        if (!BuildConfig.DEBUG && resumed.value == Lifecycle.State.RESUMED && vm.claimUpdateReminder(server.minimumRunnableVersion)) reminder = true
+        if (!BuildConfig.DEBUG && resumed.value == Lifecycle.State.RESUMED && vm.claimUpdateReminder(
+                server.minimumRunnableVersion
+            )
+        ) reminder = true
     }
     if (reminder) androidx.compose.material3.AlertDialog(
         onDismissRequest = { reminder = false },
-        text = { Text(stringResource(R.string.settings_update_reminder, ir.metromax.online.VersionReminder.display(server.minimumRunnableVersion.orEmpty()))) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { reminder = false }) {
-            Text(stringResource(android.R.string.ok))
-        } },
+        text = {
+            Text(
+                stringResource(
+                    R.string.settings_update_reminder,
+                    ir.metromax.online.VersionReminder.display(server.minimumRunnableVersion.orEmpty())
+                )
+            )
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { reminder = false }) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
     )
     // A fresh install always gets the welcome (on Android 5 every access is given at install, so that cannot tell).
     // An update from a version without it skips it when the essential accesses are already given.
     val alreadySetUp = remember {
-        val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        val info = runCatching {
+            context.packageManager.getPackageInfo(
+                context.packageName,
+                0
+            )
+        }.getOrNull()
         val updated = info != null && info.lastUpdateTime > info.firstInstallTime
         updated && Access.entries.filter { it.essential }.all { it.granted(context) }
     }
@@ -110,16 +128,12 @@ private fun MainUi(vm: MainViewModel) {
     val nav = rememberSaveable(saver = AppNav.Saver) { AppNav(SectionKeys.LIVE) }
     val invite by vm.pendingInvite.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
-    // Until every access is given, the app opens on the settings, where the missing ones are listed
-    // (also when one was taken back later).
+    // Keep the map available for browsing even when tracking permissions are missing.
     val firstContext = LocalContext.current
-    // Only the location switch off (every permission given): no detour to the settings, the system's own one-tap
-    // dialog over the home section (owner, Nov 2026); anything else missing still opens the settings.
     val turnOnLocation = rememberLocationSwitch()
     LaunchedEffect(Unit) {
         val missing = Access.entries.filter { !it.granted(firstContext) }
         if (missing == listOf(Access.LOCATION_SWITCH)) turnOnLocation { }
-        else if (missing.isNotEmpty()) nav.go(SectionKeys.SETTINGS)
     }
     LaunchedEffect(invite) { if (invite != null) nav.go(SectionKeys.PROFILE) }
     // Each section keeps its own state (selections, scroll) while another one is shown.
@@ -141,11 +155,22 @@ private fun MainUi(vm: MainViewModel) {
                 is UiEvent.Exported -> {
                     // showSnackbar suspends until dismissed, so open the share sheet first.
                     shareExport(context, event.file)
-                    snackbar.showSnackbar(resources.getString(R.string.settings_export_done, event.file.name))
+                    snackbar.showSnackbar(
+                        resources.getString(
+                            R.string.settings_export_done,
+                            event.file.name
+                        )
+                    )
                 }
+
                 UiEvent.NothingToExport -> snackbar.showSnackbar(resources.getString(R.string.settings_export_none))
                 is UiEvent.Deleted ->
-                    snackbar.showSnackbar(resources.getString(R.string.settings_deleted, persianDigits(event.sessions)))
+                    snackbar.showSnackbar(
+                        resources.getString(
+                            R.string.settings_deleted,
+                            persianDigits(event.sessions)
+                        )
+                    )
             }
         }
     }
@@ -162,9 +187,17 @@ private fun MainUi(vm: MainViewModel) {
     val pro = profile.isPro()
     val access = profile.access()
     // Home is the live section for Pro, the route planner for the others (who cannot open the live one).
-    val home = if (ir.metromax.profile.AccessPolicy.allows(access, ir.metromax.profile.Feature.LIVE)) SectionKeys.LIVE else SectionKeys.TRIP
+    val home = if (ir.metromax.profile.AccessPolicy.allows(
+            access,
+            ir.metromax.profile.Feature.LIVE
+        )
+    ) SectionKeys.LIVE else SectionKeys.TRIP
     nav.home = home
-    LaunchedEffect(home) { if (nav.current == SectionKeys.LIVE && home != SectionKeys.LIVE) nav.go(home) }
+    LaunchedEffect(home) {
+        if (nav.current == SectionKeys.LIVE && home != SectionKeys.LIVE) nav.go(
+            home
+        )
+    }
     // An admin-only section never shows on other phones, even restored from saved state.
     val section = sectionOf(nav.current).takeIf { !it.adminOnly || admin } ?: AppSections.first()
     // Back from any section goes to the live one first; from there it leaves the app as usual
@@ -172,12 +205,26 @@ private fun MainUi(vm: MainViewModel) {
     BackHandler(enabled = section.key != home && !drawer.isOpen) { nav.back(section, home) }
     // The menu slides in from the right (the start side in right-to-left). Swiping only
     // closes it: a swipe to open would fight the map's own panning.
+    val themeReveal = rememberThemeReveal(drawer.isOpen) { mode ->
+        vm.updateSettings { it.copy(themeMode = mode.name) }
+    }
     ModalNavigationDrawer(
+        modifier = themeReveal.modifier,
         drawerState = drawer,
         gesturesEnabled = drawer.isOpen,
         drawerContent = {
-            val theme = ThemeMode.entries.firstOrNull { it.name == settings.themeMode } ?: ThemeMode.SYSTEM
-            MenuSheet(section, profile, admin, unread, inboxUnread, access, theme, { mode -> vm.updateSettings { it.copy(themeMode = mode.name) } }) { s ->
+            val theme =
+                ThemeMode.entries.firstOrNull { it.name == settings.themeMode } ?: ThemeMode.SYSTEM
+            MenuSheet(
+                section,
+                profile,
+                admin,
+                unread,
+                inboxUnread,
+                access,
+                theme,
+                themeReveal.choose
+            ) { s ->
                 if (s.key == SectionKeys.SHOPS) {
                     nav.openShopId = null
                     nav.shopsStation = null
@@ -189,31 +236,68 @@ private fun MainUi(vm: MainViewModel) {
     ) {
         Scaffold(
             topBar = {
-                val here = tracking.estimate.stationId?.takeIf { offlineCity == null }?.let { reference?.network?.stationById?.get(it)?.nameFa }
-                BrandBar(section, running = tracking.trackingOn && offlineCity == null, pro = pro, unread = unread > 0 || inboxUnread > 0,
-                    onMenu = { scope.launch { drawer.open() } }, stationName = here)
+                val here = tracking.estimate.stationId?.takeIf { offlineCity == null }
+                    ?.let { reference?.network?.stationById?.get(it)?.nameFa }
+                BrandBar(
+                    section,
+                    running = tracking.trackingOn && offlineCity == null,
+                    pro = pro,
+                    unread = unread > 0 || inboxUnread > 0,
+                    onMenu = { scope.launch { drawer.open() } },
+                    stationName = here
+                )
             },
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             Column(Modifier.padding(padding)) {
-            // Until the stop command completes, the old trip must not leak its status into route preview.
-            if (offlineCity == null) reference?.network?.let { RideAlertStrip(tracking, it) }
-            ir.metromax.ui.trip.TripCityDialog(vm, onSwitch = { nav.go(SectionKeys.LIVE) }, onTrip = { nav.go(SectionKeys.TRIP) })
-            // A notice from the server while it is being worked on.
-            val server by vm.serverSettings.collectAsStateWithLifecycle()
-            if (server.maintenance) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                Banner(server.maintenanceText.ifBlank { stringResource(R.string.server_maintenance) })
-            }
-            Box(Modifier.weight(1f)) {
-                // Below the section's minimum role it shows what it needs instead of its content.
-                if (settings.deviceLock && !unlocked && section.key in LOCKED_SECTIONS) DeviceLockedPage { askLock(lockTitle) { unlocked = true } }
-                else if (ir.metromax.profile.AccessPolicy.allows(access, section.feature)) tabStates.SaveableStateProvider(section.key) { section.content(nav) }
-                else {
-                    val required = ir.metromax.profile.AccessPolicy.need(access, section.feature)
-                    if (required == null) Banner(stringResource(R.string.feature_off))
-                    else LockedSection(required, access, onOpenProfile = { nav.go(SectionKeys.PROFILE) })
+                // Until the stop command completes, the old trip must not leak its status into route preview.
+                if (offlineCity == null) reference?.network?.let { RideAlertStrip(tracking, it) }
+                ir.metromax.ui.trip.TripCityDialog(
+                    vm,
+                    onSwitch = { nav.go(SectionKeys.LIVE) },
+                    onTrip = { nav.go(SectionKeys.TRIP) })
+                // A notice from the server while it is being worked on.
+                val server by vm.serverSettings.collectAsStateWithLifecycle()
+                if (server.maintenance) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    Banner(server.maintenanceText.ifBlank { stringResource(R.string.server_maintenance) })
                 }
-            }
+                // Animate the incoming section only. A second live map would duplicate its workers.
+                val reduced = LocalReducedMotion.current
+                var firstScreen by remember { mutableStateOf(true) }
+                val entrance = remember(section.key, reduced) {
+                    Animatable(if (reduced || firstScreen) 1f else 0f)
+                }
+                LaunchedEffect(entrance) {
+                    firstScreen = false
+                    if (entrance.value < 1f) entrance.animateTo(1f, tween(230))
+                }
+                Box(Modifier
+                    .weight(1f)
+                    .graphicsLayer {
+                        alpha = 0.6f + 0.4f * entrance.value
+                        translationY = 10.dp.toPx() * (1f - entrance.value)
+                    }) {
+                    // Below the section's minimum role it shows what it needs instead of its content.
+                    if (settings.deviceLock && !unlocked && section.key in LOCKED_SECTIONS) DeviceLockedPage {
+                        askLock(
+                            lockTitle
+                        ) { unlocked = true }
+                    }
+                    else if (ir.metromax.profile.AccessPolicy.allows(
+                            access,
+                            section.feature
+                        )
+                    ) tabStates.SaveableStateProvider(section.key) { section.content(nav) }
+                    else {
+                        val required =
+                            ir.metromax.profile.AccessPolicy.need(access, section.feature)
+                        if (required == null) Banner(stringResource(R.string.feature_off))
+                        else LockedSection(
+                            required,
+                            access,
+                            onOpenProfile = { nav.go(SectionKeys.PROFILE) })
+                    }
+                }
             }
         }
     }
@@ -229,9 +313,19 @@ internal fun UnsafeDeviceScreen(checking: Boolean) {
         if (checking) return@CenteredPage
         Logo(88)
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.unsafe_title), style = MaterialTheme.typography.headlineSmall, color = OnBoard, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.unsafe_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = OnBoard,
+            textAlign = TextAlign.Center
+        )
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.unsafe_text), style = MaterialTheme.typography.bodyLarge, color = OnBoardMuted, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.unsafe_text),
+            style = MaterialTheme.typography.bodyLarge,
+            color = OnBoardMuted,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -241,12 +335,28 @@ internal fun ExpiredScreen(tampered: Boolean = false, outdated: Boolean = false)
     CenteredPage(Modifier.background(BoardBg)) {
         Logo(88)
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(when { tampered -> R.string.tampered_title; outdated -> R.string.server_outdated_title; else -> R.string.expired_title }), style = MaterialTheme.typography.headlineSmall, color = OnBoard)
+        Text(
+            stringResource(
+                when {
+                    tampered -> R.string.tampered_title; outdated -> R.string.server_outdated_title; else -> R.string.expired_title
+                }
+            ), style = MaterialTheme.typography.headlineSmall, color = OnBoard
+        )
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(when { tampered -> R.string.tampered_text; outdated -> R.string.server_outdated_text; else -> R.string.expired_text }), style = MaterialTheme.typography.bodyLarge, color = OnBoardMuted,
-            textAlign = TextAlign.Center)
+        Text(
+            stringResource(
+                when {
+                    tampered -> R.string.tampered_text; outdated -> R.string.server_outdated_text; else -> R.string.expired_text
+                }
+            ), style = MaterialTheme.typography.bodyLarge, color = OnBoardMuted,
+            textAlign = TextAlign.Center
+        )
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.expired_update), style = MaterialTheme.typography.titleMedium, color = BoardAccent)
+        Text(
+            stringResource(R.string.expired_update),
+            style = MaterialTheme.typography.titleMedium,
+            color = BoardAccent
+        )
         // An expired version can fetch its successor right here; a changed copy cannot be trusted to.
         if (!tampered) {
             Spacer(Modifier.height(16.dp))
@@ -255,8 +365,12 @@ internal fun ExpiredScreen(tampered: Boolean = false, outdated: Boolean = false)
             } else if (outdated) {
                 val context = LocalContext.current
                 androidx.compose.material3.Button(onClick = {
-                    context.openSafely(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://cafebazaar.ir/app/" + context.packageName)))
+                    context.openSafely(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://cafebazaar.ir/app/" + context.packageName)
+                        )
+                    )
                 }) { Text(stringResource(R.string.settings_update_bazaar)) }
             } else {
                 UpdateCard(textColor = OnBoard)
@@ -266,5 +380,11 @@ internal fun ExpiredScreen(tampered: Boolean = false, outdated: Boolean = false)
 }
 
 /** What the app lock guards: money and the person's own data. */
-private val LOCKED_SECTIONS = setOf(SectionKeys.WALLET, SectionKeys.PROFILE, SectionKeys.COMPETITION, SectionKeys.MEDALS, SectionKeys.TRAVEL)
+private val LOCKED_SECTIONS = setOf(
+    SectionKeys.WALLET,
+    SectionKeys.PROFILE,
+    SectionKeys.COMPETITION,
+    SectionKeys.MEDALS,
+    SectionKeys.TRAVEL
+)
 

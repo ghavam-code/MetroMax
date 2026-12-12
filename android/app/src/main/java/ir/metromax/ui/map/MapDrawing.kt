@@ -1,37 +1,34 @@
 package ir.metromax.ui.map
 
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.metromax.engine.Estimate
+import ir.metromax.model.MetroNetwork
 import ir.metromax.schedule.TrainMatch
 import ir.metromax.schedule.TrainPosition
-import ir.metromax.model.MetroNetwork
-import kotlinx.coroutines.delay
 import kotlin.math.atan2
 
 /**
@@ -39,7 +36,14 @@ import kotlin.math.atan2
  * with the line colour and outlined so it stays visible on the track of the same colour.
  * Without a direction (unknown track) it falls back to a dot.
  */
-internal fun DrawScope.drawTrain(center: Offset, direction: Offset, length: Float, color: Color, own: Boolean, outline: Color = Color.White) {
+internal fun DrawScope.drawTrain(
+    center: Offset,
+    direction: Offset,
+    length: Float,
+    color: Color,
+    own: Boolean,
+    outline: Color = Color.White
+) {
     drawGlyph(center, direction, length, color, ARROW, own, outline)
 }
 
@@ -53,14 +57,28 @@ internal fun DrawScope.mapScaleFactor(scale: Float): Float =
 private const val MAX_MAP_SCALE_FACTOR = 1.4f
 
 /** The outline of the trains: white on the dark map, black on the light one (owner, Nov 2026). */
-internal fun trainOutline(surface: Color): Color = if (surface.luminance() < 0.5f) Color.White else Color.Black
+internal fun trainOutline(surface: Color): Color =
+    if (surface.luminance() < 0.5f) Color.White else Color.Black
 
 /**
  * An express train (EXP: calls at some stations only, owner Nov 2026): red, as a long arrow with barbs and a forked
  * tail, the shape the owner sent, bigger than the others so it stands out among them.
  */
-internal fun DrawScope.drawExpressTrain(center: Offset, direction: Offset, length: Float, outline: Color = Color.White) {
-    drawGlyph(center, direction, length * EXPRESS_SIZE, EXPRESS_RED, EXPRESS_ARROW, own = false, outline)
+internal fun DrawScope.drawExpressTrain(
+    center: Offset,
+    direction: Offset,
+    length: Float,
+    outline: Color = Color.White
+) {
+    drawGlyph(
+        center,
+        direction,
+        length * EXPRESS_SIZE,
+        EXPRESS_RED,
+        EXPRESS_ARROW,
+        own = false,
+        outline
+    )
 }
 
 /**
@@ -68,7 +86,13 @@ internal fun DrawScope.drawExpressTrain(center: Offset, direction: Offset, lengt
  * [color], outlined in white so it stays visible on a track of the same colour. Without a direction, a dot.
  */
 private fun DrawScope.drawGlyph(
-    center: Offset, direction: Offset, length: Float, color: Color, shape: List<Offset>, own: Boolean, outline: Color,
+    center: Offset,
+    direction: Offset,
+    length: Float,
+    color: Color,
+    shape: List<Offset>,
+    own: Boolean,
+    outline: Color,
 ) {
     if (direction == Offset.Zero) {
         drawCircle(outline, length * 0.55f, center)
@@ -87,11 +111,16 @@ private fun DrawScope.drawGlyph(
     }
     drawPath(glyph, outline, style = Stroke(width = length * 0.28f, join = StrokeJoin.Round))
     drawPath(glyph, color)
-    if (own) drawPath(glyph, Color(0xFF212121), style = Stroke(width = length * 0.14f, join = StrokeJoin.Round))
+    if (own) drawPath(
+        glyph,
+        Color(0xFF212121),
+        style = Stroke(width = length * 0.14f, join = StrokeJoin.Round)
+    )
 }
 
 /** The ordinary train: a navigation arrow (tip, wing, notch, wing). */
-private val ARROW = listOf(Offset(1f, 0f), Offset(-0.7f, 0.75f), Offset(-0.3f, 0f), Offset(-0.7f, -0.75f))
+private val ARROW =
+    listOf(Offset(1f, 0f), Offset(-0.7f, 0.75f), Offset(-0.3f, 0f), Offset(-0.7f, -0.75f))
 
 /** The express train: tip, barb, shaft, forked tail, shaft, barb (traced from the owner's picture). */
 private val EXPRESS_ARROW = listOf(
@@ -101,33 +130,51 @@ private val EXPRESS_ARROW = listOf(
 private val EXPRESS_RED = Color(0xFFE53935)
 private const val EXPRESS_SIZE = 1.3f
 
-/**
- * Station name on a translucent pill beside the dot: left, right, above or below, whichever
- * is first clear of the names already in [taken] (current, next and destination often sit
- * next to each other and used to overlap).
- */
-internal fun DrawScope.drawLabel(layout: TextLayoutResult, at: Offset, radius: Float, background: Color, taken: MutableList<Rect>) {
-    val pad = 3.dp.toPx()
-    val w = layout.size.width.toFloat()
-    val h = layout.size.height.toFloat()
-    val options = listOf(
-        Offset(at.x - w - radius - 2 * pad, at.y - h / 2f),
-        Offset(at.x + radius + 2 * pad, at.y - h / 2f),
-        Offset(at.x - w / 2f, at.y - radius - pad - h),
-        Offset(at.x - w / 2f, at.y + radius + pad),
-    )
-    fun box(o: Offset) = Rect(o.x - pad, o.y - pad / 2, o.x + w + pad, o.y + h + pad / 2)
-    val topLeft = options.firstOrNull { o -> taken.none { it.overlaps(box(o)) } } ?: options.first()
-    taken += box(topLeft)
-    drawRoundRect(
-        background.copy(alpha = 0.8f),
-        topLeft = topLeft - Offset(pad, pad / 2),
-        size = Size(layout.size.width + 2 * pad, layout.size.height + pad),
-        cornerRadius = CornerRadius(pad * 2),
-    )
-    drawText(layout, topLeft = topLeft)
+/** Blend transfers once so sharing a stop never makes its background more opaque. */
+internal fun nameplateTint(network: MetroNetwork, colors: ColorScheme, id: Int): Color {
+    val lines = network.linesOf(id)
+    val wash = colors.surface.copy(alpha = 0.15f)
+    if (lines.isEmpty()) return wash
+    var tint = Color(lines.first().color.toInt())
+    for (i in 1 until lines.size) {
+        tint = lerp(tint, Color(lines[i].color.toInt()), 1f / (i + 1))
+    }
+    val opacity = if (colors.surface.luminance() < NIGHT_THRESHOLD) 0.12f else 0.09f
+    return tint.copy(alpha = opacity).compositeOver(wash)
 }
 
+/** A single translucent layer under the badge and name, with no outline or shadow. */
+private fun DrawScope.drawNameplate(box: Rect, line: Float, tint: Color) {
+    drawRoundRect(tint, box.topLeft, box.size, CornerRadius(line * 0.3f))
+}
+
+/** At overview zoom only important stops get a fixed-size sign. */
+private fun DrawScope.drawLabel(
+    layout: TextLayoutResult,
+    at: Offset,
+    radius: Float,
+    tint: Color,
+    ink: Color,
+    taken: MutableList<Rect>
+) {
+    val pad = 3.dp.toPx()
+    val w = layout.size.width + 2 * pad
+    val h = layout.size.height + pad
+    val options = listOf(
+        Rect(at.x - w - radius, at.y - h / 2, at.x - radius, at.y + h / 2),
+        Rect(at.x + radius, at.y - h / 2, at.x + radius + w, at.y + h / 2),
+        Rect(at.x - w / 2, at.y - radius - h, at.x + w / 2, at.y - radius),
+        Rect(at.x - w / 2, at.y + radius, at.x + w / 2, at.y + radius + h),
+    )
+    val content = options.firstOrNull { box -> taken.none { it.overlaps(box) } } ?: options.first()
+    val plate = Rect(
+        minOf(content.left, at.x), minOf(content.top, at.y),
+        maxOf(content.right, at.x), maxOf(content.bottom, at.y)
+    )
+    taken += plate
+    drawNameplate(plate, h, tint)
+    drawText(layout, color = ink, topLeft = content.topLeft + Offset(pad, pad / 2))
+}
 
 /** Everything one frame of the map is drawn from. */
 internal class MapFrame(
@@ -146,8 +193,7 @@ internal class MapFrame(
     val selectedStationId: Int?,
     val passedStations: Set<Int>,
     val hasMarker: Boolean,
-    val ownTrain: TrainMatch?,
-    val trains: List<TrainPosition>,
+    val tints: Map<Int, Color>,
     val baseMap: BaseMap?,
     val baseImage: BaseMap.RenderedBase?,
     val borders: Borders?,
@@ -160,7 +206,9 @@ internal class MapFrame(
     /** What a planned way adds on top of the network (walks, its two ends); null on the live map. */
     val overlay: MapOverlay? = null,
 ) {
-    val toScreen = { p: Offset -> p * scale + o0 }
+    fun toScreen(p: Offset) = p * scale + o0
+    val visible = Rect(-o0 / scale, (Offset(size.width, size.height) - o0) / scale)
+        .inflate((lineWidth + 4f) / scale)
     val dimOthers = pathStations.isNotEmpty()
     val textMeasurer get() = labels.textMeasurer
     val names get() = labels.names
@@ -174,75 +222,111 @@ internal class MapFrame(
 
 /** Draws the map: borders and city under everything, then tracks and stations, then the scheduled trains. */
 internal fun DrawScope.drawMap(f: MapFrame) {
+    if (f.geographic) {
+        drawRect(if (f.colors.surface.luminance() < NIGHT_THRESHOLD) NightCity else DayCity)
+    }
     drawBorders(f)
     drawCityBase(f)
     if (!f.hideNetwork) {
         drawTracks(f)
         drawStations(f)
     }
-    drawTrains(f)
-    drawOverlay(f)
 }
 
 /** Borders of the provinces and their cities: always drawn on the real map, under everything. */
 private fun DrawScope.drawBorders(f: MapFrame) = with(f) {
-            if (geographic) borders?.items?.let { all ->
-                val dash = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx() / scale, 6.dp.toPx() / scale))
-                withTransform({
-                    translate(o0.x, o0.y)
-                    scale(scale, scale, pivot = Offset.Zero)
-                }) {
-                    for (b in all) {
-                        if (b.province) drawPath(b.path, colors.tertiary.copy(alpha = 0.85f),
-                            style = Stroke(width = 2.2.dp.toPx() / scale, pathEffect = dash))
-                    }
-                    // The cities' borders too, fainter and thinner.
-                    for (b in all) {
-                        if (!b.province) drawPath(b.path, colors.onSurface.copy(alpha = 0.35f), style = Stroke(width = 1.dp.toPx() / scale))
-                    }
-                }
+    if (geographic) borders?.items?.let { all ->
+        val dash =
+            PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx() / scale, 6.dp.toPx() / scale))
+        withTransform({
+            translate(o0.x, o0.y)
+            scale(f.scale, f.scale, pivot = Offset.Zero)
+        }) {
+            for (b in all) {
+                if (b.province && visible.intersectsTrack(b.bounds)) drawPath(
+                    b.path, colors.tertiary.copy(alpha = 0.85f),
+                    style = Stroke(width = 2.2.dp.toPx() / scale, pathEffect = dash)
+                )
             }
+            // The cities' borders too, fainter and thinner.
+            for (b in all) {
+                if (!b.province && visible.intersectsTrack(b.bounds)) drawPath(
+                    b.path,
+                    colors.onSurface.copy(alpha = 0.35f),
+                    style = Stroke(width = 1.dp.toPx() / scale)
+                )
+            }
+        }
+    }
 }
 
 /** The city under the metro: roads (fainter the smaller), then the districts' names. */
 private fun DrawScope.drawCityBase(f: MapFrame) = with(f) {
-            if (geographic && baseMap != null) {
-                // The roads: a picture drawn off the main thread, moved and scaled to the view (see BaseMap.render).
-                baseImage?.let { b ->
-                    val k = scale / b.scale
-                    withTransform({
-                        translate((-b.margin - b.origin.x) * k + o0.x, (-b.margin - b.origin.y) * k + o0.y)
-                        scale(k / b.quality, k / b.quality, pivot = Offset.Zero)
-                    }) { drawImage(b.image, filterQuality = FilterQuality.Low) }
-                }
-                val taken = mutableListOf<Rect>()
-                var drawn = 0
-                for (place in baseMap.places) {
-                    if (scale < PLACE_MIN_SCALE[place.kind.coerceIn(0, 4)] || drawn >= 40) continue
-                    val c = toScreen(Offset(place.x, place.y))
-                    if (c.x < 0 || c.y < 0 || c.x > size.width || c.y > size.height) continue
-                    val layout = textMeasurer.measure(place.name, placeStyle)
-                    val box = Rect(c.x - layout.size.width / 2f, c.y - layout.size.height / 2f,
-                        c.x + layout.size.width / 2f, c.y + layout.size.height / 2f).inflate(4f)
-                    if (taken.any { it.overlaps(box) }) continue
-                    taken += box
-                    drawn++
-                    drawText(layout, topLeft = Offset(box.left + 4f, box.top + 4f))
-                }
-            }
+    if (geographic && baseMap != null) {
+        // The roads: a picture drawn off the main thread, moved and scaled to the view (see BaseMap.render).
+        baseImage?.let { b ->
+            val k = scale / b.scale
+            withTransform({
+                translate((-b.margin - b.origin.x) * k + o0.x, (-b.margin - b.origin.y) * k + o0.y)
+                scale(k / b.quality, k / b.quality, pivot = Offset.Zero)
+            }) { drawImage(b.image, filterQuality = FilterQuality.Low) }
+        }
+        val taken = mutableListOf<Rect>()
+        var drawn = 0
+        for (place in baseMap.places) {
+            if (drawn >= 40) break
+            if (scale < PLACE_MIN_SCALE[place.kind.coerceIn(0, 4)]) continue
+            val c = toScreen(Offset(place.x, place.y))
+            if (c.x < 0 || c.y < 0 || c.x > size.width || c.y > size.height) continue
+            val layout = textMeasurer.measure(place.name, placeStyle)
+            val box = Rect(
+                c.x - layout.size.width / 2f, c.y - layout.size.height / 2f,
+                c.x + layout.size.width / 2f, c.y + layout.size.height / 2f
+            ).inflate(4f)
+            if (taken.any { it.overlaps(box) }) continue
+            taken += box
+            drawn++
+            drawText(layout, topLeft = Offset(box.left + 4f, box.top + 4f))
+        }
+    }
 }
 
 /** The tracks of every line (dimmed off the planned path). */
 private fun DrawScope.drawTracks(f: MapFrame) = with(f) {
-            for (s in geometry.segments) {
-                val onPath = s.from in pathStations && s.to in pathStations
-                val color = Color(s.color.toInt()).copy(alpha = if (dimOthers && !onPath) 0.25f else 1f)
-                val width = (if (onPath) lineWidth * 1.6f else lineWidth) * if (s.brt) BRT_WIDTH else if (s.closed) 0.7f else 1f
-                val dash = if (s.brt || s.closed) brtDash else null
-                for ((a, b) in geometry.polyline(s).zipWithNext()) {
-                    drawLine(color, toScreen(a), toScreen(b), strokeWidth = width, cap = StrokeCap.Round, pathEffect = dash)
-                }
+    for (track in geometry.tracks) {
+        if (!visible.intersectsTrack(track.bounds)) continue
+        val s = track.segment
+        val onPath = s.from in pathStations && s.to in pathStations
+        val color = Color(s.color.toInt()).copy(alpha = if (dimOthers && !onPath) 0.25f else 1f)
+        val width =
+            (if (onPath) lineWidth * 1.6f else lineWidth) * if (s.brt) BRT_WIDTH else if (s.closed) 0.7f else 1f
+        val dash = if (s.brt || s.closed) brtDash else null
+        val points = track.points
+        val edged = geographic && dash == null && (!dimOthers || onPath)
+        val edge = width + TRACK_EDGE.dp.toPx() * detail
+        // Outline the entire track first so bends do not acquire a white seam.
+        if (edged) {
+            for (i in 1 until points.size) {
+                drawLine(
+                    Color.White,
+                    toScreen(points[i - 1]),
+                    toScreen(points[i]),
+                    edge,
+                    StrokeCap.Round
+                )
             }
+        }
+        for (i in 1 until points.size) {
+            drawLine(
+                color,
+                toScreen(points[i - 1]),
+                toScreen(points[i]),
+                width,
+                StrokeCap.Round,
+                dash
+            )
+        }
+    }
 }
 
 /**
@@ -251,98 +335,152 @@ private fun DrawScope.drawTracks(f: MapFrame) = with(f) {
  * beside the lines and the trains' signs. Switched off, only the important names show, at a fixed size.
  */
 private fun DrawScope.drawStations(f: MapFrame) = with(f) {
-            val important = setOfNotNull(estimate.stationId, estimate.nextStationId, destinationId, selectedStationId) + (overlay?.labelled ?: emptySet())
-            val placedNames = showNames
-            if (placedNames) {
-                val textScale = scale * worldPerTextPx
-                for ((id, placement) in placements) {
-                    val isBrt = id in geometry.brtStations
-                    val emphasised = id in important
-                    val big = metroNames[id]
-                    val layout = (if (emphasised) boldWorldLabels[id] else big ?: names[id]) ?: continue
-                    val o = toScreen(placement.origin)
-                    if (o.x < -size.width || o.y < -size.height || o.x > 2 * size.width || o.y > 2 * size.height) continue
-                    val k = when {
-                        emphasised -> 1f
-                        big != null -> METRO_NAME_BOOST
-                        isBrt -> BRT_NAME_SIZE
-                        else -> 1f
-                    } * (if (geographic) GEO_NAME_SIZE else 1f)
-                    withTransform({
-                        translate(o.x, o.y)
-                        rotate(placement.rotationDeg, pivot = Offset.Zero)
-                        scale(textScale * k, textScale * k, pivot = Offset.Zero)
-                    }) {
-                        // Important names keep their own overlap-free spot; a pill makes them stand out.
-                        if (emphasised) {
-                            val pad = layout.size.height * 0.15f
-                            drawRoundRect(colors.surface.copy(alpha = 0.85f), Offset(-pad, -pad / 2),
-                                Size(layout.size.width + 2 * pad, layout.size.height + pad), CornerRadius(pad * 2))
-                        }
-                        drawText(layout)
-                    }
-                }
+    val important = setOfNotNull(
+        estimate.stationId,
+        estimate.nextStationId,
+        destinationId,
+        selectedStationId
+    ) + (overlay?.labelled ?: emptySet())
+    val placedNames = showNames
+    if (placedNames) {
+        for ((id, placement) in placements) {
+            if (!visible.overlaps(labels.bounds.getValue(id))) continue
+            val isBrt = id in geometry.brtStations
+            val emphasised = id in important
+            val big = metroNames[id]
+            val layout = (if (emphasised) boldWorldLabels[id] else big ?: names[id]) ?: continue
+            val o = toScreen(placement.origin)
+            val k = stationLabelScale(big != null, isBrt, geographic)
+            withTransform({
+                translate(o.x, o.y)
+                rotate(placement.rotationDeg, pivot = Offset.Zero)
+                scale(f.scale, f.scale, pivot = Offset.Zero)
+            }) {
+                drawNameplate(placement.plate, WORLD_NAME_HEIGHT * k, tints.getValue(id))
+                val unit = worldPerTextPx * k
+                val left = (placement.contentSize.width - layout.size.width * unit) / 2
+                val top = (placement.contentSize.height - layout.size.height * unit) / 2
+                withTransform({
+                    translate(left, top)
+                    scale(unit, unit, pivot = Offset.Zero)
+                }) { drawText(layout, color = colors.onSurface) }
             }
-            // Fixed-size names (zoomed out): each takes the first side of its dot that is free.
-            val takenLabels = mutableListOf<Rect>()
-            for ((id, p) in geometry.points) {
-                val c = toScreen(p)
-                if (c.x < -50 || c.y < -50 || c.x > size.width + 50 || c.y > size.height + 50) continue
-                val interchange = id in geometry.interchanges
-                val r = (if (interchange) 6.dp else 4.dp).toPx() * detail
-                if (id in geometry.brtStations) {
-                    // The bus-stop sign: a small square, smaller than a metro station.
-                    val h = r * 0.8f
-                    drawRect(Color.White, c - Offset(h, h), Size(2 * h, 2 * h))
-                    drawRect(Color(0xFF263238), c - Offset(h, h), Size(2 * h, 2 * h), style = Stroke(1.2.dp.toPx() * detail))
-                    if (id == destinationId) drawCircle(Color(0xFF2E7D32), r + 5.dp.toPx(), c, style = Stroke(3.dp.toPx()))
-                    if (id == selectedStationId) drawCircle(colors.primary, r + 4.dp.toPx(), c, style = Stroke(2.dp.toPx()))
-                    if (id in important && !placedNames) boldLabels[id]?.let { drawLabel(it, c, r, colors.surface, takenLabels) }
-                    continue
-                }
-                drawCircle(Color.White, r, c)
-                if (id in geometry.closedStations) {
-                    // Not open yet: a grey dot with the "no entry" sign (red ring, slash).
-                    drawCircle(Color(0xFFBDBDBD), r, c)
-                    drawCircle(Color(0xFFD32F2F), r * 1.5f, c, style = Stroke(1.6.dp.toPx() * detail))
-                    val k = r * 1.06f
-                    drawLine(Color(0xFFD32F2F), c + Offset(-k, k), c + Offset(k, -k), strokeWidth = 1.6.dp.toPx() * detail)
-                } else if (id in passedStations) {
-                    // Run through on this ride: grey dot, struck through.
-                    drawCircle(Color(0xFF9E9E9E), r, c)
-                    val k = r * 1.6f
-                    drawLine(Color(0xFF616161), c + Offset(-k, k), c + Offset(k, -k), strokeWidth = 2.dp.toPx() * detail)
-                } else if (id in geometry.passOnly) {
-                    drawCircle(UNDER_CONSTRUCTION, r, c, style = Stroke(2.5.dp.toPx() * detail))
-                } else {
-                    drawCircle(Color(0xFF263238), r, c, style = Stroke((if (interchange) 2.dp else 1.5.dp).toPx() * detail))
-                }
-                if (id == destinationId) drawCircle(Color(0xFF2E7D32), r + 5.dp.toPx(), c, style = Stroke(3.dp.toPx()))
-                if (id == selectedStationId) drawCircle(colors.primary, r + 4.dp.toPx(), c, style = Stroke(2.dp.toPx()))
-                if (id in important && !placedNames) {
-                    val layout = boldLabels[id] ?: continue
-                    // Keep the current station's name clear of the "you are here" marker.
-                    val gap = if (hasMarker && id == estimate.stationId) 14.dp.toPx() else r
-                    drawLabel(layout, c, gap, colors.surface, takenLabels)
-                }
+        }
+    } else {
+        val taken = mutableListOf<Rect>()
+        for (id in important) {
+            val layout = boldLabels[id] ?: continue
+            val c = toScreen(geometry.points[id] ?: continue)
+            val clearance = when {
+                hasMarker && id == estimate.stationId -> 14.dp.toPx()
+                id == destinationId || id == selectedStationId -> (if (id in geometry.interchanges) 18.dp else 10.dp).toPx()
+                id in geometry.interchanges -> 11.dp.toPx() * detail
+                else -> 5.dp.toPx() * detail
             }
+            drawLabel(layout, c, clearance, tints.getValue(id), colors.onSurface, taken)
+        }
+    }
+    for ((id, p) in geometry.points) {
+        val c = toScreen(p)
+        if (c.x < -50 || c.y < -50 || c.x > size.width + 50 || c.y > size.height + 50) continue
+        val interchange = id in geometry.interchanges
+        val r = (if (interchange) 6.dp else 4.dp).toPx() * detail
+        if (id in geometry.brtStations) {
+            // The bus-stop sign: a small square, smaller than a metro station.
+            val h = r * 0.8f
+            drawRect(Color.White, c - Offset(h, h), Size(2 * h, 2 * h))
+            drawRect(
+                Color(0xFF263238),
+                c - Offset(h, h),
+                Size(2 * h, 2 * h),
+                style = Stroke(1.2.dp.toPx() * detail)
+            )
+            if (id == destinationId) drawCircle(
+                Color(0xFF2E7D32),
+                r + 5.dp.toPx(),
+                c,
+                style = Stroke(3.dp.toPx())
+            )
+            if (id == selectedStationId) drawCircle(
+                colors.primary,
+                r + 4.dp.toPx(),
+                c,
+                style = Stroke(2.dp.toPx())
+            )
+            continue
+        }
+        // Match the nameplate height at reading zoom, with a cap for deep zoom.
+        val badgeRadius = if (placedNames && id in placements) {
+            val target = if (interchange) 220f * scale / TRANSFER_SCALE else 155f * scale
+            target.coerceIn(r, 10.dp.toPx())
+        } else r
+        drawCircle(Color.White, r, c)
+        if (id in geometry.closedStations) {
+            // Not open yet: a grey dot with the "no entry" sign (red ring, slash).
+            drawCircle(Color(0xFFBDBDBD), r, c)
+            drawCircle(Color(0xFFD32F2F), r * 1.5f, c, style = Stroke(1.6.dp.toPx() * detail))
+            val k = r * 1.06f
+            drawLine(
+                Color(0xFFD32F2F),
+                c + Offset(-k, k),
+                c + Offset(k, -k),
+                strokeWidth = 1.6.dp.toPx() * detail
+            )
+        } else if (id in passedStations) {
+            // Run through on this ride: grey dot, struck through.
+            drawCircle(Color(0xFF9E9E9E), r, c)
+            val k = r * 1.6f
+            drawLine(
+                Color(0xFF616161),
+                c + Offset(-k, k),
+                c + Offset(k, -k),
+                strokeWidth = 2.dp.toPx() * detail
+            )
+        } else if (id in geometry.passOnly) {
+            drawCircle(UNDER_CONSTRUCTION, r, c, style = Stroke(2.5.dp.toPx() * detail))
+        } else {
+            drawStationBadge(c, badgeRadius, network.linesOf(id))
+        }
+        val halo = if (interchange) badgeRadius * 2 else badgeRadius
+        if (id == destinationId) drawCircle(
+            Color(0xFF2E7D32),
+            halo + 5.dp.toPx(),
+            c,
+            style = Stroke(3.dp.toPx())
+        )
+        if (id == selectedStationId) drawCircle(
+            colors.primary,
+            halo + 4.dp.toPx(),
+            c,
+            style = Stroke(2.dp.toPx())
+        )
+
+    }
 }
 
-/** Scheduled trains as arrows pointing where they are heading (ours is drawn on the marker layer). */
-private fun DrawScope.drawTrains(f: MapFrame) = with(f) {
-            fun lineColor(lineId: String) = network.lineById[lineId]?.color?.let { Color(it.toInt()) } ?: Color.Gray
-            val outline = trainOutline(colors.surface)
-            // At the map's scale like the names (owner, Nov 2026): smaller when zoomed out, never hidden.
-            val length = 7.dp.toPx() * mapScaleFactor(scale)
-            for (pos in trains) {
-                val own = ownTrain != null && pos.train.pattern.id == ownTrain.train.pattern.id && pos.train.index == ownTrain.train.index
-                if (own) continue   // drawn below at its delay-corrected position
-                val point = geometry.pointBetween(pos.train.lineId, pos.fromStation, pos.toStation, pos.fraction) ?: continue
-                val c = toScreen(point.position)
-                if (c.x < -20 || c.y < -20 || c.x > size.width + 20 || c.y > size.height + 20) continue
-                if (pos.train.pattern.express) drawExpressTrain(c, point.direction, length, outline)
-                else drawTrain(c, point.direction, length, lineColor(pos.train.lineId), own = false, outline = outline)
-            }
+internal class ProjectedTrain(val position: TrainPosition, val point: TrackPoint)
+
+/** Train positions are projected on the worker once per timetable tick, never during a drag. */
+internal fun DrawScope.drawTrains(
+    trains: List<ProjectedTrain>, ownTrain: TrainMatch?, network: MetroNetwork,
+    scale: Float, offset: Offset, surface: Color,
+) {
+    val outline = trainOutline(surface)
+    val length = 7.dp.toPx() * mapScaleFactor(scale)
+    val margin = maxOf(20f, length * 2)
+    for (item in trains) {
+        val point = item.point
+        val c = point.position * scale + offset
+        if (c.x < -margin || c.y < -margin || c.x > size.width + margin || c.y > size.height + margin) continue
+        val train = item.position.train
+        if (ownTrain != null && train.pattern.id == ownTrain.train.pattern.id && train.index == ownTrain.train.index) continue
+        if (train.pattern.express) drawExpressTrain(c, point.direction, length, outline)
+        else {
+            val color =
+                network.lineById[train.lineId]?.color?.let { Color(it.toInt()) } ?: Color.Gray
+            drawTrain(c, point.direction, length, color, own = false, outline = outline)
+        }
+    }
 }
 
 /**
@@ -362,15 +500,23 @@ class MapOverlay(
 /** At most this many footprints per walk (a long walk zoomed in would otherwise draw thousands). */
 private const val MAX_STEPS = 300
 
-private fun DrawScope.drawOverlay(f: MapFrame) = with(f) {
-    val o = overlay ?: return@with
+internal fun DrawScope.drawOverlay(
+    o: MapOverlay, scale: Float, offset: Offset, colors: ColorScheme, textMeasurer: TextMeasurer,
+) {
+    fun toScreen(p: Offset) = p * scale + offset
     for ((a, b) in o.walks) drawFootprints(toScreen(a), toScreen(b), colors.onSurface)
     for ((p, letter) in o.ends) {
         val c = toScreen(p)
         drawCircle(Color.White, 13.dp.toPx(), c)
         drawCircle(if (letter == "A") Color(0xFF2E7D32) else Color(0xFFC62828), 11.dp.toPx(), c)
-        val layout = textMeasurer.measure(letter, TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold))
-        drawText(layout, topLeft = Offset(c.x - layout.size.width / 2f, c.y - layout.size.height / 2f))
+        val layout = textMeasurer.measure(
+            letter,
+            TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        )
+        drawText(
+            layout,
+            topLeft = Offset(c.x - layout.size.width / 2f, c.y - layout.size.height / 2f)
+        )
     }
 }
 
@@ -387,8 +533,10 @@ private fun DrawScope.drawFootprints(from: Offset, to: Offset, color: Color) {
     val unit = d / length
     val side = Offset(-unit.y, unit.x) * 4.dp.toPx()
     val degrees = Math.toDegrees(atan2(d.y, d.x).toDouble()).toFloat() + 90f
-    val soleW = 4.6.dp.toPx(); val soleH = 8.5.dp.toPx()
-    val heelW = 3.8.dp.toPx(); val heelH = 4.4.dp.toPx()
+    val soleW = 4.6.dp.toPx();
+    val soleH = 8.5.dp.toPx()
+    val heelW = 3.8.dp.toPx();
+    val heelH = 4.4.dp.toPx()
     for (i in 0 until steps) {
         val c = from + d * ((i + 0.5f) / steps) + if (i % 2 == 0) side else -side
         rotate(degrees, pivot = c) {

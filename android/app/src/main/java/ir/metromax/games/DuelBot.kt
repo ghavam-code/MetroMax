@@ -14,7 +14,8 @@ object DuelBot {
     }
 
     fun move(game: Reversi): Reversi =
-        if (game.turn == Player.SECOND) game.moves().randomOrNull()?.let(game::play) ?: game else game
+        if (game.turn == Player.SECOND) game.moves().randomOrNull()?.let(game::play)
+            ?: game else game
 
     fun move(game: DotsAndBoxes): DotsAndBoxes =
         if (!game.over && game.turn == Player.SECOND) {

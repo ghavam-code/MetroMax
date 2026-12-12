@@ -1,15 +1,15 @@
 package ir.metromax
 
-import ir.metromax.online.SyncWorker
 import android.app.Application
-import kotlinx.coroutines.launch
 import ir.metromax.notify.AppTargets
-import ir.metromax.online.UploadWorker
+import ir.metromax.notify.AppVolume
 import ir.metromax.notify.Notifications
+import ir.metromax.online.SyncWorker
+import ir.metromax.online.UploadWorker
 import ir.metromax.tracking.TrackingService
 import ir.metromax.ui.AlarmActivity
 import ir.metromax.ui.MainActivity
-import ir.metromax.notify.AppVolume
+import kotlinx.coroutines.launch
 
 class MetroApp : Application() {
     lateinit var container: AppContainer

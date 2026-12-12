@@ -27,7 +27,8 @@ object SecretBox {
 
     /** Null when the value cannot be opened (another key, damaged): the caller treats it as never stored. */
     fun open(stored: String): String? = runCatching {
-        val (data, ivSize) = stored.split(':').let { Base64.decode(it[0], Base64.NO_WRAP) to it[1].toInt() }
+        val (data, ivSize) = stored.split(':')
+            .let { Base64.decode(it[0], Base64.NO_WRAP) to it[1].toInt() }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, data, 0, ivSize))
         String(cipher.doFinal(data, ivSize, data.size - ivSize), Charsets.UTF_8)
@@ -39,7 +40,10 @@ object SecretBox {
         (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE)
         generator.init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            KeyGenParameterSpec.Builder(
+                ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .build(),

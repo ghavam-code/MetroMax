@@ -8,7 +8,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** A ride the server found odd (function rides_in_review): it earns nothing until an administrator decides. */
-data class RideInReview(val rideId: String, val userId: Long, val startedAt: String, val doubt: String, val visits: Int, val stations: String) {
+data class RideInReview(
+    val rideId: String,
+    val userId: Long,
+    val startedAt: String,
+    val doubt: String,
+    val visits: Int,
+    val stations: String
+) {
     companion object {
         /** The server's list; [time] formats the start (Tehran, Jalali) as the data viewer does. */
         fun parse(body: String, time: (JsonPrimitive) -> String): List<RideInReview> =

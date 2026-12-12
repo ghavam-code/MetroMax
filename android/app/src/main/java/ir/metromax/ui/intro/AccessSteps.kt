@@ -1,5 +1,6 @@
 package ir.metromax.ui.intro
 
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import android.content.Context
 import ir.metromax.R
 import ir.metromax.ui.components.ActionRow
 import ir.metromax.ui.components.backgroundguide.BackgroundGuideAnimation
@@ -47,16 +47,19 @@ internal object AccessSteps {
     const val OEM = "oem"
 
     /** The steps to ask now: every access not given, then the manufacturer's screen when the phone has one. */
-    fun missing(context: Context): List<String> = Access.entries.filter { !it.granted(context) }.map { it.key } +
-        listOfNotNull(OEM.takeIf { Permissions.oemBackgroundIntent(context) != null })
+    fun missing(context: Context): List<String> =
+        Access.entries.filter { !it.granted(context) }.map { it.key } +
+                listOfNotNull(OEM.takeIf { Permissions.oemBackgroundIntent(context) != null })
 }
 
 /** One step of [steps] ("n of m" above it); [onNext] with whether it was given. */
 @Composable
 internal fun AccessStep(steps: List<String>, index: Int, onNext: (given: Boolean) -> Unit) {
     val key = steps.getOrNull(index)
-    Text(stringResource(R.string.intro_step, persianDigits(index + 1), persianDigits(steps.size)),
-        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(
+        stringResource(R.string.intro_step, persianDigits(index + 1), persianDigits(steps.size)),
+        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary
+    )
     Spacer(Modifier.height(8.dp))
     if (key == AccessSteps.OEM) OemPage(onDone = { onNext(true) })
     else Access.entries.firstOrNull { it.key == key }?.let { access ->
@@ -71,11 +74,16 @@ private fun AccessPage(access: Access, onGiven: () -> Unit, onLater: () -> Unit)
     var tick by remember(access) { mutableIntStateOf(0) }
     val resumeTick = rememberResumeTick()
     var refused by remember(access) { mutableIntStateOf(0) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        tick++
-        // Refused twice: Android no longer shows its dialog, so its own app page is where it is given.
-        if (result.values.any { !it } && ++refused >= 2) context.openSafely(Permissions.appSettingsIntent(context))
-    }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            tick++
+            // Refused twice: Android no longer shows its dialog, so its own app page is where it is given.
+            if (result.values.any { !it } && ++refused >= 2) context.openSafely(
+                Permissions.appSettingsIntent(
+                    context
+                )
+            )
+        }
     val turnOnLocation = rememberLocationSwitch()
     LaunchedEffect(access, tick, resumeTick) { if (access.granted(context)) onGiven() }
     // Location off: straight to the system's own one-tap dialog, no explanation of ours first.
@@ -96,14 +104,23 @@ private fun AccessPage(access: Access, onGiven: () -> Unit, onLater: () -> Unit)
                     else -> access.screen(context)?.let(context::openSafely) ?: onGiven()
                 }
             }, m) {
-                Text(stringResource(when {
-                    access == Access.LOCATION_SWITCH -> R.string.intro_turn_on
-                    runtime -> R.string.intro_allow
-                    else -> R.string.intro_open
-                }))
+                Text(
+                    stringResource(
+                        when {
+                            access == Access.LOCATION_SWITCH -> R.string.intro_turn_on
+                            runtime -> R.string.intro_allow
+                            else -> R.string.intro_open
+                        }
+                    )
+                )
             }
         },
-        { m -> OutlinedButton(onClick = onLater, m) { Text(stringResource(R.string.intro_later)) } },
+        { m ->
+            OutlinedButton(
+                onClick = onLater,
+                m
+            ) { Text(stringResource(R.string.intro_later)) }
+        },
     )
 }
 
@@ -118,8 +135,14 @@ private fun OemPage(onDone: () -> Unit) {
     var replay by remember { mutableIntStateOf(0) }
     Title(stringResource(R.string.intro_oem_title))
     Body(stringResource(R.string.intro_oem_important))
-    Text(oemBackgroundText(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding8())
+    Text(
+        oemBackgroundText(),
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding8()
+    )
     Spacer(Modifier.height(16.dp))
     BackgroundGuideAnimation(replay)
     TextButton(onClick = { replay++ }) { Text(stringResource(R.string.oem_guide_replay)) }
@@ -131,7 +154,13 @@ private fun OemPage(onDone: () -> Unit) {
                 Permissions.oemBackgroundIntent(context)?.let { openOemWithHint(context, it) }
             }, m) { Text(stringResource(R.string.intro_open)) }
         },
-        { m -> OutlinedButton(onClick = onDone, m, enabled = opened) { Text(stringResource(R.string.perm_done)) } },
+        { m ->
+            OutlinedButton(
+                onClick = onDone,
+                m,
+                enabled = opened
+            ) { Text(stringResource(R.string.perm_done)) }
+        },
     )
 }
 
@@ -147,13 +176,25 @@ private fun why(access: Access): Int? = when (access) {
 
 @Composable
 internal fun Title(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineSmall,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
 internal fun Body(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding8())
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding8()
+    )
 }
 
 internal fun Modifier.padding8() = this.then(Modifier.padding(top = 8.dp))

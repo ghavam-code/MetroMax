@@ -1,10 +1,5 @@
 package ir.metromax.ui
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
-import ir.metromax.notify.AlarmScreenArgs
-
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,11 +7,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ir.metromax.ui.theme.MetroTheme
 import ir.metromax.model.TransitMode
+import ir.metromax.notify.AlarmScreenArgs
+import ir.metromax.ui.theme.MetroTheme
 import kotlinx.coroutines.delay
 
 /**
@@ -30,6 +28,7 @@ class AlarmActivity : ComponentActivity() {
     private var title by mutableStateOf("")
     private var text by mutableStateOf("")
     private var quiz by mutableStateOf(false)
+
     /** Opened from the settings to try the screen: nothing rings and nothing is asked afterwards. */
     private var test by mutableStateOf(false)
     private var testStationId: Int? = null
@@ -72,19 +71,27 @@ class AlarmActivity : ComponentActivity() {
                         onApplyAdvice = { n -> vm.updateSettings { it.copy(alarmStopsBefore = n) } },
                         onAnswer = { reroute ->
                             vm.answerMissed(reroute)
-                            if (reroute) packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            if (reroute) packageManager.getLaunchIntentForPackage(packageName)
+                                ?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                             finish()
                         },
                     )
                 } else if (test || shown.alarmKind != null) {
                     // A second alarm starts from a clean screen (a solved sum is not kept).
                     androidx.compose.runtime.key(title, text) {
-                        RingScreen(title, text, quiz, shown.overshoot, network, onDismiss = if (test) ::finish else vm::stopAlarm,
+                        RingScreen(
+                            title,
+                            text,
+                            quiz,
+                            shown.overshoot,
+                            network,
+                            onDismiss = if (test) ::finish else vm::stopAlarm,
                             destinationId = tracking.estimate.trip?.trip?.destinationId,
                             kind = shown.alarmKind.takeUnless { test },
                             stationId = if (test) testStationId else shown.alarmStationId,
                             transfer = shown.alarmChange.takeUnless { test },
-                            approaching = !test && shown.transit == TransitMode.BRT)
+                            approaching = !test && shown.transit == TransitMode.BRT
+                        )
                     }
                 }
             }

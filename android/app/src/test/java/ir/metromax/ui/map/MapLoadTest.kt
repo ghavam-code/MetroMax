@@ -20,10 +20,12 @@ class MapLoadTest {
     @Test
     fun aHiddenBoardingStopCannotTurnTheBusLegIntoAWalkToTheDestination() {
         val ref = ReplayTest().loadReferenceForTmp()
-        val way = ir.metromax.planner.PlannedWay(listOf(
-            ir.metromax.planner.Leg.Walk("transfer", "platform", 50, 60),
-            ir.metromax.planner.Leg.Ride("bus", listOf(5062, 5064), 0, 60),
-        ))
+        val way = ir.metromax.planner.PlannedWay(
+            listOf(
+                ir.metromax.planner.Leg.Walk("transfer", "platform", 50, 60),
+                ir.metromax.planner.Leg.Ride("bus", listOf(5062, 5064), 0, 60),
+            )
+        )
         val geometry = MapGeometry(ref.metro!!, ref.mapPlane, geographic = true)
         val start = ir.metromax.planner.Place("start", 35.6, 51.4)
         val end = ir.metromax.planner.Place("end", 35.7, 51.5)
@@ -49,8 +51,11 @@ class MapLoadTest {
         val gestureStart = System.nanoTime()
         for (i in 0 until gestures) {
             val factor = if (i % 2 == 0) 1.05f else 1 / 1.05f
-            zoomBy(factor, size, scale * 0.5f, scale * 60f, s, offset) { newScale, newOffset -> s = newScale; offset = newOffset }
-            offset = clampView(offset + Offset(((i % 7) - 3) * 9f, ((i % 5) - 2) * 9f), s, size, bounds)
+            zoomBy(factor, size, scale * 0.5f, scale * 60f, s, offset) { newScale, newOffset ->
+                s = newScale; offset = newOffset
+            }
+            offset =
+                clampView(offset + Offset(((i % 7) - 3) * 9f, ((i % 5) - 2) * 9f), s, size, bounds)
         }
         val gestureMs = (System.nanoTime() - gestureStart) / 1e6 / gestures
 
@@ -63,7 +68,14 @@ class MapLoadTest {
             if (hit != null) found++
         }
         val hitMs = (System.nanoTime() - hitStart) / 1e6 / hits
-        println("map: geometry %.0f ms, %d points, a pan or zoom %.4f ms, one tap hit-test %.4f ms".format(buildMs, geometry.points.size, gestureMs, hitMs))
+        println(
+            "map: geometry %.0f ms, %d points, a pan or zoom %.4f ms, one tap hit-test %.4f ms".format(
+                buildMs,
+                geometry.points.size,
+                gestureMs,
+                hitMs
+            )
+        )
         assertTrue(found == hits)
         assertTrue("building the geometry took $buildMs ms", buildMs < 3_000)
         assertTrue("a pan or zoom took $gestureMs ms", gestureMs < 1.0)

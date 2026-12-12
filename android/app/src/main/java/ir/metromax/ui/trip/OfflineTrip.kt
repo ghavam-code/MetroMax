@@ -1,9 +1,9 @@
 package ir.metromax.ui.trip
 
-import androidx.compose.runtime.remember
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
@@ -15,7 +15,12 @@ import ir.metromax.ui.components.Banner
 
 /** Shows the planned route and lets the traveler start it explicitly. */
 @Composable
-internal fun OfflineTrip(vm: MainViewModel, ref: ReferenceData, routeView: RouteView, onOpenLive: () -> Unit) {
+internal fun OfflineTrip(
+    vm: MainViewModel,
+    ref: ReferenceData,
+    routeView: RouteView,
+    onOpenLive: () -> Unit
+) {
     val plan by vm.offlineRoute.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -37,7 +42,13 @@ internal fun OfflineTrip(vm: MainViewModel, ref: ReferenceData, routeView: Route
 /** Draws planned stops using the live itinerary, without marking any station as reached. */
 @Composable
 internal fun OfflineJourney(way: GuidedWay, network: MetroNetwork, route: RouteView) {
-    val times = remember(way, network, route.nowS / 15) { JourneyTimes.fromWay(network, way.way, route.nowS) }
+    val times = remember(way, network, route.nowS / 15) {
+        JourneyTimes.fromWay(
+            network,
+            way.way,
+            route.nowS
+        )
+    }
     val destination = times.legs.lastOrNull()?.alight
     if (destination == null) {
         Text(stringResource(R.string.trip_to, way.to.name))

@@ -7,7 +7,12 @@ package ir.metromax.schedule
  * of the next morning. All times handed out are seconds after today's midnight (yesterday's late trains below zero
  * are never handed out; tomorrow's are above [DAY_S]).
  */
-data class ServiceDays(val yesterday: DayType, val today: DayType, val tomorrow: DayType, val nowS: Int) {
+data class ServiceDays(
+    val yesterday: DayType,
+    val today: DayType,
+    val tomorrow: DayType,
+    val nowS: Int
+) {
     companion object {
         const val DAY_S = 86_400
         private const val DAY_MS = DAY_S * 1000L

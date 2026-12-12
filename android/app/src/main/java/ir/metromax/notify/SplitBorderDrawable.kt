@@ -3,14 +3,14 @@ package ir.metromax.notify
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
-import android.graphics.Outline
-import android.graphics.Rect
 
 /**
  * A rounded card whose border is split into equal parts, one per colour, side by side (owner, Dec 2026: an
@@ -32,16 +32,32 @@ class SplitBorderDrawable(
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
         outer.set(bounds)
-        inner.set(outer.left + strokePx, outer.top + strokePx, outer.right - strokePx, outer.bottom - strokePx)
+        inner.set(
+            outer.left + strokePx,
+            outer.top + strokePx,
+            outer.right - strokePx,
+            outer.bottom - strokePx
+        )
         ring.shader = if (colors.size < 2) null else LinearGradient(
-            outer.left, 0f, outer.right, 0f, hardStops(colors), hardPositions(colors.size), Shader.TileMode.CLAMP,
+            outer.left,
+            0f,
+            outer.right,
+            0f,
+            hardStops(colors),
+            hardPositions(colors.size),
+            Shader.TileMode.CLAMP,
         )
         ring.color = colors.firstOrNull() ?: fill
         // The border alone (a ring), so the card's see-through fill does not show the colours under it.
         path.reset()
         path.fillType = Path.FillType.EVEN_ODD
         path.addRoundRect(outer, radiusPx, radiusPx, Path.Direction.CW)
-        path.addRoundRect(inner, (radiusPx - strokePx).coerceAtLeast(0f), (radiusPx - strokePx).coerceAtLeast(0f), Path.Direction.CW)
+        path.addRoundRect(
+            inner,
+            (radiusPx - strokePx).coerceAtLeast(0f),
+            (radiusPx - strokePx).coerceAtLeast(0f),
+            Path.Direction.CW
+        )
     }
 
     override fun draw(canvas: Canvas) {
@@ -70,8 +86,11 @@ class SplitBorderDrawable(
 
     companion object {
         /** Each colour twice, so the gradient jumps from one to the next instead of blending. */
-        internal fun hardStops(colors: List<Int>): IntArray = colors.flatMap { listOf(it, it) }.toIntArray()
+        internal fun hardStops(colors: List<Int>): IntArray =
+            colors.flatMap { listOf(it, it) }.toIntArray()
 
-        internal fun hardPositions(n: Int): FloatArray = (0 until n).flatMap { i -> listOf(i.toFloat() / n, (i + 1).toFloat() / n) }.toFloatArray()
+        internal fun hardPositions(n: Int): FloatArray =
+            (0 until n).flatMap { i -> listOf(i.toFloat() / n, (i + 1).toFloat() / n) }
+                .toFloatArray()
     }
 }

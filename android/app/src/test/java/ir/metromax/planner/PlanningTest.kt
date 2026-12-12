@@ -18,44 +18,68 @@ class TripPlannerTest {
     private val metro = Line("m", "1", "خط ۱", "M", 0xFFFF0000)
     private val brt = Line("b", "BRT1", "BRT ۱", "B", 0xFF0000FF, Line.BRT_NETWORK)
     private val stations = listOf(
-        Station(1, "الف", "A", 35.7000, 51.4000), Station(2, "ب", "B", 35.7000, 51.4200),
-        Station(3, "ج", "C", 35.7000, 51.4400), Station(4, "د", "D", 35.7000, 51.4600),
-        Station(11, "بی‌آرتی ۱", "b1", 35.7018, 51.4200), Station(12, "بی‌آرتی ۲", "b2", 35.7100, 51.4200),
-        Station(13, "بی‌آرتی ۳", "b3", 35.7200, 51.4200), Station(14, "دور", "far", 35.9000, 51.8000),
+        Station(1, "الف", "A", 35.7000, 51.4000),
+        Station(2, "ب", "B", 35.7000, 51.4200),
+        Station(3, "ج", "C", 35.7000, 51.4400),
+        Station(4, "د", "D", 35.7000, 51.4600),
+        Station(11, "بی‌آرتی ۱", "b1", 35.7018, 51.4200),
+        Station(12, "بی‌آرتی ۲", "b2", 35.7100, 51.4200),
+        Station(13, "بی‌آرتی ۳", "b3", 35.7200, 51.4200),
+        Station(14, "دور", "far", 35.9000, 51.8000),
     )
     private val network = MetroNetwork(
         listOf(metro, brt), stations,
         listOf(
-            Route("m-a", "m", "", "", listOf(1, 2, 3, 4)), Route("m-b", "m", "", "", listOf(4, 3, 2, 1)),
-            Route("b-a", "b", "", "", listOf(11, 12, 13)), Route("b-b", "b", "", "", listOf(13, 12, 11)),
+            Route("m-a", "m", "", "", listOf(1, 2, 3, 4)),
+            Route("m-b", "m", "", "", listOf(4, 3, 2, 1)),
+            Route("b-a", "b", "", "", listOf(11, 12, 13)),
+            Route("b-b", "b", "", "", listOf(13, 12, 11)),
         ),
     )
-    private val times = mapOf("b" to LineTiming("b", hopS = 100, headwayDayS = 240, headwayNightS = 240))
+    private val times =
+        mapOf("b" to LineTiming("b", hopS = 100, headwayDayS = 240, headwayNightS = 240))
     private val planner = TripPlanner(network, times)
     private val noon = 12 * 3600
 
-    private fun at(id: Int) = network.stationById.getValue(id).let { Place(it.nameFa, it.lat!!, it.lon!!, it.id) }
+    private fun at(id: Int) =
+        network.stationById.getValue(id).let { Place(it.nameFa, it.lat!!, it.lon!!, it.id) }
 
     @Test
     fun offlineTimelineKeepsIntermediateStationsAndWalkTime() {
-        val way = PlannedWay(listOf(
-            Leg.Walk("origin", "A", 60, 45),
-            Leg.Ride("m", listOf(1, 2, 3), waitSeconds = 120, rideSeconds = 300),
-            Leg.Ride("b", listOf(11, 12, 13), waitSeconds = 30, rideSeconds = 100),
-        ))
+        val way = PlannedWay(
+            listOf(
+                Leg.Walk("origin", "A", 60, 45),
+                Leg.Ride("m", listOf(1, 2, 3), waitSeconds = 120, rideSeconds = 300),
+                Leg.Ride("b", listOf(11, 12, 13), waitSeconds = 30, rideSeconds = 100),
+            )
+        )
         val result = ir.metromax.ui.trip.JourneyTimes.fromWay(network, way, noon)
-        assertEquals(listOf(listOf(1, 2, 3), listOf(11, 12, 13)), result.legs.map { leg -> leg.stops.map { it.stationId } })
+        assertEquals(
+            listOf(listOf(1, 2, 3), listOf(11, 12, 13)),
+            result.legs.map { leg -> leg.stops.map { it.stationId } })
         assertEquals(noon + 165, result.legs.first().departS)
         assertEquals(noon + way.seconds, result.arriveS)
     }
 
     @Test
     fun metroWinsOnlyWhenTravelCostsTie() {
-        val shared = MetroNetwork(listOf(brt, metro), stations,
-            listOf(Route("bus", "b", "", "", listOf(1, 2)), Route("metro", "m", "", "", listOf(1, 2))))
+        val shared = MetroNetwork(
+            listOf(brt, metro), stations,
+            listOf(
+                Route("bus", "b", "", "", listOf(1, 2)),
+                Route("metro", "m", "", "", listOf(1, 2))
+            )
+        )
+
         fun chosen(busHop: Int): String {
             val config = PlannerConfig(defaultBrtWaitS = 150, defaultBrtHopS = busHop)
-            return requireNotNull(TripPlanner(shared, config = config).plan(at(1), at(2), noon)).rides.single().lineId
+            return requireNotNull(
+                TripPlanner(shared, config = config).plan(
+                    at(1),
+                    at(2),
+                    noon
+                )
+            ).rides.single().lineId
         }
         assertEquals("m", chosen(135))
         assertEquals("b", chosen(134))
@@ -78,7 +102,10 @@ class TripPlannerTest {
         assertEquals(listOf(11, 12, 13), (way.legs[2] as Leg.Ride).stations)
         val walk = way.legs[1] as Leg.Walk
         assertTrue(walk.meters in 150..250)
-        assertEquals(120, (way.legs[2] as Leg.Ride).waitSeconds)           // half of a 4 min headway
+        assertEquals(
+            120,
+            (way.legs[2] as Leg.Ride).waitSeconds
+        )           // half of a 4 min headway
     }
 
     @Test
@@ -86,7 +113,9 @@ class TripPlannerTest {
         val home = Place("خانه", 35.7005, 51.4000)                       // ~55 m from station 1
         val shop = Place("مغازه", 35.7203, 51.4205)                      // ~60 m from BRT stop 13
         val way = planner.plan(home, shop, noon)!!
-        assertEquals(listOf("Walk", "Ride", "Walk", "Ride", "Walk"), way.legs.map { it::class.simpleName })
+        assertEquals(
+            listOf("Walk", "Ride", "Walk", "Ride", "Walk"),
+            way.legs.map { it::class.simpleName })
         assertEquals("خانه", (way.legs.first() as Leg.Walk).from)
         assertEquals("مغازه", (way.legs.last() as Leg.Walk).to)
         assertTrue(way.seconds in 600..1500)
@@ -118,7 +147,8 @@ class PlaceLinksTest {
 
     @Test
     fun googleMapsPinBeatsTheViewCentre() {
-        val r = found("https://www.google.com/maps/place/Azadi+Tower/@35.7,51.3,17z/data=!3m1!4b1!4m6!3m5!1s0x1!8m2!3d35.6997!4d51.3380")
+        val r =
+            found("https://www.google.com/maps/place/Azadi+Tower/@35.7,51.3,17z/data=!3m1!4b1!4m6!3m5!1s0x1!8m2!3d35.6997!4d51.3380")
         assertEquals(35.6997, r.lat, 1e-6)
         assertEquals(51.3380, r.lon, 1e-6)
     }
@@ -146,7 +176,11 @@ class PlaceLinksTest {
         val n = found("https://neshan.org/maps/metro/tehran#c35.680-51.413-9z-0p")
         assertEquals(35.680, n.lat, 1e-6)
         assertEquals(51.413, n.lon, 1e-6)
-        assertEquals(51.4, found("https://balad.ir/location?latitude=35.7&longitude=51.4&zoom=16").lon, 1e-6)
+        assertEquals(
+            51.4,
+            found("https://balad.ir/location?latitude=35.7&longitude=51.4&zoom=16").lon,
+            1e-6
+        )
         assertEquals(35.75, found("https://www.openstreetmap.org/#map=17/35.75/51.45").lat, 1e-6)
     }
 
@@ -179,13 +213,23 @@ class PlaceLinksTest {
             while (sb.length < n) {
                 if (even) {
                     val mid = (lo.first + lo.second) / 2
-                    if (lon >= mid) { ch = ch * 2 + 1; lo = mid to lo.second } else { ch *= 2; lo = lo.first to mid }
+                    if (lon >= mid) {
+                        ch = ch * 2 + 1; lo = mid to lo.second
+                    } else {
+                        ch *= 2; lo = lo.first to mid
+                    }
                 } else {
                     val mid = (la.first + la.second) / 2
-                    if (lat >= mid) { ch = ch * 2 + 1; la = mid to la.second } else { ch *= 2; la = la.first to mid }
+                    if (lat >= mid) {
+                        ch = ch * 2 + 1; la = mid to la.second
+                    } else {
+                        ch *= 2; la = la.first to mid
+                    }
                 }
                 even = !even
-                if (++bit == 5) { sb.append(alphabet[ch]); bit = 0; ch = 0 }
+                if (++bit == 5) {
+                    sb.append(alphabet[ch]); bit = 0; ch = 0
+                }
             }
             return sb.toString()
         }

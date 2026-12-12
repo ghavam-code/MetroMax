@@ -8,10 +8,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.Modifier
 import ir.metromax.R
 import ir.metromax.model.City
 import ir.metromax.ui.MainViewModel
@@ -24,13 +24,20 @@ internal fun TripCityDialog(vm: MainViewModel, onSwitch: () -> Unit, onTrip: () 
     if (outside) {
         AlertDialog(
             onDismissRequest = {},
-            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+            properties = DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false
+            ),
             title = { Text(stringResource(R.string.trip_city_outside)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.trip_city_choose))
                     City.entries.forEach { city ->
-                        TextButton(onClick = { vm.chooseOutsideTripCity(city); onTrip() }) { Text(city.nameFa) }
+                        TextButton(onClick = { vm.chooseOutsideTripCity(city); onTrip() }) {
+                            Text(
+                                city.nameFa
+                            )
+                        }
                     }
                 }
             },
@@ -45,8 +52,13 @@ internal fun TripCityDialog(vm: MainViewModel, onSwitch: () -> Unit, onTrip: () 
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         title = { Text(stringResource(R.string.trip_city_title, decision.found.nameFa)) },
         text = {
-            Text(if (decision.from == null) stringResource(R.string.trip_city_manual, decision.found.nameFa)
-                else stringResource(R.string.trip_city_message, decision.current.nameFa))
+            Text(
+                if (decision.from == null) stringResource(
+                    R.string.trip_city_manual,
+                    decision.found.nameFa
+                )
+                else stringResource(R.string.trip_city_message, decision.current.nameFa)
+            )
         },
         confirmButton = {
             TextButton(onClick = { vm.answerTripCity(decision, switch = true); onSwitch() }) {

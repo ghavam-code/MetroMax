@@ -6,10 +6,10 @@ import ir.metromax.data.journal.EventType
 import ir.metromax.data.journal.JournalRepository
 import ir.metromax.data.journal.SessionMode
 import ir.metromax.data.settings.AppSettings
-import ir.metromax.tracking.contract.TrackingMode
+import ir.metromax.engine.Estimate
 import ir.metromax.model.RadioSnapshot
 import ir.metromax.model.ServingKey
-import ir.metromax.engine.Estimate
+import ir.metromax.tracking.contract.TrackingMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,7 +43,8 @@ class RideLog(
     fun observe(snapshot: RadioSnapshot, estimate: Estimate) {
         if (sessionId == null || !tripSession) return
         snapshot.cells.forEach { cell ->
-            val key = cell.cid?.let { ServingKey(cell.mcc, cell.mnc, cell.rat, it) } ?: cell.neighborKey
+            val key =
+                cell.cid?.let { ServingKey(cell.mcc, cell.mnc, cell.rat, it) } ?: cell.neighborKey
             if (key != null) cells.add(key)
         }
         if (origin == null && estimate.stationId != null) {
@@ -61,11 +62,13 @@ class RideLog(
         reached.add(TripArrival(stationId, System.currentTimeMillis()))
     }
 
-    private fun summary(): String? = if (tripSession) tripSummaryJson(origin, reached, outcome, cells.size) else null
+    private fun summary(): String? =
+        if (tripSession) tripSummaryJson(origin, reached, outcome, cells.size) else null
 
     suspend fun openIfNeeded() {
         // Only the admin edition keeps anything on the phone (and sends it online afterwards).
-        val record = BuildConfig.ADMIN_EDITION && (mode == TrackingMode.SURVEY || settings().recordTrips)
+        val record =
+            BuildConfig.ADMIN_EDITION && (mode == TrackingMode.SURVEY || settings().recordTrips)
         if (!record || sessionId != null) return
         origin = null
         reached.clear()
@@ -104,7 +107,13 @@ class RideLog(
     }
 
     /** Appends to the session's event log (no-op when not recording). */
-    fun log(type: String, stationId: Int? = null, lineId: String? = null, value: Double? = null, detail: String? = null) {
+    fun log(
+        type: String,
+        stationId: Int? = null,
+        lineId: String? = null,
+        value: Double? = null,
+        detail: String? = null
+    ) {
         val sid = sessionId ?: return
         if (tripSession) {
             if (type == EventType.DESTINATION) outcome = TripOutcome.ARRIVED_DESTINATION

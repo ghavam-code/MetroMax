@@ -33,12 +33,14 @@ data class Access(val pro: Boolean, val kyc: Int, val rules: Map<Feature, Need?>
 
         /** [verified]: mobile confirmed and matched to the national code. A licence counts only with the national card. */
         fun of(pro: Boolean, verified: Boolean, idCard: Boolean, license: Boolean): Access =
-            Access(pro, kyc = when {
-                !verified -> 0
-                !idCard -> 1
-                !license -> 2
-                else -> 3
-            })
+            Access(
+                pro, kyc = when {
+                    !verified -> 0
+                    !idCard -> 1
+                    !license -> 2
+                    else -> 3
+                }
+            )
 
         /** An admin phone's simulated access; also reads the names of the old ladder. Null = none set. */
         fun decode(text: String): Access? {

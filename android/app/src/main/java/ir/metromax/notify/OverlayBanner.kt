@@ -1,8 +1,8 @@
 package ir.metromax.notify
 
-import android.graphics.Outline
-import android.view.ViewOutlineProvider
 import android.content.Context
+import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -11,12 +11,12 @@ import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
-import ir.metromax.util.Permissions
 import androidx.core.content.ContextCompat
-import android.graphics.Color
+import ir.metromax.util.Permissions
 
 /**
  * A short-lived banner drawn over other apps when a station is reached, so the station
@@ -46,8 +46,8 @@ class OverlayBanner(private val context: Context) {
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT,
             ).apply {
                 gravity = Gravity.TOP
@@ -71,19 +71,29 @@ class OverlayBanner(private val context: Context) {
     }
 
     /** Builds the actual station banner for embedding in an in-app preview. */
-    fun previewView(title: String, subtitle: String?, colors: List<Int> = emptyList(),
-        titleSp: Float = DEFAULT_TITLE_SP, badge: String? = null): View =
+    fun previewView(
+        title: String, subtitle: String?, colors: List<Int> = emptyList(),
+        titleSp: Float = DEFAULT_TITLE_SP, badge: String? = null
+    ): View =
         buildView(title, subtitle, colors.ifEmpty { listOf(DEFAULT_COLOR) }, titleSp, badge)
 
-    private fun buildView(title: String, subtitle: String?, colors: List<Int>, titleSp: Float, badge: String?): View {
+    private fun buildView(
+        title: String,
+        subtitle: String?,
+        colors: List<Int>,
+        titleSp: Float,
+        badge: String?
+    ): View {
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(20), dp(14), dp(20), dp(14))
-            background = SplitBorderDrawable(colors, 0xF0202124.toInt(), dp(3).toFloat(), dp(20).toFloat())
+            background =
+                SplitBorderDrawable(colors, 0xF0202124.toInt(), dp(3).toFloat(), dp(20).toFloat())
             // The shadow follows the rounded card (a plain rectangle showed at its corners).
             outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, dp(20).toFloat())
+                override fun getOutline(view: View, outline: Outline) =
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(20).toFloat())
             }
             clipToOutline = true
             elevation = dp(8).toFloat()
@@ -100,15 +110,22 @@ class OverlayBanner(private val context: Context) {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, titleSp)
             typeface = Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        if (badge != null) titleRow.addView(TextView(context).apply {
-            text = badge
-            // Dark on a light line colour, white on a dark one (the rule of the app's line badges).
-            setTextColor(if (Color.luminance(colors.first()) > 0.5f) 0xFF1B1B1B.toInt() else 0xFFFFFFFF.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(colors.first()) }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(12) })
+        if (badge != null) titleRow.addView(
+            TextView(context).apply {
+                text = badge
+                // Dark on a light line colour, white on a dark one (the rule of the app's line badges).
+                setTextColor(if (Color.luminance(colors.first()) > 0.5f) 0xFF1B1B1B.toInt() else 0xFFFFFFFF.toInt())
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(8).toFloat(); setColor(colors.first())
+                }
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginStart = dp(12) })
         card.addView(titleRow)
         if (!subtitle.isNullOrBlank()) {
             card.addView(TextView(context).apply {
@@ -119,7 +136,13 @@ class OverlayBanner(private val context: Context) {
         }
         return LinearLayout(context).apply {
             setPadding(dp(16), 0, dp(16), 0)
-            addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(
+                card,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
         }
     }
 

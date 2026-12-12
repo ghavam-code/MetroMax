@@ -1,8 +1,5 @@
 package ir.metromax.ui.components
 
-import ir.metromax.ui.theme.MetroYellow
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,6 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -30,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ir.metromax.ui.theme.MetroYellow
 
 /**
  * One choice out of a few. A segmented bar while every option gets at least [minWidth] (grown with the font);
@@ -54,23 +54,40 @@ fun ChoiceRow(
                         selected = selected == index,
                         onClick = { onSelect(index) },
                         shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                        colors = SegmentedButtonDefaults.colors(activeContainerColor = activeColor, activeContentColor = activeContent),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = activeColor,
+                            activeContentColor = activeContent
+                        ),
                     ) { Text(label, textAlign = TextAlign.Center) }
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth().selectableGroup()) {
+            Column(Modifier
+                .fillMaxWidth()
+                .selectableGroup()) {
                 options.forEachIndexed { index, label ->
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .selectable(selected = selected == index, onClick = { onSelect(index) }, role = Role.RadioButton)
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(
+                                selected = selected == index,
+                                onClick = { onSelect(index) },
+                                role = Role.RadioButton
+                            )
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = selected == index, onClick = null,
-                            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary))
+                        RadioButton(
+                            selected = selected == index, onClick = null,
+                            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }

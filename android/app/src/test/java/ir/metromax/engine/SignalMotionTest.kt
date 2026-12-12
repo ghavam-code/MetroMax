@@ -5,11 +5,7 @@ import ir.metromax.model.MotionState
 import ir.metromax.model.RadioSnapshot
 import ir.metromax.model.Rat
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.PI
-import kotlin.math.sin
 
 class SignalMotionTest {
     private var t = 0L
@@ -36,7 +32,13 @@ class SignalMotionTest {
         assertEquals(MotionState.MOVING, m.state)
 
         val fade = SignalMotion()
-        listOf(-80, -82, -85, -88, -93).forEach { fade.update(snap(100L to it)) }   // leaving the platform
+        listOf(
+            -80,
+            -82,
+            -85,
+            -88,
+            -93
+        ).forEach { fade.update(snap(100L to it)) }   // leaving the platform
         assertEquals(MotionState.MOVING, fade.state)
     }
 }

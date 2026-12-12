@@ -1,16 +1,16 @@
 package ir.metromax.ui
 
-import ir.metromax.online.Standing
-import ir.metromax.online.BaseSettings
-import ir.metromax.tracking.contract.TrackingState
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import ir.metromax.AppContainer
 import ir.metromax.MetroApp
 import ir.metromax.data.reference.MetroCatalog
 import ir.metromax.data.reference.ReferenceData
+import ir.metromax.online.BaseSettings
+import ir.metromax.online.Standing
 import ir.metromax.profile.Profile
 import ir.metromax.session.AppSession
+import ir.metromax.tracking.contract.TrackingState
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -24,8 +24,10 @@ abstract class MetroViewModel(application: Application) : AndroidViewModel(appli
 
     val reference: StateFlow<ReferenceData?> = session.reference
     val catalog: StateFlow<MetroCatalog?> = session.catalog
+
     /** The server's settings (switches, minimum version), from the last copy until refreshed. */
     val serverSettings: StateFlow<BaseSettings> = container.baseSettings.settings
+
     /** The server's confirmed points and medals; null until the first answer. */
     val standing: StateFlow<Standing?> = container.serverStanding.standing
     val tracking: StateFlow<TrackingState> = container.tracking.state

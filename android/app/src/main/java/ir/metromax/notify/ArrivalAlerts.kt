@@ -1,20 +1,23 @@
 package ir.metromax.notify
 
-import ir.metromax.tracking.contract.TrackingActions
-
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.app.NotificationManagerCompat
-import ir.metromax.R
-import ir.metromax.util.Permissions
-import ir.metromax.data.settings.AppSettings
-import ir.metromax.model.MetroNetwork
 import android.media.RingtoneManager
 import android.net.Uri
+import androidx.core.app.NotificationManagerCompat
+import ir.metromax.R
+import ir.metromax.data.settings.AppSettings
+import ir.metromax.model.MetroNetwork
+import ir.metromax.tracking.contract.TrackingActions
+import ir.metromax.util.Permissions
 
 /** The "pop-up" shown each time a station is reached: heads-up, vibration, optional overlay. */
-class ArrivalAlerts(private val context: Context, private val overlay: OverlayBanner, private val speaker: Speaker) {
+class ArrivalAlerts(
+    private val context: Context,
+    private val overlay: OverlayBanner,
+    private val speaker: Speaker
+) {
 
     /** @param ask also ask "is this right?" with Yes/No buttons on the notification. */
     fun onArrived(
@@ -29,22 +32,47 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
         // A bus stop says so: "BRT" at the far (left) end of the notice (owner, Dec 2026).
         val bus = network.isBrtStation(stationId)
         val title = if (ask) {
-            line?.let { context.getString(R.string.feedback_question_line, station.nameFa, it.nameFa) }
+            line?.let {
+                context.getString(
+                    R.string.feedback_question_line,
+                    station.nameFa,
+                    it.nameFa
+                )
+            }
                 ?: context.getString(R.string.feedback_question, station.nameFa)
-        } else context.getString(R.string.arrival_title, station.nameFa).let { if (bus) context.getString(R.string.arrival_title_brt, it) else it }
+        } else context.getString(R.string.arrival_title, station.nameFa)
+            .let { if (bus) context.getString(R.string.arrival_title_brt, it) else it }
         // Only the station reached is shown; the next station is not (a transfer instruction still is, when there is one).
         val text = instruction.orEmpty()
 
         if ((settings.arrivalHeadsUp || ask) && canNotify()) {
-            Notifications.post(context, Notifications.ID_ARRIVAL,
-                Notifications.builder(context, Notifications.CHANNEL_ARRIVAL, title, text, timeoutMs = if (ask) ASK_TIMEOUT_MS else HEADS_UP_TIMEOUT_MS, silent = true)
+            Notifications.post(
+                context, Notifications.ID_ARRIVAL,
+                Notifications.builder(
+                    context,
+                    Notifications.CHANNEL_ARRIVAL,
+                    title,
+                    text,
+                    timeoutMs = if (ask) ASK_TIMEOUT_MS else HEADS_UP_TIMEOUT_MS,
+                    silent = true
+                )
                     .apply {
                         if (ask) {
-                            addAction(0, context.getString(R.string.feedback_yes), feedbackIntent(stationId, true))
-                            addAction(0, context.getString(R.string.feedback_no), feedbackIntent(stationId, false))
+                            addAction(
+                                0,
+                                context.getString(R.string.feedback_yes),
+                                feedbackIntent(stationId, true)
+                            )
+                            addAction(
+                                0,
+                                context.getString(R.string.feedback_no),
+                                feedbackIntent(stationId, false)
+                            )
                         }
                     }
-                    .apply { (line ?: lines.firstOrNull())?.let { setColor(it.color.toInt()) } })  // one colour only: the line ridden
+                    .apply {
+                        (line ?: lines.firstOrNull())?.let { setColor(it.color.toInt()) }
+                    })  // one colour only: the line ridden
         }
         // Vibration, sound and speech follow the user's "stations" switches, whatever the notification does.
         if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
@@ -54,8 +82,13 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
         // The banner over other apps follows the "notification" switch too (owner, Nov 2026: with notifications and
         // vibration off, nothing may appear at each station). The station's name is the big line.
         if (settings.arrivalHeadsUp) {
-            overlay.show(station.nameFa, text.ifEmpty { null }, lineColors(network, stationId), titleSp = ARRIVAL_TITLE_SP,
-                badge = if (bus) BRT_BADGE else null)
+            overlay.show(
+                station.nameFa,
+                text.ifEmpty { null },
+                lineColors(network, stationId),
+                titleSp = ARRIVAL_TITLE_SP,
+                badge = if (bus) BRT_BADGE else null
+            )
         }
     }
 
@@ -68,8 +101,16 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
         val station = network.stationById[stationId] ?: return
         val title = context.getString(R.string.near_title, station.nameFa)
         if (getOff) {
-            notice(network, stationId, title, context.getString(R.string.near_text), settings, Notifications.ID_NEAR,
-                sound = settings.alarmSound, volumePercent = settings.alarmVolume)
+            notice(
+                network,
+                stationId,
+                title,
+                context.getString(R.string.near_text),
+                settings,
+                Notifications.ID_NEAR,
+                sound = settings.alarmSound,
+                volumePercent = settings.alarmVolume
+            )
         } else {
             notice(network, stationId, title, "", settings, Notifications.ID_NEAR)
         }
@@ -82,29 +123,67 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
     fun onCallDisrupted() {
         val title = context.getString(R.string.call_disrupted_title)
         val text = context.getString(R.string.call_disrupted_text)
-        if (canNotify()) Notifications.post(context, Notifications.ID_NEAR,
-            Notifications.builder(context, Notifications.CHANNEL_ARRIVAL, title, text, timeoutMs = CALL_NOTICE_MS, silent = true))
+        if (canNotify()) Notifications.post(
+            context, Notifications.ID_NEAR,
+            Notifications.builder(
+                context,
+                Notifications.CHANNEL_ARRIVAL,
+                title,
+                text,
+                timeoutMs = CALL_NOTICE_MS,
+                silent = true
+            )
+        )
         Haptics.vibrate(context, Haptics.SHORT)
         overlay.show(title, text, emptyList(), durationMs = CALL_NOTICE_MS)
     }
 
     /** Still at the line change after a few minutes: which platform to take, once more. */
-    fun onTransferReminder(network: MetroNetwork, stationId: Int, text: String, settings: AppSettings) =
-        notice(network, stationId, context.getString(R.string.transfer_reminder_title), text, settings, Notifications.ID_REMINDER)
+    fun onTransferReminder(
+        network: MetroNetwork,
+        stationId: Int,
+        text: String,
+        settings: AppSettings
+    ) =
+        notice(
+            network,
+            stationId,
+            context.getString(R.string.transfer_reminder_title),
+            text,
+            settings,
+            Notifications.ID_REMINDER
+        )
 
     /** A short word about the ride (not an arrival): notification, vibration, sound and the banner. */
     private fun notice(
-        network: MetroNetwork, stationId: Int, title: String, text: String, settings: AppSettings, id: Int,
-        sound: Boolean = settings.arrivalSound, volumePercent: Int = settings.arrivalVolume,
+        network: MetroNetwork,
+        stationId: Int,
+        title: String,
+        text: String,
+        settings: AppSettings,
+        id: Int,
+        sound: Boolean = settings.arrivalSound,
+        volumePercent: Int = settings.arrivalVolume,
     ) {
         if (settings.arrivalHeadsUp && canNotify()) {
-            Notifications.post(context, id,
-                Notifications.builder(context, Notifications.CHANNEL_ARRIVAL, title, text, timeoutMs = HEADS_UP_TIMEOUT_MS, silent = true))
+            Notifications.post(
+                context, id,
+                Notifications.builder(
+                    context,
+                    Notifications.CHANNEL_ARRIVAL,
+                    title,
+                    text,
+                    timeoutMs = HEADS_UP_TIMEOUT_MS,
+                    silent = true
+                )
+            )
         }
         if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
         if (sound) chime(settings.arrivalSoundUri, volumePercent)
-        if (settings.arrivalHeadsUp) overlay.show(title, text, lineColors(network, stationId),
-            badge = if (network.isBrtStation(stationId)) BRT_BADGE else null)
+        if (settings.arrivalHeadsUp) overlay.show(
+            title, text, lineColors(network, stationId),
+            badge = if (network.isBrtStation(stationId)) BRT_BADGE else null
+        )
     }
 
     private val volume = AppVolume(context)
@@ -126,17 +205,19 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
 
     fun cancel() = NotificationManagerCompat.from(context).cancel(Notifications.ID_ARRIVAL)
 
-    private fun feedbackIntent(stationId: Int, correct: Boolean): PendingIntent = PendingIntent.getService(
-        context, if (correct) 20 else 21,
-        Intent(context, AppTargets.service)
-            .setAction(TrackingActions.ACTION_FEEDBACK)
-            .putExtra(TrackingActions.EXTRA_STATION, stationId)
-            .putExtra(TrackingActions.EXTRA_CORRECT, correct),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
+    private fun feedbackIntent(stationId: Int, correct: Boolean): PendingIntent =
+        PendingIntent.getService(
+            context, if (correct) 20 else 21,
+            Intent(context, AppTargets.service)
+                .setAction(TrackingActions.ACTION_FEEDBACK)
+                .putExtra(TrackingActions.EXTRA_STATION, stationId)
+                .putExtra(TrackingActions.EXTRA_CORRECT, correct),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     /** The station's lines, each its colour (an interchange's border is split between them). */
-    private fun lineColors(network: MetroNetwork, stationId: Int): List<Int> = network.linesOf(stationId).map { it.color.toInt() }.distinct()
+    private fun lineColors(network: MetroNetwork, stationId: Int): List<Int> =
+        network.linesOf(stationId).map { it.color.toInt() }.distinct()
 
     private companion object {
         /** Written as is in every language: the bus system's own name. */
@@ -144,6 +225,7 @@ class ArrivalAlerts(private val context: Context, private val overlay: OverlayBa
         const val CALL_NOTICE_MS = 10_000L
         const val HEADS_UP_TIMEOUT_MS = 15_000L
         const val ASK_TIMEOUT_MS = 3 * 60_000L
+
         /** The station name on the banner, large enough to read while walking. */
         const val ARRIVAL_TITLE_SP = 34f
     }

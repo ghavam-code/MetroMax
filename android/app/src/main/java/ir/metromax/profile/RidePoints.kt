@@ -25,11 +25,17 @@ object RidePoints {
             var today = perDay[day] ?: 0
             val start = today
             for (v in ride.visits) {
-                if (today >= cap) { seen += v.stationId; continue }
+                if (today >= cap) {
+                    seen += v.stationId; continue
+                }
                 today += minOf(Points.STATION, cap - today)
-                if (seen.add(v.stationId) && today < cap) today += minOf(Points.NEW_STATION, cap - today)
+                if (seen.add(v.stationId) && today < cap) today += minOf(
+                    Points.NEW_STATION,
+                    cap - today
+                )
             }
-            if (today < cap && ride.visits.map { it.stationId }.distinct().size >= 2) today += minOf(Points.TRIP, cap - today)
+            if (today < cap && ride.visits.map { it.stationId }
+                    .distinct().size >= 2) today += minOf(Points.TRIP, cap - today)
             perDay[day] = today
             total += today - start
         }

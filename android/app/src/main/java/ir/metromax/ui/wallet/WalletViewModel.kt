@@ -2,14 +2,14 @@ package ir.metromax.ui.wallet
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import ir.metromax.missions.MissionKind
 import ir.metromax.ui.MetroViewModel
 import ir.metromax.wallet.TransitCard
 import ir.metromax.wallet.WalletResult
 import ir.metromax.wallet.WalletService
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import ir.metromax.missions.MissionKind
-import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The wallet: balance, payments by user code, metro / BRT cards and phone credit. */
 class WalletViewModel(application: Application) : MetroViewModel(application) {
@@ -17,7 +17,10 @@ class WalletViewModel(application: Application) : MetroViewModel(application) {
 
     /** The wallet discount (percent) of the shop or vendor whose code this is, 0 when none or not found. */
     suspend fun sellerDiscount(code: String): Int =
-        maxOf(container.shops.discountOfCode(code) ?: 0, container.vendors.discountOfCode(code) ?: 0)
+        maxOf(
+            container.shops.discountOfCode(code) ?: 0,
+            container.vendors.discountOfCode(code) ?: 0
+        )
 
     /** This person's numeric code (user id): customers pay them by it, at a stall or a shop. */
     val userCode: StateFlow<String?> = session.userCode
@@ -44,6 +47,11 @@ class WalletViewModel(application: Application) : MetroViewModel(application) {
         }
     }
 
-    fun saveTransitCard(card: TransitCard) { viewModelScope.launch { cards.save(card) } }
-    fun removeTransitCard(number: String) { viewModelScope.launch { cards.remove(number) } }
+    fun saveTransitCard(card: TransitCard) {
+        viewModelScope.launch { cards.save(card) }
+    }
+
+    fun removeTransitCard(number: String) {
+        viewModelScope.launch { cards.remove(number) }
+    }
 }

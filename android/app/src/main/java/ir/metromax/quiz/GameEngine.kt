@@ -58,11 +58,14 @@ class GameEngine(
             val top = counts.values.maxOrNull() ?: 0
             val winners = s.candidates.filter { counts[it] == top }
             when {
-                top > 0 && winners.size == 1 -> { myVote = null; cycle++; round(winners.single(), 1, at, score = 0) }
+                top > 0 && winners.size == 1 -> {
+                    myVote = null; cycle++; round(winners.single(), 1, at, score = 0)
+                }
                 // A tie (or nobody voted): vote again among the tied games only.
                 else -> voting(if (top > 0) winners else s.candidates, at, revote = true)
             }
         }
+
         is GameState.Playing ->
             if (s.round < GameRounds.COUNT) round(s.game, s.round + 1, at, s.score)
             else voting(offered(), at, revote = false)
@@ -70,11 +73,21 @@ class GameEngine(
 
     /** The games this vote offers: all of them when there are few, else a seeded few (the same on every phone). */
     private fun offered(): List<Game> =
-        if (pool.size <= choices) pool else pool.shuffled(Random(roomId().hashCode().toLong() * 31 + cycle)).take(choices)
+        if (pool.size <= choices) pool else pool.shuffled(
+            Random(
+                roomId().hashCode().toLong() * 31 + cycle
+            )
+        ).take(choices)
 
     private fun voting(candidates: List<Game>, at: Long, revote: Boolean): GameState {
         myVote = null
-        return GameState.Voting(candidates, at + GameRounds.VOTE_MS, tally(candidates), null, revote)
+        return GameState.Voting(
+            candidates,
+            at + GameRounds.VOTE_MS,
+            tally(candidates),
+            null,
+            revote
+        )
     }
 
     private fun tally(candidates: List<Game>): Map<Game, Int> {

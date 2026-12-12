@@ -17,8 +17,18 @@ class ProfileTest {
 
     @Test
     fun nationalIdCheckDigit() {
-        listOf("0013542419", "0079123457", "1273654323", "۰۰۱۳۵۴۲۴۱۹").forEach { assertTrue(it, Validators.nationalId(it)) }
-        listOf("0013542418", "1111111111", "12345", "abcdefghij", "").forEach { assertFalse(it, Validators.nationalId(it)) }
+        listOf("0013542419", "0079123457", "1273654323", "۰۰۱۳۵۴۲۴۱۹").forEach {
+            assertTrue(
+                it,
+                Validators.nationalId(it)
+            )
+        }
+        listOf("0013542418", "1111111111", "12345", "abcdefghij", "").forEach {
+            assertFalse(
+                it,
+                Validators.nationalId(it)
+            )
+        }
     }
 
     @Test
@@ -59,13 +69,17 @@ class ProfileTest {
         assertEquals(null, RankNews.step(1, second - 1).gained)
         assertEquals(2, RankNews.step(1, second).gained?.level)
         assertEquals(null, RankNews.step(2, second).gained)                   // told once
-        assertEquals(RankStep(2, null), RankNews.step(40, second))            // the ladder got steeper: silent
+        assertEquals(
+            RankStep(2, null),
+            RankNews.step(40, second)
+        )            // the ladder got steeper: silent
     }
 
     @Test
     fun onlyANewerVersionOverHttpsWithAChecksumIsOffered() {
         val sha = "a".repeat(64)
-        val info = ir.metromax.update.UpdateInfo.parse("""{"version_code":20,"version_name":"1.2.0","url":"https://x.ir/a.apk","sha256":"$sha","extra":1}""")!!
+        val info =
+            ir.metromax.update.UpdateInfo.parse("""{"version_code":20,"version_name":"1.2.0","url":"https://x.ir/a.apk","sha256":"$sha","extra":1}""")!!
         assertTrue(info.usableOver(19))
         assertTrue(!info.usableOver(20))                                       // never a downgrade or the same
         assertTrue(!info.copy(url = "http://x.ir/a.apk").usableOver(19))
@@ -87,8 +101,19 @@ class ProfileTest {
     @Test
     fun nationalIdAcceptsPastedFormsAndPutsTheLeadingZeroBack() {
         // 0013542419 typed without its leading zeros, with spaces, dashes and Persian digits
-        listOf("13542419", "013542419", "001-354-2419", "۰۰۱ ۳۵۴ ۲۴۱۹", "0013542419‌").forEach { assertTrue(it, Validators.nationalId(it)) }
+        listOf(
+            "13542419",
+            "013542419",
+            "001-354-2419",
+            "۰۰۱ ۳۵۴ ۲۴۱۹",
+            "0013542419‌"
+        ).forEach { assertTrue(it, Validators.nationalId(it)) }
         assertEquals("0013542419", Validators.normalizeNationalId("13542419"))
-        listOf("1234567", "00135424190", "0013542418").forEach { assertFalse(it, Validators.nationalId(it)) }
+        listOf("1234567", "00135424190", "0013542418").forEach {
+            assertFalse(
+                it,
+                Validators.nationalId(it)
+            )
+        }
     }
 }

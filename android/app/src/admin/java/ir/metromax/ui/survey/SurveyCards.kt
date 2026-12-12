@@ -1,6 +1,5 @@
 package ir.metromax.ui.survey
 
-import ir.metromax.tracking.contract.TrackingState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +13,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +26,7 @@ import ir.metromax.data.reference.ReferenceData
 import ir.metromax.model.CellObservation
 import ir.metromax.model.MotionState
 import ir.metromax.model.Rat
+import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.util.format.persianDigits
@@ -36,8 +35,17 @@ import java.util.Locale
 /** "Previous / next: name", small, under an arrow. */
 @Composable
 internal fun Neighbour(caption: String, name: String) {
-    Text(caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
+    Text(
+        caption,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Text(
+        name,
+        style = MaterialTheme.typography.labelMedium,
+        textAlign = TextAlign.Center,
+        maxLines = 2
+    )
 }
 
 @Composable
@@ -49,9 +57,15 @@ internal fun CellsCard(state: TrackingState, ref: ReferenceData) {
             MotionState.UNKNOWN -> stringResource(R.string.motion_unknown)
         }
         val level = state.motion.level?.let { String.format(Locale.US, " (%.2f)", it) }.orEmpty()
-        Text(stringResource(R.string.survey_motion, motion + level), style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.survey_motion, motion + level),
+            style = MaterialTheme.typography.bodySmall
+        )
         state.pressureHpa?.let {
-            Text(stringResource(R.string.survey_pressure, String.format(Locale.US, "%.1f", it)), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.survey_pressure, String.format(Locale.US, "%.1f", it)),
+                style = MaterialTheme.typography.bodySmall
+            )
         }
         val snapshot = state.snapshot
         if (snapshot == null || snapshot.cells.isEmpty()) {
@@ -62,11 +76,16 @@ internal fun CellsCard(state: TrackingState, ref: ReferenceData) {
             val sim = snapshot.sims.firstOrNull { it.slot == slot }
             Spacer(Modifier.height(10.dp))
             Text(
-                (sim?.name ?: stringResource(R.string.survey_sim, persianDigits(slot + 1))) + "  (${cells.first().operator})",
+                (sim?.name ?: stringResource(
+                    R.string.survey_sim,
+                    persianDigits(slot + 1)
+                )) + "  (${cells.first().operator})",
                 style = MaterialTheme.typography.titleSmall,
             )
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            cells.sortedWith(compareByDescending<CellObservation> { it.registered }.thenByDescending { it.rsrp ?: -200 })
+            cells.sortedWith(compareByDescending<CellObservation> { it.registered }.thenByDescending {
+                it.rsrp ?: -200
+            })
                 .forEach { CellRow(it, ref) }
         }
     }
@@ -76,7 +95,9 @@ internal fun CellsCard(state: TrackingState, ref: ReferenceData) {
 private fun CellRow(cell: CellObservation, ref: ReferenceData) {
     val mapped = ref.knowledge.stationsFor(cell).maxByOrNull { it.p }
     val mappedName = mapped?.let { ref.network.stationById[it.stationId]?.nameFa }
-    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+    Column(Modifier
+        .fillMaxWidth()
+        .padding(vertical = 3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${cell.rat.name} • " + stringResource(if (cell.registered) R.string.survey_serving else R.string.survey_neighbor),
@@ -91,7 +112,11 @@ private fun CellRow(cell: CellObservation, ref: ReferenceData) {
             )
         }
         // Technical identifiers stay left-to-right and in Latin digits for comparison with tools.
-        Text(describe(cell), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        Text(
+            describe(cell),
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace
+        )
     }
 }
 
@@ -121,12 +146,16 @@ internal fun DataCard(vm: MainViewModel, ref: ReferenceData) {
         )
         stats?.let {
             Text(
-                stringResource(R.string.settings_journal, persianDigits(it.sessions),
-                    persianDigits(it.unexportedSessions), persianDigits(it.scans)),
+                stringResource(
+                    R.string.settings_journal, persianDigits(it.sessions),
+                    persianDigits(it.unexportedSessions), persianDigits(it.scans)
+                ),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        Button(onClick = vm::export, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Button(onClick = vm::export, modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)) {
             Text(stringResource(R.string.settings_export))
         }
         OutlinedButton(onClick = vm::deleteExported, modifier = Modifier.fillMaxWidth()) {

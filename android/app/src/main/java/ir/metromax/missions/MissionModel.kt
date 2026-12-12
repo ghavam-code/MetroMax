@@ -50,14 +50,87 @@ data class MissionDef(
 
 object Missions {
     val all: List<MissionDef> = listOf(
-        MissionDef("chat_daily", MissionKind.CHAT_MESSAGE, Feature.MISSION_CHAT, Period.DAILY, 3, 10, R.string.mission_chat_daily, R.string.mission_chat_daily_text),
-        MissionDef("chat_weekly", MissionKind.CHAT_MESSAGE, Feature.MISSION_CHAT, Period.WEEKLY, 20, 40, R.string.mission_chat_weekly, R.string.mission_chat_weekly_text),
-        MissionDef("game_daily", MissionKind.GAME_RIGHT, Feature.MISSION_GAME, Period.DAILY, 3, 10, R.string.mission_game_daily, R.string.mission_game_daily_text),
-        MissionDef("game_weekly", MissionKind.GAME_RIGHT, Feature.MISSION_GAME, Period.WEEKLY, 15, 40, R.string.mission_game_weekly, R.string.mission_game_weekly_text),
-        MissionDef("wallet_weekly", MissionKind.WALLET_PAY, Feature.MISSION_WALLET_PAY, Period.WEEKLY, 1, 30, R.string.mission_wallet_weekly, R.string.mission_wallet_weekly_text, needsServer = true),
-        MissionDef("invite_seller", MissionKind.SELLER_INVITE_APPROVED, Feature.MISSION_INVITE_SELLER, Period.ONCE, 1, 200, R.string.mission_invite_seller, R.string.mission_invite_seller_text),
-        MissionDef("report_shop", MissionKind.SHOP_REPORT_APPROVED, Feature.MISSION_REPORT_SHOP, Period.ONCE, 1, 100, R.string.mission_report_shop, R.string.mission_report_shop_text),
-        MissionDef("report_place", MissionKind.PLACE_REPORT_APPROVED, Feature.MISSION_REPORT_SHOP, Period.ONCE, 1, 100, R.string.mission_report_place, R.string.mission_report_place_text),
+        MissionDef(
+            "chat_daily",
+            MissionKind.CHAT_MESSAGE,
+            Feature.MISSION_CHAT,
+            Period.DAILY,
+            3,
+            10,
+            R.string.mission_chat_daily,
+            R.string.mission_chat_daily_text
+        ),
+        MissionDef(
+            "chat_weekly",
+            MissionKind.CHAT_MESSAGE,
+            Feature.MISSION_CHAT,
+            Period.WEEKLY,
+            20,
+            40,
+            R.string.mission_chat_weekly,
+            R.string.mission_chat_weekly_text
+        ),
+        MissionDef(
+            "game_daily",
+            MissionKind.GAME_RIGHT,
+            Feature.MISSION_GAME,
+            Period.DAILY,
+            3,
+            10,
+            R.string.mission_game_daily,
+            R.string.mission_game_daily_text
+        ),
+        MissionDef(
+            "game_weekly",
+            MissionKind.GAME_RIGHT,
+            Feature.MISSION_GAME,
+            Period.WEEKLY,
+            15,
+            40,
+            R.string.mission_game_weekly,
+            R.string.mission_game_weekly_text
+        ),
+        MissionDef(
+            "wallet_weekly",
+            MissionKind.WALLET_PAY,
+            Feature.MISSION_WALLET_PAY,
+            Period.WEEKLY,
+            1,
+            30,
+            R.string.mission_wallet_weekly,
+            R.string.mission_wallet_weekly_text,
+            needsServer = true
+        ),
+        MissionDef(
+            "invite_seller",
+            MissionKind.SELLER_INVITE_APPROVED,
+            Feature.MISSION_INVITE_SELLER,
+            Period.ONCE,
+            1,
+            200,
+            R.string.mission_invite_seller,
+            R.string.mission_invite_seller_text
+        ),
+        MissionDef(
+            "report_shop",
+            MissionKind.SHOP_REPORT_APPROVED,
+            Feature.MISSION_REPORT_SHOP,
+            Period.ONCE,
+            1,
+            100,
+            R.string.mission_report_shop,
+            R.string.mission_report_shop_text
+        ),
+        MissionDef(
+            "report_place",
+            MissionKind.PLACE_REPORT_APPROVED,
+            Feature.MISSION_REPORT_SHOP,
+            Period.ONCE,
+            1,
+            100,
+            R.string.mission_report_place,
+            R.string.mission_report_place_text
+        ),
     )
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
@@ -65,7 +138,11 @@ object Missions {
 
 /** Progress of one mission within its current period. */
 @Serializable
-data class MissionProgress(val periodKey: String = "", val count: Int = 0, val claimed: Boolean = false)
+data class MissionProgress(
+    val periodKey: String = "",
+    val count: Int = 0,
+    val claimed: Boolean = false
+)
 
 /** Everything the missions remember (kept in their own small store, apart from the journal). */
 @Serializable
@@ -76,7 +153,12 @@ data class MissionState(
 )
 
 /** What the screen shows for one mission. */
-data class MissionView(val def: MissionDef, val count: Int, val claimed: Boolean, val unlocked: Boolean) {
+data class MissionView(
+    val def: MissionDef,
+    val count: Int,
+    val claimed: Boolean,
+    val unlocked: Boolean
+) {
     val claimable: Boolean get() = unlocked && !claimed && count >= def.target && !def.needsServer
     val fraction: Float get() = (count.toFloat() / def.target).coerceIn(0f, 1f)
 }

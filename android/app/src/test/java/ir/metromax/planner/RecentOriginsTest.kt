@@ -4,7 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RecentOriginsTest {
-    @Test fun recentStationsStayDistinctAndSeparateForEachCity() {
+    @Test
+    fun recentStationsStayDistinctAndSeparateForEachCity() {
         var history = RecentOrigins.record(emptyMap(), "tehran", 1)
         history = RecentOrigins.record(history, "mashhad", 1001)
         history = RecentOrigins.record(history, "tehran", 2)

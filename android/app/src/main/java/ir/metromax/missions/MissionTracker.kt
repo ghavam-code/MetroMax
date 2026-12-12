@@ -19,7 +19,17 @@ class MissionTracker(
     fun record(kind: MissionKind, eventId: String) {
         val role = level()
         scope.launch {
-            runCatching { store.update { s -> MissionEngine.record(s, kind, eventId, role, System.currentTimeMillis()) to Unit } }
+            runCatching {
+                store.update { s ->
+                    MissionEngine.record(
+                        s,
+                        kind,
+                        eventId,
+                        role,
+                        System.currentTimeMillis()
+                    ) to Unit
+                }
+            }
         }
     }
 

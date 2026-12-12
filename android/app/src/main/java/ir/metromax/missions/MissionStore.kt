@@ -29,10 +29,12 @@ private val Context.oldMissionStore: DataStore<Preferences> by preferencesDataSt
 class MissionStore(private val context: Context, private val db: () -> HistoryDatabase) {
     private val dao get() = db().userState()
     private val importing = Mutex()
-    @Volatile private var imported = false
+    @Volatile
+    private var imported = false
 
-    val state: Flow<MissionState> = combine(dao.progress(), dao.seen()) { progress, seen -> stateOf(progress, seen) }
-        .onStart { takeOver() }
+    val state: Flow<MissionState> =
+        combine(dao.progress(), dao.seen()) { progress, seen -> stateOf(progress, seen) }
+            .onStart { takeOver() }
 
     /** Applies [change] to the stored state, atomically. Returns what it returned. */
     suspend fun <T> update(change: (MissionState) -> Pair<MissionState, T>): T {
@@ -45,7 +47,14 @@ class MissionStore(private val context: Context, private val db: () -> HistoryDa
     }
 
     private suspend fun write(state: MissionState) = dao.replaceMissions(
-        state.progress.map { (id, p) -> MissionProgressEntity(id, p.periodKey, p.count, p.claimed) },
+        state.progress.map { (id, p) ->
+            MissionProgressEntity(
+                id,
+                p.periodKey,
+                p.count,
+                p.claimed
+            )
+        },
         state.seen.mapIndexed { i, e -> MissionSeenEntity(i, e) },
     )
 
@@ -57,7 +66,11 @@ class MissionStore(private val context: Context, private val db: () -> HistoryDa
             val key = stringPreferencesKey("state")
             val text = context.oldMissionStore.data.first()[key]
             if (text != null) {
-                val old = runCatching { Json { ignoreUnknownKeys = true }.decodeFromString(MissionState.serializer(), text) }.getOrNull()
+                val old = runCatching {
+                    Json {
+                        ignoreUnknownKeys = true
+                    }.decodeFromString(MissionState.serializer(), text)
+                }.getOrNull()
                 if (old != null && dao.progressNow().isEmpty()) write(old)
                 context.oldMissionStore.edit { it.remove(key) }
             }
@@ -65,8 +78,15 @@ class MissionStore(private val context: Context, private val db: () -> HistoryDa
         }
     }
 
-    private fun stateOf(progress: List<MissionProgressEntity>, seen: List<MissionSeenEntity>) = MissionState(
-        progress = progress.associate { it.missionId to MissionProgress(it.periodKey, it.count, it.claimed) },
-        seen = seen.map { it.eventId },
-    )
+    private fun stateOf(progress: List<MissionProgressEntity>, seen: List<MissionSeenEntity>) =
+        MissionState(
+            progress = progress.associate {
+                it.missionId to MissionProgress(
+                    it.periodKey,
+                    it.count,
+                    it.claimed
+                )
+            },
+            seen = seen.map { it.eventId },
+        )
 }

@@ -2,17 +2,27 @@
 
 package ir.metromax.ui.shops
 
-import ir.metromax.profile.Access
-import ir.metromax.profile.can
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import ir.metromax.data.shops.ProductEntity
+import ir.metromax.BuildConfig
 import ir.metromax.data.shops.CommerceCities
+import ir.metromax.data.shops.ProductEntity
 import ir.metromax.data.shops.ReviewEntity
+import ir.metromax.data.shops.ShopDiscount
 import ir.metromax.data.shops.ShopEntity
+import ir.metromax.data.shops.ShopReportEntity
+import ir.metromax.data.shops.ShopReportKind
 import ir.metromax.data.shops.ShopStatus
 import ir.metromax.data.shops.VendorEntity
+import ir.metromax.kyc.KycDoc
+import ir.metromax.missions.MissionKind
+import ir.metromax.model.City
+import ir.metromax.profile.Access
+import ir.metromax.profile.Feature
+import ir.metromax.profile.Invites
+import ir.metromax.profile.can
 import ir.metromax.ui.MetroViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -22,16 +32,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import ir.metromax.BuildConfig
-import ir.metromax.data.shops.ShopDiscount
-import ir.metromax.data.shops.ShopReportEntity
-import ir.metromax.data.shops.ShopReportKind
-import ir.metromax.kyc.KycDoc
-import ir.metromax.missions.MissionKind
-import ir.metromax.profile.Feature
-import ir.metromax.profile.Invites
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import ir.metromax.model.City
 
 /** Shops and street vendors in the stations: browsing, the user's own, and admin review. */
 class CommerceViewModel(application: Application) : MetroViewModel(application) {
@@ -47,7 +47,15 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
     /** Holds public results inside the requested city, including older records without a stored city. */
     fun shops(stationId: Int?, city: City) = combine(
         deviceId.flatMapLatest { shopRepo.shops(stationId, it.orEmpty()) }, catalog,
-    ) { list, known -> list.filter { CommerceCities.resolve(it.cityId, known, listOf(it.stationId)) == city } }
+    ) { list, known ->
+        list.filter {
+            CommerceCities.resolve(
+                it.cityId,
+                known,
+                listOf(it.stationId)
+            ) == city
+        }
+    }
 
     fun shop(id: Long) = shopRepo.shop(id)
     fun products(shopId: Long) = shopRepo.products(shopId)
@@ -64,12 +72,29 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
         viewModelScope.launch {
             val me = deviceIdOrEmpty()
             val existing = shopRepo.mine(me).first()
-            val savedCity = existing?.let { CommerceCities.resolve(it.cityId, catalog.value, listOf(it.stationId)) }
-            if (!maySave(shop.id, existing?.id, savedCity, city, listOf(shop.stationId))) return@launch
-            onSaved(shopRepo.saveShop(shop.copy(
-                ownerDevice = me, ownerCode = session.userCode.value.orEmpty(),
-                ownerName = p.displayName, ownerVerified = p.verified, cityId = city.id,
-            )))
+            val savedCity = existing?.let {
+                CommerceCities.resolve(
+                    it.cityId,
+                    catalog.value,
+                    listOf(it.stationId)
+                )
+            }
+            if (!maySave(
+                    shop.id,
+                    existing?.id,
+                    savedCity,
+                    city,
+                    listOf(shop.stationId)
+                )
+            ) return@launch
+            onSaved(
+                shopRepo.saveShop(
+                    shop.copy(
+                        ownerDevice = me, ownerCode = session.userCode.value.orEmpty(),
+                        ownerName = p.displayName, ownerVerified = p.verified, cityId = city.id,
+                    )
+                )
+            )
         }
     }
 
@@ -78,28 +103,46 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
     val myVendor get() = deviceId.flatMapLatest { id -> id?.let(vendorRepo::mine) ?: flowOf(null) }
 
     /** Temporarily closes or reopens the user's shop / stall (no delete for now). */
-    fun setShopActive(id: Long, active: Boolean) { viewModelScope.launch { shopRepo.setActive(id, deviceIdOrEmpty(), active) } }
-    fun setVendorActive(id: Long, active: Boolean) { viewModelScope.launch { vendorRepo.setActive(id, deviceIdOrEmpty(), active) } }
+    fun setShopActive(id: Long, active: Boolean) {
+        viewModelScope.launch { shopRepo.setActive(id, deviceIdOrEmpty(), active) }
+    }
+
+    fun setVendorActive(id: Long, active: Boolean) {
+        viewModelScope.launch { vendorRepo.setActive(id, deviceIdOrEmpty(), active) }
+    }
 
     /** Only a role that may register a shop (or a stall) sets its wallet discount; it is not a new submission, so nothing goes back to review. */
     fun setShopDiscount(id: Long, percent: Int) {
         if (!profile.value.can(Feature.SHOP_DISCOUNT)) return
         viewModelScope.launch { shopRepo.setDiscount(id, deviceIdOrEmpty(), percent) }
     }
+
     fun setVendorDiscount(id: Long, percent: Int) {
         if (!profile.value.can(Feature.VENDOR_DISCOUNT) || !ShopDiscount.valid(percent)) return
         viewModelScope.launch { vendorRepo.setDiscount(id, deviceIdOrEmpty(), percent) }
     }
 
-    fun deleteShop(id: Long) { viewModelScope.launch { shopRepo.deleteShop(id) } }
-    fun saveProduct(product: ProductEntity) { viewModelScope.launch { shopRepo.saveProduct(product) } }
-    fun deleteProduct(id: Long) { viewModelScope.launch { shopRepo.deleteProduct(id) } }
+    fun deleteShop(id: Long) {
+        viewModelScope.launch { shopRepo.deleteShop(id) }
+    }
+
+    fun saveProduct(product: ProductEntity) {
+        viewModelScope.launch { shopRepo.saveProduct(product) }
+    }
+
+    fun deleteProduct(id: Long) {
+        viewModelScope.launch { shopRepo.deleteProduct(id) }
+    }
 
     fun addReview(shopId: Long, rating: Int, text: String) {
         val me = deviceIdOrEmpty()
         viewModelScope.launch {
-            shopRepo.addReview(ReviewEntity(shopId = shopId, rating = rating, text = text,
-                author = "مسافر " + me.take(4), authorDevice = me))
+            shopRepo.addReview(
+                ReviewEntity(
+                    shopId = shopId, rating = rating, text = text,
+                    author = "مسافر " + me.take(4), authorDevice = me
+                )
+            )
         }
     }
 
@@ -109,7 +152,14 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
     fun vendors(lineId: String?, city: City) = combine(
         deviceId.flatMapLatest { vendorRepo.list(it.orEmpty()) }, catalog,
     ) { list, known ->
-        list.filter { it.worksOn(lineId) && CommerceCities.resolve(it.cityId, known, it.stationIds, it.lineIds) == city }
+        list.filter {
+            it.worksOn(lineId) && CommerceCities.resolve(
+                it.cityId,
+                known,
+                it.stationIds,
+                it.lineIds
+            ) == city
+        }
     }
 
     /** New or edited: back to the admins before it is public. */
@@ -121,8 +171,23 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
         viewModelScope.launch {
             val me = deviceIdOrEmpty()
             val existing = vendorRepo.mine(me).first()
-            val savedCity = existing?.let { CommerceCities.resolve(it.cityId, catalog.value, it.stationIds, it.lineIds) }
-            if (!maySave(v.id, existing?.id, savedCity, city, v.stationIds, v.lineIds)) return@launch
+            val savedCity = existing?.let {
+                CommerceCities.resolve(
+                    it.cityId,
+                    catalog.value,
+                    it.stationIds,
+                    it.lineIds
+                )
+            }
+            if (!maySave(
+                    v.id,
+                    existing?.id,
+                    savedCity,
+                    city,
+                    v.stationIds,
+                    v.lineIds
+                )
+            ) return@launch
             val waiting = v.copy(
                 ownerDevice = me, ownerCode = code, status = ShopStatus.PENDING,
                 ownerName = p.displayName, ownerVerified = p.verified, cityId = city.id,
@@ -134,11 +199,20 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
     }
 
     /** Rejects a stale form or a city change on an existing listing before touching Room. */
-    private fun maySave(id: Long, existing: Long?, savedCity: City?, city: City, stations: List<Int>, lines: List<String> = emptyList()): Boolean {
+    private fun maySave(
+        id: Long,
+        existing: Long?,
+        savedCity: City?,
+        city: City,
+        stations: List<Int>,
+        lines: List<String> = emptyList()
+    ): Boolean {
         val current = reference.value ?: return false
         if ((id == 0L && existing != null) || (id != 0L && id != existing)) return false
         if (city != (savedCity ?: current.city)) return false
-        val network = if (current.city == city) current.network else catalog.value?.cityNetwork(city) ?: return false
+        val network =
+            if (current.city == city) current.network else catalog.value?.cityNetwork(city)
+                ?: return false
         return CommerceCities.accepts(network, stations, lines)
     }
 
@@ -161,7 +235,11 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
         viewModelScope.launch {
             val vendor = vendorRepo.byId(id)
             vendorRepo.setStatus(id, if (approve) ShopStatus.APPROVED else ShopStatus.REJECTED)
-            if (approve && vendor != null) creditInviter(vendor.invitedBy, vendor.ownerDevice, "vendor:$id")
+            if (approve && vendor != null) creditInviter(
+                vendor.invitedBy,
+                vendor.ownerDevice,
+                "vendor:$id"
+            )
         }
     }
 
@@ -193,12 +271,22 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
 
     fun devInviteeJoined() {
         if (!isAdmin.value || !devToolsAvailable) return
-        viewModelScope.launch { container.inviteRewards.onInviteeJoined("دوست آزمایشی", "dev:${System.currentTimeMillis()}") }
+        viewModelScope.launch {
+            container.inviteRewards.onInviteeJoined(
+                "دوست آزمایشی",
+                "dev:${System.currentTimeMillis()}"
+            )
+        }
     }
 
     fun devInviteeBought() {
         if (!isAdmin.value || !devToolsAvailable) return
-        viewModelScope.launch { container.inviteRewards.onInviteeBoughtPro("دوست آزمایشی", "dev:${System.currentTimeMillis()}") }
+        viewModelScope.launch {
+            container.inviteRewards.onInviteeBoughtPro(
+                "دوست آزمایشی",
+                "dev:${System.currentTimeMillis()}"
+            )
+        }
     }
 
     // --- Shops reported by users
@@ -210,7 +298,15 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
     fun reportShop(name: String, stationId: Int, note: String, kind: String = ShopReportKind.SHOP) {
         if (!profile.value.can(Feature.MISSION_REPORT_SHOP) || name.isBlank()) return
         viewModelScope.launch {
-            reports.insert(ShopReportEntity(name = name.trim(), stationId = stationId, note = note.trim(), reporterDevice = deviceIdOrEmpty(), kind = kind))
+            reports.insert(
+                ShopReportEntity(
+                    name = name.trim(),
+                    stationId = stationId,
+                    note = note.trim(),
+                    reporterDevice = deviceIdOrEmpty(),
+                    kind = kind
+                )
+            )
         }
     }
 
@@ -221,7 +317,8 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
             reports.setStatus(id, if (approve) ShopStatus.APPROVED else ShopStatus.REJECTED, note)
             // The reporter earns the mission when an admin confirms the shop is real.
             if (approve && report.reporterDevice == deviceIdOrEmpty()) {
-                val earned = if (report.kind == ShopReportKind.PLACE) MissionKind.PLACE_REPORT_APPROVED else MissionKind.SHOP_REPORT_APPROVED
+                val earned =
+                    if (report.kind == ShopReportKind.PLACE) MissionKind.PLACE_REPORT_APPROVED else MissionKind.SHOP_REPORT_APPROVED
                 container.missions.record(earned, "report:$id")
             }
         }

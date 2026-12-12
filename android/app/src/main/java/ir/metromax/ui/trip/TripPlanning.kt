@@ -1,9 +1,5 @@
 package ir.metromax.ui.trip
 
-import ir.metromax.planner.tripLegs
-import ir.metromax.engine.TripLeg
-import ir.metromax.util.Permissions
-import androidx.compose.runtime.key
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -18,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
 import ir.metromax.data.reference.ReferenceData
+import ir.metromax.engine.TripLeg
 import ir.metromax.model.GpsFix
 import ir.metromax.model.RecentFix
 import ir.metromax.model.TransitMode
@@ -27,6 +24,7 @@ import ir.metromax.planner.LinkResult
 import ir.metromax.planner.Place
 import ir.metromax.planner.PlannedWay
 import ir.metromax.planner.TripPlanner
+import ir.metromax.planner.tripLegs
 import ir.metromax.profile.Feature
 import ir.metromax.profile.can
 import ir.metromax.schedule.TehranClock
@@ -35,6 +33,7 @@ import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.Banner
 import ir.metromax.ui.components.permissions.PermissionNeed
 import ir.metromax.ui.components.permissions.rememberPermissionGate
+import ir.metromax.util.Permissions
 import kotlinx.coroutines.launch
 
 /**
@@ -42,7 +41,12 @@ import kotlinx.coroutines.launch
  * station to metro station keeps the tracked trip; anything else is planned over metro, BRT and walking together.
  */
 @Composable
-internal fun TripPlanning(vm: MainViewModel, ref: ReferenceData, route: RouteView, onOpenLive: () -> Unit) {
+internal fun TripPlanning(
+    vm: MainViewModel,
+    ref: ReferenceData,
+    route: RouteView,
+    onOpenLive: () -> Unit
+) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
@@ -51,19 +55,29 @@ internal fun TripPlanning(vm: MainViewModel, ref: ReferenceData, route: RouteVie
     val canTrack = profile.can(Feature.TRIP_TRACKING)
     // Every visit starts on "one station before" (owner, Dec 2026).
     LaunchedEffect(Unit) { vm.updateSettings { it.copy(alarmStopsBefore = DEFAULT_STOPS_BEFORE) } }
-    val locatedByMetro = state.trackingOn && state.estimate.knownServing > 0 && state.estimate.stationId != null
+    val locatedByMetro =
+        state.trackingOn && state.estimate.knownServing > 0 && state.estimate.stationId != null
     val context = LocalContext.current
     var problem by remember(places.origin, places.destination) { mutableStateOf<Int?>(null) }
     val automatic =
-        gpsOrigin(ref, places.destination != null,
-            state.gps?.takeIf { state.trackingOn && RecentFix.usableOrigin(it, ref.city.map, route.now) })
+        gpsOrigin(
+            ref, places.destination != null,
+            state.gps?.takeIf {
+                state.trackingOn && RecentFix.usableOrigin(
+                    it,
+                    ref.city.map,
+                    route.now
+                )
+            })
 
     // The origin first, then the destination (owner, Nov 2026: people typed their origin into the first field).
     TripEnds(vm, ref, canTrack)
     if (canTrack) TripAlarmSettings(vm, settings.alarmStopsBefore)
 
     val network = ref.network
-    val origin = places.planningOrigin(automatic ?: state.estimate.stationId?.takeIf { locatedByMetro }?.let(network.stationById::get)?.let(::placeOfStation))
+    val origin =
+        places.planningOrigin(automatic ?: state.estimate.stationId?.takeIf { locatedByMetro }
+            ?.let(network.stationById::get)?.let(::placeOfStation))
     val destination = places.destination
     val autoStart = canTrack && places.origin == null && destination != null
     val gate = rememberPermissionGate { problem = R.string.trip_start_needs_gps }
@@ -75,6 +89,7 @@ internal fun TripPlanning(vm: MainViewModel, ref: ReferenceData, route: RouteVie
         }
         return problem == null
     }
+
     val searchStarted by vm.routeSearchStarted.collectAsStateWithLifecycle()
     RouteSearchStatus(vm)
     if (autoStart && searchStarted == null) {
@@ -89,14 +104,15 @@ internal fun TripPlanning(vm: MainViewModel, ref: ReferenceData, route: RouteVie
         }
         problem?.let { Banner(stringResource(it)) }
     }
-    val start: (destinationId: Int, originId: Int?, guided: GuidedWay?, legs: List<TripLeg>) -> Unit = { to, from, guided, legs ->
-        val launch = {
-            vm.startTrip(to, from, guided, legs)
-            vm.setOrigin(null)
-            onOpenLive()
+    val start: (destinationId: Int, originId: Int?, guided: GuidedWay?, legs: List<TripLeg>) -> Unit =
+        { to, from, guided, legs ->
+            val launch = {
+                vm.startTrip(to, from, guided, legs)
+                vm.setOrigin(null)
+                onOpenLive()
+            }
+            gate(PermissionNeed.TRIP) { launch() }
         }
-        gate(PermissionNeed.TRIP) { launch() }
-    }
     val rideButton: @Composable (String, Boolean, () -> Unit) -> Unit = { label, enabled, launch ->
         if (!autoStart) StartButton(label, enabled, launch)
     }
@@ -109,7 +125,12 @@ internal fun TripPlanning(vm: MainViewModel, ref: ReferenceData, route: RouteVie
 
 /** The two ends: each a station, the user's position, or a place picked on the map. */
 @Composable
-internal fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean, offerLocation: Boolean = true) {
+internal fun TripEnds(
+    vm: MainViewModel,
+    ref: ReferenceData,
+    canTrack: Boolean,
+    offerLocation: Boolean = true
+) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val state by vm.tracking.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
@@ -124,14 +145,25 @@ internal fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean, 
     val noLocation = stringResource(R.string.place_no_location)
 
     PlaceField(
-        stringResource(if (canTrack) R.string.trip_origin else R.string.trip_origin_required), places.origin, network, ref.mapPlane,
+        if (canTrack) R.string.trip_origin else R.string.trip_origin_required,
+        places.origin,
+        network,
+        ref.mapPlane,
         stringResource(if (canTrack) R.string.trip_origin_auto else R.string.trip_choose),
         onPick = { place ->
             vm.setOrigin(place)
             originMessage = null
             place?.stationId?.let { id ->
-                vm.updateSettings { current -> current.copy(recentOrigins =
-                    ir.metromax.planner.RecentOrigins.record(current.recentOrigins, ref.city.id, id)) }
+                vm.updateSettings { current ->
+                    current.copy(
+                        recentOrigins =
+                            ir.metromax.planner.RecentOrigins.record(
+                                current.recentOrigins,
+                                ref.city.id,
+                                id
+                            )
+                    )
+                }
             }
         },
         recentStations = settings.recentOrigins[ref.city.id].orEmpty(),
@@ -151,7 +183,11 @@ internal fun TripEnds(vm: MainViewModel, ref: ReferenceData, canTrack: Boolean, 
         onOpenRequested = if (originPickerCity == ref.city) ({ vm.originPickerOpened(ref.city) }) else null,
     )
     PlaceField(
-        stringResource(R.string.trip_destination), places.destination, network, ref.mapPlane, stringResource(R.string.trip_choose),
+        R.string.trip_destination,
+        places.destination,
+        network,
+        ref.mapPlane,
+        stringResource(R.string.trip_choose),
         onPick = { vm.setDestination(it) },
         pins = settings.pinnedDestinations,
         onPinsChange = { list -> vm.updateSettings { it.copy(pinnedDestinations = list) } },
@@ -170,8 +206,13 @@ private suspend fun myPlace(
 /** Metro to metro: the start button (off until there is a destination), the saved trips, then the route. */
 @Composable
 private fun MetroTripStart(
-    vm: MainViewModel, ref: ReferenceData, route: RouteView, position: Place?, canTrack: Boolean,
-    rideButton: @Composable (String, Boolean, () -> Unit) -> Unit, start: (Int, Int?, GuidedWay?, List<TripLeg>) -> Unit,
+    vm: MainViewModel,
+    ref: ReferenceData,
+    route: RouteView,
+    position: Place?,
+    canTrack: Boolean,
+    rideButton: @Composable (String, Boolean, () -> Unit) -> Unit,
+    start: (Int, Int?, GuidedWay?, List<TripLeg>) -> Unit,
 ) {
     val state by vm.tracking.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
@@ -189,7 +230,13 @@ private fun MetroTripStart(
     } else null
     if (approach != null) RoutePlanView(approach.way, network, route.nowS)
     val approachMap: @Composable () -> Unit = {
-        if (approach != null) WayPanel(approach.way, network, ref.mapPlane, approach.from, approach.to)
+        if (approach != null) WayPanel(
+            approach.way,
+            network,
+            ref.mapPlane,
+            approach.from,
+            approach.to
+        )
     }
 
     rideButton(
@@ -217,10 +264,28 @@ private fun MetroTripStart(
         return
     }
     // Leaving now: when would we arrive, and how does the route go?
-    val journey = remember(plan, route.nowS / 60, advisor) { advisor?.journey(plan, null, route.nowS, TehranClock.dayType(route.now)) }
-    val times = remember(plan, journey, route.nowS / 15) { JourneyTimes.of(network, plan, journey, route.nowS) }
+    val journey = remember(plan, route.nowS / 60, advisor) {
+        advisor?.journey(
+            plan,
+            null,
+            route.nowS,
+            TehranClock.dayType(route.now)
+        )
+    }
+    val times = remember(plan, journey, route.nowS / 15) {
+        JourneyTimes.of(
+            network,
+            plan,
+            journey,
+            route.nowS
+        )
+    }
     JourneyHero(times, network, destination, null, null)
-    if (route.summary) JourneySummary(times, network) else JourneyTimeline(times, network, currentId = null)
+    if (route.summary) JourneySummary(times, network) else JourneyTimeline(
+        times,
+        network,
+        currentId = null
+    )
     RouteModeButton(route.summary, route.toggle)
     val mapFrom = approach?.from ?: network.stationById[from]?.let(::placeOfStation)
     val mapTo = network.stationById[destination]?.let(::placeOfStation)
@@ -238,15 +303,21 @@ private fun MetroTripStart(
 /** BRT, a free place, or both: planned over metro, BRT and walking from the nearest stops; the start is above the way. */
 @Composable
 private fun MixedTripStart(
-    vm: MainViewModel, ref: ReferenceData, route: RouteView, origin: Place?, canTrack: Boolean,
-    rideButton: @Composable (String, Boolean, () -> Unit) -> Unit, start: (Int, Int?, GuidedWay?, List<TripLeg>) -> Unit,
+    vm: MainViewModel,
+    ref: ReferenceData,
+    route: RouteView,
+    origin: Place?,
+    canTrack: Boolean,
+    rideButton: @Composable (String, Boolean, () -> Unit) -> Unit,
+    start: (Int, Int?, GuidedWay?, List<TripLeg>) -> Unit,
 ) {
     val state by vm.tracking.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
     val network = ref.network
     val destination = places.destination ?: return
     val originId = places.origin?.stationId
-    val from = origin ?: state.estimate.stationId?.let { id -> network.stationById[id]?.let(::placeOfStation) }
+    val from = origin
+        ?: state.estimate.stationId?.let { id -> network.stationById[id]?.let(::placeOfStation) }
     if (from == null) {
         Banner(stringResource(R.string.trip_need_origin))
         FavouriteTripsPanel(vm, ref)
@@ -271,7 +342,8 @@ private fun MixedTripStart(
     // A way on the BRT alone to a stop with a known position is followed by GPS (owner, Dec 2026).
     val busStop = way.rides.lastOrNull()?.stations?.lastOrNull()
         ?.takeIf { network.isBrtStation(it) }?.let(network.stationById::get)
-    val busTrip = busStop != null && way.rides.all { network.lineById[it.lineId]?.mode == TransitMode.BRT }
+    val busTrip =
+        busStop != null && way.rides.all { network.lineById[it.lineId]?.mode == TransitMode.BRT }
     val guided = { GuidedWay(System.currentTimeMillis(), from, destination, way) }
     // Bus and metro on one way (owner, Dec 2026): followed leg by leg, the bus by GPS and the metro by its engine.
     val legs = way.tripLegs { network.lineById[it]?.mode }
@@ -279,13 +351,25 @@ private fun MixedTripStart(
     if (legs.isNotEmpty()) {
         if (canTrack) {
             rideButton(stringResource(R.string.start_tracking), true) {
-                start(legs.last().toId, from.stationId?.takeIf { it in legs.first().stationIds }, guided(), legs)
+                start(
+                    legs.last().toId,
+                    from.stationId?.takeIf { it in legs.first().stationIds },
+                    guided(),
+                    legs
+                )
             }
         }
     } else if (busTrip) {
         if (busStop?.lat == null) Banner(stringResource(R.string.trip_brt_no_tracking))
         else if (canTrack) {
-            rideButton(stringResource(R.string.trip_start_brt), true) { start(busStop.id, originId, guided(), emptyList()) }
+            rideButton(stringResource(R.string.trip_start_brt), true) {
+                start(
+                    busStop.id,
+                    originId,
+                    guided(),
+                    emptyList()
+                )
+            }
         }
     } else if (metroPart != null && canTrack) {
         val startName = network.stationById[metroPart.from]?.nameFa.orEmpty()
@@ -296,7 +380,8 @@ private fun MixedTripStart(
     }
     FavouriteTripsPanel(vm, ref)
     if (!canTrack) Banner(stringResource(R.string.trip_pro_only))
-    RoutePlanView(way, network, route.nowS, tracked = when {
+    RoutePlanView(
+        way, network, route.nowS, tracked = when {
         legs.isNotEmpty() -> way.rides
         busTrip && busStop?.lat != null -> way.rides.filter { network.lineById[it.lineId]?.mode == TransitMode.BRT }
         else -> metroPart?.rides.orEmpty()

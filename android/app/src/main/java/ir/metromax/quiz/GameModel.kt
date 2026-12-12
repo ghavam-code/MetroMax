@@ -12,7 +12,11 @@ enum class Game { QUESTIONS, WORDS, MATH, PROVERBS, PATTERNS, COLORS, TRUE_FALSE
  * when it has one), the options, the index of the right one.
  */
 data class GameQuestion(
-    val text: String, val options: List<String>, val correct: Int, val focus: String? = null, val focusColor: Long? = null,
+    val text: String,
+    val options: List<String>,
+    val correct: Int,
+    val focus: String? = null,
+    val focusColor: Long? = null,
 )
 
 /** What the room shows right now. */
@@ -39,8 +43,10 @@ object GameRounds {
     const val COUNT = 3
     const val VOTE_MS = 6_000L
     const val ANSWER_MS = 10_000L
+
     /** The right answer stays on screen this long before the next round (or the next vote). */
     const val REVEAL_MS = 2_000L
+
     /** Back after being away longer than this: a fresh vote, not a replay of what was missed. */
     const val STALE_MS = 60_000L
 }

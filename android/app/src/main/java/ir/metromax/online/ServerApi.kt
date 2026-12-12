@@ -24,7 +24,13 @@ sealed interface ServerResult<out T> {
 object ServerApi {
     suspend fun call(function: String, args: JsonObject): ServerResult<JsonElement> {
         if (!OnlineDatabase.configured) return ServerResult.Offline
-        val response = runCatching { OnlineDatabase.request("POST", "rest/v1/rpc/$function", body = args.toString()) }
+        val response = runCatching {
+            OnlineDatabase.request(
+                "POST",
+                "rest/v1/rpc/$function",
+                body = args.toString()
+            )
+        }
             .getOrElse { return ServerResult.Offline }
         if (response.code in 200..299) return runCatching { ServerResult.Ok(Json.parse(response.body)) }
             .getOrElse { ServerResult.Failed(response.code, "unreadable answer") }
@@ -37,8 +43,15 @@ object ServerApi {
      * again); null when the server could not be reached.
      */
     suspend fun register(deviceId: String, versionCode: Int, appId: String): Pair<Long, String>? =
-        (call("app_register", buildJsonObject { put("p_device_id", deviceId); put("p_app_version", versionCode); put("p_app_id", appId) })
-            as? ServerResult.Ok)
+        (call(
+            "app_register",
+            buildJsonObject {
+                put("p_device_id", deviceId); put(
+                "p_app_version",
+                versionCode
+            ); put("p_app_id", appId)
+            })
+                as? ServerResult.Ok)
             ?.value?.jsonObject?.let { o ->
                 val id = o["user_id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: return null
                 val token = o["token"]?.jsonPrimitive?.contentOrNull ?: return null

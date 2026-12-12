@@ -32,7 +32,13 @@ class RideRecorder(
     private var reached = false
     private var writing: Job? = null
 
-    fun onArrived(event: EngineEvent.Arrived, lineId: String?, planned: PlannedWay?, byBus: Boolean, now: Long) {
+    fun onArrived(
+        event: EngineEvent.Arrived,
+        lineId: String?,
+        planned: PlannedWay?,
+        byBus: Boolean,
+        now: Long
+    ) {
         if (!event.stops || event.byUser) return
         // A long silence, or a new destination after the last one was reached: another ride.
         val newTrip = reached && planned != null && planned.destinationId != way?.destinationId
@@ -40,7 +46,17 @@ class RideRecorder(
         val id = rideId ?: newId().also { new ->
             rideId = new
             way = planned
-            write { sink.ride(RideEntity(new, now, planned?.originId, planned?.destinationId, byBus = byBus)) }
+            write {
+                sink.ride(
+                    RideEntity(
+                        new,
+                        now,
+                        planned?.originId,
+                        planned?.destinationId,
+                        byBus = byBus
+                    )
+                )
+            }
         }
         if (planned != null && planned != way) {
             way = planned
@@ -49,7 +65,16 @@ class RideRecorder(
         lastAt = now
         if (event.stationId == lastStationId) return
         lastStationId = event.stationId
-        write { sink.visit(VisitEntity(rideId = id, t = now, stationId = event.stationId, lineId = lineId)) }
+        write {
+            sink.visit(
+                VisitEntity(
+                    rideId = id,
+                    t = now,
+                    stationId = event.stationId,
+                    lineId = lineId
+                )
+            )
+        }
     }
 
     fun onDestination() {

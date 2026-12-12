@@ -1,10 +1,10 @@
 package ir.metromax.schedule
 
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.Instant
 
 /** Which official timetable applies. Iranian week: Saturday-Wednesday are regular days. */
 enum class DayType(val key: String) {
@@ -91,7 +91,12 @@ data class ScheduledTrain(val pattern: SchedulePattern, val index: Int) {
 data class Departure(val train: ScheduledTrain, val timeS: Int)
 
 /** Where a scheduled train is: between [fromStation] and [toStation], [fraction] of the way. */
-data class TrainPosition(val train: ScheduledTrain, val fromStation: Int, val toStation: Int, val fraction: Double)
+data class TrainPosition(
+    val train: ScheduledTrain,
+    val fromStation: Int,
+    val toStation: Int,
+    val fraction: Double
+)
 
 /** The official timetable of the whole network, in memory (a few thousand trips). */
 class Timetable(val patterns: List<SchedulePattern>) {
@@ -153,7 +158,12 @@ class Timetable(val patterns: List<SchedulePattern>) {
     fun positionOf(train: ScheduledTrain, timeS: Int): TrainPosition? {
         val stops = train.pattern.stops
         val at = TrainMovement.locate(stops, timeS - train.startS) ?: return null
-        return TrainPosition(train, stops[at.segment].stationId, stops[at.segment + 1].stationId, at.fraction)
+        return TrainPosition(
+            train,
+            stops[at.segment].stationId,
+            stops[at.segment + 1].stationId,
+            at.fraction
+        )
     }
 
     /** Scheduled time from [a] to the next stop [b] on [routeId] (dwell at [a] included). */

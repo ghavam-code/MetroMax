@@ -16,10 +16,10 @@ import ir.metromax.model.RadioSnapshot
 import ir.metromax.model.SimInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -32,7 +32,8 @@ import kotlin.coroutines.resume
  */
 class CellScanner(private val context: Context) {
     private val telephony = ContextCompat.getSystemService(context, TelephonyManager::class.java)
-    private val subscriptions = ContextCompat.getSystemService(context, SubscriptionManager::class.java)
+    private val subscriptions =
+        ContextCompat.getSystemService(context, SubscriptionManager::class.java)
     private val executor = Executors.newSingleThreadExecutor()
 
     fun hasLocationPermission(): Boolean = granted(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -60,23 +61,37 @@ class CellScanner(private val context: Context) {
     }
 
     /** One scan of all SIMs; the binder calls run off the main thread. */
-    suspend fun scan(now: Long = System.currentTimeMillis()): RadioSnapshot = withContext(Dispatchers.IO) {
-        if (!hasLocationPermission()) return@withContext RadioSnapshot(now, emptyList(), emptyList())
-        val (sims, targets) = targets(now)
+    suspend fun scan(now: Long = System.currentTimeMillis()): RadioSnapshot =
+        withContext(Dispatchers.IO) {
+            if (!hasLocationPermission()) return@withContext RadioSnapshot(
+                now,
+                emptyList(),
+                emptyList()
+            )
+            val (sims, targets) = targets(now)
 
-        val cells = coroutineScope {
-            targets.map { (sim, tm) ->
-                async {
-                    val infos = requestFresh(tm)
-                    val registered = infos.firstOrNull { it.isRegistered }
-                    val fallbackMcc = sim?.mcc ?: registered?.let { CellInfoMapper.operatorOf(it).first }
-                    val fallbackMnc = sim?.mnc ?: registered?.let { CellInfoMapper.operatorOf(it).second }
-                    infos.mapNotNull { CellInfoMapper.map(it, sim?.slot ?: 0, fallbackMcc, fallbackMnc) }
-                }
-            }.awaitAll().flatten()
+            val cells = coroutineScope {
+                targets.map { (sim, tm) ->
+                    async {
+                        val infos = requestFresh(tm)
+                        val registered = infos.firstOrNull { it.isRegistered }
+                        val fallbackMcc =
+                            sim?.mcc ?: registered?.let { CellInfoMapper.operatorOf(it).first }
+                        val fallbackMnc =
+                            sim?.mnc ?: registered?.let { CellInfoMapper.operatorOf(it).second }
+                        infos.mapNotNull {
+                            CellInfoMapper.map(
+                                it,
+                                sim?.slot ?: 0,
+                                fallbackMcc,
+                                fallbackMnc
+                            )
+                        }
+                    }
+                }.awaitAll().flatten()
+            }
+            RadioSnapshot(now, sims, dedupe(cells))
         }
-        RadioSnapshot(now, sims, dedupe(cells))
-    }
 
     @SuppressLint("MissingPermission")
     private suspend fun requestFresh(tm: TelephonyManager): List<CellInfo> {
@@ -96,16 +111,18 @@ class CellScanner(private val context: Context) {
             suspendCancellableCoroutine { cont ->
                 val done = AtomicBoolean(false)
                 try {
-                    tm.requestCellInfoUpdate(executor, object : TelephonyManager.CellInfoCallback() {
-                        override fun onCellInfo(cellInfo: MutableList<CellInfo>) {
-                            if (done.compareAndSet(false, true)) cont.resume(cellInfo.toList())
-                        }
+                    tm.requestCellInfoUpdate(
+                        executor,
+                        object : TelephonyManager.CellInfoCallback() {
+                            override fun onCellInfo(cellInfo: MutableList<CellInfo>) {
+                                if (done.compareAndSet(false, true)) cont.resume(cellInfo.toList())
+                            }
 
-                        override fun onError(errorCode: Int, detail: Throwable?) {
-                            Log.w(TAG, "requestCellInfoUpdate error $errorCode", detail)
-                            if (done.compareAndSet(false, true)) cont.resume(null)
-                        }
-                    })
+                            override fun onError(errorCode: Int, detail: Throwable?) {
+                                Log.w(TAG, "requestCellInfoUpdate error $errorCode", detail)
+                                if (done.compareAndSet(false, true)) cont.resume(null)
+                            }
+                        })
                 } catch (e: SecurityException) {
                     if (done.compareAndSet(false, true)) cont.resume(null)
                 }
@@ -125,7 +142,8 @@ class CellScanner(private val context: Context) {
                     subscriptionId = it.subscriptionId,
                     mcc = if (modern) it.mccString else with(CellInfoMapper) { it.mcc.code(3) },
                     mnc = if (modern) it.mncString else with(CellInfoMapper) { it.mnc.code(2) },
-                    name = it.carrierName?.toString() ?: it.displayName?.toString() ?: "SIM ${it.simSlotIndex + 1}",
+                    name = it.carrierName?.toString() ?: it.displayName?.toString()
+                    ?: "SIM ${it.simSlotIndex + 1}",
                 )
             }.sortedBy { it.slot }
         } catch (e: SecurityException) {
@@ -138,7 +156,18 @@ class CellScanner(private val context: Context) {
 
     /** Some modems report the same neighbour list on both SIMs; keep one copy per slot. */
     private fun dedupe(cells: List<CellObservation>): List<CellObservation> =
-        cells.distinctBy { listOf(it.slot, it.mcc, it.mnc, it.rat, it.registered, it.cid, it.pci, it.arfcn) }
+        cells.distinctBy {
+            listOf(
+                it.slot,
+                it.mcc,
+                it.mnc,
+                it.rat,
+                it.registered,
+                it.cid,
+                it.pci,
+                it.arfcn
+            )
+        }
 
     private companion object {
         const val TAG = "CellScanner"

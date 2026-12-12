@@ -23,7 +23,8 @@ object TransferGuide {
         val i = plan.indexOfFirst { it.isTransfer }.takeIf { it >= 0 } ?: return null
         val at = plan[i].stationId
         val toLine = plan.getOrNull(i + 1)?.lineId ?: return null
-        val nextStop = plan.drop(i + 1).firstOrNull { network.isStop(toLine, it.stationId) }?.stationId
+        val nextStop =
+            plan.drop(i + 1).firstOrNull { network.isStop(toLine, it.stationId) }?.stationId
         val route = network.routes.firstOrNull { r ->
             val a = r.stationIds.indexOf(at)
             r.lineId == toLine && a >= 0 && nextStop != null && r.stationIds.indexOf(nextStop) > a

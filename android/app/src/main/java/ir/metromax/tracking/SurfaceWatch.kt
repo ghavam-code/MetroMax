@@ -37,7 +37,12 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
      * there the GPS is always used (the owner's rule), whatever is saved elsewhere.
      */
     fun wanted(network: MetroNetwork?, estimate: Estimate?): Boolean =
-        target(network, estimate) != null || estimate?.stationId?.let { network?.isSurface(it, estimate.lineId) } == true
+        target(network, estimate) != null || estimate?.stationId?.let {
+            network?.isSurface(
+                it,
+                estimate.lineId
+            )
+        } == true
 
     /** Reports the first valid fix within the warning radius, regardless of motion. */
     fun check(network: MetroNetwork?, estimate: Estimate?, fix: GpsFix?, now: Long): Int? {
@@ -46,7 +51,8 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
         val lat = station.lat ?: return null
         val lon = station.lon ?: return null
         if (fix == null || now - fix.timeMillis !in 0..config.gpsMaxAgeMillis ||
-            fix.accuracyM !in 0f..config.gpsMaxAccuracyM) return null
+            fix.accuracyM !in 0f..config.gpsMaxAccuracyM
+        ) return null
         val distance = distanceM(fix.lat, fix.lon, lat, lon)
         if (announced == id) {
             if (distance > REARM_M) announced = null
@@ -58,7 +64,9 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
     }
 
     /** A new trip may approach the same station again. */
-    fun reset() { announced = null }
+    fun reset() {
+        announced = null
+    }
 
 
 }

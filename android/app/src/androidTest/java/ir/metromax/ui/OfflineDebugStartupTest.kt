@@ -19,8 +19,10 @@ import org.junit.Test
 
 /** Checks that a fresh Debug process can load its reference and start without release infrastructure. */
 class OfflineDebugStartupTest {
-    @Test fun opensWithLocalReferenceAndNoReleaseGates() {
-        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MetroApp
+    @Test
+    fun opensWithLocalReferenceAndNoReleaseGates() {
+        val app =
+            InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MetroApp
         assertTrue(BuildConfig.DEBUG)
         assertTrue(app.packageName.endsWith(".debug"))
         assertTrue(BuildConfig.SIGNER_SHA256.isEmpty())

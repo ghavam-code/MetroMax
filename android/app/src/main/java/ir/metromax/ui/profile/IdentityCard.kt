@@ -49,32 +49,70 @@ internal fun IdentityCard(vm: ProfileViewModel, profile: Profile) {
         StepRow(stringResource(R.string.profile_step_shahkar), profile.verified)
         if (profile.verified) {
             // Fixed for good: shown, never editable.
-            if (profile.nationalId.isNotEmpty()) LockedRow(stringResource(R.string.profile_national_id), profile.nationalId)
-            if (profile.mobile.isNotEmpty()) LockedRow(stringResource(R.string.profile_mobile), profile.mobile)
-            Text(stringResource(R.string.kyc1_locked), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            if (profile.nationalId.isNotEmpty()) LockedRow(
+                stringResource(R.string.profile_national_id),
+                profile.nationalId
+            )
+            if (profile.mobile.isNotEmpty()) LockedRow(
+                stringResource(R.string.profile_mobile),
+                profile.mobile
+            )
+            Text(
+                stringResource(R.string.kyc1_locked),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
+            )
         } else {
             var nid by rememberSaveable(profile.nationalId) { mutableStateOf(profile.nationalId) }
             var mobile by rememberSaveable(profile.mobile) { mutableStateOf(profile.mobile) }
             val nidOk = nid.isEmpty() || Validators.nationalId(nid)
             val mobileOk = mobile.isEmpty() || Validators.mobile(mobile)
-            val ready = nid.isNotEmpty() && mobile.isNotEmpty() && Validators.nationalId(nid) && Validators.mobile(mobile)
+            val ready =
+                nid.isNotEmpty() && mobile.isNotEmpty() && Validators.nationalId(nid) && Validators.mobile(
+                    mobile
+                )
             // The developer edition's chosen level stands in for the server's word.
-            val allowed = profile.can(Feature.VERIFY_IDENTITY) && (paid || profile.devAccess != null)
-            OutlinedTextField(nid, { nid = it.take(10) }, label = { Text(stringResource(R.string.profile_national_id)) }, singleLine = true,
-                isError = !nidOk, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
+            val allowed =
+                profile.can(Feature.VERIFY_IDENTITY) && (paid || profile.devAccess != null)
+            OutlinedTextField(
+                nid,
+                { nid = it.take(10) },
+                label = { Text(stringResource(R.string.profile_national_id)) },
+                singleLine = true,
+                isError = !nidOk,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
                 supportingText = { if (!nidOk) Text(stringResource(R.string.profile_national_id_bad)) })
-            OutlinedTextField(mobile, { mobile = it.take(14) }, label = { Text(stringResource(R.string.profile_mobile)) }, singleLine = true,
-                isError = !mobileOk, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(),
+            OutlinedTextField(
+                mobile,
+                { mobile = it.take(14) },
+                label = { Text(stringResource(R.string.profile_mobile)) },
+                singleLine = true,
+                isError = !mobileOk,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth(),
                 supportingText = { if (!mobileOk) Text(stringResource(R.string.profile_mobile_bad)) })
-            Text(stringResource(if (allowed) R.string.kyc1_explain else R.string.kyc1_needs_pro), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+            Text(
+                stringResource(if (allowed) R.string.kyc1_explain else R.string.kyc1_needs_pro),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
             Button(
-                onClick = { vm.verifyShahkar(Validators.normalizeNationalId(nid), Validators.normalizeMobile(mobile) ?: mobile.trim()) },
+                onClick = {
+                    vm.verifyShahkar(
+                        Validators.normalizeNationalId(nid),
+                        Validators.normalizeMobile(mobile) ?: mobile.trim()
+                    )
+                },
                 enabled = allowed && ready && !busy, modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(if (busy) R.string.kyc1_checking else R.string.profile_verify_identity)) }
-            if (allowed && !ready) Text(stringResource(R.string.profile_need_national_id), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (allowed && !ready) Text(
+                stringResource(R.string.profile_need_national_id),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         note?.let { Banner(stringResource(it)) }
     }
@@ -82,7 +120,10 @@ internal fun IdentityCard(vm: ProfileViewModel, profile: Profile) {
 
 @Composable
 private fun LockedRow(label: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(vertical = 3.dp)
+    ) {
         Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.outline)
         Spacer(Modifier.width(8.dp))
         Text("$label: $value", style = MaterialTheme.typography.bodyMedium)
@@ -91,9 +132,14 @@ private fun LockedRow(label: String, value: String) {
 
 @Composable
 private fun StepRow(text: String, done: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
-        Icon(if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null,
-            tint = if (done) Color(0xFF43A047) else MaterialTheme.colorScheme.outline)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(vertical = 3.dp)
+    ) {
+        Icon(
+            if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null,
+            tint = if (done) Color(0xFF43A047) else MaterialTheme.colorScheme.outline
+        )
         Spacer(Modifier.width(8.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }

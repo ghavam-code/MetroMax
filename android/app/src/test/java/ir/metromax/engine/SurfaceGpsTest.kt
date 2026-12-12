@@ -2,18 +2,18 @@ package ir.metromax.engine
 
 import ir.metromax.model.CellObservation
 import ir.metromax.model.GpsFix
-import ir.metromax.model.RadioSnapshot
-import ir.metromax.model.Rat
-import ir.metromax.model.ServingKey
 import ir.metromax.model.Line
 import ir.metromax.model.MetroNetwork
+import ir.metromax.model.MotionState
+import ir.metromax.model.RadioSnapshot
+import ir.metromax.model.Rat
 import ir.metromax.model.Route
+import ir.metromax.model.ServingKey
 import ir.metromax.model.Station
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ir.metromax.model.MotionState
 
 class SurfaceGpsTest {
     // 1 and 2 on the ground about 1.5 km apart, 3 underground; line B stops at 2 underground (an Eram-e Sabz).
@@ -72,14 +72,25 @@ class SurfaceGpsTest {
 
     // ---------------------------------------------------------------- end to end (the engine itself)
     private val knowledge = CellKnowledge(
-        serving = listOf(1, 2, 3).associate { ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(StationLikelihood(it, 1.0)) },
+        serving = listOf(1, 2, 3).associate {
+            ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(
+                StationLikelihood(it, 1.0)
+            )
+        },
         neighbor = emptyMap(),
     )
-    private val relaxed = EngineConfig(firstMinProbability = 0.6, firstConfirmScans = 2, firstMinWitnesses = 1, firstLonelyScore = 0)
+    private val relaxed = EngineConfig(
+        firstMinProbability = 0.6,
+        firstConfirmScans = 2,
+        firstMinWitnesses = 1,
+        firstLonelyScore = 0
+    )
     private var clock = 1_000_000L
 
-    private fun cell(cid: Long) = CellObservation(slot = 0, mcc = "432", mnc = "11", rat = Rat.LTE, registered = true, areaCode = 1,
-        cid = cid, pci = 1, arfcn = 1850, rsrp = -90, rsrq = -10)
+    private fun cell(cid: Long) = CellObservation(
+        slot = 0, mcc = "432", mnc = "11", rat = Rat.LTE, registered = true, areaCode = 1,
+        cid = cid, pci = 1, arfcn = 1850, rsrp = -90, rsrq = -10
+    )
 
     private fun scan(engine: TrackingEngine, cid: Long, fixLat: Double?): EngineUpdate {
         clock += 3_000
@@ -116,7 +127,10 @@ class SurfaceGpsTest {
         val atPlatform = scan(engine, 101, 35.0135)
         assertEquals(2, atPlatform.estimate.stationId)
         assertEquals(1.0, atPlatform.estimate.probability, 0.0)
-        assertEquals(2, atPlatform.events.filterIsInstance<EngineEvent.Arrived>().single().stationId)
+        assertEquals(
+            2,
+            atPlatform.events.filterIsInstance<EngineEvent.Arrived>().single().stationId
+        )
     }
 
     @Test
@@ -172,8 +186,18 @@ class SurfaceGpsTest {
         // Standing at 2 on one cell that also reaches 3 (and leans to 3); the GPS holds the platform. The fix then goes
         // for a short while, the train still standing on the same cell: 3 is not announced.
         val shared = CellKnowledge(
-            serving = listOf(1, 2, 3).associate { ServingKey("432", "11", Rat.LTE, 100L + it) to listOf(StationLikelihood(it, 1.0)) } +
-                (ServingKey("432", "11", Rat.LTE, 105L) to listOf(StationLikelihood(2, 0.3), StationLikelihood(3, 0.7))),
+            serving = listOf(1, 2, 3).associate {
+                ServingKey(
+                    "432",
+                    "11",
+                    Rat.LTE,
+                    100L + it
+                ) to listOf(StationLikelihood(it, 1.0))
+            } +
+                    (ServingKey("432", "11", Rat.LTE, 105L) to listOf(
+                        StationLikelihood(2, 0.3),
+                        StationLikelihood(3, 0.7)
+                    )),
             neighbor = emptyMap(),
         )
         val engine = TrackingEngine(net, shared, relaxed)

@@ -1,16 +1,16 @@
 package ir.metromax.ui.map
 
-import ir.metromax.model.MapPlane
-import ir.metromax.model.CityMap
-import ir.metromax.model.City
-import androidx.compose.ui.geometry.Rect
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
+import ir.metromax.model.City
+import ir.metromax.model.CityMap
+import ir.metromax.model.MapPlane
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -23,7 +23,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.util.zip.InflaterInputStream
 
 /** One border: a province's or a city's, as a path in the map's world (metres, see [MapPlane]). */
-class Border(val province: Boolean, val name: String, val path: Path)
+class Border(val province: Boolean, val name: String, val path: Path) {
+    val bounds = path.getBounds()
+}
 
 /**
  * The borders of the city's map ([CityMap.bordersAsset], made by `fetch-boundaries --city`): for Tehran its and
@@ -31,14 +33,15 @@ class Border(val province: Boolean, val name: String, val path: Path)
  */
 class Borders(val items: List<Border>) {
     /** The extent of everything drawn here: how far the map may be panned. Null without any border. */
-    val bounds: Rect? = items.map { it.path.getBounds() }.reduceOrNull(::unionOf)
+    val bounds: Rect? = items.map { it.bounds }.reduceOrNull(::unionOf)
 
     companion object {
         /** Reads and projects the border asset on the same plane as the tracks. */
         fun load(context: Context, plane: MapPlane): Borders? = runCatching {
             val city = plane.city
             val shown = city.map.bordersShown
-            val text = context.assets.open(city.map.bordersAsset).use { InflaterInputStream(it).readBytes() }.decodeToString()
+            val text = context.assets.open(city.map.bordersAsset)
+                .use { InflaterInputStream(it).readBytes() }.decodeToString()
             val root = Json.parseToJsonElement(text).jsonObject
             Borders(root["items"]!!.jsonArray.map { item ->
                 val o: JsonObject = item.jsonObject
@@ -58,7 +61,11 @@ class Borders(val items: List<Border>) {
                         i += 2
                     }
                 }
-                Border(o["k"]!!.jsonPrimitive.content == "province", o["n"]!!.jsonPrimitive.content, path)
+                Border(
+                    o["k"]!!.jsonPrimitive.content == "province",
+                    o["n"]!!.jsonPrimitive.content,
+                    path
+                )
             }.filter { shown.isEmpty() || it.name in shown })
         }.getOrNull()
     }

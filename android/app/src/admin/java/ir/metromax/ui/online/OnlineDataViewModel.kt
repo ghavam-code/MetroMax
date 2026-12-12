@@ -1,6 +1,5 @@
 package ir.metromax.ui.online
 
-import ir.metromax.online.RideInReview
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metromax.R
@@ -12,6 +11,7 @@ import ir.metromax.online.OnlineColumn
 import ir.metromax.online.OnlineDataProtocol
 import ir.metromax.online.OnlineResult
 import ir.metromax.online.OnlineTable
+import ir.metromax.online.RideInReview
 import ir.metromax.ui.MetroViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -25,10 +25,13 @@ import kotlinx.coroutines.launch
 sealed interface OnlineDataState {
     data class SignedOut(val error: OnlineResult.Failure? = null) : OnlineDataState
     data class Tables(
-        val list: List<OnlineTable> = emptyList(), val loading: Boolean = false, val error: OnlineResult.Failure? = null,
+        val list: List<OnlineTable> = emptyList(),
+        val loading: Boolean = false,
+        val error: OnlineResult.Failure? = null,
         /** Odd rides waiting for the administrator's decision (loaded with the tables). */
         val review: List<RideInReview> = emptyList(),
     ) : OnlineDataState
+
     /** Keeps base metadata and view metadata separate so upload previews never hide the original schema. */
     data class Rows(
         val table: OnlineTable,
@@ -44,12 +47,14 @@ sealed interface OnlineDataState {
 
 /** Loads only on entry or explicit navigation/reload; lifecycle changes never start a polling timer. */
 class OnlineDataViewModel(application: Application) : MetroViewModel(application) {
-    private val client = AdminOnlineClient(OnlineCellLabels(
-        application.getString(R.string.online_data_yes),
-        application.getString(R.string.online_data_no),
-        application.getString(R.string.online_data_null),
-        application.getString(R.string.online_data_ellipsis),
-    ))
+    private val client = AdminOnlineClient(
+        OnlineCellLabels(
+            application.getString(R.string.online_data_yes),
+            application.getString(R.string.online_data_no),
+            application.getString(R.string.online_data_null),
+            application.getString(R.string.online_data_ellipsis),
+        )
+    )
     private val mutableState = MutableStateFlow<OnlineDataState>(OnlineDataState.SignedOut())
     val state = mutableState.asStateFlow()
     private val mutableLastRefresh = MutableStateFlow<Long?>(null)
@@ -68,7 +73,9 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
             val result = client.decideRide(ride.rideId, approve)
             val current = mutableState.value as? OnlineDataState.Tables ?: return@launch
             mutableState.value = when (result) {
-                is OnlineResult.Success -> current.copy(review = current.review - ride).also { cachedTables = it }
+                is OnlineResult.Success -> current.copy(review = current.review - ride)
+                    .also { cachedTables = it }
+
                 is OnlineResult.Failure -> current.copy(error = result)
             }
         }
@@ -82,13 +89,16 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
         authJob = viewModelScope.launch {
             try {
                 when (val result = client.signIn(email.trim(), password)) {
-                    is OnlineResult.Failure -> mutableState.value = OnlineDataState.SignedOut(result)
+                    is OnlineResult.Failure -> mutableState.value =
+                        OnlineDataState.SignedOut(result)
+
                     is OnlineResult.Success -> {
                         when (val overview = client.overview()) {
                             is OnlineResult.Failure -> {
                                 client.signOut()
                                 mutableState.value = OnlineDataState.SignedOut(overview)
                             }
+
                             is OnlineResult.Success -> {
                                 mutableLastRefresh.value = System.currentTimeMillis()
                                 cachedTablesRefresh = mutableLastRefresh.value
@@ -130,7 +140,10 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
     /** Loads a requested bounded page only after the owner uses a paging control. */
     fun page(page: Long) {
         val current = mutableState.value as? OnlineDataState.Rows ?: return
-        if (current.loading || page == current.page || page !in 0 until OnlineDataProtocol.pageCount(current.total)) return
+        if (current.loading || page == current.page || page !in 0 until OnlineDataProtocol.pageCount(
+                current.total
+            )
+        ) return
         navigate(current.copy(page = page, rows = emptyList(), error = null))
         mutableLastRefresh.value = null
         reload()
@@ -138,7 +151,11 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
 
     /** Checks session age only on return and cancels unfinished work when the screen leaves STARTED. */
     suspend fun runVisible() {
-        if (OnlineDataProtocol.sessionIsStale(leftAtMillis, System.currentTimeMillis())) clearSession()
+        if (OnlineDataProtocol.sessionIsStale(
+                leftAtMillis,
+                System.currentTimeMillis()
+            )
+        ) clearSession()
         leftAtMillis = null
         try {
             awaitCancellation()
@@ -180,10 +197,17 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
                 is OnlineDataState.Tables -> when (val response = client.overview()) {
                     is OnlineResult.Failure -> response
                     is OnlineResult.Success -> {
-                        val review = (client.ridesInReview() as? OnlineResult.Success)?.value.orEmpty()
-                        OnlineResult.Success(OnlineDataState.Tables(response.value, review = review))
+                        val review =
+                            (client.ridesInReview() as? OnlineResult.Success)?.value.orEmpty()
+                        OnlineResult.Success(
+                            OnlineDataState.Tables(
+                                response.value,
+                                review = review
+                            )
+                        )
                     }
                 }
+
                 is OnlineDataState.Rows -> loadRows(target)
                 is OnlineDataState.SignedOut -> return
             }
@@ -195,12 +219,21 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
                         mutableState.value = OnlineDataState.SignedOut(result)
                     } else {
                         mutableState.value = when (previous) {
-                            is OnlineDataState.Tables -> previous.copy(loading = false, error = result)
-                            is OnlineDataState.Rows -> previous.copy(loading = false, error = result)
+                            is OnlineDataState.Tables -> previous.copy(
+                                loading = false,
+                                error = result
+                            )
+
+                            is OnlineDataState.Rows -> previous.copy(
+                                loading = false,
+                                error = result
+                            )
+
                             is OnlineDataState.SignedOut -> OnlineDataState.SignedOut(result)
                         }
                     }
                 }
+
                 is OnlineResult.Success -> {
                     mutableState.value = result.value
                     mutableLastRefresh.value = System.currentTimeMillis()
@@ -228,20 +261,28 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
             is OnlineResult.Success -> response.value
         }
         val relation = OnlineDataProtocol.rowsTable(target.table.name)
-        val gridColumns = if (relation == target.table.name) columns else when (val response = client.columns(relation)) {
+        val gridColumns = if (relation == target.table.name) columns else when (val response =
+            client.columns(relation)) {
             is OnlineResult.Failure -> return response
             is OnlineResult.Success -> response.value
         }
-        return when (val response = client.rows(target.table.name, target.table.sortColumn, target.page * OnlineDataProtocol.PAGE_SIZE, OnlineDataProtocol.PAGE_SIZE)) {
+        return when (val response = client.rows(
+            target.table.name,
+            target.table.sortColumn,
+            target.page * OnlineDataProtocol.PAGE_SIZE,
+            OnlineDataProtocol.PAGE_SIZE
+        )) {
             is OnlineResult.Failure -> response
-            is OnlineResult.Success -> OnlineResult.Success(target.copy(
-                total = response.value.total,
-                rows = response.value.rows,
-                columns = OnlineDataProtocol.displayColumns(columns, gridColumns),
-                gridColumns = gridColumns,
-                loading = false,
-                error = null,
-            ))
+            is OnlineResult.Success -> OnlineResult.Success(
+                target.copy(
+                    total = response.value.total,
+                    rows = response.value.rows,
+                    columns = OnlineDataProtocol.displayColumns(columns, gridColumns),
+                    gridColumns = gridColumns,
+                    loading = false,
+                    error = null,
+                )
+            )
         }
     }
 }

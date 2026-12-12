@@ -1,31 +1,30 @@
 package ir.metromax.ui
 
-import ir.metromax.BuildExpiry
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
-import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ir.metromax.data.settings.ThemeMode
-import ir.metromax.profile.Invites
-import ir.metromax.ui.theme.MetroTheme
-import ir.metromax.ui.components.ProvideReducedMotion
-import ir.metromax.update.Integrity
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.metromax.BuildExpiry
+import ir.metromax.data.settings.ThemeMode
+import ir.metromax.online.SyncWorker
+import ir.metromax.profile.Invites
 import ir.metromax.security.DeviceIntegrity
 import ir.metromax.security.Risk
-import ir.metromax.online.SyncWorker
+import ir.metromax.ui.components.ProvideReducedMotion
+import ir.metromax.ui.theme.MetroTheme
+import ir.metromax.update.Integrity
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -41,7 +40,8 @@ class MainActivity : ComponentActivity() {
         if (BuildExpiry.expired(this) || !genuine) vm.stopTracking()
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
-            val mode = runCatching { ThemeMode.valueOf(settings.themeMode) }.getOrDefault(ThemeMode.SYSTEM)
+            val mode =
+                runCatching { ThemeMode.valueOf(settings.themeMode) }.getOrDefault(ThemeMode.SYSTEM)
             val dark = when (mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -50,14 +50,20 @@ class MainActivity : ComponentActivity() {
             // Status and navigation bar icons follow the app's theme, not only the phone's.
             DisposableEffect(dark) {
                 val style = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                else SystemBarStyle.light(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT
+                )
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
             // Trial over: nothing but the update notice (checked at every start).
             val expired = remember { BuildExpiry.expired(this@MainActivity) }
             // null = still being checked (only when a switch is on): nothing of the app shows until the answer.
-            val refused by produceState<Set<Risk>?>(if (DeviceIntegrity.policy.active) null else emptySet(), resumes) {
+            val refused by produceState<Set<Risk>?>(
+                if (DeviceIntegrity.policy.active) null else emptySet(),
+                resumes
+            ) {
                 value = DeviceIntegrity.refusing(applicationContext)
             }
             var opening by androidx.compose.runtime.saveable.rememberSaveable {
@@ -99,7 +105,8 @@ class MainActivity : ComponentActivity() {
     private fun readInvite(intent: Intent?) {
         val uri = intent?.data ?: return
         if (uri.scheme == "metromax" && uri.host == "invite") {
-            uri.lastPathSegment?.takeIf(Invites::isCode)?.let { vm.pendingInvite.value = it.uppercase() }
+            uri.lastPathSegment?.takeIf(Invites::isCode)
+                ?.let { vm.pendingInvite.value = it.uppercase() }
         }
     }
 

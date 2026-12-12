@@ -1,5 +1,6 @@
 package ir.metromax.ui.map
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -7,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -61,7 +61,12 @@ class MapViewState(showNames: Boolean = true) {
         if (old <= 0f) return
         val newScale = (old * zoom).coerceIn(limits.min, limits.max)
         // Zoom around the fingers, then apply the pan.
-        offset = clampView(centroid - (centroid - offsetNow) * (newScale / old) + pan, newScale, size, limits.panBounds)
+        offset = clampView(
+            centroid - (centroid - offsetNow) * (newScale / old) + pan,
+            newScale,
+            size,
+            limits.panBounds
+        )
         scale = newScale
         if (pan != Offset.Zero || zoom != 1f) follow = false
     }
@@ -71,14 +76,17 @@ class MapViewState(showNames: Boolean = true) {
         val old = scale
         if (old <= 0f) return
         val newScale = (old * 2f).coerceIn(limits.min, limits.max)
-        offset = clampView(tap - (tap - offsetNow) * (newScale / old), newScale, size, limits.panBounds)
+        offset =
+            clampView(tap - (tap - offsetNow) * (newScale / old), newScale, size, limits.panBounds)
         scale = newScale
         follow = false
     }
 
     /** The zoom buttons: by [factor] around the centre of the screen. */
     fun zoom(factor: Float, offsetNow: Offset, limits: ViewLimits) =
-        zoomBy(factor, size, limits.min, limits.max, scale, offsetNow) { s, o -> scale = s; offset = clampView(o, s, size, limits.panBounds) }
+        zoomBy(factor, size, limits.min, limits.max, scale, offsetNow) { s, o ->
+            scale = s; offset = clampView(o, s, size, limits.panBounds)
+        }
 
     /** Zooms in until names can be read (at [readableScale]) when the map is zoomed out further than that. */
     fun zoomToReadable(readableScale: Float, offsetNow: Offset, limits: ViewLimits) {
@@ -103,7 +111,12 @@ class MapViewState(showNames: Boolean = true) {
         if (scale <= 0f) return
         follow = false
         scale = maxOf(scale, readableScale)
-        offset = clampView(Offset(size.width / 2, size.height / 2) - target * scale, scale, size, panBounds)
+        offset = clampView(
+            Offset(size.width / 2, size.height / 2) - target * scale,
+            scale,
+            size,
+            panBounds
+        )
     }
 
     /** Zooms in to at least [wanted] (the first fix of the position, the follow button); never zooms out. */
@@ -113,10 +126,13 @@ class MapViewState(showNames: Boolean = true) {
 
     companion object {
         /** Only the names switch is kept. */
-        val Saver = listSaver<MapViewState, Boolean>(save = { listOf(it.showNames) }, restore = { MapViewState(showNames = it[0]) })
+        val Saver = listSaver<MapViewState, Boolean>(
+            save = { listOf(it.showNames) },
+            restore = { MapViewState(showNames = it[0]) })
     }
 }
 
 /** The view state of a map (kept across rotations for the names switch only). */
 @Composable
-fun rememberMapViewState(): MapViewState = rememberSaveable(saver = MapViewState.Saver) { MapViewState() }
+fun rememberMapViewState(): MapViewState =
+    rememberSaveable(saver = MapViewState.Saver) { MapViewState() }

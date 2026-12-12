@@ -1,10 +1,10 @@
 package ir.metromax.engine
 
-import ir.metromax.model.distanceM
 import ir.metromax.model.GpsFix
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.MotionState
 import ir.metromax.model.RadioSnapshot
+import ir.metromax.model.distanceM
 
 data class Candidate(val stationId: Int, val probability: Double)
 
@@ -47,7 +47,8 @@ data class Estimate(
     val surfaceApproach: Candidate? = null,
 ) {
     companion object {
-        val Empty = Estimate(0, null, 0.0, null, null, emptyList(), MotionState.UNKNOWN, 0, 0, null, null)
+        val Empty =
+            Estimate(0, null, 0.0, null, null, emptyList(), MotionState.UNKNOWN, 0, 0, null, null)
     }
 }
 
@@ -55,15 +56,26 @@ sealed interface EngineEvent {
     /** [stops] = false: passing a station under construction (no pop-up for it). */
     /** [previousStopped]: whether the train stood at the station it came from (null = no previous). */
     data class Arrived(
-        val stationId: Int, val nextStationId: Int?, val trip: TripProgress?, val stops: Boolean = true,
+        val stationId: Int,
+        val nextStationId: Int?,
+        val trip: TripProgress?,
+        val stops: Boolean = true,
         val previousStopped: Boolean? = null,
         /** The person said "I am at this station" (a mark): not the engine's own detection. */
         val byUser: Boolean = false,
     ) : EngineEvent
+
     /** [boarded] = false: still on the platform of the opposite direction (a warning, before boarding). */
-    data class OffRoute(val stationId: Int, val expectedNextId: Int?, val wrongDirection: Boolean, val boarded: Boolean = true) : EngineEvent
+    data class OffRoute(
+        val stationId: Int,
+        val expectedNextId: Int?,
+        val wrongDirection: Boolean,
+        val boarded: Boolean = true
+    ) : EngineEvent
+
     data class PreAlarm(val destinationId: Int, val stopsLeft: Int) : EngineEvent
     data class DestinationReached(val destinationId: Int) : EngineEvent
+
     /** Long past the last station on unknown cells and [expectedNextId] has not come: maybe the wrong way. */
     data class Overdue(val fromStationId: Int, val expectedNextId: Int) : EngineEvent
 }
@@ -88,6 +100,7 @@ class TrackingEngine(
     private val guards = RouteGuards(network, config)
     private val surfaceGps = SurfaceGps(network, config)
     private val surfaceStopHold = SurfaceStopHold()
+
     /** The station the cells were stuck on when the GPS placed the user at the next one (see onScan). */
     private var staleCells: Int? = null
     private var staleSince = 0L
@@ -96,17 +109,21 @@ class TrackingEngine(
     private var current: Int? = null
     private var previous: Int? = null
     private var currentLine: String? = null
+
     /** Direction of the platform we are on, when its cell tells (side platforms). */
     private var currentRoute: String? = null
     private var candidate: Int? = null
     private var candidateScore = 0
+
     /** Station the user just answered "no" to; not asked again until the train moves. */
     private var rejectedConfirm: Int? = null
     private var arrivedAt = 0L
     private var lastScanAt = 0L
     private val signal = SignalMotion()
+
     /** This scan's standing / moving (the radio's, or the GPS speed's on BRT). */
     private var motionNow = MotionState.UNKNOWN
+
     /** Since when [motionNow] has held (GPS speed; the radio keeps its own). */
     private var motionSince = 0L
     private var stoppedHere = false
@@ -134,13 +151,19 @@ class TrackingEngine(
     }
 
     /** New cell mappings (learned on rides); the belief is kept. */
-    fun updateKnowledge(newKnowledge: CellKnowledge) { knowledge = newKnowledge }
+    fun updateKnowledge(newKnowledge: CellKnowledge) {
+        knowledge = newKnowledge
+    }
 
     /**
      * @param fix BRT: a usable fix places the bus (GPS first).
      * @param surfaceFix metro: the phone's fix, given its share at ground-level stations only ([SurfaceGps]).
      */
-    fun onScan(snapshot: RadioSnapshot, fix: GpsFix? = null, surfaceFix: GpsFix? = null): EngineUpdate {
+    fun onScan(
+        snapshot: RadioSnapshot,
+        fix: GpsFix? = null,
+        surfaceFix: GpsFix? = null
+    ): EngineUpdate {
         val now = snapshot.timeMillis
         lastScanAt = now
         val radioMotion = signal.update(snapshot)
@@ -153,7 +176,14 @@ class TrackingEngine(
         trackStop(now, motion)
         belief.predict(now, motion)
         val evidence = if (located != null) gps!!.evidence(located)
-            else EvidenceBuilder.build(snapshot, knowledge, config, nextStation(), current, reachable(now))
+        else EvidenceBuilder.build(
+            snapshot,
+            knowledge,
+            config,
+            nextStation(),
+            current,
+            reachable(now)
+        )
         belief.update(evidence, trips.pathStations())
         // Ground-level platforms: the GPS's opinion mixed with the cells' (SurfaceGps); null elsewhere.
         val gpsView = if (located == null) surfaceGps.view(surfaceFix, now, currentLine) else null
@@ -163,13 +193,18 @@ class TrackingEngine(
         )
         val expected = nextStation()
         val platformArrival = expected?.takeIf {
-            current != null && it != current && motion == MotionState.STILL && gpsView?.atPlatform(it) == true
+            current != null && it != current && motion == MotionState.STILL && gpsView?.atPlatform(
+                it
+            ) == true
         }
         // The cells' station the GPS overruled stays muted until the cells move on past both (or a minute passes).
         val cellsTop = belief.top(1).firstOrNull()?.first
-        staleCells?.let { if ((cellsTop != it && cellsTop != current) || now - staleSince > STALE_CELLS_MS) staleCells = null }
+        staleCells?.let {
+            if ((cellsTop != it && cellsTop != current) || now - staleSince > STALE_CELLS_MS) staleCells =
+                null
+        }
         val top = if (platformArrival == null) mixedTop(gpsView).filter { it.first != staleCells }
-            else listOf(platformArrival to 1.0)
+        else listOf(platformArrival to 1.0)
         val (topId, topP) = top.firstOrNull() ?: (null to 0.0)
         val events = mutableListOf<EngineEvent>()
 
@@ -178,7 +213,9 @@ class TrackingEngine(
         val minP = if (first) config.firstMinProbability else config.arrivalMinProbability
         if (topId != null && topP >= minP && (!evidence.isEmpty || gpsView != null)) {
             // No known cell names the leader: while moving it is a tunnel sector of its base station, not the platform.
-            val unwitnessed = located == null && config.unwitnessedNeedsStill && (evidence.support[topId] ?: 0) == 0
+            val unwitnessed =
+                located == null && config.unwitnessedNeedsStill && (evidence.support[topId]
+                    ?: 0) == 0
             val step = if (motion == MotionState.STILL) 2 else if (unwitnessed) 0 else 1
             if (topId == candidate) {
                 candidateScore += step
@@ -187,7 +224,8 @@ class TrackingEngine(
                 candidateScore = step
             }
             if (candidateScore >= scansNeeded(first, topId, evidence) && topId != current &&
-                canAcceptArrival(topId, motion, evidence, surfacePositionHeld, gpsView)) {
+                canAcceptArrival(topId, motion, evidence, surfacePositionHeld, gpsView)
+            ) {
                 // Placed by the GPS against the cells (still on the previous station): seat their belief here too, or
                 // once the fix is out of reach the cells' stale station would be announced again, backwards.
                 if (gpsView != null && cellsTop != null && cellsTop != topId) {
@@ -212,14 +250,16 @@ class TrackingEngine(
                 network.routes.firstOrNull { it.id == route }?.let { currentLine = it.lineId }
             }
         }
-        guards.wrongPlatform(current, previous, currentRoute, trips.progress(), snapshot, knowledge)?.let { events += it }
-        guards.overdue(now, current, trips.progress()?.nextStationId, evidence, snapshot, knowledge)?.let { events += it }
+        guards.wrongPlatform(current, previous, currentRoute, trips.progress(), snapshot, knowledge)
+            ?.let { events += it }
+        guards.overdue(now, current, trips.progress()?.nextStationId, evidence, snapshot, knowledge)
+            ?.let { events += it }
 
         val stillFor = if (motion == MotionState.STILL) now - motionStart else 0L
         val confirm = topId?.takeIf {
             hasCellData && stillFor >= config.confirmAfterStillMillis &&
-                topP in config.confirmMinProbability..<config.arrivalMinProbability &&
-                it != current && it != rejectedConfirm
+                    topP in config.confirmMinProbability..<config.arrivalMinProbability &&
+                    it != current && it != rejectedConfirm
         }
 
         last = Estimate(
@@ -259,7 +299,11 @@ class TrackingEngine(
      * station no known cell names (a city without cells yet, a cell not learnt) and an off-plan one alike.
      */
     private fun canAcceptArrival(
-        stationId: Int, motion: MotionState, evidence: Evidence, surfacePositionHeld: Boolean, gpsView: SurfaceGps.GpsView?,
+        stationId: Int,
+        motion: MotionState,
+        evidence: Evidence,
+        surfacePositionHeld: Boolean,
+        gpsView: SurfaceGps.GpsView?,
     ): Boolean {
         if (surfacePositionHeld) return false
         if (gps != null) return true
@@ -268,12 +312,18 @@ class TrackingEngine(
         // A station no known cell names, far from where the user is: neighbour codes repeat across the city (the
         // Parand branch's tunnel once "arrived" at line 2's Shahid Madani, 20 stations away).
         val here = current
-        if (witnesses == 0 && here != null && hops(here, stationId, MAX_UNWITNESSED_HOPS) > MAX_UNWITNESSED_HOPS) return false
+        if (witnesses == 0 && here != null && hops(
+                here,
+                stationId,
+                MAX_UNWITNESSED_HOPS
+            ) > MAX_UNWITNESSED_HOPS
+        ) return false
         // Not the station the direction of travel leads to (with a trip: off its plan): the one just behind, the other
         // line's platform at an interchange (Navvab -> Meydan-e Hor, Mahdiyeh -> Helal Ahmar) needs its own cells.
         val expected = nextStation()
-        val deviates = trips.unexpectedArrival(stationId) || expected != null && stationId != expected &&
-            here != null && stationId in network.neighbors[here].orEmpty()
+        val deviates =
+            trips.unexpectedArrival(stationId) || expected != null && stationId != expected &&
+                    here != null && stationId in network.neighbors[here].orEmpty()
         if (!deviates) return true
         return witnesses >= OFF_ROUTE_WITNESSES || witnesses > 0 && motion == MotionState.STILL
     }
@@ -297,7 +347,8 @@ class TrackingEngine(
     private fun mixedTop(view: SurfaceGps.GpsView?): List<Pair<Int, Double>> {
         if (view == null) return belief.top(3)
         val ids = belief.top(5).map { it.first } + view.at.keys
-        return ids.distinct().map { it to view.mix(it, belief.probabilityOf(it)) }.sortedByDescending { it.second }.take(3)
+        return ids.distinct().map { it to view.mix(it, belief.probabilityOf(it)) }
+            .sortedByDescending { it.second }.take(3)
     }
 
     /**
@@ -334,10 +385,18 @@ class TrackingEngine(
         if (stationId == current) return emptyList()
         val events = arrive(stationId, byUser = byUser)
         gpsConfirmedStop = null
-        last = last.copy(stationId = current, probability = belief.probabilityOf(stationId),
-            previousStationId = previous, nextStationId = nextStation(), trip = trips.progress(), confirmStationId = null,
-            travelRouteId = travelRoute(), arrivedAtMillis = arrivedAt, stoppedHere = stoppedHere,
-            departedAtMillis = departedAt)
+        last = last.copy(
+            stationId = current,
+            probability = belief.probabilityOf(stationId),
+            previousStationId = previous,
+            nextStationId = nextStation(),
+            trip = trips.progress(),
+            confirmStationId = null,
+            travelRouteId = travelRoute(),
+            arrivedAtMillis = arrivedAt,
+            stoppedHere = stoppedHere,
+            departedAtMillis = departedAt
+        )
         return events
     }
 
@@ -356,8 +415,10 @@ class TrackingEngine(
             candidate = null
             candidateScore = 0
         }
-        last = last.copy(stationId = current, probability = current?.let(belief::probabilityOf) ?: 0.0,
-            nextStationId = nextStation())
+        last = last.copy(
+            stationId = current, probability = current?.let(belief::probabilityOf) ?: 0.0,
+            nextStationId = nextStation()
+        )
     }
 
     /**
@@ -372,7 +433,11 @@ class TrackingEngine(
         val origin = trip.originId?.takeIf { it != current && !keepsPositionAgainst(it) }
         origin?.let(belief::hint)
         trips.start(trip, origin ?: current)
-        last = last.copy(trip = trips.progress(), nextStationId = nextStation(), surfaceApproach = null)
+        last = last.copy(
+            trip = trips.progress(),
+            nextStationId = nextStation(),
+            surfaceApproach = null
+        )
         return emptyList()
     }
 
@@ -397,10 +462,13 @@ class TrackingEngine(
     private fun trackStop(now: Long, motion: MotionState) {
         if (current == null) return
         when {
-            motion == MotionState.STILL -> { stoppedHere = true; departedAt = 0L }
+            motion == MotionState.STILL -> {
+                stoppedHere = true; departedAt = 0L
+            }
+
             motion == MotionState.MOVING && stoppedHere && departedAt == 0L -> departedAt = now
             motion == MotionState.MOVING && !stoppedHere && departedAt == 0L && arrivedAt > 0 &&
-                now - arrivedAt >= PASS_THROUGH_MS -> departedAt = arrivedAt
+                    now - arrivedAt >= PASS_THROUGH_MS -> departedAt = arrivedAt
         }
     }
 
@@ -410,7 +478,9 @@ class TrackingEngine(
         departedAt = 0L
         if (current != null && current != stationId) previous = current
         // A new station: keep the line only if it runs through here (re-read from the cells next scan).
-        if (currentLine != null && network.linesOf(stationId).none { it.id == currentLine }) currentLine = null
+        if (currentLine != null && network.linesOf(stationId)
+                .none { it.id == currentLine }
+        ) currentLine = null
         // The direction belongs to one platform: re-read it from the cells at every station.
         currentRoute = null
         current = stationId
@@ -421,10 +491,21 @@ class TrackingEngine(
         tripEvents.filterIsInstance<TripEvent.OffRoute>().forEach {
             events += EngineEvent.OffRoute(it.stationId, it.expectedNextId, it.wrongDirection)
         }
-        events += EngineEvent.Arrived(stationId, nextStation(), trips.progress(), stopsHere(stationId), previousStopped, byUser)
+        events += EngineEvent.Arrived(
+            stationId,
+            nextStation(),
+            trips.progress(),
+            stopsHere(stationId),
+            previousStopped,
+            byUser
+        )
         tripEvents.forEach {
             when (it) {
-                is TripEvent.PreAlarm -> events += EngineEvent.PreAlarm(it.destinationId, it.stopsLeft)
+                is TripEvent.PreAlarm -> events += EngineEvent.PreAlarm(
+                    it.destinationId,
+                    it.stopsLeft
+                )
+
                 is TripEvent.DestinationReached -> events += EngineEvent.DestinationReached(it.destinationId)
                 is TripEvent.OffRoute -> Unit
             }
@@ -441,21 +522,26 @@ class TrackingEngine(
             val i = r.stationIds.indexOf(prev)
             val j = r.stationIds.indexOf(cur)
             i >= 0 && j > i && r.stationIds.subList(i + 1, j).all { it in r.passStationIds } &&
-                (currentLine == null || r.lineId == currentLine)
+                    (currentLine == null || r.lineId == currentLine)
         }?.id
     }
 
     private companion object {
         const val OFF_ROUTE_WITNESSES = 2
         const val MAX_UNWITNESSED_HOPS = 2
+
         /** Moving this long after "arrived" without ever standing: the train runs through. */
         const val PASS_THROUGH_MS = 90_000L
+
         /** How long the cells' station the GPS overruled stays muted at most. */
         const val STALE_CELLS_MS = 60_000L
     }
 
     private fun stopsHere(stationId: Int): Boolean =
-        network.isStop(currentLine?.takeIf { l -> network.linesOf(stationId).any { it.id == l } }, stationId)
+        network.isStop(
+            currentLine?.takeIf { l -> network.linesOf(stationId).any { it.id == l } },
+            stationId
+        )
 
     /**
      * Planned next stop, else the next stop in the direction previous -> current, on the
@@ -467,17 +553,21 @@ class TrackingEngine(
         // The platform's own direction is the most direct answer.
         currentRoute?.let { id -> network.routes.firstOrNull { it.id == id } }?.let { r ->
             val i = r.stationIds.indexOf(cur)
-            if (i >= 0) r.stationIds.drop(i + 1).firstOrNull { it !in r.passStationIds }?.let { return it }
+            if (i >= 0) r.stationIds.drop(i + 1).firstOrNull { it !in r.passStationIds }
+                ?.let { return it }
         }
         val prev = previous
-        val routes = network.routes.filter { r -> cur in r.stationIds && (currentLine == null || r.lineId == currentLine) }
+        val routes =
+            network.routes.filter { r -> cur in r.stationIds && (currentLine == null || r.lineId == currentLine) }
         val candidates = routes.mapNotNull { r ->
             val ids = r.stationIds
             val i = ids.indexOf(cur)
             if (prev != null) {
                 val p = ids.indexOf(prev)
                 // prev must be the previous stop on this route (only passed stations in between)
-                if (p !in 0 until i || ids.subList(p + 1, i).any { it !in r.passStationIds }) return@mapNotNull null
+                if (p !in 0 until i || ids.subList(p + 1, i)
+                        .any { it !in r.passStationIds }
+                ) return@mapNotNull null
             }
             ids.drop(i + 1).firstOrNull { it !in r.passStationIds }
         }.distinct()

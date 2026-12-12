@@ -1,10 +1,10 @@
 package ir.metromax.ui.trip
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,20 +19,18 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Train
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
@@ -53,8 +51,11 @@ fun JourneySummary(times: JourneyTimes, network: MetroNetwork) {
     fun name(id: Int?) = id?.let { network.stationById[it]?.nameFa }.orEmpty()
     Card(colors = CardDefaults.cardColors(containerColor = BoardBg)) {
         FlowRow(
-            Modifier.fillMaxWidth().padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             times.legs.forEachIndexed { i, leg ->
@@ -65,10 +66,18 @@ fun JourneySummary(times: JourneyTimes, network: MetroNetwork) {
                     if (i == 0) stringResource(R.string.jv_sum_towards, name(leg.towardsId))
                     else stringResource(R.string.jv_sum_change, name(leg.towardsId)),
                 )
-                Box(Modifier.width(22.dp).height(4.dp).background(color, CircleShape))
+                Box(Modifier
+                    .width(22.dp)
+                    .height(4.dp)
+                    .background(color, CircleShape))
             }
             times.legs.lastOrNull()?.let { last ->
-                SummaryChip(Icons.Default.Flag, Color(0xFF43A047), name(last.alight), stringResource(R.string.jv_sum_get_off))
+                SummaryChip(
+                    Icons.Default.Flag,
+                    Color(0xFF43A047),
+                    name(last.alight),
+                    stringResource(R.string.jv_sum_get_off)
+                )
             }
         }
     }
@@ -87,7 +96,10 @@ fun RouteModeButton(summary: Boolean, onToggle: () -> Unit) {
 @Composable
 private fun SummaryChip(icon: ImageVector, color: Color, station: String, note: String) {
     Row(
-        Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.22f)).padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.22f))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))

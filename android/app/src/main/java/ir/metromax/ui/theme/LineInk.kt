@@ -8,7 +8,8 @@ import androidx.compose.ui.graphics.luminance
  * lines (line 3's blue, line 4's yellow, the Parand and Mehrabad branches' orange and lemon: owner, Nov 2026), white on
  * the others (red, dark blue, green, pink, purple, brown).
  */
-fun lineInk(lineColor: Color): Color = if (lineColor.luminance() > LIGHT_LINE) LineInkDark else Color.White
+fun lineInk(lineColor: Color): Color =
+    if (lineColor.luminance() > LIGHT_LINE) LineInkDark else Color.White
 
 val LineInkDark = Color(0xFF111111)
 

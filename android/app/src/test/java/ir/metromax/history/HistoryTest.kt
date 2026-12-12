@@ -13,12 +13,14 @@ import java.time.ZonedDateTime
 
 class HistoryTest {
     private fun at(year: Int, month: Int, day: Int, hour: Int) =
-        ZonedDateTime.of(year, month, day, hour, 0, 0, 0, TehranClock.zone).toInstant().toEpochMilli()
+        ZonedDateTime.of(year, month, day, hour, 0, 0, 0, TehranClock.zone).toInstant()
+            .toEpochMilli()
 
     private fun ride(start: Long, vararg stations: Int, originId: Int? = null) =
         Ride(stations.mapIndexed { i, s -> Visit(s, start + i * 120_000L) }, originId)
 
-    @Test fun the_numbers_add_up_over_rides() {
+    @Test
+    fun the_numbers_add_up_over_rides() {
         // 2026-11-28 is a Saturday.
         val a = ride(at(2026, 11, 28, 8), 1, 2, 3)
         val b = ride(at(2026, 11, 28, 17), 3, 2, 1)
@@ -36,10 +38,15 @@ class HistoryTest {
         assertEquals(listOf(2, 0, 1, 0), s.byDayPart)
     }
 
-    @Test fun distance_streak_and_the_trend_follow_the_rides() {
+    @Test
+    fun distance_streak_and_the_trend_follow_the_rides() {
         // 11, 12 and 13 Azar 1405, then a gap.
-        val rides = listOf(ride(at(2026, 12, 2, 8), 1, 2), ride(at(2026, 12, 3, 8), 1, 2), ride(at(2026, 12, 4, 8), 2, 9),
-            ride(at(2026, 12, 8, 8), 1, 2))
+        val rides = listOf(
+            ride(at(2026, 12, 2, 8), 1, 2),
+            ride(at(2026, 12, 3, 8), 1, 2),
+            ride(at(2026, 12, 4, 8), 2, 9),
+            ride(at(2026, 12, 8, 8), 1, 2)
+        )
         val s = TravelAnalytics.of(rides) { a, b -> if (a == 1 && b == 2) 1500.0 else null }
         assertEquals(4.5, s.distanceKm, 0.001)
         assertEquals(4, s.activeDays)
@@ -59,11 +66,16 @@ class HistoryTest {
         assertEquals(null, TravelAnalytics.previous(rides, Period.ALL, now))
     }
 
-    @Test fun the_planned_origin_names_the_way() {
-        assertEquals(WayCount(9, 3, 1), TravelAnalytics.of(listOf(ride(0, 1, 2, 3, originId = 9))).topWays.single())
+    @Test
+    fun the_planned_origin_names_the_way() {
+        assertEquals(
+            WayCount(9, 3, 1),
+            TravelAnalytics.of(listOf(ride(0, 1, 2, 3, originId = 9))).topWays.single()
+        )
     }
 
-    @Test fun the_periods_follow_the_iranian_calendar() {
+    @Test
+    fun the_periods_follow_the_iranian_calendar() {
         // 1405 began on 2026-03-21; 1 Azar 1405 is 2026-11-22.
         val lastYear = ride(at(2026, 3, 19, 8), 1, 2)
         val spring = ride(at(2026, 3, 22, 8), 1, 2)
@@ -75,7 +87,8 @@ class HistoryTest {
         assertEquals(all, TravelAnalytics.within(all, Period.ALL, now))
     }
 
-    @Test fun a_line_is_complete_when_every_station_it_stops_at_is_stamped() {
+    @Test
+    fun a_line_is_complete_when_every_station_it_stops_at_is_stamped() {
         val line = Line("l1", "1", "خط ۱", "Line 1", 0xFF000000, "متروی تهران")
         val bus = Line("b1", "B1", "تندرو", "BRT", 0xFF000000, Line.BRT_NETWORK)
         val stations = (1..5).map { Station(it, "s$it", "s$it", null, null) }

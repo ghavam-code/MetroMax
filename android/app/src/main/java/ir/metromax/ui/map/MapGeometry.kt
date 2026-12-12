@@ -7,6 +7,7 @@ import ir.metromax.model.MapPlane
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TrackKey
 import ir.metromax.model.TransitMode
+import ir.metromax.ui.map.MapGeometry.Companion.SNAP_M
 
 /** A drawable track piece between two neighbouring stations of one line, with bends in between. */
 /** A point on a track and the unit direction of travel there (zero when unknown). */
@@ -16,7 +17,11 @@ data class TrackPoint(val position: Offset, val direction: Offset)
 data class StationFocus(val stationId: Int, val request: Long)
 
 data class MapSegment(
-    val lineId: String, val color: Long, val from: Int, val to: Int, val via: List<Offset> = emptyList(),
+    val lineId: String,
+    val color: Long,
+    val from: Int,
+    val to: Int,
+    val via: List<Offset> = emptyList(),
     /** A BRT corridor (drawn thinner and dashed, under the metro). */
     val brt: Boolean = false,
     /** A line not open yet (drawn grey and dashed). */
@@ -34,14 +39,19 @@ class MapGeometry(
 ) {
     val points: Map<Int, Offset>
     val isSchematic: Boolean
+
     /** All stations. */
     val bounds: Rect
+
     /** The dense central part (long suburban branches excluded) - the default view. */
     val coreBounds: Rect
     val segments: List<MapSegment>
-    val interchanges: Set<Int> = network.stations.filter { network.linesOf(it.id).size > 1 }.map { it.id }.toSet()
+    val interchanges: Set<Int> =
+        network.stations.filter { network.linesOf(it.id).size > 1 }.map { it.id }.toSet()
+
     /** Under construction: trains pass without stopping (drawn as a dark ring). */
     val passOnly: Set<Int> = network.passOnly
+
     /** BRT stations (drawn as small squares, the bus-stop sign). */
     val brtStations: Set<Int> = network.lines.filter { it.mode == TransitMode.BRT }
         .flatMapTo(HashSet()) { line -> network.routesOfLine(line.id).flatMap { it.stationIds } }
@@ -51,11 +61,19 @@ class MapGeometry(
         val laidOut = network.stations.filter { it.mapX != null && it.mapY != null }
         // Judged on the metro: BRT stops the data cannot place yet (no position) are simply not drawn.
         val metroIds = network.lines.filter { it.mode != TransitMode.BRT }
-            .flatMapTo(HashSet()) { line -> network.routesOfLine(line.id).flatMap { r -> r.stationIds } }
+            .flatMapTo(HashSet()) { line ->
+                network.routesOfLine(line.id).flatMap { r -> r.stationIds }
+            }
         val metroStations = network.stations.filter { it.id in metroIds || metroIds.isEmpty() }
-        isSchematic = !geographic && laidOut.isNotEmpty() && metroStations.count { it.mapX != null && it.mapY != null } >= metroStations.size * 0.8
+        isSchematic =
+            !geographic && laidOut.isNotEmpty() && metroStations.count { it.mapX != null && it.mapY != null } >= metroStations.size * 0.8
         val placed = if (isSchematic) {
-            laidOut.associate { it.id to Offset((it.mapX!! * UNIT).toFloat(), (it.mapY!! * UNIT).toFloat()) }
+            laidOut.associate {
+                it.id to Offset(
+                    (it.mapX!! * UNIT).toFloat(),
+                    (it.mapY!! * UNIT).toFloat()
+                )
+            }
         } else {
             betweenNeighbours(network, located.associate { it.id to project(it.lat!!, it.lon!!) })
         }
@@ -72,21 +90,53 @@ class MapGeometry(
         // Both directions of a line share the same track: draw each piece once.
         val seen = HashSet<Triple<String, Int, Int>>()
         // BRT first, so the metro is drawn on top where the two cross.
-        segments = network.routes.sortedBy { network.lineById[it.lineId]?.mode != TransitMode.BRT }.flatMap { route ->
-            val color = network.lineById[route.lineId]?.color ?: 0xFF888888
-            route.stationIds.zipWithNext().mapNotNull { (a, b) ->
-                val key = Triple(route.lineId, minOf(a, b), maxOf(a, b))
-                if (a in placed && b in placed && seen.add(key)) {
-                    val bends = if (isSchematic) network.trackBends[TrackKey(route.lineId, minOf(a, b), maxOf(a, b))] else null
-                    val via = if (isSchematic) bends.orEmpty().map { (x, y) -> Offset((x * UNIT).toFloat(), (y * UNIT).toFloat()) }
-                    // The real course of the rails (where OSM has it); else the hop is drawn straight.
-                    else network.geoBends[TrackKey(route.lineId, minOf(a, b), maxOf(a, b))].orEmpty().map { (la, lo) -> project(la, lo) }
-                    MapSegment(route.lineId, color, minOf(a, b), maxOf(a, b), via,
-                        brt = network.lineById[route.lineId]?.mode == TransitMode.BRT, closed = route.lineId in closedLines || a in closedStations || b in closedStations)
-                } else null
+        segments = network.routes.sortedBy { network.lineById[it.lineId]?.mode != TransitMode.BRT }
+            .flatMap { route ->
+                val color = network.lineById[route.lineId]?.color ?: 0xFF888888
+                route.stationIds.zipWithNext().mapNotNull { (a, b) ->
+                    val key = Triple(route.lineId, minOf(a, b), maxOf(a, b))
+                    if (a in placed && b in placed && seen.add(key)) {
+                        val bends = if (isSchematic) network.trackBends[TrackKey(
+                            route.lineId,
+                            minOf(a, b),
+                            maxOf(a, b)
+                        )] else null
+                        val via = if (isSchematic) bends.orEmpty()
+                            .map { (x, y) -> Offset((x * UNIT).toFloat(), (y * UNIT).toFloat()) }
+                        // The real course of the rails (where OSM has it); else the hop is drawn straight.
+                        else network.geoBends[TrackKey(
+                            route.lineId,
+                            minOf(a, b),
+                            maxOf(a, b)
+                        )].orEmpty().map { (la, lo) -> project(la, lo) }
+                        MapSegment(
+                            route.lineId,
+                            color,
+                            minOf(a, b),
+                            maxOf(a, b),
+                            via,
+                            brt = network.lineById[route.lineId]?.mode == TransitMode.BRT,
+                            closed = route.lineId in closedLines || a in closedStations || b in closedStations
+                        )
+                    } else null
+                }
             }
-        }
         points = onTrack(placed, closedStations, network)
+    }
+
+    /** Built once per network, shared by drawing, train projection and collision checks. */
+    internal class Track(val segment: MapSegment, val points: List<Offset>) {
+        val bounds = Rect(
+            points.minOf { it.x }, points.minOf { it.y },
+            points.maxOf { it.x }, points.maxOf { it.y })
+    }
+
+    internal val tracks = segments.map { s ->
+        Track(s, buildList(s.via.size + 2) {
+            add(points.getValue(s.from))
+            addAll(s.via)
+            add(points.getValue(s.to))
+        })
     }
 
     /** Fits the initial view to the open tracks rather than distant, unopened stations. */
@@ -96,10 +146,15 @@ class MapGeometry(
         }
         if (track.isEmpty()) return null
         val stations = segments.asSequence().filterNot { it.closed }
-            .flatMap { sequenceOf(it.from, it.to) }.distinct().mapNotNull { points[it]?.x }.sorted().toList()
+            .flatMap { sequenceOf(it.from, it.to) }.distinct().mapNotNull { points[it]?.x }.sorted()
+            .toList()
         val middle = (stations[(stations.size - 1) / 2] + stations[stations.size / 2]) / 2
         val halfWidth = maxOf(middle - track.minOf { it.x }, track.maxOf { it.x } - middle)
-        return Rect(middle - halfWidth, track.minOf { it.y }, middle + halfWidth, track.maxOf { it.y })
+        return Rect(
+            middle - halfWidth,
+            track.minOf { it.y },
+            middle + halfWidth,
+            track.maxOf { it.y })
     }
 
     /**
@@ -109,7 +164,11 @@ class MapGeometry(
      * (Karaj line 2 north of Golshahr) were pulled onto the Hashtgerd line a kilometre away. Only the drawing moves;
      * the station's data keeps its position.
      */
-    private fun onTrack(placed: Map<Int, Offset>, ids: Set<Int>, network: MetroNetwork): Map<Int, Offset> {
+    private fun onTrack(
+        placed: Map<Int, Offset>,
+        ids: Set<Int>,
+        network: MetroNetwork
+    ): Map<Int, Offset> {
         if (isSchematic || ids.isEmpty()) return placed
         val out = HashMap(placed)
         // Map units per metre: the geographic plane is in metres (MapPlane).
@@ -121,14 +180,21 @@ class MapGeometry(
             var bestD = Float.MAX_VALUE
             for (s in segments) {
                 if (s.closed || s.brt || s.lineId !in own) continue
-                val path = listOf(placed[s.from] ?: continue) + s.via + listOf(placed[s.to] ?: continue)
+                val path =
+                    listOf(placed[s.from] ?: continue) + s.via + listOf(placed[s.to] ?: continue)
                 for ((u, v) in path.zipWithNext()) {
                     val d = v - u
                     val len2 = d.x * d.x + d.y * d.y
-                    val t = if (len2 == 0f) 0f else (((p - u).x * d.x + (p - u).y * d.y) / len2).coerceIn(0f, 1f)
+                    val t =
+                        if (len2 == 0f) 0f else (((p - u).x * d.x + (p - u).y * d.y) / len2).coerceIn(
+                            0f,
+                            1f
+                        )
                     val q = u + d * t
                     val dist = (p - q).getDistance()
-                    if (dist < bestD) { bestD = dist; best = q }
+                    if (dist < bestD) {
+                        bestD = dist; best = q
+                    }
                 }
             }
             if (best != null && bestD <= SNAP_M * scale) out[id] = best
@@ -141,13 +207,18 @@ class MapGeometry(
      * located neighbours on the line, so the line is not cut there. Only the drawing: the station itself
      * still has no position (the GPS never snaps to it).
      */
-    private fun betweenNeighbours(network: MetroNetwork, known: Map<Int, Offset>): Map<Int, Offset> {
+    private fun betweenNeighbours(
+        network: MetroNetwork,
+        known: Map<Int, Offset>
+    ): Map<Int, Offset> {
         val out = HashMap(known)
         for (route in network.routes) {
             val ids = route.stationIds
             var i = 0
             while (i < ids.size) {
-                if (ids[i] in out) { i++; continue }
+                if (ids[i] in out) {
+                    i++; continue
+                }
                 val from = i - 1
                 var to = i
                 while (to < ids.size && ids[to] !in out) to++
@@ -163,10 +234,11 @@ class MapGeometry(
         return out
     }
 
-    private val segmentByKey: Map<Triple<String, Int, Int>, MapSegment> by lazy {
-        segments.associateBy { Triple(it.lineId, it.from, it.to) }
+    private val segmentByKey by lazy {
+        tracks.associateBy { it.segment.run { Triple(lineId, from, to) } }
     }
-    private val routesByLine: Map<String, List<List<Int>>> = network.routes.groupBy({ it.lineId }, { it.stationIds })
+    private val routesByLine: Map<String, List<List<Int>>> =
+        network.routes.groupBy({ it.lineId }, { it.stationIds })
 
     /**
      * Point [fraction] of the way from station [a] to station [b] along line [lineId]'s
@@ -198,19 +270,12 @@ class MapGeometry(
         val out = mutableListOf<Offset>()
         for ((x, y) in stations.zipWithNext()) {
             val seg = segmentByKey[Triple(lineId, minOf(x, y), maxOf(x, y))]
-            val piece = seg?.let(::polyline)?.let { if (seg.from == x) it else it.reversed() }
+            val piece = seg?.let { if (it.segment.from == x) it.points else it.points.asReversed() }
                 ?: listOfNotNull(points[x], points[y])
             if (out.isNotEmpty()) out.removeAt(out.lastIndex)
             out += piece
         }
         return out
-    }
-
-    /** Every straight piece of every track, bends included (for drawing and label avoidance). */
-    fun polyline(s: MapSegment): List<Offset> {
-        val a = points[s.from] ?: return emptyList()
-        val b = points[s.to] ?: return emptyList()
-        return listOf(a) + s.via + b
     }
 
     /**
@@ -225,7 +290,12 @@ class MapGeometry(
      * train should long have reached the next station while the cells still firmly say this
      * one: then the user is on the platform after all (got off early, Ahang).
      */
-    fun markerPosition(estimate: Estimate, now: Long, riding: Boolean, runMillis: Long = DEFAULT_HOP_MS): TrackPoint? {
+    fun markerPosition(
+        estimate: Estimate,
+        now: Long,
+        riding: Boolean,
+        runMillis: Long = DEFAULT_HOP_MS
+    ): TrackPoint? {
         val cur = estimate.stationId ?: return null
         val here = points[cur] ?: return null
         val atStation = TrackPoint(here, Offset.Zero)
@@ -238,22 +308,25 @@ class MapGeometry(
         if (since > run * OVERDUE_FACTOR && estimate.probability >= AT_STATION_PROBABILITY) return atStation
         val t = (since.toDouble() / run).coerceIn(0.0, MAX_PROGRESS)
         if (t <= 0.0) return atStation
-        val line = estimate.lineId?.takeIf { trackPath(it, cur, next) != null } ?: lineBetween(cur, next)
+        val line =
+            estimate.lineId?.takeIf { trackPath(it, cur, next) != null } ?: lineBetween(cur, next)
         line?.let { pointBetween(it, cur, next, t) }?.let { return it }
         val to = points.getValue(next) - here
         return TrackPoint(here + to * t.toFloat(), to / to.getDistance().coerceAtLeast(1f))
     }
 
     /** A line on which [a] and [b] are on one route (either direction). */
-    private fun lineBetween(a: Int, b: Int): String? = routesByLine.entries.firstOrNull { (_, routes) ->
-        routes.any { ids -> ids.indexOf(a).let { i -> i >= 0 && ids.indexOf(b) > i } }
-    }?.key
+    private fun lineBetween(a: Int, b: Int): String? =
+        routesByLine.entries.firstOrNull { (_, routes) ->
+            routes.any { ids -> ids.indexOf(a).let { i -> i >= 0 && ids.indexOf(b) > i } }
+        }?.key
 
     /** Puts a geographic point in the same world as this map's tracks and streets. */
     fun project(lat: Double, lon: Double): Offset = plane.project(lat, lon)
 
     /** Converts a point picked on this map back to latitude and longitude. */
-    fun unproject(p: Offset): Pair<Double, Double> = plane.lat(p.y.toDouble()) to plane.lon(p.x.toDouble())
+    fun unproject(p: Offset): Pair<Double, Double> =
+        plane.lat(p.y.toDouble()) to plane.lon(p.x.toDouble())
 
     companion object {
         /**
@@ -273,15 +346,19 @@ class MapGeometry(
         /** One schematic hop in world units - about one real hop in metres, so both modes zoom alike. */
         const val UNIT = 1_000.0
         const val DEFAULT_HOP_MS = 140_000L   // measured on the first rides
+
         /** How far an unopened station's dot may be moved onto the rails (see onTrack). */
         private const val SNAP_M = 2_000f
         private const val CORE_LOW = 0.08f
         private const val CORE_HIGH = 0.92f
+
         /** Never draw the marker *at* the next station before the engine confirms arrival. */
         private const val MAX_PROGRESS = 0.85
+
         /** Typical stop, included in the timetable's station-to-station times. */
         private const val DWELL_MS = 30_000L
         private const val MIN_RUN_MS = 30_000L
+
         /** No arrival after this many run times: the train left without us. */
         private const val OVERDUE_FACTOR = 2.5
         private const val AT_STATION_PROBABILITY = 0.8
@@ -289,4 +366,5 @@ class MapGeometry(
 }
 
 /** Adapts metre coordinates to the map UI for both the network and its borders. */
-internal fun MapPlane.project(lat: Double, lon: Double): Offset = Offset(x(lon).toFloat(), y(lat).toFloat())
+internal fun MapPlane.project(lat: Double, lon: Double): Offset =
+    Offset(x(lon).toFloat(), y(lat).toFloat())

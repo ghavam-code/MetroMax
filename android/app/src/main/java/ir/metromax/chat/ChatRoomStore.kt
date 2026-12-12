@@ -2,16 +2,18 @@ package ir.metromax.chat
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.chatStore: DataStore<Preferences> by preferencesDataStore(name = "chat", corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
+private val Context.chatStore: DataStore<Preferences> by preferencesDataStore(
+    name = "chat",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
 
 /**
  * The room the user is in. Joining needs a detected station or train; leaving only happens
@@ -25,7 +27,13 @@ class ChatRoomStore(private val context: Context) {
     suspend fun join(room: ChatRoom) = context.chatStore.edit { it[key] = encode(room) }
     suspend fun leave() = context.chatStore.edit { it.remove(key) }
 
-    private fun encode(r: ChatRoom) = listOf(r.kind.name, r.id, r.lineId.orEmpty(), r.stationId?.toString().orEmpty(), r.tripNo?.toString().orEmpty())
+    private fun encode(r: ChatRoom) = listOf(
+        r.kind.name,
+        r.id,
+        r.lineId.orEmpty(),
+        r.stationId?.toString().orEmpty(),
+        r.tripNo?.toString().orEmpty()
+    )
         .joinToString("\u001F")
 
     private fun decode(s: String): ChatRoom? {

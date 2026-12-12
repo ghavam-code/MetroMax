@@ -36,7 +36,11 @@ enum class Access(val key: String, @StringRes val label: Int, val essential: Boo
 
     /** The runtime permissions behind it that are not given yet (empty for the ones only a system screen grants). */
     fun missingRuntime(context: Context): Array<String> = when (this) {
-        LOCATION -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        LOCATION -> arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+
         PHONE -> arrayOf(Manifest.permission.READ_PHONE_STATE)
         NOTIFICATIONS -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
         else -> emptyArray()
@@ -46,7 +50,9 @@ enum class Access(val key: String, @StringRes val label: Int, val essential: Boo
     fun screen(context: Context): Intent? = when (this) {
         LOCATION_SWITCH -> Permissions.locationSettingsIntent()
         // Posting may be off in the app's notification settings even with the runtime permission given.
-        NOTIFICATIONS -> Permissions.notificationSettingsIntent(context).takeIf { missingRuntime(context).isEmpty() }
+        NOTIFICATIONS -> Permissions.notificationSettingsIntent(context)
+            .takeIf { missingRuntime(context).isEmpty() }
+
         FULL_SCREEN -> Permissions.fullScreenIntentSettings(context)
         OVERLAY -> Permissions.overlayIntent(context)
         BATTERY -> Permissions.batteryOptimizationIntent(context)

@@ -1,18 +1,17 @@
 package ir.metromax.session
 
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import ir.metromax.planner.LinkResult
-import ir.metromax.planner.PlaceLinks
 import ir.metromax.AppContainer
 import ir.metromax.BuildConfig
 import ir.metromax.data.guide.GuideData
 import ir.metromax.data.guide.StoryBook
 import ir.metromax.data.reference.MetroCatalog
 import ir.metromax.data.reference.ReferenceData
+import ir.metromax.planner.LinkResult
+import ir.metromax.planner.PlaceLinks
 import ir.metromax.profile.AdminAccess
 import ir.metromax.profile.Profile
 import ir.metromax.wallet.UserCode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * What every section shares: who this phone is, the metro data and the profile. Loaded once
@@ -36,6 +36,7 @@ class AppSession(private val container: AppContainer) {
     val reference: StateFlow<ReferenceData?> = _reference.asStateFlow()
 
     private val _catalog = MutableStateFlow<MetroCatalog?>(null)
+
     /** Every city's lines and stations, for the sections that do not change with the city. */
     val catalog: StateFlow<MetroCatalog?> = _catalog.asStateFlow()
 

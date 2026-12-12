@@ -3,7 +3,6 @@ package ir.metromax.ui.components.backgroundguide
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -13,6 +12,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import ir.metromax.R
 import ir.metromax.notify.OverlayBanner
+import kotlin.collections.emptyList
+import kotlin.collections.joinToString
+import kotlin.collections.listOf
+import kotlin.collections.map
+import kotlin.map
+import kotlin.onFailure
+import kotlin.onSuccess
+import kotlin.runCatching
+import kotlin.sequences.joinToString
+import kotlin.sequences.map
+import kotlin.text.map
 
 /** Persian names used in the permissions row and in the floating phone hint. */
 internal val OEM_OPTIONS = listOf(
@@ -54,7 +64,9 @@ fun openOemWithHint(context: Context, intent: Intent) {
         val names = OEM_OPTIONS.joinToString("، ") { context.getString(it) }
         OverlayBanner(context.applicationContext).show(
             context.getString(R.string.oem_hint_title, context.getString(R.string.app_name)),
-            context.getString(R.string.oem_hint_subtitle, names), emptyList(), durationMs = GuideGeometry.HINT_DURATION,
+            context.getString(R.string.oem_hint_subtitle, names),
+            emptyList(),
+            durationMs = GuideGeometry.HINT_DURATION,
         )
     }.onFailure { Log.w(GuideGeometry.LOG_TAG, "Could not open background settings", it) }
 }

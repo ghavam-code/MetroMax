@@ -15,7 +15,15 @@ class QuizTest {
             Line("l1", "1", "خط ۱", "", 0xFFFF0000), Line("l2", "2", "خط ۲", "", 0xFF0000FF),
             Line("l3", "3", "خط ۳", "", 0xFF00AAFF), Line("l4", "4", "خط ۴", "", 0xFFFFCC00),
         ),
-        stations = ((1..8) + (20..26) + (30..35) + (40..45)).map { Station(it, "ایستگاه $it", "S$it", null, null) },
+        stations = ((1..8) + (20..26) + (30..35) + (40..45)).map {
+            Station(
+                it,
+                "ایستگاه $it",
+                "S$it",
+                null,
+                null
+            )
+        },
         routes = listOf(
             Route("l1a", "l1", "به سمت ۸", "", (1..8).toList()),
             Route("l1b", "l1", "به سمت ۱", "", (8 downTo 1).toList()),

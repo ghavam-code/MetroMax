@@ -1,5 +1,6 @@
 package ir.metromax.schedule
 
+import ir.metromax.schedule.IranHolidays.published
 import java.time.LocalDate
 import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoField
@@ -14,7 +15,20 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) {
     companion object {
         fun of(date: LocalDate): JalaliDate = Jalali.fromGregorian(date)
 
-        val MONTHS = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+        val MONTHS = listOf(
+            "فروردین",
+            "اردیبهشت",
+            "خرداد",
+            "تیر",
+            "مرداد",
+            "شهریور",
+            "مهر",
+            "آبان",
+            "آذر",
+            "دی",
+            "بهمن",
+            "اسفند"
+        )
     }
 }
 

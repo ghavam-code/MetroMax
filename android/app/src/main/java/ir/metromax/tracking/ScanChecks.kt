@@ -31,22 +31,35 @@ class ScanChecks(
 
     /** Walking started or stopped; walking at a station that is neither the destination nor the line change is warned about. */
     fun walking(estimate: Estimate, steps: WalkReading) {
-        val verdict = walking.onScan(estimate, steps, host.reference?.network, SystemClock.elapsedRealtime())
+        val verdict =
+            walking.onScan(estimate, steps, host.reference?.network, SystemClock.elapsedRealtime())
         verdict.walkingChanged?.let { started ->
-            rideLog.log(if (started) EventType.WALK_START else EventType.WALK_STOP, estimate.stationId, estimate.lineId,
-                steps.cadence.toDouble(), "source=${steps.source}")
+            rideLog.log(
+                if (started) EventType.WALK_START else EventType.WALK_STOP,
+                estimate.stationId,
+                estimate.lineId,
+                steps.cadence.toDouble(),
+                "source=${steps.source}"
+            )
         }
         val here = verdict.gotOffEarlyAt?.takeIf { host.tripOn } ?: return
         val trip = estimate.trip ?: return
         val network = host.reference?.network ?: return
-        rideLog.log(EventType.GOT_OFF_EARLY, here, estimate.lineId, detail = "destination=${trip.trip.destinationId} left=${trip.stopsLeft}")
+        rideLog.log(
+            EventType.GOT_OFF_EARLY,
+            here,
+            estimate.lineId,
+            detail = "destination=${trip.trip.destinationId} left=${trip.stopsLeft}"
+        )
         warnings.gotOffEarly(network, here, trip.trip.destinationId, trip.stopsLeft)
     }
 
     /** Android froze the app (see [StallWatch]): logged, warned once per session. */
     fun stall() {
         val settings = host.settings
-        val stall = stalls.onScan(SystemClock.elapsedRealtime(), settings.scanIntervalSeconds * 1000L) ?: return
+        val stall =
+            stalls.onScan(SystemClock.elapsedRealtime(), settings.scanIntervalSeconds * 1000L)
+                ?: return
         Log.w(TAG, "scan loop stalled for ${stall.gapMs / 1000} s")
         rideLog.log(EventType.STALL, value = stall.gapMs / 1000.0)
         controller.publish { it.copy(stalls = it.stalls + 1) }

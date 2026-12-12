@@ -59,7 +59,11 @@ data class TravelStats(
 }
 
 /** One period as the page shows it. [previousTrips]: the trips of the period before (null for "all"). */
-data class PeriodView(val stats: TravelStats = TravelStats(), val trend: List<TrendPoint> = emptyList(), val previousTrips: Int? = null)
+data class PeriodView(
+    val stats: TravelStats = TravelStats(),
+    val trend: List<TrendPoint> = emptyList(),
+    val previousTrips: Int? = null
+)
 
 /** Everything "my trips" shows, worked out once. */
 data class TravelPage(val hasRides: Boolean, val year: Int, val periods: Map<Period, PeriodView>) {
@@ -67,7 +71,11 @@ data class TravelPage(val hasRides: Boolean, val year: Int, val periods: Map<Per
 
     companion object {
         /** [hopMeters]: the distance between two stations when they are neighbours, else null. */
-        fun of(rides: List<Ride>, now: Long, hopMeters: (Int, Int) -> Double? = { _, _ -> null }): TravelPage {
+        fun of(
+            rides: List<Ride>,
+            now: Long,
+            hopMeters: (Int, Int) -> Double? = { _, _ -> null }
+        ): TravelPage {
             val periods = Period.entries.associateWith { period ->
                 PeriodView(
                     TravelAnalytics.of(TravelAnalytics.within(rides, period, now), hopMeters),
@@ -103,7 +111,10 @@ object TravelAnalytics {
     fun previous(rides: List<Ride>, period: Period, now: Long): List<Ride>? {
         if (period == Period.ALL) return null
         val today = dateOf(now)
-        val (year, month) = if (period == Period.YEAR) today.year - 1 to null else monthsBefore(today, 1)
+        val (year, month) = if (period == Period.YEAR) today.year - 1 to null else monthsBefore(
+            today,
+            1
+        )
         return rides.filter { dateOf(it.startedAt).let { d -> d.year == year && (month == null || d.month == month) } }
     }
 
@@ -113,12 +124,22 @@ object TravelAnalytics {
         val dates = rides.filter { it.isTrip }.map { dateOf(it.startedAt) }
         if (period == Period.MONTH) {
             return (1..today.day).map { day ->
-                TrendPoint(today.year, today.month, day, dates.count { it.year == today.year && it.month == today.month && it.day == day })
+                TrendPoint(
+                    today.year,
+                    today.month,
+                    day,
+                    dates.count { it.year == today.year && it.month == today.month && it.day == day })
             }
         }
         val months = if (period == Period.YEAR) (1..today.month).map { today.year to it }
         else (MONTHS - 1 downTo 0).map { monthsBefore(today, it) }
-        return months.map { (year, month) -> TrendPoint(year, month, null, dates.count { it.year == year && it.month == month }) }
+        return months.map { (year, month) ->
+            TrendPoint(
+                year,
+                month,
+                null,
+                dates.count { it.year == year && it.month == month })
+        }
     }
 
     private fun monthsBefore(date: JalaliDate, back: Int): Pair<Int, Int> {
@@ -137,7 +158,14 @@ object TravelAnalytics {
             part[DayPart.of(at.hour).ordinal]++
         }
         val days = trips.mapTo(sortedSetOf()) { dayOf(it).toEpochDay() }
-        val meters = rides.sumOf { ride -> ride.visits.zipWithNext { a, b -> hopMeters(a.stationId, b.stationId) ?: 0.0 }.sum() }
+        val meters = rides.sumOf { ride ->
+            ride.visits.zipWithNext { a, b ->
+                hopMeters(
+                    a.stationId,
+                    b.stationId
+                ) ?: 0.0
+            }.sum()
+        }
         return TravelStats(
             trips = trips.size,
             stationVisits = visits.size,
@@ -152,17 +180,23 @@ object TravelAnalytics {
                 .map { StationCount(it.key, it.value) }
                 .sortedWith(compareByDescending<StationCount> { it.count }.thenBy { it.stationId })
                 .take(TOP),
-            topWays = trips.mapNotNull { r -> r.fromId?.let { from -> r.toId?.takeIf { it != from }?.let { from to it } } }
+            topWays = trips.mapNotNull { r ->
+                r.fromId?.let { from ->
+                    r.toId?.takeIf { it != from }?.let { from to it }
+                }
+            }
                 .groupingBy { it }.eachCount()
                 .map { WayCount(it.key.first, it.key.second, it.value) }
-                .sortedWith(compareByDescending<WayCount> { it.count }.thenBy { it.fromId }.thenBy { it.toId })
+                .sortedWith(compareByDescending<WayCount> { it.count }.thenBy { it.fromId }
+                    .thenBy { it.toId })
                 .take(TOP),
             lines = visits.mapNotNull { it.lineId }.groupingBy { it }.eachCount()
                 .map { LineCount(it.key, it.value) }
                 .sortedWith(compareByDescending<LineCount> { it.count }.thenBy { it.lineId }),
             byWeekday = weekday.toList(),
             byDayPart = part.toList(),
-            longestRideStations = rides.maxOfOrNull { r -> r.visits.mapTo(HashSet()) { it.stationId }.size } ?: 0,
+            longestRideStations = rides.maxOfOrNull { r -> r.visits.mapTo(HashSet()) { it.stationId }.size }
+                ?: 0,
             longestRideMinutes = ((rides.maxOfOrNull { it.durationMs } ?: 0L) / 60_000).toInt(),
             recent = trips.sortedByDescending { it.startedAt }.take(RECENT),
         )

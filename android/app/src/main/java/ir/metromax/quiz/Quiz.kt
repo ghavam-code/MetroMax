@@ -11,15 +11,22 @@ import kotlin.random.Random
  * train gets the same question without a server. Points of a question are shared by those
  * who answer right, at least [MIN_SHARE] each.
  */
-data class QuizQuestion(val minute: Long, val text: String, val options: List<String>, val correct: Int) {
+data class QuizQuestion(
+    val minute: Long,
+    val text: String,
+    val options: List<String>,
+    val correct: Int
+) {
     companion object {
         const val POOL = 4
         const val MIN_SHARE = 1
+
         /** Answers count in the first part of the minute; the rest shows the answer. */
         const val ANSWER_SECONDS = 45
 
         /** Each right answerer's share: the pool split between them, at least one point. */
-        fun share(rightAnswers: Int): Int = if (rightAnswers <= 0) 0 else maxOf(MIN_SHARE, POOL / rightAnswers)
+        fun share(rightAnswers: Int): Int =
+            if (rightAnswers <= 0) 0 else maxOf(MIN_SHARE, POOL / rightAnswers)
     }
 }
 
@@ -54,12 +61,17 @@ class QuizMaker(private val network: MetroNetwork, private val guide: GuideData?
     }
 
     private fun name(id: Int) = network.stationById[id]?.nameFa
-    private fun stops(lineId: String) = network.routes.firstOrNull { it.lineId == lineId }?.stopIds.orEmpty()
+    private fun stops(lineId: String) =
+        network.routes.firstOrNull { it.lineId == lineId }?.stopIds.orEmpty()
 
     private fun lineOfStation(rnd: Random): Draft? {
         val line = lines.random(rnd)
-        val station = stops(line.id).filter { s -> network.linesOf(s).size == 1 }.randomOrNull(rnd) ?: return null
-        return Draft("ایستگاه «${name(station)}» روی کدام خط است؟", line.nameFa, lines.filter { it.id != line.id }.map { it.nameFa })
+        val station = stops(line.id).filter { s -> network.linesOf(s).size == 1 }.randomOrNull(rnd)
+            ?: return null
+        return Draft(
+            "ایستگاه «${name(station)}» روی کدام خط است؟",
+            line.nameFa,
+            lines.filter { it.id != line.id }.map { it.nameFa })
     }
 
     private fun interchange(rnd: Random): Draft? {
@@ -68,15 +80,24 @@ class QuizMaker(private val network: MetroNetwork, private val guide: GuideData?
         val shared = stops(a.id).filter { s -> network.linesOf(s).any { it.id == b.id } }
         val right = shared.randomOrNull(rnd) ?: return null
         val wrong = (stops(a.id) + stops(b.id)).filter { it !in shared }.mapNotNull(::name)
-        return Draft("کدام ایستگاه محل تقاطع ${a.nameFa} و ${b.nameFa} است؟", name(right) ?: return null, wrong)
+        return Draft(
+            "کدام ایستگاه محل تقاطع ${a.nameFa} و ${b.nameFa} است؟",
+            name(right) ?: return null,
+            wrong
+        )
     }
 
     private fun terminus(rnd: Random): Draft? {
         val route = network.routes.filter { it.lineId in lines.map { l -> l.id } }.random(rnd)
         val end = route.stopIds.lastOrNull() ?: return null
         val line = network.lineById[route.lineId] ?: return null
-        val wrong = network.routes.mapNotNull { it.stopIds.lastOrNull() }.filter { it != end }.mapNotNull(::name)
-        return Draft("پایانه ${line.nameFa} در جهت «${route.nameFa}» کدام است؟", name(end) ?: return null, wrong)
+        val wrong = network.routes.mapNotNull { it.stopIds.lastOrNull() }.filter { it != end }
+            .mapNotNull(::name)
+        return Draft(
+            "پایانه ${line.nameFa} در جهت «${route.nameFa}» کدام است؟",
+            name(end) ?: return null,
+            wrong
+        )
     }
 
     private fun nextStop(rnd: Random): Draft? {
@@ -86,7 +107,11 @@ class QuizMaker(private val network: MetroNetwork, private val guide: GuideData?
         val i = rnd.nextInt(ids.size - 1)
         val end = ids.last()
         val wrong = ids.filterIndexed { j, _ -> j != i + 1 && j != i }.mapNotNull(::name)
-        return Draft("در مسیر به سمت «${name(end)}»، ایستگاه بعد از «${name(ids[i])}» کدام است؟", name(ids[i + 1]) ?: return null, wrong)
+        return Draft(
+            "در مسیر به سمت «${name(end)}»، ایستگاه بعد از «${name(ids[i])}» کدام است؟",
+            name(ids[i + 1]) ?: return null,
+            wrong
+        )
     }
 
     private fun stopsBetween(rnd: Random): Draft? {
@@ -96,7 +121,11 @@ class QuizMaker(private val network: MetroNetwork, private val guide: GuideData?
         val j = i + 2 + rnd.nextInt(minOf(6, ids.size - i - 2))
         val n = j - i - 1
         val wrong = listOf(n - 2, n - 1, n + 1, n + 2, n + 3).filter { it >= 0 }.map { "$it" }
-        return Draft("بین «${name(ids[i])}» و «${name(ids[j])}» (بدون خود این دو) چند ایستگاه است؟", "$n", wrong)
+        return Draft(
+            "بین «${name(ids[i])}» و «${name(ids[j])}» (بدون خود این دو) چند ایستگاه است؟",
+            "$n",
+            wrong
+        )
     }
 
     private fun sightNear(rnd: Random): Draft? {
@@ -113,6 +142,10 @@ class QuizMaker(private val network: MetroNetwork, private val guide: GuideData?
         // Places sharing the name at two stations would make two answers right.
         if (g.places.count { it.name == place.name } > 1) return null
         val wrong = g.byStation.keys.filter { it != place.stationId }.mapNotNull(::name)
-        return Draft("«${place.name}» نزدیک کدام ایستگاه مترو است؟", name(place.stationId) ?: return null, wrong)
+        return Draft(
+            "«${place.name}» نزدیک کدام ایستگاه مترو است؟",
+            name(place.stationId) ?: return null,
+            wrong
+        )
     }
 }

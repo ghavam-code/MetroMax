@@ -2,6 +2,7 @@ package ir.metromax.ui.trip
 
 import android.app.Application
 import android.os.SystemClock
+import ir.metromax.data.reference.ReferenceData
 import ir.metromax.engine.Trip
 import ir.metromax.model.City
 import ir.metromax.planner.GuidedWay
@@ -11,9 +12,8 @@ import ir.metromax.planner.TripPlanner
 import ir.metromax.schedule.TehranClock
 import ir.metromax.sensors.GpsTracker
 import ir.metromax.sensors.TripCityLocation
-import ir.metromax.data.reference.ReferenceData
-import ir.metromax.session.TripSession
 import ir.metromax.session.TripPlaces
+import ir.metromax.session.TripSession
 import ir.metromax.tracking.contract.TrackingState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,21 +92,26 @@ internal class TripCityPlanning(
         var verifiedHere = false
         try {
             while (trip.value == active && reference.value === ref && session.tripCityDecision.value == null) {
-                val probing = !verifiedHere && SystemClock.elapsedRealtime() - started < CITY_PROBE_MS
+                val probing =
+                    !verifiedHere && SystemClock.elapsedRealtime() - started < CITY_PROBE_MS
                 receiver.setWanted(probing)
                 val cached = if (probing) withContext(Dispatchers.IO) {
                     receiver.lastKnownOrigins()
                 } else emptyList()
-                val fixes = listOfNotNull(receiver.latest.takeIf { probing }, tracking.value.gps) + cached
+                val fixes =
+                    listOfNotNull(receiver.latest.takeIf { probing }, tracking.value.gps) + cached
                 val found = cityLocation.find(fixes, System.currentTimeMillis())?.city
                 if (found == ref.city) verifiedHere = true
                 if (trip.value != active || reference.value !== ref) return
                 val way = session.guidedWay.value?.takeIf { it.way.rides.isNotEmpty() }
-                val to = way?.to ?: session.tripPlaces.value.destination?.takeIf { it.stationId == active.destinationId }
-                    ?: ref.network.stationById[active.destinationId]?.let(::placeOfStation) ?: return
-                val from = way?.from ?: active.originId?.let(ref.network.stationById::get)?.let(::placeOfStation)
+                val to = way?.to
+                    ?: session.tripPlaces.value.destination?.takeIf { it.stationId == active.destinationId }
+                    ?: ref.network.stationById[active.destinationId]?.let(::placeOfStation)
+                    ?: return
+                val from = way?.from ?: active.originId?.let(ref.network.stationById::get)
+                    ?.let(::placeOfStation)
                 val decision = if (explicitlyKeptTripCity && !verifiedHere) null
-                    else TripCityDecision.forTrip(ref.city, found, from, to)
+                else TripCityDecision.forTrip(ref.city, found, from, to)
                 if (decision != null) {
                     session.tripCityDecision.value = decision
                     return
@@ -122,7 +127,11 @@ internal class TripCityPlanning(
     fun observe(scope: CoroutineScope) {
         scope.launch { trip.collectLatest { active -> active?.let { watchTripCity(it) } } }
         scope.launch {
-            combine(session.offlineTripCity, session.tripPlaces, reference) { city, places, ref -> Triple(city, places, ref) }
+            combine(
+                session.offlineTripCity,
+                session.tripPlaces,
+                reference
+            ) { city, places, ref -> Triple(city, places, ref) }
                 .collectLatest { (city, places, ref) ->
                     _offlineRoute.value = null
                     val from = places.origin ?: return@collectLatest
@@ -130,7 +139,11 @@ internal class TripCityPlanning(
                     if (city == null || ref?.city != city) return@collectLatest
                     val now = System.currentTimeMillis()
                     val way = withContext(Dispatchers.Default) {
-                        TripPlanner(ref.network, ref.lineTimes).plan(from, to, TehranClock.secondOfDay(now))
+                        TripPlanner(ref.network, ref.lineTimes).plan(
+                            from,
+                            to,
+                            TehranClock.secondOfDay(now)
+                        )
                     }?.let { GuidedWay(now, from, to, it) }
                     _offlineRoute.value = OfflineRoute(from, to, way)
                 }

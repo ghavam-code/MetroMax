@@ -27,8 +27,12 @@ internal fun StoryCard(story: StationStory) {
         if (story.story.isNotEmpty()) Heading(R.string.story_history)
         else Heading(R.string.story_where)
         // Closed, only the first lines show; the button says there is more.
-        Text(first, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else CLOSED_LINES,
-            overflow = TextOverflow.Ellipsis)
+        Text(
+            first,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (open) Int.MAX_VALUE else CLOSED_LINES,
+            overflow = TextOverflow.Ellipsis
+        )
         if (open) {
             if (story.story.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
@@ -37,13 +41,19 @@ internal fun StoryCard(story: StationStory) {
             }
             Spacer(Modifier.height(8.dp))
         }
-        TextButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.story_less else R.string.story_more)) }
+        TextButton(onClick = {
+            open = !open
+        }) { Text(stringResource(if (open) R.string.story_less else R.string.story_more)) }
     }
 }
 
 @Composable
 private fun Heading(text: Int) {
-    Text(stringResource(text), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary
+    )
     Spacer(Modifier.height(4.dp))
 }
 

@@ -1,39 +1,39 @@
 package ir.metromax.ui
 
-import ir.metromax.engine.TripLeg
-import ir.metromax.planner.SavedPlace
-import ir.metromax.planner.FavouriteTrips
-import ir.metromax.planner.FavouriteTrip
-import ir.metromax.planner.GuidedWay
-import ir.metromax.planner.TripCityDecision
-import ir.metromax.planner.OfflineRoute
-import ir.metromax.sensors.TripCityLocation
-import ir.metromax.ui.trip.AutomaticTripSearch
-import ir.metromax.ui.trip.TripCityPlanning
-import ir.metromax.tracking.contract.TrackingMode
-import kotlinx.coroutines.flow.update
-import ir.metromax.planner.LinkResult
-import ir.metromax.planner.Place
-import ir.metromax.session.TripPlaces
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metromax.BuildConfig
 import ir.metromax.data.guide.GuideData
 import ir.metromax.data.guide.StoryBook
 import ir.metromax.data.journal.JournalStats
-import ir.metromax.data.journal.RecordingFiles
 import ir.metromax.data.journal.MarkKind
+import ir.metromax.data.journal.RecordingFiles
 import ir.metromax.data.settings.AppSettings
 import ir.metromax.engine.Trip
+import ir.metromax.engine.TripLeg
 import ir.metromax.model.City
+import ir.metromax.planner.FavouriteTrip
+import ir.metromax.planner.FavouriteTrips
+import ir.metromax.planner.GuidedWay
+import ir.metromax.planner.LinkResult
+import ir.metromax.planner.OfflineRoute
+import ir.metromax.planner.Place
+import ir.metromax.planner.SavedPlace
+import ir.metromax.planner.TripCityDecision
 import ir.metromax.profile.ProIcon
 import ir.metromax.schedule.ScheduleAdvisor
+import ir.metromax.sensors.TripCityLocation
+import ir.metromax.session.TripPlaces
+import ir.metromax.tracking.contract.TrackingMode
+import ir.metromax.ui.trip.AutomaticTripSearch
+import ir.metromax.ui.trip.TripCityPlanning
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -50,19 +50,27 @@ sealed interface UiEvent {
  */
 class MainViewModel(application: Application) : MetroViewModel(application) {
     /** A verified account downloads once. Existing installations can retry opening their reference offline. */
-    suspend fun activateReference(): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        try {
-            if (!container.hasReference() && !container.referenceUpdates.check() && !container.hasReference()) return@withContext false
-            session.reloadReference()
-            true
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Exception) { android.util.Log.w("ReferenceActivation", "Could not activate reference", e); false }
-    }
+    suspend fun activateReference(): Boolean =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                if (!container.hasReference() && !container.referenceUpdates.check() && !container.hasReference()) return@withContext false
+                session.reloadReference()
+                true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("ReferenceActivation", "Could not activate reference", e); false
+            }
+        }
+
     /** Claims the daily version reminder away from the UI thread, using Tehran's calendar day. */
-    suspend fun claimUpdateReminder(minimum: String?) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        container.baseSettings.claimReminder(BuildConfig.VERSION_NAME, minimum,
-            java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tehran")).toString())
-    }
+    suspend fun claimUpdateReminder(minimum: String?) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            container.baseSettings.claimReminder(
+                BuildConfig.VERSION_NAME, minimum,
+                java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tehran")).toString()
+            )
+        }
 
     val trip: StateFlow<Trip?> = container.tracking.trip
 
@@ -79,7 +87,10 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     /** Timetable calculations for screens that are not tracking (trip preview, tapped station). */
     val advisor: StateFlow<ScheduleAdvisor?> = reference
-        .map { ref -> ref?.takeIf { !it.timetable.isEmpty }?.let { ScheduleAdvisor(it.network, it.timetable, lineTimes = it.lineTimes) } }
+        .map { ref ->
+            ref?.takeIf { !it.timetable.isEmpty }
+                ?.let { ScheduleAdvisor(it.network, it.timetable, lineTimes = it.lineTimes) }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val journalStats: StateFlow<JournalStats?> =
@@ -96,13 +107,15 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val linkFailed: StateFlow<Boolean> = tripSession.linkFailed
 
     fun setOrigin(place: Place?) = tripSession.tripPlaces.update { it.copy(origin = place) }
-    fun setDestination(place: Place?) = tripSession.tripPlaces.update { it.copy(destination = place) }
+    fun setDestination(place: Place?) =
+        tripSession.tripPlaces.update { it.copy(destination = place) }
 
     /** A link or text another app shared: its place goes to the dialog "origin or destination?". */
     fun offerLink(text: String) {
         viewModelScope.launch {
             val found = session.placeFrom(text)
-            if (found != null) tripSession.sharedPlace.value = found else tripSession.linkFailed.value = true
+            if (found != null) tripSession.sharedPlace.value =
+                found else tripSession.linkFailed.value = true
         }
     }
 
@@ -111,8 +124,13 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
         viewModelScope.launch { onResult(session.placeFrom(text)) }
     }
 
-    fun clearSharedPlace() { tripSession.sharedPlace.value = null }
-    fun clearLinkFailed() { tripSession.linkFailed.value = false }
+    fun clearSharedPlace() {
+        tripSession.sharedPlace.value = null
+    }
+
+    fun clearLinkFailed() {
+        tripSession.linkFailed.value = false
+    }
 
     /** Invite code from a link the app was opened with (the profile section fills it in). */
     val pendingInvite = session.pendingInvite
@@ -158,14 +176,22 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     fun searchAutomaticTrip(destination: Place) = routeSearch.start(destination)
 
     /** Cancels the active automatic origin search. */
-    fun cancelRouteSearch() { routeSearch.cancel() }
+    fun cancelRouteSearch() {
+        routeSearch.cancel()
+    }
 
     // --- Saved trips ---
     val favourites: StateFlow<List<FavouriteTrip>> =
         container.favourites.trips.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun addFavourite(name: String, origin: Place?, destination: Place) {
-        val trip = FavouriteTrip(System.currentTimeMillis(), settings.value.city, name, origin?.let(SavedPlace::of), SavedPlace.of(destination))
+        val trip = FavouriteTrip(
+            System.currentTimeMillis(),
+            settings.value.city,
+            name,
+            origin?.let(SavedPlace::of),
+            SavedPlace.of(destination)
+        )
         viewModelScope.launch { container.favourites.update { FavouriteTrips.add(it, trip) } }
     }
 
@@ -175,7 +201,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     /** A saved trip chosen: both its ends go into the form. */
     fun useFavourite(trip: FavouriteTrip) {
-        tripSession.tripPlaces.value = TripPlaces(trip.origin?.toPlace(), trip.destination.toPlace())
+        tripSession.tripPlaces.value =
+            TripPlaces(trip.origin?.toPlace(), trip.destination.toPlace())
     }
 
     fun startSurvey() = container.tracking.start(TrackingMode.SURVEY)
@@ -193,20 +220,34 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     /** The line data is collected on (a bus line makes the satellite receiver follow it). */
     fun surveyLine(lineId: String?) = container.tracking.surveyLine(lineId)
     fun stopAlarm() = container.tracking.stopAlarm()
+
     /** Unread chat messages of the room the user was put in by the ride (red badge in the menu). */
     val chatUnread: StateFlow<Int> = container.chatHub.unread
+
     /** Unread messages of the notification section (badge in the menu). */
     val inboxUnread: StateFlow<Int> = container.inbox.unread
     fun answerMissed(reroute: Boolean) = container.tracking.answerMissed(reroute)
 
     /** Starts tracking the route, retaining the chosen places when it came from offline planning. */
-    fun startTrip(destinationId: Int, originId: Int?, guided: GuidedWay? = null, legs: List<TripLeg> = emptyList()) {
+    fun startTrip(
+        destinationId: Int,
+        originId: Int?,
+        guided: GuidedWay? = null,
+        legs: List<TripLeg> = emptyList()
+    ) {
         if (tripCityDecision.value != null) return
         tripCity.prepareStart()
         tripSession.guidedWay.value = guided
         // setTrip also starts the tracking service when it is not running yet. The origin
         // only steers the estimate; it is not recorded as survey data (often picked at home).
-        container.tracking.setTrip(Trip(destinationId, settings.value.alarmStopsBefore, originId, legs))
+        container.tracking.setTrip(
+            Trip(
+                destinationId,
+                settings.value.alarmStopsBefore,
+                originId,
+                legs
+            )
+        )
     }
 
     /**
@@ -237,7 +278,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     }
 
     /** Keeps planning in the old city or stops the ride and switches to the verified city. */
-    internal fun answerTripCity(decision: TripCityDecision, switch: Boolean) = tripCity.answerTripCity(decision, switch)
+    internal fun answerTripCity(decision: TripCityDecision, switch: Boolean) =
+        tripCity.answerTripCity(decision, switch)
 
     init {
         tripCity.observe(viewModelScope)
@@ -251,8 +293,18 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                 if (ended == null || now != null || offlineTripCity.value != null || tripCityDecision.value != null) return@collect
                 val destination = tripSession.tripPlaces.value.destination ?: return@collect
                 if (destination.stationId == ended.destinationId) return@collect
-                val station = reference.value?.network?.stationById?.get(ended.destinationId) ?: return@collect
-                tripSession.tripPlaces.update { it.copy(origin = Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)) }
+                val station = reference.value?.network?.stationById?.get(ended.destinationId)
+                    ?: return@collect
+                tripSession.tripPlaces.update {
+                    it.copy(
+                        origin = Place(
+                            station.nameFa,
+                            station.lat ?: 0.0,
+                            station.lon ?: 0.0,
+                            station.id
+                        )
+                    )
+                }
             }
         }
     }

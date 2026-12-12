@@ -3,12 +3,18 @@ package ir.metromax.ui.trip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.TripOrigin
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,14 +34,20 @@ import ir.metromax.model.distanceM
 import ir.metromax.planner.LinkResult
 import ir.metromax.planner.Place
 import ir.metromax.ui.components.StationSearchDialog
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 
-fun placeOfStation(station: Station): Place = Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)
+fun placeOfStation(station: Station): Place =
+    Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)
 
 /** The station nearest to a point, with its distance in metres. */
 fun nearestStation(network: MetroNetwork, lat: Double, lon: Double): Pair<Station, Int>? =
-    network.stations.mapNotNull { s -> if (s.lat != null && s.lon != null) s to distanceM(lat, lon, s.lat, s.lon) else null }
+    network.stations.mapNotNull { s ->
+        if (s.lat != null && s.lon != null) s to distanceM(
+            lat,
+            lon,
+            s.lat,
+            s.lon
+        ) else null
+    }
         .minByOrNull { it.second }
         ?.let { (s, d) -> s to d.toInt() }
 
@@ -43,7 +55,11 @@ fun nearestStation(network: MetroNetwork, lat: Double, lon: Double): Pair<Statio
 fun pointPlace(network: MetroNetwork, found: LinkResult.Found, base: String, near: String): Place {
     val station = nearestStation(network, found.lat, found.lon)?.first?.nameFa
     val title = found.name?.takeIf { it.isNotBlank() } ?: base
-    return Place(if (station != null) "$title • ${near.format(station)}" else title, found.lat, found.lon)
+    return Place(
+        if (station != null) "$title • ${near.format(station)}" else title,
+        found.lat,
+        found.lon
+    )
 }
 
 /**
@@ -53,7 +69,7 @@ fun pointPlace(network: MetroNetwork, found: LinkResult.Found, base: String, nea
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlaceField(
-    label: String,
+    @androidx.annotation.StringRes label: Int,
     place: Place?,
     network: MetroNetwork,
     plane: MapPlane,
@@ -79,10 +95,23 @@ fun PlaceField(
     val pointName = stringResource(R.string.place_point)
     val nearText = stringResource(R.string.place_near)
     Column {
-        OutlinedCard(Modifier.fillMaxWidth().clickable { open = true }) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { open = true },
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        ) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (label == R.string.trip_destination) Icons.Default.LocationOn else Icons.Default.TripOrigin,
+                    null, Modifier.padding(end = 12.dp), tint = MaterialTheme.colorScheme.primary,
+                )
                 Column(Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Text(place?.name ?: emptyText, style = MaterialTheme.typography.titleMedium)
                 }
                 if (place != null) TextButton(onClick = { onPick(null) }) { Text("\u2715") }
@@ -92,12 +121,22 @@ fun PlaceField(
             onMyLocation?.let { TextButton(onClick = it) { Text(stringResource(R.string.place_my_location)) } }
             TextButton(onClick = { onMap = true }) { Text(stringResource(R.string.place_on_map)) }
         }
-        message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        message?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
     }
     if (open) {
         StationSearchDialog(
-            network, onDismiss = { open = false }, onSelect = { onPick(placeOfStation(it)); open = false }, modeFilter = true,
-            pins = pins, onPinsChange = onPinsChange,
+            network,
+            onDismiss = { open = false },
+            onSelect = { onPick(placeOfStation(it)); open = false },
+            modeFilter = true,
+            pins = pins,
+            onPinsChange = onPinsChange,
             recentStations = recentStations,
             onAutomatic = onAutomatic?.let { choose -> { choose(); open = false } },
         )

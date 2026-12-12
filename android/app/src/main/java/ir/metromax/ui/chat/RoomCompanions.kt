@@ -15,13 +15,20 @@ private const val REPLY_DELAY_MS = 850L
 
 /** Adds labelled local companions to the room timeline. Identical passenger messages elicit the same replies offline. */
 @Composable
-internal fun roomCompanionMessages(roomId: String, messages: List<ChatMessage>, count: Int): List<ChatMessage> {
+internal fun roomCompanionMessages(
+    roomId: String,
+    messages: List<ChatMessage>,
+    count: Int
+): List<ChatMessage> {
     val ava = stringResource(R.string.bot_ava)
     val radin = stringResource(R.string.bot_radin)
     val entered = remember(roomId) { System.currentTimeMillis() }
     val last = messages.maxByOrNull { it.sentAt }
     val anchor = last?.sentAt ?: entered
-    var visibleThrough by remember(roomId, anchor) { mutableLongStateOf(System.currentTimeMillis()) }
+    var visibleThrough by remember(
+        roomId,
+        anchor
+    ) { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(roomId, anchor) {
         for (turn in 1..count.coerceIn(0, 2)) {
             delay((anchor + turn * REPLY_DELAY_MS - System.currentTimeMillis()).coerceAtLeast(0))

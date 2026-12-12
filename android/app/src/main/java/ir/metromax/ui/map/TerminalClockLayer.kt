@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -46,50 +47,82 @@ import ir.metromax.util.format.persianDigits
  */
 @Composable
 internal fun TerminalClockLayer(
-    timetable: Timetable, network: MetroNetwork, geometry: MapGeometry, labels: MapLabels?, scale: Float, offsetNow: () -> Offset,
+    timetable: Timetable,
+    network: MetroNetwork,
+    geometry: MapGeometry,
+    labels: MapLabels?,
+    scale: Float,
+    offsetNow: () -> Offset,
 ) {
     val now by rememberNow(1_000)
     val days = ServiceDays.at(now)
     val nowS = days.nowS
     // Recomputed when a train has left (its clock reached zero) or every minute, not every second.
-    val firstDeparture = remember(timetable, days.today, nowS / 60) { TerminalDepartures.next(timetable, days) }
-    val next = if (firstDeparture.any { it.departS < nowS }) TerminalDepartures.next(timetable, days) else firstDeparture
+    val firstDeparture =
+        remember(timetable, days.today, nowS / 60) { TerminalDepartures.next(timetable, days) }
+    val next = if (firstDeparture.any { it.departS < nowS }) TerminalDepartures.next(
+        timetable,
+        days
+    ) else firstDeparture
     // A station that ends its line alone gets the sign beyond the end; any other beside the line.
     val endsAlone = remember(network) {
-        network.routes.mapNotNullTo(HashSet()) { r -> r.stationIds.firstOrNull()?.takeIf { network.linesOf(it).size == 1 }?.let { r.lineId to it } }
+        network.routes.mapNotNullTo(HashSet()) { r ->
+            r.stationIds.firstOrNull()?.takeIf { network.linesOf(it).size == 1 }
+                ?.let { r.lineId to it }
+        }
     }
-    val geographic = !geometry.isSchematic
     // Every name's box on the map (world units): fixed while the names are.
     val nameBoxes = remember(labels, geometry) {
-        labels?.placements?.keys?.mapNotNull { id -> labels.worldBox(id, id in geometry.brtStations, geographic) }.orEmpty()
+        labels?.placements?.keys?.mapNotNull { id -> labels.worldBox(id) }.orEmpty()
     }
     // The drawn tracks (world units), to keep the signs off them.
     val tracks = remember(geometry) {
-        geometry.segments.filter { !it.brt }.map { geometry.polyline(it) }.filter { it.size >= 2 }
+        geometry.tracks.filterNot { it.segment.brt }
     }
     val placements = geometry.plane.city.map.signPlacements
     val measurer = rememberTextMeasurer()
-    val expLayout = remember(measurer) { measurer.measure("EXP", TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Black, color = EXP_RED)) }
+    val expLayout = remember(measurer) {
+        measurer.measure(
+            "EXP",
+            TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Black, color = EXP_RED)
+        )
+    }
 
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier
+        .fillMaxSize()
+        .graphicsLayer {}) {
         val o0 = offsetNow()
         val k = mapScaleFactor(scale)
         val pad = 5.dp.toPx()
         val tip = 7.dp.toPx()
         val gap = 7.dp.toPx()
         val outline = 1.5.dp.toPx()
-        val names = nameBoxes.map { Rect(it.topLeft * scale + o0, it.bottomRight * scale + o0) }
-            .filter { it.right > -200 && it.bottom > -200 && it.left < size.width + 200 && it.top < size.height + 200 }
+
+        // A clock tick changes only the text. Keep collision checks in world space.
+        fun world(box: Rect) = Rect((box.topLeft - o0) / scale, (box.bottomRight - o0) / scale)
         val taken = ArrayList<Rect>()
         val stacked = HashMap<Int, Int>()
         for (clock in next) {
             val p = geometry.points[clock.stationId] ?: continue
             val c = p * scale + o0
             if (c.x < -150 || c.y < -150 || c.x > size.width + 150 || c.y > size.height + 150) continue
-            val leaving = geometry.pointBetween(clock.lineId, clock.stationId, clock.towardStationId, 0.0)?.direction ?: Offset.Zero
-            val color = network.lineById[clock.lineId]?.color?.let { Color(it.toInt()) } ?: Color.DarkGray
-            val time = measurer.measure(persianDigits(TerminalDepartures.format(clock.departS - nowS)),
-                TextStyle(fontFamily = Vazirmatn, fontSize = 11.sp, fontWeight = FontWeight.Black, color = lineInk(color)))
+            val leaving = geometry.pointBetween(
+                clock.lineId,
+                clock.stationId,
+                clock.towardStationId,
+                0.0
+            )?.direction ?: Offset.Zero
+            val color =
+                network.lineById[clock.lineId]?.color?.let { Color(it.toInt()) } ?: Color.DarkGray
+            val time = measurer.measure(
+                persianDigits(TerminalDepartures.format(clock.departS - nowS)),
+                TextStyle(
+                    fontFamily = Vazirmatn,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = lineInk(color)
+                )
+            )
             val exp = if (clock.express) expLayout else null
             val chipW = exp?.let { it.size.width + pad } ?: 0f
             val contentW = time.size.width + (exp?.let { chipW + pad / 2 } ?: 0f)
@@ -98,11 +131,23 @@ internal fun TerminalClockLayer(
             val rule = placements[clock.stationId]
             val stack = stacked[clock.stationId] ?: 0
             val beyondEnd = (clock.lineId to clock.stationId) in endsAlone
-            val options = TerminalSign.candidates(c, leaving, beyondEnd, rule?.mode, plate * k, gap * k,
-                nudge = (rule?.nudgeDownDp ?: 0f).dp.toPx() * k, stack = stack, shiftRight = (rule?.nudgeRightDp ?: 0f).dp.toPx() * k)
+            val options = TerminalSign.candidates(
+                c,
+                leaving,
+                beyondEnd,
+                rule?.mode,
+                plate * k,
+                gap * k,
+                nudge = (rule?.nudgeDownDp ?: 0f).dp.toPx() * k,
+                stack = stack,
+                shiftRight = (rule?.nudgeRightDp ?: 0f).dp.toPx() * k
+            )
             val clearOfSigns = options.filter { o -> taken.none { it.overlaps(o.bounds) } }
-            val clearOfNames = clearOfSigns.filter { o -> names.none { it.overlaps(o.bounds) } }
-            val placed = clearOfNames.firstOrNull { o -> !onTrack(o.bounds, tracks, scale, o0) }
+            val clearOfNames = clearOfSigns.filter { o ->
+                val box = world(o.bounds)
+                nameBoxes.none { it.overlaps(box) }
+            }
+            val placed = clearOfNames.firstOrNull { o -> !onTrack(world(o.bounds), tracks) }
                 ?: clearOfNames.firstOrNull() ?: clearOfSigns.firstOrNull() ?: continue
             taken += placed.bounds
             stacked[clock.stationId] = stack + 1
@@ -110,11 +155,20 @@ internal fun TerminalClockLayer(
                 scale(k, placed.centre) {
                     val box = Rect(placed.centre - Offset(plate.width / 2, plate.height / 2), plate)
                     val path = TerminalSign.outline(box, placed.right, tip)
-                    drawPath(path, Color.White, style = Stroke(width = outline * 2, join = StrokeJoin.Round))
+                    drawPath(
+                        path,
+                        Color.White,
+                        style = Stroke(width = outline * 2, join = StrokeJoin.Round)
+                    )
                     drawPath(path, color)
                     var x = if (placed.right) box.left + pad else box.left + tip + pad
                     if (exp != null) {
-                        drawExpChip(exp, Offset(x, box.top + pad / 2), chipW, time.size.height.toFloat())
+                        drawExpChip(
+                            exp,
+                            Offset(x, box.top + pad / 2),
+                            chipW,
+                            time.size.height.toFloat()
+                        )
                         x += chipW + pad / 2
                     }
                     drawText(time, topLeft = Offset(x, box.top + pad / 2))
@@ -124,26 +178,33 @@ internal fun TerminalClockLayer(
     }
 }
 
-/** Whether a sign's [box] (screen) lies on any drawn track. */
-private fun onTrack(box: Rect, tracks: List<List<Offset>>, scale: Float, o0: Offset): Boolean {
-    val near = box.inflate(box.width + box.height)
-    for (line in tracks) {
-        var prev = line[0] * scale + o0
+/** Skip whole tracks before testing their individual bends. */
+private fun onTrack(box: Rect, tracks: List<MapGeometry.Track>): Boolean {
+    for (track in tracks) {
+        if (!box.intersectsTrack(track.bounds)) continue
+        val line = track.points
         for (i in 1 until line.size) {
-            val next = line[i] * scale + o0
-            val outside = (prev.x < near.left && next.x < near.left) || (prev.x > near.right && next.x > near.right) ||
-                (prev.y < near.top && next.y < near.top) || (prev.y > near.bottom && next.y > near.bottom)
-            if (!outside && TerminalSign.crosses(prev, next, box)) return true
-            prev = next
+            if (TerminalSign.crosses(line[i - 1], line[i], box)) return true
         }
     }
     return false
 }
 
 /** "EXP" in red on a small white plate, before an express train's time (red on the line's colour would not read). */
-private fun DrawScope.drawExpChip(layout: TextLayoutResult, at: Offset, width: Float, height: Float) {
+private fun DrawScope.drawExpChip(
+    layout: TextLayoutResult,
+    at: Offset,
+    width: Float,
+    height: Float
+) {
     drawRoundRect(Color.White, at, Size(width, height), CornerRadius(height / 4))
-    drawText(layout, topLeft = Offset(at.x + (width - layout.size.width) / 2, at.y + (height - layout.size.height) / 2))
+    drawText(
+        layout,
+        topLeft = Offset(
+            at.x + (width - layout.size.width) / 2,
+            at.y + (height - layout.size.height) / 2
+        )
+    )
 }
 
 private val EXP_RED = Color(0xFFE53935)

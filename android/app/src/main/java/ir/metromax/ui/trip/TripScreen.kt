@@ -26,6 +26,7 @@ fun TripScreen(vm: MainViewModel, onOpenLive: () -> Unit = {}) {
     val trip by vm.trip.collectAsStateWithLifecycle()
     val offlineCity by vm.offlineTripCity.collectAsStateWithLifecycle()
     val ref = reference ?: return
+
     /** Short route (icons) instead of the detailed one. */
     var summary by rememberSaveable { mutableStateOf(false) }
     // Times are recomputed every 15 s and at every new station.
@@ -33,14 +34,19 @@ fun TripScreen(vm: MainViewModel, onOpenLive: () -> Unit = {}) {
     val route = RouteView(now, TehranClock.secondOfDay(now), summary) { summary = !summary }
 
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val active = trip
         when {
             offlineCity == ref.city -> OfflineTrip(vm, ref, route, onOpenLive)
             active != null -> ActiveTrip(vm, ref, active, route)
-            else -> TripPlanning(vm, ref, route, onOpenLive)
+            else -> {
+                TripIllustration()
+                TripPlanning(vm, ref, route, onOpenLive)
+            }
         }
     }
 }
@@ -53,5 +59,7 @@ internal fun isMetroOnly(network: MetroNetwork, origin: Place?, destination: Pla
     val destId = destination?.stationId
     val originId = origin?.stationId
     return destination == null ||
-        (destId != null && !network.isBrtStation(destId) && (origin == null || (originId != null && !network.isBrtStation(originId))))
+            (destId != null && !network.isBrtStation(destId) && (origin == null || (originId != null && !network.isBrtStation(
+                originId
+            ))))
 }

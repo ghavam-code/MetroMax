@@ -11,7 +11,8 @@ class BuildExpiryTest {
     @Test
     fun everyVersionHasItsOwnEndAtMidnightInTehran() {
         // The day is set per version in app/build.gradle.kts (expiresOn); the build refuses a past one.
-        val end = Instant.ofEpochMilli(BuildExpiry.EXPIRES_AT_MS).atZone(java.time.ZoneId.of("Asia/Tehran"))
+        val end = Instant.ofEpochMilli(BuildExpiry.EXPIRES_AT_MS)
+            .atZone(java.time.ZoneId.of("Asia/Tehran"))
         assertEquals(0, end.toLocalTime().toSecondOfDay())
         assertTrue(System.currentTimeMillis() < BuildExpiry.EXPIRES_AT_MS)
     }

@@ -40,9 +40,15 @@ object MissionEngine {
         if (tag in state.seen) return state
         var progress = state.progress
         for (def in defs) {
-            if (def.kind != kind || def.needsServer || !AccessPolicy.allows(level, def.feature)) continue
+            if (def.kind != kind || def.needsServer || !AccessPolicy.allows(
+                    level,
+                    def.feature
+                )
+            ) continue
             val p = current(state, def, now)
-            if (p.claimed) { progress = progress + (def.id to p); continue }
+            if (p.claimed) {
+                progress = progress + (def.id to p); continue
+            }
             progress = progress + (def.id to p.copy(count = minOf(def.target, p.count + 1)))
         }
         return state.copy(progress = progress, seen = (state.seen + tag).takeLast(KEEP_EVENTS))
@@ -54,7 +60,12 @@ object MissionEngine {
     }
 
     /** The points of a finished mission and the state with it marked claimed; null when it cannot be claimed now. */
-    fun claim(state: MissionState, def: MissionDef, level: Access, now: Long): Pair<MissionState, Int>? {
+    fun claim(
+        state: MissionState,
+        def: MissionDef,
+        level: Access,
+        now: Long
+    ): Pair<MissionState, Int>? {
         val v = view(state, def, level, now)
         if (!v.claimable) return null
         val p = current(state, def, now)

@@ -6,14 +6,21 @@ import kotlinx.coroutines.flow.StateFlow
  * A chat room: the people on one train (same line, same scheduled train, same day), or,
  * while the train is not identified yet, the people at one station.
  */
-data class ChatRoom(val id: String, val kind: Kind, val lineId: String?, val stationId: Int?, val tripNo: Int?) {
+data class ChatRoom(
+    val id: String,
+    val kind: Kind,
+    val lineId: String?,
+    val stationId: Int?,
+    val tripNo: Int?
+) {
     enum class Kind { TRAIN, STATION }
 
     companion object {
         fun train(day: String, lineId: String, tripNo: Int) =
             ChatRoom("train:$day:$lineId:$tripNo", Kind.TRAIN, lineId, null, tripNo)
 
-        fun station(day: String, stationId: Int) = ChatRoom("station:$day:$stationId", Kind.STATION, null, stationId, null)
+        fun station(day: String, stationId: Int) =
+            ChatRoom("station:$day:$stationId", Kind.STATION, null, stationId, null)
     }
 }
 
@@ -43,12 +50,16 @@ interface ChatTransport {
     val connected: StateFlow<Boolean>
     val messages: StateFlow<List<ChatMessage>>
     fun send(room: ChatRoom, text: String, sender: String, avatar: Int = 1, rankTitle: String = "")
+
     /** Deletes every message (the ride is over). */
     fun clearAll()
+
     /** Deletes the messages of one room (left by the user, or replaced by another). */
     fun clearRoom(roomId: String)
+
     /** [room] is joined (null: none), with the chat [onScreen] or not; a network transport reads the room meanwhile. */
     fun watching(room: ChatRoom?, onScreen: Boolean) {}
+
     /** Someone else's message reported as offensive (only a network transport can pass it on). */
     fun report(message: ChatMessage) {}
 }

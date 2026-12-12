@@ -1,29 +1,28 @@
 package ir.metromax.ui.map
 
-import ir.metromax.model.CityMap
-import ir.metromax.model.City
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
-import android.graphics.Bitmap
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import ir.metromax.model.City
+import ir.metromax.model.CityMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.DataInputStream
+import java.io.IOException
 import java.util.zip.InflaterInputStream
 import kotlin.math.floor
-import android.graphics.Canvas
-import java.io.IOException
 
 /** A place name on the city map (a district, a town); [kind] 0 = city ... 4 = quarter. */
 class MapPlace(val kind: Int, val x: Float, val y: Float, val name: String)
@@ -48,7 +47,13 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
      * Draws the layers that matter at [scale] (pixels per metre) into the world rectangle [view],
      * on the canvas already translated and scaled to the world. Widths and colours per layer.
      */
-    private fun draw(canvas: Canvas, scale: Float, view: Rect, widthsPx: List<Float>, colors: List<Int>) {
+    private fun draw(
+        canvas: Canvas,
+        scale: Float,
+        view: Rect,
+        widthsPx: List<Float>,
+        colors: List<Int>
+    ) {
         for ((i, layer) in layers.withIndex()) {
             if (scale < MIN_SCALE[i]) break
             paint.color = colors[i]
@@ -68,39 +73,56 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
      * re-issued every frame (150 ms a frame, Nov 2026); a picture costs a frame nothing. When the
      * view settles, a new, sharp picture is drawn.
      */
-    suspend fun render(scale: Float, origin: Offset, size: Size, widthsPx: List<Float>, colors: List<Int>): RenderedBase =
+    suspend fun render(
+        scale: Float,
+        origin: Offset,
+        size: Size,
+        widthsPx: List<Float>,
+        colors: List<Int>
+    ): RenderedBase =
         withContext(Dispatchers.Default) {
             val margin = size.width * MARGIN
             val q = QUALITY
             val bitmap = Bitmap.createBitmap(
-                ((size.width + 2 * margin) * q).toInt().coerceAtLeast(1), ((size.height + 2 * margin) * q).toInt().coerceAtLeast(1),
+                ((size.width + 2 * margin) * q).toInt().coerceAtLeast(1),
+                ((size.height + 2 * margin) * q).toInt().coerceAtLeast(1),
                 Bitmap.Config.ARGB_8888,
             )
             val canvas = Canvas(bitmap)
             canvas.scale(q, q)
             canvas.translate(margin + origin.x, margin + origin.y)
             canvas.scale(scale, scale)
-            val view = Rect((-margin - origin.x) / scale, (-margin - origin.y) / scale,
-                (size.width + margin - origin.x) / scale, (size.height + margin - origin.y) / scale)
+            val view = Rect(
+                (-margin - origin.x) / scale, (-margin - origin.y) / scale,
+                (size.width + margin - origin.x) / scale, (size.height + margin - origin.y) / scale
+            )
             draw(canvas, scale, view, widthsPx, colors)
             RenderedBase(bitmap.asImageBitmap(), scale, origin, margin, q, bitmap)
         }
 
     /** A drawn picture of the roads and the scale and screen position of the world origin it was drawn at. */
     class RenderedBase(
-        val image: ImageBitmap, val scale: Float, val origin: Offset, val margin: Float, val quality: Float,
+        val image: ImageBitmap,
+        val scale: Float,
+        val origin: Offset,
+        val margin: Float,
+        val quality: Float,
         private val bitmap: Bitmap? = null,
     ) {
         /** Frees the pixels at once (several megabytes) instead of waiting for the garbage collector. */
-        fun release() { bitmap?.takeIf { !it.isRecycled }?.recycle() }
+        fun release() {
+            bitmap?.takeIf { !it.isRecycled }?.recycle()
+        }
     }
 
     companion object {
         /** Pixels per metre from which a layer is drawn: main roads always, small streets deep in. */
         val MIN_SCALE = floatArrayOf(0f, 0.012f, 0.03f, 0.08f)
         const val CELL_M = 2_000f
+
         /** The picture reaches this far past the screen (fraction of its width) so a pan shows no gap. */
         private const val MARGIN = 0.35f
+
         /** Drawn at this fraction of the screen's resolution: the roads are faint, thin lines. */
         private const val QUALITY = 0.8f
 
@@ -108,11 +130,17 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
         fun key(cx: Int, cy: Int): Long = (cx.toLong() shl 32) xor (cy.toLong() and 0xFFFFFFFFL)
 
         /** Reads the packed file (see tools/metro_tools/basemap.py for the format). */
-        fun load(context: Context, city: City): BaseMap? = try {
+        fun load(context: Context, city: City, placesOnly: Boolean = false): BaseMap? = try {
             context.assets.open(city.map.roadsAsset).use { raw ->
-                DataInputStream(BufferedInputStream(InflaterInputStream(raw), 1 shl 16)).use { inp -> read(inp) }
+                DataInputStream(
+                    BufferedInputStream(
+                        InflaterInputStream(raw),
+                        1 shl 16
+                    )
+                ).use { inp -> read(inp, placesOnly) }
             }
         } catch (e: IOException) {
+            android.util.Log.w("BaseMap", "Could not read city map", e)
             null
         }
 
@@ -130,15 +158,20 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
 
         private fun readIntLE(inp: DataInputStream): Int = Integer.reverseBytes(inp.readInt())
 
-        private fun read(inp: DataInputStream): BaseMap {
+        private fun read(inp: DataInputStream, placesOnly: Boolean): BaseMap {
             val magic = ByteArray(4).also { inp.readFully(it) }
             check(String(magic) == "MBM1") { "not a map file" }
             val layerCount = inp.readUnsignedByte()
             val layers = List(layerCount) {
                 val polylines = readIntLE(inp)
                 val cells = HashMap<Long, FloatList>()
-                repeat(polylines) {
+                repeat(polylines) road@{
                     val n = readVarint(inp).toInt()
+                    // Search only needs the final labels. Skip road coordinates without allocating line geometry.
+                    if (placesOnly) {
+                        repeat(n) { readVarint(inp); readVarint(inp) }
+                        return@road
+                    }
                     var x = 0L
                     var y = 0L
                     var px = 0f
@@ -150,7 +183,12 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
                         val fy = y / 10f
                         if (k > 0) {
                             // The segment belongs to the cell of its middle.
-                            val cell = cells.getOrPut(key(cellOf((fx + px) / 2), cellOf((fy + py) / 2))) { FloatList() }
+                            val cell = cells.getOrPut(
+                                key(
+                                    cellOf((fx + px) / 2),
+                                    cellOf((fy + py) / 2)
+                                )
+                            ) { FloatList() }
                             cell.add(px); cell.add(py); cell.add(fx); cell.add(fy)
                         }
                         px = fx
@@ -201,5 +239,6 @@ private class FloatList {
         if (size == data.size) data = data.copyOf(size * 2)
         data[size++] = v
     }
+
     fun toArray(): FloatArray = data.copyOf(size)
 }

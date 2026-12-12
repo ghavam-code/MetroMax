@@ -5,14 +5,17 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MetroPartTest {
-    private fun ride(line: String, vararg stations: Int) = Leg.Ride(line, stations.toList(), waitSeconds = 60, rideSeconds = 120)
+    private fun ride(line: String, vararg stations: Int) =
+        Leg.Ride(line, stations.toList(), waitSeconds = 60, rideSeconds = 120)
+
     private fun walk() = Leg.Walk("a", "b", 200, 160)
     private val isMetro = { line: String -> line.startsWith("m") }
 
     @Test
     fun a_change_of_line_does_not_end_the_metro_part() {
         // Mahdiyeh is where line m3 meets m7: the trip must go on past it, to the end of the second ride.
-        val way = PlannedWay(listOf(walk(), ride("m3", 1, 2, 94), ride("m7", 94, 95, 96, 97), walk()))
+        val way =
+            PlannedWay(listOf(walk(), ride("m3", 1, 2, 94), ride("m7", 94, 95, 96, 97), walk()))
         val part = way.metroPart(isMetro)!!
         assertEquals(1, part.from)
         assertEquals(97, part.to)

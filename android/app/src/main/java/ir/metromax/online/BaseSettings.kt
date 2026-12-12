@@ -2,22 +2,25 @@ package ir.metromax.online
 
 import ir.metromax.profile.Feature
 import ir.metromax.profile.Need
+import ir.metromax.profile.ProPlan
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.booleanOrNull
-import ir.metromax.profile.ProPlan
 
 /**
  * The server's settings (table base_setting: one row per setting, owner Dec 2026). A name the app does not know is
  * ignored and a row that is missing falls back to the app's own default, so the server can never break the app.
  */
-data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), private val texts: Map<String, String> = emptyMap(),
-    val subscriptionPlans: List<ProPlan> = ir.metromax.profile.ProPlans.all) {
+data class BaseSettings(
+    private val ints: Map<String, Long> = emptyMap(),
+    private val texts: Map<String, String> = emptyMap(),
+    val subscriptionPlans: List<ProPlan> = ir.metromax.profile.ProPlans.all
+) {
     private val hasPolicy = (ints.keys + texts.keys).any {
         it.startsWith("IsActive_") || it.startsWith("Subscription_") || it.startsWith("Account_")
     }
@@ -31,34 +34,48 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
         if (!hasPolicy) {
             if (feature == Feature.WALLET_PAY && !walletEnabled) null else feature.need
         } else {
-            val level = when (account) { "NotVerify" -> 0; "Verify_1" -> 1; "Verify_2" -> 2; "Verify_3" -> 3; else -> -1 }
-            Need.entries.firstOrNull { active == 1L && sub in setOf("free", "pro") && it.pro == (sub == "pro") && it.kyc == level }
+            val level = when (account) {
+                "NotVerify" -> 0; "Verify_1" -> 1; "Verify_2" -> 2; "Verify_3" -> 3; else -> -1
+            }
+            Need.entries.firstOrNull {
+                active == 1L && sub in setOf(
+                    "free",
+                    "pro"
+                ) && it.pro == (sub == "pro") && it.kyc == level
+            }
         }
     }
 
     /** A truncated server response must never replace a complete settings snapshot on the phone. */
-    internal fun completeSnapshot(): Boolean = PRO_FOR_ALL in ints && VersionReminder.valid(texts["min_version_Mandatory"]) &&
-        VersionReminder.valid(texts["min_version_Optional"]) &&
-        Feature.entries.all { f ->
-            "Subscription_${f.setting}" in texts && "Account_${f.setting}" in texts && "IsActive_${f.setting}" in ints
-        }
+    internal fun completeSnapshot(): Boolean =
+        PRO_FOR_ALL in ints && VersionReminder.valid(texts["min_version_Mandatory"]) &&
+                VersionReminder.valid(texts["min_version_Optional"]) &&
+                Feature.entries.all { f ->
+                    "Subscription_${f.setting}" in texts && "Account_${f.setting}" in texts && "IsActive_${f.setting}" in ints
+                }
 
-    val companionCount: Int get() = if (int("IsActive_Companions", int("local_companions_enabled", 1)) == 1L)
-        int("local_companions_count", 2).coerceIn(2, 3).toInt() else 0
+    val companionCount: Int
+        get() = if (int("IsActive_Companions", int("local_companions_enabled", 1)) == 1L)
+            int("local_companions_count", 2).coerceIn(2, 3).toInt() else 0
     val minVersion: Int get() = int(MIN_VERSION, 0).toInt()
-    val minimumRunnableVersion: String? get() = texts["min_version_Optional"] ?: texts["min_version_runable_app"]
+    val minimumRunnableVersion: String?
+        get() = texts["min_version_Optional"] ?: texts["min_version_runable_app"]
+
     /** Runtime release gate. The optional numeric policy also applies at the main entry point. */
     fun requiresUpdate(includeVersionCode: Boolean = false): Boolean =
         !ir.metromax.BuildConfig.DEBUG && (updateRequired(ir.metromax.BuildConfig.VERSION_NAME) ||
-            (includeVersionCode && minVersion > ir.metromax.BuildConfig.VERSION_CODE))
+                (includeVersionCode && minVersion > ir.metromax.BuildConfig.VERSION_CODE))
 
-    fun updateRequired(version: String): Boolean = VersionReminder.below(version, texts["min_version_Mandatory"])
+    fun updateRequired(version: String): Boolean =
+        VersionReminder.below(version, texts["min_version_Mandatory"])
+
     val sendRecentBugs: Boolean get() = int("Send_100_Recently_BugApp_to_Server", 0) == 1L
     val chatEnabled: Boolean get() = int("IsActive_ChatGame", int(CHAT_ENABLED, 1)) == 1L
     val gamesEnabled: Boolean get() = int("IsActive_Game", int(GAMES_ENABLED, 1)) == 1L
     val walletEnabled: Boolean get() = int("IsActive_WalletPay", int(WALLET_ENABLED, 0)) == 1L
     val maintenance: Boolean get() = int(MAINTENANCE, 0) != 0L
     val maintenanceText: String get() = texts[MAINTENANCE].orEmpty()
+
     /** The free period: the Pro features for everyone (verifying still needs a bought subscription). */
     val proForAll: Boolean get() = int(PRO_FOR_ALL, int("pro_for_all", 0)) == 1L
 
@@ -71,6 +88,7 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
         const val WALLET_ENABLED = "wallet_enabled"
         const val MAINTENANCE = "maintenance"
         const val PRO_FOR_ALL = "Skipping_pro_and_enable_pro_for_all"
+
         /** 1: chat goes through the server (0: kept on the phone). */
         const val CHAT_ONLINE = "chat_online"
 
@@ -82,7 +100,8 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
         internal fun decoded(text: String): BaseSettings? = runCatching {
             val payload = json.parseToJsonElement(text)
             val snapshot = payload as? JsonObject
-            val rows = if (snapshot == null) payload as JsonArray else snapshot.getValue("settings") as JsonArray
+            val rows =
+                if (snapshot == null) payload as JsonArray else snapshot.getValue("settings") as JsonArray
             val ints = HashMap<String, Long>()
             val texts = HashMap<String, String>()
             for (row in rows) {
@@ -97,8 +116,17 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
                 val section = row.jsonObject
                 val key = section.getValue("section_key").jsonPrimitive.content
                 require(seen.add(key))
-                ints["IsActive_$key"] = if (requireNotNull(section.getValue("is_active").jsonPrimitive.booleanOrNull)) 1 else 0
-                texts["Subscription_$key"] = section.getValue("subscription").jsonPrimitive.content.also { require(it in setOf("free", "pro")) }
+                ints["IsActive_$key"] =
+                    if (requireNotNull(section.getValue("is_active").jsonPrimitive.booleanOrNull)) 1 else 0
+                texts["Subscription_$key"] =
+                    section.getValue("subscription").jsonPrimitive.content.also {
+                        require(
+                            it in setOf(
+                                "free",
+                                "pro"
+                            )
+                        )
+                    }
                 texts["Account_$key"] = section.getValue("account").jsonPrimitive.content.also {
                     require(it in setOf("NotVerify", "Verify_1", "Verify_2", "Verify_3"))
                 }
@@ -109,7 +137,9 @@ data class BaseSettings(private val ints: Map<String, Long> = emptyMap(), privat
                 val id = plan.getValue("plan_id").jsonPrimitive.content
                 require(ids.add(id))
                 if (!requireNotNull(plan.getValue("is_active").jsonPrimitive.booleanOrNull)) return@mapNotNull null
-                fun number(key: String) = requireNotNull(plan.getValue(key).jsonPrimitive.longOrNull)
+                fun number(key: String) =
+                    requireNotNull(plan.getValue(key).jsonPrimitive.longOrNull)
+
                 val months = number("duration_months").also { require(it in 1..120) }
                 val price = number("price_toman").also { require(it in 30..1_000_000_000) }
                 val purchase = number("purchase_discount_percent").also { require(it in 0..100) }

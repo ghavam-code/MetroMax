@@ -56,17 +56,25 @@ class BrtTracker(
 
     fun onFix(fix: GpsFix?, now: Long): EngineUpdate {
         val usable = fix != null && now - fix.timeMillis in 0..config.maxAgeMillis &&
-            fix.accuracyM in 0f..config.maxAccuracyM
+                fix.accuracyM in 0f..config.maxAccuracyM
         // A dropout or a jammed receiver: the last stop is held and nothing is announced.
-        if (!usable) return EngineUpdate(estimate(now, null, MotionState.UNKNOWN).also { last = it }, emptyList())
+        if (!usable) return EngineUpdate(estimate(now, null, MotionState.UNKNOWN).also {
+            last = it
+        }, emptyList())
         fix!!
-        val motion = fix.speedMps?.let { if (it < STANDING_MPS) MotionState.STILL else MotionState.MOVING } ?: MotionState.UNKNOWN
+        val motion =
+            fix.speedMps?.let { if (it < STANDING_MPS) MotionState.STILL else MotionState.MOVING }
+                ?: MotionState.UNKNOWN
         val events = mutableListOf<EngineEvent>()
         if (current == null) {
             locate(fix)
             current?.let { station ->
                 arrivedAt = now
-                events += EngineEvent.Arrived(station, trips.progress()?.nextStationId, trips.progress())
+                events += EngineEvent.Arrived(
+                    station,
+                    trips.progress()?.nextStationId,
+                    trips.progress()
+                )
             }
         }
         var approach: Candidate? = null
@@ -78,7 +86,12 @@ class BrtTracker(
             val toNext = distance(fix, next.stationId)
             // After a gap the bus may be past the next stop already.
             val passed = ahead.take(config.lookAhead).drop(1)
-                .lastOrNull { distance(fix, it.stationId) <= config.skipM && distance(fix, it.stationId) < toNext }
+                .lastOrNull {
+                    distance(fix, it.stationId) <= config.skipM && distance(
+                        fix,
+                        it.stationId
+                    ) < toNext
+                }
             val target = passed ?: next
             val d = distance(fix, target.stationId)
             // Stops can be nearer each other than 300 m: judged only once the bus is on its way to the next one.
@@ -96,8 +109,14 @@ class BrtTracker(
      * metro's engine never hears of it: owner, Dec 2026, a bus stop mark once put the metro trip off its route).
      */
     fun confirmStation(stationId: Int, now: Long): EngineUpdate {
-        if (stationId !in network.stationById || stationId == current) return EngineUpdate(last, emptyList())
-        val events = arrive(stationId, now).map { if (it is EngineEvent.Arrived) it.copy(byUser = true) else it }
+        if (stationId !in network.stationById || stationId == current) return EngineUpdate(
+            last,
+            emptyList()
+        )
+        val events = arrive(
+            stationId,
+            now
+        ).map { if (it is EngineEvent.Arrived) it.copy(byUser = true) else it }
         last = estimate(now, null, last.motion)
         return EngineUpdate(last, events)
     }
@@ -107,7 +126,7 @@ class BrtTracker(
         distance > config.approachM -> 0.0
         distance <= config.arriveM -> 1.0
         else -> config.approachProbability +
-            (1.0 - config.approachProbability) * (config.approachM - distance) / (config.approachM - config.arriveM)
+                (1.0 - config.approachProbability) * (config.approachM - distance) / (config.approachM - config.arriveM)
     }
 
     private fun locate(fix: GpsFix) {
@@ -130,7 +149,11 @@ class BrtTracker(
         )
         tripEvents.forEach {
             when (it) {
-                is TripEvent.PreAlarm -> events += EngineEvent.PreAlarm(it.destinationId, it.stopsLeft)
+                is TripEvent.PreAlarm -> events += EngineEvent.PreAlarm(
+                    it.destinationId,
+                    it.stopsLeft
+                )
+
                 is TripEvent.DestinationReached -> events += EngineEvent.DestinationReached(it.destinationId)
                 is TripEvent.OffRoute -> Unit
             }
@@ -139,17 +162,28 @@ class BrtTracker(
     }
 
     private fun distance(fix: GpsFix, stationId: Int): Double =
-        positions[stationId]?.let { (lat, lon) -> distanceM(fix.lat, fix.lon, lat, lon) } ?: Double.MAX_VALUE
+        positions[stationId]?.let { (lat, lon) -> distanceM(fix.lat, fix.lon, lat, lon) }
+            ?: Double.MAX_VALUE
 
     private fun estimate(now: Long, approach: Candidate?, motion: MotionState): Estimate {
         val progress = trips.progress()
         val here = current
         return Estimate(
-            timeMillis = now, stationId = here, probability = if (here != null) 1.0 else 0.0, previousStationId = previous,
-            nextStationId = progress?.nextStationId, candidates = listOfNotNull(approach), motion = motion,
-            knownServing = 0, unknownServing = 0, trip = progress, confirmStationId = null,
-            lineId = progress?.plan?.getOrNull(1)?.lineId, arrivedAtMillis = arrivedAt,
-            source = PositionSource.GPS, surfaceApproach = approach,
+            timeMillis = now,
+            stationId = here,
+            probability = if (here != null) 1.0 else 0.0,
+            previousStationId = previous,
+            nextStationId = progress?.nextStationId,
+            candidates = listOfNotNull(approach),
+            motion = motion,
+            knownServing = 0,
+            unknownServing = 0,
+            trip = progress,
+            confirmStationId = null,
+            lineId = progress?.plan?.getOrNull(1)?.lineId,
+            arrivedAtMillis = arrivedAt,
+            source = PositionSource.GPS,
+            surfaceApproach = approach,
         )
     }
 

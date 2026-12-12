@@ -7,7 +7,8 @@ import org.junit.Test
 
 /** Verifies a GPS gap can hold only the same stationary platform, with a bounded lifetime. */
 class SurfaceStopHoldTest {
-    @Test fun staleFixHoldsUntilItExpiresOrMovementResumes() {
+    @Test
+    fun staleFixHoldsUntilItExpiresOrMovementResumes() {
         val hold = SurfaceStopHold()
         assertFalse(hold.update(1, MotionState.STILL, 100_000, 99_000, true))
         assertTrue(hold.update(1, MotionState.STILL, 110_000, null, false))
@@ -19,7 +20,8 @@ class SurfaceStopHoldTest {
         assertFalse(hold.update(1, MotionState.STILL, 210_000, null, false))
     }
 
-    @Test fun freshFixAwayFromTheStationRevokesTheHold() {
+    @Test
+    fun freshFixAwayFromTheStationRevokesTheHold() {
         val hold = SurfaceStopHold()
         hold.update(1, MotionState.STILL, 100_000, 99_000, true)
         assertFalse(hold.update(1, MotionState.STILL, 105_000, 104_000, false))

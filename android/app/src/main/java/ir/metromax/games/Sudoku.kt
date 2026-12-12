@@ -88,6 +88,7 @@ data class SudokuDuel(
     val lastRight: Boolean = false,
 ) {
     val over: Boolean get() = board.none { it == 0 }
+
     /** Null while playing and on a tie. */
     val winner: Player? get() = if (!over || scoreFirst == scoreSecond) null else if (scoreFirst > scoreSecond) Player.FIRST else Player.SECOND
 

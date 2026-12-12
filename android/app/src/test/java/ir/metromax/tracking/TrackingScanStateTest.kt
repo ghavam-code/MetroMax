@@ -15,8 +15,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackingScanStateTest {
-    @Test fun scanPublicationPreservesAlarmAndKeepsCachedScheduleOnlyOnMetro() {
-        val schedule = ScheduleInfo(DayType.entries.first(), 0, null, emptyList(), null, emptyList())
+    @Test
+    fun scanPublicationPreservesAlarmAndKeepsCachedScheduleOnlyOnMetro() {
+        val schedule =
+            ScheduleInfo(DayType.entries.first(), 0, null, emptyList(), null, emptyList())
         val previous = TrackingState(schedule = schedule, recordedScans = 2, alarmRinging = true)
         val snapshot = RadioSnapshot(0, emptyList(), emptyList())
 

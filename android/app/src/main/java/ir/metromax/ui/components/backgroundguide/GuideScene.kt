@@ -40,18 +40,37 @@ import ir.metromax.ui.components.backgroundguide.GuidePhase.phase
 /** Scales one fixed English phone layout; animated reads stay in drawing and layer callbacks. */
 @Composable
 internal fun PhoneScene(progress: () -> Float) {
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(GuideGeometry.WIDTH / GuideGeometry.HEIGHT)) {
-        val density = Density(LocalDensity.current.density * maxWidth.value / GuideGeometry.WIDTH, fontScale = 1f)
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, LocalDensity provides density) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(GuideGeometry.WIDTH / GuideGeometry.HEIGHT)
+    ) {
+        val density = Density(
+            LocalDensity.current.density * maxWidth.value / GuideGeometry.WIDTH,
+            fontScale = 1f
+        )
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Ltr,
+            LocalDensity provides density
+        ) {
             Box(
-                Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(GuideColors.Screen)
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(GuideColors.Screen)
                     .graphicsLayer { alpha = phase(progress(), 0f, GuideTimeline.FADE_END) },
             ) {
                 Column(
-                    Modifier.fillMaxSize().padding(horizontal = GuideGeometry.INSET.dp)
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = GuideGeometry.INSET.dp)
                         .graphicsLayer {
                             alpha = 1f - GuideGeometry.DIM_ALPHA *
-                                phase(progress(), GuideTimeline.SHEET_START, GuideTimeline.SHEET_END)
+                                    phase(
+                                        progress(),
+                                        GuideTimeline.SHEET_START,
+                                        GuideTimeline.SHEET_END
+                                    )
                         },
                 ) {
                     TopBar()
@@ -61,7 +80,12 @@ internal fun PhoneScene(progress: () -> Float) {
                     Spacer(Modifier.height(GuideGeometry.CARD_GAP.dp))
                     AppList(progress)
                 }
-                BottomSheet(progress, Modifier.align(Alignment.BottomCenter).padding(GuideGeometry.INSET.dp))
+                BottomSheet(
+                    progress,
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(GuideGeometry.INSET.dp)
+                )
                 StepCaptions(progress)
                 TouchIndicator(progress)
             }
@@ -73,10 +97,18 @@ internal fun PhoneScene(progress: () -> Float) {
 @Composable
 private fun TopBar() {
     Row(
-        Modifier.fillMaxWidth().height(GuideGeometry.TOP_BAR.dp).padding(horizontal = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .height(GuideGeometry.TOP_BAR.dp)
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(23.dp), tint = GuideColors.Text)
+        Icon(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            null,
+            Modifier.size(23.dp),
+            tint = GuideColors.Text
+        )
         Spacer(Modifier.width(16.dp))
         ScreenText(R.string.oem_app_launch_title, Modifier.weight(1f), fontSize = 18)
         Icon(Icons.Filled.MoreVert, null, Modifier.size(23.dp), tint = GuideColors.Text)
@@ -87,8 +119,11 @@ private fun TopBar() {
 @Composable
 private fun SearchPill() {
     Row(
-        Modifier.fillMaxWidth().height(GuideGeometry.SEARCH.dp)
-            .background(GuideColors.Search, RoundedCornerShape(24.dp)).padding(horizontal = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .height(GuideGeometry.SEARCH.dp)
+            .background(GuideColors.Search, RoundedCornerShape(24.dp))
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Search, null, Modifier.size(16.dp), tint = GuideColors.Muted)
@@ -101,21 +136,30 @@ private fun SearchPill() {
 @Composable
 private fun StepCaptions(progress: () -> Float) {
     Column(
-        Modifier.fillMaxWidth().offset(y = (GuideGeometry.TOP_BAR + GuideGeometry.SEARCH + 6f).dp)
+        Modifier
+            .fillMaxWidth()
+            .offset(y = (GuideGeometry.TOP_BAR + GuideGeometry.SEARCH + 6f).dp)
             .padding(horizontal = 14.dp),
     ) {
         ScreenText(
             R.string.oem_guide_step1_title,
-            Modifier.fillMaxWidth().height(22.dp).graphicsLayer {
-                alpha = phase(progress(), GuideTimeline.STEP_ONE_START, GuideTimeline.STEP_ONE_END)
-            },
+            Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .graphicsLayer {
+                    alpha =
+                        phase(progress(), GuideTimeline.STEP_ONE_START, GuideTimeline.STEP_ONE_END)
+                },
             GuideColors.Red, fontSize = 13, persian = true,
         )
         ScreenText(
             R.string.oem_guide_step2_title,
-            Modifier.fillMaxWidth().height(22.dp).graphicsLayer {
-                alpha = phase(progress(), GuideTimeline.SHEET_END, GuideTimeline.STEP_TWO_END)
-            },
+            Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .graphicsLayer {
+                    alpha = phase(progress(), GuideTimeline.SHEET_END, GuideTimeline.STEP_TWO_END)
+                },
             GuideColors.Green, fontSize = 13, persian = true,
         )
     }
@@ -124,7 +168,12 @@ private fun StepCaptions(progress: () -> Float) {
 /** Shortened English paragraphs preserve the real screen's spacing and grey text. */
 @Composable
 private fun Descriptions() {
-    Column(Modifier.fillMaxWidth().height(GuideGeometry.DESCRIPTION.dp).padding(horizontal = 10.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .height(GuideGeometry.DESCRIPTION.dp)
+            .padding(horizontal = 10.dp)
+    ) {
         ScreenText(R.string.oem_launch_description, color = GuideColors.Muted, fontSize = 12)
         Spacer(Modifier.height(8.dp))
         ScreenText(R.string.oem_manual_description, color = GuideColors.Muted, fontSize = 12)
@@ -134,9 +183,15 @@ private fun Descriptions() {
 /** The global switch remains off; only MetroMax changes while the neighbouring apps remain on. */
 @Composable
 private fun AppList(progress: () -> Float) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GuideColors.Card)) {
+    Column(Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(14.dp))
+        .background(GuideColors.Card)) {
         Row(
-            Modifier.fillMaxWidth().height(GuideGeometry.CARD_HEADER.dp).padding(horizontal = 12.dp),
+            Modifier
+                .fillMaxWidth()
+                .height(GuideGeometry.CARD_HEADER.dp)
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ScreenText(R.string.oem_manage_all_automatically, Modifier.weight(1f), fontSize = 14)
@@ -154,10 +209,18 @@ private fun AppList(progress: () -> Float) {
 @Composable
 private fun AppRow(name: Int, iconColor: Color, progress: () -> Float, metro: Boolean = false) {
     Row(
-        Modifier.fillMaxWidth().height(GuideGeometry.APP_ROW.dp).padding(horizontal = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .height(GuideGeometry.APP_ROW.dp)
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(32.dp).background(iconColor, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(32.dp)
+                .background(iconColor, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
             if (metro) Icon(Icons.Filled.Train, null, Modifier.size(24.dp), tint = Color.Black)
         }
         Spacer(Modifier.width(16.dp))
@@ -166,20 +229,44 @@ private fun AppRow(name: Int, iconColor: Color, progress: () -> Float, metro: Bo
             Spacer(Modifier.height(4.dp))
             Box {
                 ScreenText(
-                    R.string.oem_manage_automatically, Modifier.graphicsLayer {
-                        alpha = if (metro) 1f - phase(progress(), GuideTimeline.APP_OFF_START, GuideTimeline.APP_OFF_END) else 1f
-                    }, GuideColors.Muted, fontSize = 12,
+                    R.string.oem_manage_automatically,
+                    Modifier.graphicsLayer {
+                        alpha = if (metro) 1f - phase(
+                            progress(),
+                            GuideTimeline.APP_OFF_START,
+                            GuideTimeline.APP_OFF_END
+                        ) else 1f
+                    },
+                    GuideColors.Muted, fontSize = 12,
                 )
                 if (metro) ScreenText(
-                    R.string.oem_manage_manually_english, Modifier.graphicsLayer {
-                        alpha = phase(progress(), GuideTimeline.APP_OFF_START, GuideTimeline.APP_OFF_END)
-                    }, GuideColors.Muted, fontSize = 12,
+                    R.string.oem_manage_manually_english,
+                    Modifier.graphicsLayer {
+                        alpha = phase(
+                            progress(),
+                            GuideTimeline.APP_OFF_START,
+                            GuideTimeline.APP_OFF_END
+                        )
+                    },
+                    GuideColors.Muted, fontSize = 12,
                 )
             }
         }
         SwitchView(
-            on = { if (metro) 1f - phase(progress(), GuideTimeline.APP_OFF_START, GuideTimeline.APP_OFF_END) else 1f },
-            ring = { if (metro) phase(progress(), GuideTimeline.APPROACH_END, GuideTimeline.APP_OFF_START) else 0f },
+            on = {
+                if (metro) 1f - phase(
+                    progress(),
+                    GuideTimeline.APP_OFF_START,
+                    GuideTimeline.APP_OFF_END
+                ) else 1f
+            },
+            ring = {
+                if (metro) phase(
+                    progress(),
+                    GuideTimeline.APPROACH_END,
+                    GuideTimeline.APP_OFF_START
+                ) else 0f
+            },
             ringColor = GuideColors.Red,
         )
     }

@@ -59,11 +59,16 @@ data class Morris(
 
     /** After a piece landed on [point]: a line of three asks for a capture, else the turn passes. */
     private fun after(newBoard: List<Player?>, point: Int): Morris =
-        if (inLine(newBoard, point) && newBoard.any { it == turn.other }) copy(board = newBoard, selected = null, removing = true)
+        if (inLine(newBoard, point) && newBoard.any { it == turn.other }) copy(
+            board = newBoard,
+            selected = null,
+            removing = true
+        )
         else endTurn(newBoard, this)
 
     private fun endTurn(newBoard: List<Player?>, from: Morris): Morris {
-        val next = from.copy(board = newBoard, turn = from.turn.other, selected = null, removing = false)
+        val next =
+            from.copy(board = newBoard, turn = from.turn.other, selected = null, removing = false)
         return if (next.lost(next.turn)) next.copy(winner = from.turn) else next
     }
 
@@ -89,7 +94,12 @@ data class Morris(
         /** The sixteen lines of three: the sides of the three squares and the four lines crossing them. */
         val LINES: List<List<Int>> = (0..2).flatMap { ring ->
             val base = ring * 8
-            listOf(listOf(0, 1, 2), listOf(2, 3, 4), listOf(4, 5, 6), listOf(6, 7, 0)).map { side -> side.map { base + it } }
+            listOf(
+                listOf(0, 1, 2),
+                listOf(2, 3, 4),
+                listOf(4, 5, 6),
+                listOf(6, 7, 0)
+            ).map { side -> side.map { base + it } }
         } + listOf(1, 3, 5, 7).map { listOf(it, it + 8, it + 16) }
 
         fun neighbours(point: Int): List<Int> = LINES.flatMap { line ->

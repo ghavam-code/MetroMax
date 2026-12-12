@@ -86,7 +86,10 @@ data class CellStationEntity(
     @ColumnInfo(name = "route_id") val routeId: String?,
 )
 
-@Entity(tableName = "neighbor_station", primaryKeys = ["mcc", "mnc", "rat", "arfcn", "pci", "station_id"])
+@Entity(
+    tableName = "neighbor_station",
+    primaryKeys = ["mcc", "mnc", "rat", "arfcn", "pci", "station_id"]
+)
 data class NeighborStationEntity(
     val mcc: String,
     val mnc: String,

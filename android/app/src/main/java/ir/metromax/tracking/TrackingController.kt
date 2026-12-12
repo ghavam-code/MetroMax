@@ -1,18 +1,18 @@
 package ir.metromax.tracking
 
-import ir.metromax.tracking.contract.TrackingActions
-
-import ir.metromax.tracking.contract.FeedbackRequest
-import ir.metromax.tracking.contract.MissedStops
-import ir.metromax.tracking.contract.TrackingProblem
-import ir.metromax.tracking.contract.TrackingState
-import ir.metromax.tracking.contract.TrackingMode
-import ir.metromax.BuildExpiry
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
+import ir.metromax.BuildExpiry
 import ir.metromax.data.journal.MarkKind
 import ir.metromax.engine.Trip
+import ir.metromax.tracking.contract.FeedbackRequest
+import ir.metromax.tracking.contract.MissedStops
+import ir.metromax.tracking.contract.TrackingActions
+import ir.metromax.tracking.contract.TrackingMode
+import ir.metromax.tracking.contract.TrackingProblem
+import ir.metromax.tracking.contract.TrackingState
+import ir.metromax.update.Integrity
 import ir.metromax.util.Permissions
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -22,17 +22,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import ir.metromax.update.Integrity
 
 sealed interface TrackingCommand {
     /** Answer to a [FeedbackRequest]; [correctedStationId] = where the user really is (optional). */
-    data class Feedback(val stationId: Int, val correct: Boolean, val correctedStationId: Int? = null) : TrackingCommand
+    data class Feedback(
+        val stationId: Int,
+        val correct: Boolean,
+        val correctedStationId: Int? = null
+    ) : TrackingCommand
 
     /** The line the user is collecting data on (a bus line wants the satellite receiver on). */
     data class SurveyLine(val lineId: String?) : TrackingCommand
 
     /** The user states where they are; [kind] is one of [MarkKind]. */
-    data class Mark(val stationId: Int, val kind: String, val lineId: String? = null) : TrackingCommand
+    data class Mark(val stationId: Int, val kind: String, val lineId: String? = null) :
+        TrackingCommand
 
     /** Free text (or a quick tag) the user reports during the ride; logged with time and place. */
     data class Note(val text: String) : TrackingCommand
@@ -52,7 +56,8 @@ class TrackingController(private val context: Context) {
 
     // A channel (not a SharedFlow) so commands sent while the service is still starting
     // are buffered until it collects them.
-    private val _commands = Channel<TrackingCommand>(capacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val _commands =
+        Channel<TrackingCommand>(capacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val commands: Flow<TrackingCommand> = _commands.receiveAsFlow()
 
     fun start(mode: TrackingMode) {
@@ -74,7 +79,8 @@ class TrackingController(private val context: Context) {
      * ends when neither is left. Without [feature]: everything.
      */
     fun stop(feature: TrackingMode? = null) {
-        val intent = Intent(context, TrackingService::class.java).setAction(TrackingActions.ACTION_STOP)
+        val intent =
+            Intent(context, TrackingService::class.java).setAction(TrackingActions.ACTION_STOP)
         feature?.let { intent.putExtra(TrackingActions.EXTRA_MODE, it.name) }
         context.startService(intent)
     }
@@ -86,13 +92,21 @@ class TrackingController(private val context: Context) {
     }
 
     fun stopAlarm() {
-        context.startService(Intent(context, TrackingService::class.java).setAction(TrackingActions.ACTION_STOP_ALARM))
+        context.startService(
+            Intent(
+                context,
+                TrackingService::class.java
+            ).setAction(TrackingActions.ACTION_STOP_ALARM)
+        )
     }
 
     /** Answer to [MissedStops]: plan the way again from here, or not. */
     fun answerMissed(reroute: Boolean) {
         context.startService(
-            Intent(context, TrackingService::class.java).setAction(TrackingActions.ACTION_MISSED_ANSWER)
+            Intent(
+                context,
+                TrackingService::class.java
+            ).setAction(TrackingActions.ACTION_MISSED_ANSWER)
                 .putExtra(TrackingActions.EXTRA_REROUTE, reroute),
         )
     }

@@ -1,12 +1,9 @@
 package ir.metromax.engine
 
 import ir.metromax.model.CellObservation
-import ir.metromax.model.Line
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.MotionState
 import ir.metromax.model.Rat
-import ir.metromax.model.RadioSnapshot
-import ir.metromax.model.Route
 import ir.metromax.model.ServingKey
 import ir.metromax.model.Station
 import org.junit.Assert.assertEquals
@@ -70,16 +67,21 @@ class TrackingEngineTest : EngineFixture() {
     @Test
     fun answeringNoStopsTheQuestionUntilTheTrainMoves() {
         val weak = CellKnowledge(
-            serving = mapOf(ServingKey("432", "11", Rat.LTE, 500L) to
-                listOf(StationLikelihood(2, 0.5), StationLikelihood(3, 0.5))),
+            serving = mapOf(
+                ServingKey("432", "11", Rat.LTE, 500L) to
+                        listOf(StationLikelihood(2, 0.5), StationLikelihood(3, 0.5))
+            ),
             neighbor = emptyMap(),
         )
         val engine = TrackingEngine(network, weak, relaxed)
         var asked: Int? = null
-        repeat(8) { asked = scan(engine, MotionState.STILL, cell(500)).estimate.confirmStationId ?: asked }
+        repeat(8) {
+            asked = scan(engine, MotionState.STILL, cell(500)).estimate.confirmStationId ?: asked
+        }
         val question = asked ?: error("engine never asked")
         engine.rejectStation(question)
-        val again = (1..3).map { scan(engine, MotionState.STILL, cell(500)).estimate.confirmStationId }
+        val again =
+            (1..3).map { scan(engine, MotionState.STILL, cell(500)).estimate.confirmStationId }
         assertTrue(question !in again)
     }
 
@@ -98,7 +100,14 @@ class TrackingEngineTest : EngineFixture() {
         // Cells 101..: eNB = cid / 256. Station 3's known cell is 3 * 256 + 11; the phone
         // moves to sector 13 of the same eNB (a transfer corridor) - still station 3.
         val k = CellKnowledge(
-            serving = listOf(1, 2, 3, 4, 5).associate { ServingKey("432", "11", Rat.LTE, it * 256L + 11) to listOf(StationLikelihood(it, 1.0)) },
+            serving = listOf(1, 2, 3, 4, 5).associate {
+                ServingKey(
+                    "432",
+                    "11",
+                    Rat.LTE,
+                    it * 256L + 11
+                ) to listOf(StationLikelihood(it, 1.0))
+            },
             neighbor = emptyMap(),
         )
         assertEquals(3, k.forBaseStation(ServingKey("432", "11", Rat.LTE, 3 * 256L + 13)))
@@ -112,7 +121,11 @@ class TrackingEngineTest : EngineFixture() {
 
     @Test
     fun searchIgnoresArabicLettersAndSpaces() {
-        val net = MetroNetwork(emptyList(), listOf(Station(1, "شهید بهشتی", "Shahid Beheshti", null, null)), emptyList())
+        val net = MetroNetwork(
+            emptyList(),
+            listOf(Station(1, "شهید بهشتی", "Shahid Beheshti", null, null)),
+            emptyList()
+        )
         assertEquals(1, net.search("شهيد بهشتي").single().id)
         assertEquals(1, net.search("beheshti").single().id)
     }
@@ -120,14 +133,22 @@ class TrackingEngineTest : EngineFixture() {
     /** Same mapping, also known for a second operator. */
     private fun CellKnowledge.withOperator(mnc: String): CellKnowledge {
         val serving = listOf(1, 2, 3, 4, 5, 10, 11).flatMap { st ->
-            listOf("11", mnc).map { ServingKey("432", it, Rat.LTE, 100L + st) to listOf(StationLikelihood(st, 1.0)) }
+            listOf("11", mnc).map {
+                ServingKey("432", it, Rat.LTE, 100L + st) to listOf(
+                    StationLikelihood(st, 1.0)
+                )
+            }
         }.toMap()
         return CellKnowledge(serving, emptyMap())
     }
 
     // ---- the first station of a tracking must be right: two different cells, or a long steady lead
 
-    private fun firstStation(engine: TrackingEngine, scans: Int, vararg cells: CellObservation): Int? {
+    private fun firstStation(
+        engine: TrackingEngine,
+        scans: Int,
+        vararg cells: CellObservation
+    ): Int? {
         repeat(scans) { scan(engine, MotionState.STILL, *cells) }
         return engine.currentEstimate().stationId
     }

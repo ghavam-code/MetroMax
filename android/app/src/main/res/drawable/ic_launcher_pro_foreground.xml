@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
+<?xml version="1.0" encoding="utf-8"?><!--
   Pro icon foreground: the usual black train (slightly smaller, a little lower), a royal
   crown tilted on its top-left corner and a small "PRO" at the top right. All black on the
   yellow background, inside the safe zone of the 108dp canvas.
@@ -29,16 +28,34 @@
         <path
             android:fillColor="#FF000000"
             android:pathData="M27,39.5 H49 V42.5 H27 Z" />
-        <path android:fillColor="#FFF5B800" android:pathData="M38,33 m-1.6,0 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0" />
-        <path android:fillColor="#FF000000" android:pathData="M25.5,27 m-1.5,0 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" />
-        <path android:fillColor="#FF000000" android:pathData="M38,24 m-1.5,0 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" />
-        <path android:fillColor="#FF000000" android:pathData="M50.5,27 m-1.5,0 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" />
+        <path
+            android:fillColor="#FFF5B800"
+            android:pathData="M38,33 m-1.6,0 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M25.5,27 m-1.5,0 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M38,24 m-1.5,0 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M50.5,27 m-1.5,0 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" />
     </group>
     <!-- Small "PRO", top right. -->
-    <path android:strokeColor="#FF000000" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M61,35 V26 H64 A2.4,2.4 0 0 1 64,30.8 H61" />
-    <path android:strokeColor="#FF000000" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M68.5,35 V26 H71.5 A2.4,2.4 0 0 1 71.5,30.8 H68.5 M71,30.8 L74,35" />
-    <path android:strokeColor="#FF000000" android:strokeWidth="1.9"
-        android:pathData="M80,26 A3,4.5 0 1 1 79.99,26 Z" />
+    <path
+        android:pathData="M61,35 V26 H64 A2.4,2.4 0 0 1 64,30.8 H61"
+        android:strokeWidth="1.9"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M68.5,35 V26 H71.5 A2.4,2.4 0 0 1 71.5,30.8 H68.5 M71,30.8 L74,35"
+        android:strokeWidth="1.9"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M80,26 A3,4.5 0 1 1 79.99,26 Z"
+        android:strokeWidth="1.9"
+        android:strokeColor="#FF000000" />
 </vector>

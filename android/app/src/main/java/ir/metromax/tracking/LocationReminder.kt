@@ -5,7 +5,10 @@ package ir.metromax.tracking
  * so the reminder is a notice: the first [graceMs] after the switch went off (it may be a slip of the thumb), then every
  * [repeatMs] while it stays off. Pure, fed by the scan loop's clock, so it needs no timer and can be tested directly.
  */
-class LocationReminder(private val graceMs: Long = GRACE_MS, private val repeatMs: Long = REPEAT_MS) {
+class LocationReminder(
+    private val graceMs: Long = GRACE_MS,
+    private val repeatMs: Long = REPEAT_MS
+) {
     private var offSince: Long? = null
     private var lastNotice: Long? = null
 

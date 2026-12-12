@@ -16,22 +16,37 @@ import kotlin.coroutines.resume
 @SuppressLint("MissingPermission")
 suspend fun currentFix(context: Context): GpsFix? {
     if (!Permissions.hasLocation(context)) return null
-    val manager = ContextCompat.getSystemService(context, LocationManager::class.java) ?: return null
+    val manager =
+        ContextCompat.getSystemService(context, LocationManager::class.java) ?: return null
     // The satellite receiver first; a phone indoors may only have the network's idea of where it is.
-    val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+    val providers = listOf(
+        LocationManager.GPS_PROVIDER,
+        LocationManager.NETWORK_PROVIDER
+    ).filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
     for (provider in providers) {
-        val fix = withTimeoutOrNull(if (provider == LocationManager.GPS_PROVIDER) 10_000L else 6_000L) {
-            suspendCancellableCoroutine<GpsFix?> { cont ->
-                val cancel = CancellationSignal()
-                cont.invokeOnCancellation { cancel.cancel() }
-                LocationManagerCompat.getCurrentLocation(manager, provider, cancel, ContextCompat.getMainExecutor(context)) { loc ->
-                    cont.resume(loc?.let {
-                        GpsFix(System.currentTimeMillis(), it.latitude, it.longitude,
-                            if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE, if (it.hasSpeed()) it.speed else null)
-                    })
+        val fix =
+            withTimeoutOrNull(if (provider == LocationManager.GPS_PROVIDER) 10_000L else 6_000L) {
+                suspendCancellableCoroutine<GpsFix?> { cont ->
+                    val cancel = CancellationSignal()
+                    cont.invokeOnCancellation { cancel.cancel() }
+                    LocationManagerCompat.getCurrentLocation(
+                        manager,
+                        provider,
+                        cancel,
+                        ContextCompat.getMainExecutor(context)
+                    ) { loc ->
+                        cont.resume(loc?.let {
+                            GpsFix(
+                                System.currentTimeMillis(),
+                                it.latitude,
+                                it.longitude,
+                                if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE,
+                                if (it.hasSpeed()) it.speed else null
+                            )
+                        })
+                    }
                 }
             }
-        }
         if (fix != null) return fix
     }
     return null

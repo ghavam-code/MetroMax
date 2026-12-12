@@ -2,9 +2,10 @@
 
 package ir.metromax.chat
 
-import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.schedule.TehranClock
+import ir.metromax.tracking.contract.TrackingState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /**
  * The chat's life that does not depend on its screen: the room is joined by itself when a station or
@@ -52,12 +52,19 @@ class ChatHub(
     private val screenOpen = MutableStateFlow(false)
     private val readUntil = MutableStateFlow(0L)
     private val _closingAt = MutableStateFlow<Long?>(null)
+
     /** When the room closes after the ride ended (null: the ride goes on, or there is no room). */
     val closingAt: StateFlow<Long?> = _closingAt
     private var graceJob: Job? = null
 
     /** Messages of others in the joined room that the user has not seen (0 while the chat is on screen). */
-    val unread: StateFlow<Int> = combine(joined, transport.messages, readUntil, screenOpen, _closingAt) { room, all, read, open, closing ->
+    val unread: StateFlow<Int> = combine(
+        joined,
+        transport.messages,
+        readUntil,
+        screenOpen,
+        _closingAt
+    ) { room, all, read, open, closing ->
         // After the ride the badge is gone at once, though the room is still open for a while.
         if (room == null || open || closing != null) 0 else all.count { it.roomId == room.id && !it.mine && it.sentAt > read }
     }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, 0)
@@ -67,9 +74,21 @@ class ChatHub(
             // A room left over from a ride that ended without the app seeing it (killed, restarted): not valid now.
             endRide()
             // The stored room is read afresh (not from the state that may not have loaded yet).
-            launch { detected.collect { room -> if (room != null && rooms.joined.first() == null) rooms.join(room) } }
+            launch {
+                detected.collect { room ->
+                    if (room != null && rooms.joined.first() == null) rooms.join(
+                        room
+                    )
+                }
+            }
             // A network transport reads the joined room (often with the chat on screen, now and then without, for the badge).
-            launch { combine(joined, screenOpen) { room, open -> room to open }.distinctUntilChanged().collect { (room, open) -> transport.watching(room, open) } }
+            launch {
+                combine(
+                    joined,
+                    screenOpen
+                ) { room, open -> room to open }.distinctUntilChanged()
+                    .collect { (room, open) -> transport.watching(room, open) }
+            }
             var wasOn = false
             tracking.map { it.trackingOn }.distinctUntilChanged().collect { on ->
                 if (on) cancelGrace()
@@ -88,7 +107,9 @@ class ChatHub(
     /** The ride ended: the room stays for [GRACE_MS], then closes. Nothing to wait for without a room. */
     private suspend fun startGrace() {
         cancelGrace()
-        if (rooms.joined.first() == null) { endRide(); return }
+        if (rooms.joined.first() == null) {
+            endRide(); return
+        }
         _closingAt.value = System.currentTimeMillis() + GRACE_MS
         graceJob = scope.launch {
             delay(GRACE_MS)
@@ -109,7 +130,9 @@ class ChatHub(
         screenOpen.value = shown
     }
 
-    fun joinDetected() { detected.value?.let { r -> scope.launch { join(r) } } }
+    fun joinDetected() {
+        detected.value?.let { r -> scope.launch { join(r) } }
+    }
 
     companion object {
         /** How long the room stays open after the ride ends. */

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -33,16 +32,30 @@ import ir.metromax.ui.components.StationPickerField
  * once approved, the reporter earns the mission, and the owner can register it.
  */
 @Composable
-internal fun ReportDiscoveryCard(vm: CommerceViewModel, network: MetroNetwork, place: Boolean = false) {
+internal fun ReportDiscoveryCard(
+    vm: CommerceViewModel,
+    network: MetroNetwork,
+    place: Boolean = false
+) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
     var sent by remember { mutableStateOf(false) }
     val allowed = profile.can(Feature.MISSION_REPORT_SHOP)
     SectionCard(stringResource(if (place) R.string.report_place_title else R.string.report_title)) {
-        Text(stringResource(if (place) R.string.report_place_text else R.string.report_text), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(if (place) R.string.report_place_text else R.string.report_text),
+            style = MaterialTheme.typography.bodyMedium
+        )
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = { open = true }, enabled = allowed) { Text(stringResource(if (place) R.string.report_place_button else R.string.report_button)) }
-        if (!allowed) Text(stringResource(R.string.report_locked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedButton(
+            onClick = { open = true },
+            enabled = allowed
+        ) { Text(stringResource(if (place) R.string.report_place_button else R.string.report_button)) }
+        if (!allowed) Text(
+            stringResource(R.string.report_locked),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
     if (open) {
         var station by remember { mutableStateOf<Int?>(null) }
@@ -53,18 +66,47 @@ internal fun ReportDiscoveryCard(vm: CommerceViewModel, network: MetroNetwork, p
             title = { Text(stringResource(if (place) R.string.report_place_title else R.string.report_title)) },
             text = {
                 Column {
-                    StationPickerField(stringResource(R.string.shops_station), network, station, { station = it }, emptyText = stringResource(R.string.report_pick_station))
-                    OutlinedTextField(name, { name = it.take(60) }, label = { Text(stringResource(if (place) R.string.report_place_name else R.string.shops_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(note, { note = it.take(200) }, label = { Text(stringResource(if (place) R.string.report_place_note else R.string.report_note)) }, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                    StationPickerField(
+                        stringResource(R.string.shops_station),
+                        network,
+                        station,
+                        { station = it },
+                        emptyText = stringResource(R.string.report_pick_station)
+                    )
+                    OutlinedTextField(
+                        name,
+                        { name = it.take(60) },
+                        label = { Text(stringResource(if (place) R.string.report_place_name else R.string.shops_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        note,
+                        { note = it.take(200) },
+                        label = { Text(stringResource(if (place) R.string.report_place_note else R.string.report_note)) },
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
                 TextButton(
-                    onClick = { vm.reportShop(name, station ?: return@TextButton, note, if (place) ShopReportKind.PLACE else ShopReportKind.SHOP); open = false; sent = true },
+                    onClick = {
+                        vm.reportShop(
+                            name,
+                            station ?: return@TextButton,
+                            note,
+                            if (place) ShopReportKind.PLACE else ShopReportKind.SHOP
+                        ); open = false; sent = true
+                    },
                     enabled = name.isNotBlank() && station != null,
                 ) { Text(stringResource(R.string.report_send)) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.common_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    open = false
+                }) { Text(stringResource(R.string.common_cancel)) }
+            },
         )
     }
     if (sent) {
@@ -72,7 +114,11 @@ internal fun ReportDiscoveryCard(vm: CommerceViewModel, network: MetroNetwork, p
             onDismissRequest = { sent = false },
             title = { Text(stringResource(R.string.report_sent_title)) },
             text = { Text(stringResource(R.string.report_sent_text)) },
-            confirmButton = { TextButton(onClick = { sent = false }) { Text(stringResource(R.string.common_ok)) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    sent = false
+                }) { Text(stringResource(R.string.common_ok)) }
+            },
         )
     }
 }

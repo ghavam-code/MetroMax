@@ -1,23 +1,23 @@
 package ir.metromax.data.settings
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.provider.Settings
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
+import ir.metromax.model.City
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.util.UUID
-import android.annotation.SuppressLint
-import android.provider.Settings
 import java.security.MessageDigest
-import ir.metromax.model.City
+import java.util.UUID
 
 data class AppSettings(
     /** Seconds between two radio scans while tracking. */
@@ -73,7 +73,9 @@ data class AppSettings(
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings", corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
 
 class SettingsRepository(private val context: Context) {
 
@@ -84,6 +86,7 @@ class SettingsRepository(private val context: Context) {
         val vibrate = booleanPreferencesKey("arrival_vibrate")
         val overlay = booleanPreferencesKey("arrival_overlay")
         val alarmStopsBefore = intPreferencesKey("alarm_stops_before")
+
         /** Set once the "alarm only at the destination" default (Nov 2026) was applied. */
         val alarmDefaultV2 = booleanPreferencesKey("alarm_default_v2")
         val alarmSound = booleanPreferencesKey("alarm_sound")
@@ -132,7 +135,11 @@ class SettingsRepository(private val context: Context) {
 
     /** Another city: its stations are other ids, so the pinned stations go with the old one. */
     suspend fun setCity(city: City) = update { s ->
-        if (s.city == city.id) s else s.copy(city = city.id, pinnedOrigins = emptyList(), pinnedDestinations = emptyList())
+        if (s.city == city.id) s else s.copy(
+            city = city.id,
+            pinnedOrigins = emptyList(),
+            pinnedDestinations = emptyList()
+        )
     }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
@@ -148,7 +155,8 @@ class SettingsRepository(private val context: Context) {
             p[Keys.arrivalSound] = new.arrivalSound
             p[Keys.arrivalSpeak] = new.arrivalSpeak
             p[Keys.arrivalVolume] = new.arrivalVolume.coerceIn(10, 100)
-            if (new.arrivalSoundUri != null) p[Keys.arrivalSoundUri] = new.arrivalSoundUri else p.remove(Keys.arrivalSoundUri)
+            if (new.arrivalSoundUri != null) p[Keys.arrivalSoundUri] =
+                new.arrivalSoundUri else p.remove(Keys.arrivalSoundUri)
             p[Keys.alarmNotify] = new.alarmNotify
             p[Keys.alarmFullScreen] = new.alarmFullScreen
             p[Keys.alarmSpeak] = new.alarmSpeak
@@ -157,7 +165,9 @@ class SettingsRepository(private val context: Context) {
             p[Keys.oemBackground] = new.oemBackgroundConfirmed
             p[Keys.askFeedback] = new.askFeedback
             p[Keys.themeMode] = new.themeMode
-            if (new.alarmSoundUri != null) p[Keys.alarmSoundUri] = new.alarmSoundUri else p.remove(Keys.alarmSoundUri)
+            if (new.alarmSoundUri != null) p[Keys.alarmSoundUri] = new.alarmSoundUri else p.remove(
+                Keys.alarmSoundUri
+            )
             p[Keys.alarmVolume] = new.alarmVolume.coerceIn(10, 100)
             p[Keys.alarmVibrate] = new.alarmVibrate
             p[Keys.pinsOrigin] = new.pinnedOrigins.take(3).joinToString(",")
@@ -195,9 +205,11 @@ class SettingsRepository(private val context: Context) {
             alarmSoundUri = this[Keys.alarmSoundUri],
             alarmVolume = this[Keys.alarmVolume] ?: d.alarmVolume,
             alarmVibrate = this[Keys.alarmVibrate] ?: d.alarmVibrate,
-            pinnedOrigins = this[Keys.pinsOrigin].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.take(3),
+            pinnedOrigins = this[Keys.pinsOrigin].orEmpty().split(',')
+                .mapNotNull { it.toIntOrNull() }.take(3),
             recentOrigins = ir.metromax.planner.RecentOrigins.decode(this[Keys.recentOrigins].orEmpty()),
-            pinnedDestinations = this[Keys.pinsDestination].orEmpty().split(',').mapNotNull { it.toIntOrNull() }.take(3),
+            pinnedDestinations = this[Keys.pinsDestination].orEmpty().split(',')
+                .mapNotNull { it.toIntOrNull() }.take(3),
             city = City.of(this[Keys.city]).id,
             introDone = this[Keys.introDone] ?: d.introDone,
             deviceLock = this[Keys.deviceLock] ?: d.deviceLock,
@@ -213,7 +225,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun deviceId(): String {
         val stable = stableDeviceId()
         if (stable != null) {
-            if (context.dataStore.data.first()[Keys.deviceId] != stable) context.dataStore.edit { it[Keys.deviceId] = stable }
+            if (context.dataStore.data.first()[Keys.deviceId] != stable) context.dataStore.edit {
+                it[Keys.deviceId] = stable
+            }
             return stable
         }
         // No usable ANDROID_ID (very rare): a random id kept until the app is removed.
@@ -229,7 +243,8 @@ class SettingsRepository(private val context: Context) {
         val raw = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
         // Blank, or the one value a buggy Android 2.2 build gave every phone.
         if (raw.isNullOrBlank() || raw == "9774d56d682e549c") return null
-        val digest = MessageDigest.getInstance("SHA-256").digest("metroyab-device:$raw".toByteArray())
+        val digest =
+            MessageDigest.getInstance("SHA-256").digest("metroyab-device:$raw".toByteArray())
         return digest.joinToString("") { "%02x".format(it) }.take(32)
     }
 }

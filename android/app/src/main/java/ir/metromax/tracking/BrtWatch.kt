@@ -39,7 +39,10 @@ class BrtWatch(
         // Cells learned at BRT stops by older versions are dropped (never used, never to be).
         runCatching { journal.forgetLearnedCells() }
         gps = GpsPositioning(positions)
-        rideLog.log(EventType.BRT_READY, detail = "stations=${brt.stations.size} located=${positions.size}")
+        rideLog.log(
+            EventType.BRT_READY,
+            detail = "stations=${brt.stations.size} located=${positions.size}"
+        )
     }
 
     fun reset() {
@@ -74,7 +77,12 @@ class BrtWatch(
      * The satellite receiver, while tracking and out of the metro's reach (no known cell for 20 s): twenty
      * seconds in every forty, so the map's pulsing dot can find a BRT stop; while collecting data on a bus line it follows the line.
      */
-    fun gpsWanted(now: Long, tracking: Boolean, surveying: Boolean, surveyOnBrtLine: Boolean): Boolean {
+    fun gpsWanted(
+        now: Long,
+        tracking: Boolean,
+        surveying: Boolean,
+        surveyOnBrtLine: Boolean
+    ): Boolean {
         if (gps == null) return false
         if (surveying && surveyOnBrtLine) return true
         if (!tracking) return false
@@ -89,7 +97,9 @@ class BrtWatch(
     fun learnStationPosition(stationId: Int, brt: MetroNetwork?, latest: GpsFix?) {
         brt ?: return
         if (stationId !in brt.stationById) return
-        val fix = latest?.takeIf { it.accuracyM <= MARK_FIX_ACCURACY_M && System.currentTimeMillis() - it.timeMillis in 0..FIX_MAX_AGE_MS } ?: return
+        val fix =
+            latest?.takeIf { it.accuracyM <= MARK_FIX_ACCURACY_M && System.currentTimeMillis() - it.timeMillis in 0..FIX_MAX_AGE_MS }
+                ?: return
         scope.launch {
             try {
                 journal.learnStation(stationId, fix)
@@ -97,7 +107,12 @@ class BrtWatch(
                 android.util.Log.w(TAG, "Could not save surveyed stop position", error)
             }
         }
-        rideLog.log(EventType.BRT_STATION_FIX, stationId, value = fix.accuracyM.toDouble(), detail = "lat=${fix.lat} lon=${fix.lon}")
+        rideLog.log(
+            EventType.BRT_STATION_FIX,
+            stationId,
+            value = fix.accuracyM.toDouble(),
+            detail = "lat=${fix.lat} lon=${fix.lon}"
+        )
     }
 
     private companion object {

@@ -6,12 +6,21 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.text.TextUtils
 import android.text.TextPaint
+import android.text.TextUtils
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import ir.metromax.R
 import java.io.File
+import kotlin.Float
+import kotlin.Int
+import kotlin.String
+import kotlin.also
+import kotlin.apply
+import kotlin.collections.minus
+import kotlin.div
+import kotlin.sequences.minus
+import kotlin.text.toFloat
 
 /** Draws the year's summary as a picture of fixed size: it looks the same whatever the phone's font setting. */
 internal object YearPicture {
@@ -42,7 +51,15 @@ internal object YearPicture {
         val plain = ResourcesCompat.getFont(context, R.font.vazirmatn_medium) ?: Typeface.DEFAULT
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
 
-        fun write(text: String, centreX: Float, y: Float, size: Float, color: Int, face: Typeface, width: Float) {
+        fun write(
+            text: String,
+            centreX: Float,
+            y: Float,
+            size: Float,
+            color: Int,
+            face: Typeface,
+            width: Float
+        ) {
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
             paint.typeface = face
             paint.color = color
@@ -54,7 +71,14 @@ internal object YearPicture {
             canvas.drawText(shown, centreX, y, paint)
         }
 
-        fun tile(left: Float, top: Float, right: Float, bottom: Float, value: String, label: String) {
+        fun tile(
+            left: Float,
+            top: Float,
+            right: Float,
+            bottom: Float,
+            value: String,
+            label: String
+        ) {
             fill.color = TILE
             canvas.drawRoundRect(RectF(left, top, right, bottom), 36f, 36f, fill)
             val centre = (left + right) / 2

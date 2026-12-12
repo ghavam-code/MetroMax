@@ -99,13 +99,15 @@ class MetroNetwork(
         passOnly = l.keys.filterTo(HashSet()) { id ->
             routes.filter { id in it.stationIds }.all { id in it.passStationIds }
         }
-        linesAtStation = l.mapValues { (_, ids) -> ids.mapNotNull(lineById::get).sortedBy { it.ref } }
+        linesAtStation =
+            l.mapValues { (_, ids) -> ids.mapNotNull(lineById::get).sortedBy { it.ref } }
     }
 
     fun linesOf(stationId: Int): List<Line> = linesAtStation[stationId].orEmpty()
 
     /** A bus-rapid-transit stop (its lines are BRT lines). */
-    fun isBrtStation(stationId: Int): Boolean = linesOf(stationId).any { it.mode == TransitMode.BRT }
+    fun isBrtStation(stationId: Int): Boolean =
+        linesOf(stationId).any { it.mode == TransitMode.BRT }
 
     /**
      * Is the platform of [lineId] at [stationId] on the ground? Where the line is not known, the station: a station
@@ -137,8 +139,12 @@ class MetroNetwork(
     fun forLines(ids: Set<String>): MetroNetwork {
         val keep = routes.filter { it.lineId in ids }
         val onRoutes = keep.flatMapTo(HashSet()) { it.stationIds }
-        return MetroNetwork(lines.filter { it.id in ids }, stations.filter { it.id in onRoutes }, keep,
-            trackBends.filterKeys { it.lineId in ids }, geoBends.filterKeys { it.lineId in ids })
+        return MetroNetwork(
+            lines.filter { it.id in ids },
+            stations.filter { it.id in onRoutes },
+            keep,
+            trackBends.filterKeys { it.lineId in ids },
+            geoBends.filterKeys { it.lineId in ids })
     }
 
     /** Do trains of [lineId] stop at [stationId]? (null line = any line) */
@@ -185,7 +191,9 @@ class MetroNetwork(
         while (queue.isNotEmpty()) {
             val (cost, state) = queue.poll()!!
             if (cost > (best[state] ?: Int.MAX_VALUE)) continue
-            if (state.station == to) { goal = state; break }
+            if (state.station == to) {
+                goal = state; break
+            }
             for ((next, line) in edges[state.station].orEmpty()) {
                 val change = if (state.line != null && state.line != line) transferCost else 0
                 val nextState = State(next, line)
@@ -200,12 +208,17 @@ class MetroNetwork(
         val states = generateSequence(goal ?: return null) { prev[it] }.toList().reversed()
         return states.mapIndexed { i, s ->
             val nextLine = states.getOrNull(i + 1)?.line
-            PlannedStop(s.station, s.line, isTransfer = s.line != null && nextLine != null && nextLine != s.line)
+            PlannedStop(
+                s.station,
+                s.line,
+                isTransfer = s.line != null && nextLine != null && nextLine != s.line
+            )
         }
     }
 
     companion object {
-        private val arabicToPersian = mapOf('ي' to 'ی', 'ك' to 'ک', 'ة' to 'ه', 'أ' to 'ا', 'إ' to 'ا', 'آ' to 'ا')
+        private val arabicToPersian =
+            mapOf('ي' to 'ی', 'ك' to 'ک', 'ة' to 'ه', 'أ' to 'ا', 'إ' to 'ا', 'آ' to 'ا')
 
         fun normalize(s: String): String = buildString {
             for (c in s.lowercase()) {

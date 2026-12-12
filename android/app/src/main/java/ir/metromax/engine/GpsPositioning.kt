@@ -31,7 +31,8 @@ class GpsPositioning(
     stations: Map<Int, Pair<Double, Double>>,
     private val config: GpsConfig = GpsConfig(),
 ) {
-    @Volatile private var points: Map<Int, Pair<Double, Double>> = stations
+    @Volatile
+    private var points: Map<Int, Pair<Double, Double>> = stations
 
     /** Stations with a known position (seed data plus positions learned on rides). */
     val located: Int get() = points.size
@@ -39,7 +40,9 @@ class GpsPositioning(
     fun positions(): Map<Int, Pair<Double, Double>> = points
 
     /** Replaces the station positions (learned positions arrive during a ride). */
-    fun updateStations(stations: Map<Int, Pair<Double, Double>>) { points = stations }
+    fun updateStations(stations: Map<Int, Pair<Double, Double>>) {
+        points = stations
+    }
 
     fun usable(fix: GpsFix?, now: Long): Boolean =
         fix != null && now - fix.timeMillis <= config.maxAgeMillis && fix.accuracyM <= config.maxAccuracyM
@@ -62,8 +65,10 @@ class GpsPositioning(
         }
         // A precise fix is a witness of its own (as good as two cells) for the station it is nearest to.
         val best = scores.maxByOrNull { it.value }?.key
-        return Evidence(scores, knownServing = if (scores.isEmpty()) 0 else 1, unknownServing = 0,
-            support = best?.let { mapOf(it to 2) }.orEmpty())
+        return Evidence(
+            scores, knownServing = if (scores.isEmpty()) 0 else 1, unknownServing = 0,
+            support = best?.let { mapOf(it to 2) }.orEmpty()
+        )
     }
 
     /** Standing or driving, from the receiver's speed; null when it does not tell. */

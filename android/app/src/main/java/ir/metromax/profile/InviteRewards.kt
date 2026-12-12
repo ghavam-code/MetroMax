@@ -1,9 +1,9 @@
 package ir.metromax.profile
 
+import android.content.Context
 import ir.metromax.R
 import ir.metromax.inbox.InboxCenter
 import ir.metromax.inbox.InboxKind
-import android.content.Context
 import ir.metromax.util.format.persianDigits
 
 /**
@@ -32,11 +32,17 @@ class InviteRewards(
         val first = inbox.add(
             "buy:$eventId", InboxKind.INVITE_PURCHASED,
             context.getString(R.string.inbox_bought_title),
-            context.getString(R.string.inbox_bought_text, inviteeLabel, persianDigits(GIFT_DAYS), persianDigits(POINTS)),
+            context.getString(
+                R.string.inbox_bought_text,
+                inviteeLabel,
+                persianDigits(GIFT_DAYS),
+                persianDigits(POINTS)
+            ),
         )
         // The reward is given only the first time this event is seen (a repeated push changes nothing).
         if (first) profiles.update {
-            PointsExchange.withProDays(it, GIFT_DAYS, System.currentTimeMillis()).copy(missionPoints = it.missionPoints + POINTS)
+            PointsExchange.withProDays(it, GIFT_DAYS, System.currentTimeMillis())
+                .copy(missionPoints = it.missionPoints + POINTS)
         }
     }
 

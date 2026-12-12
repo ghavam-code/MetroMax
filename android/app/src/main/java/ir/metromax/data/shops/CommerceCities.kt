@@ -8,7 +8,10 @@ import ir.metromax.model.MetroNetwork
 internal object CommerceCities {
     /** A recorded city is authoritative. Legacy evidence must point to exactly one known city. */
     fun resolve(
-        cityId: String, catalog: MetroCatalog?, stations: List<Int>, lines: List<String> = emptyList(),
+        cityId: String,
+        catalog: MetroCatalog?,
+        stations: List<Int>,
+        lines: List<String> = emptyList(),
     ): City? {
         if (cityId.isNotBlank()) return City.entries.firstOrNull { it.id == cityId }
         val known = catalog ?: return null
@@ -18,6 +21,10 @@ internal object CommerceCities {
     }
 
     /** A city cannot be saved with a stop or line from another city's network. */
-    fun accepts(network: MetroNetwork, stations: List<Int>, lines: List<String> = emptyList()): Boolean =
+    fun accepts(
+        network: MetroNetwork,
+        stations: List<Int>,
+        lines: List<String> = emptyList()
+    ): Boolean =
         stations.all { it in network.stationById } && lines.all { it in network.lineById }
 }

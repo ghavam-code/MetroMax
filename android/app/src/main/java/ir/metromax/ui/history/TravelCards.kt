@@ -42,23 +42,52 @@ import kotlin.math.roundToInt
 @Composable
 internal fun HeroCard(view: PeriodView, period: Period) {
     val s = view.stats
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(BoardBg).padding(18.dp)) {
-        Text(persianDigits(s.trips), style = MaterialTheme.typography.displayMedium, color = MetroYellow)
-        Text(stringResource(R.string.travel_trips), style = MaterialTheme.typography.titleMedium, color = OnBoard)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(BoardBg)
+            .padding(18.dp)
+    ) {
+        Text(
+            persianDigits(s.trips),
+            style = MaterialTheme.typography.displayMedium,
+            color = MetroYellow
+        )
+        Text(
+            stringResource(R.string.travel_trips),
+            style = MaterialTheme.typography.titleMedium,
+            color = OnBoard
+        )
         view.previousTrips?.let { before ->
-            val label = if (period == Period.MONTH) R.string.travel_last_month else R.string.travel_last_year
-            Text(stringResource(label, persianDigits(before)), style = MaterialTheme.typography.bodySmall, color = OnBoardMuted)
+            val label =
+                if (period == Period.MONTH) R.string.travel_last_month else R.string.travel_last_year
+            Text(
+                stringResource(label, persianDigits(before)),
+                style = MaterialTheme.typography.bodySmall,
+                color = OnBoardMuted
+            )
         }
         Spacer(Modifier.height(14.dp))
         HorizontalDivider(color = OnBoardMuted.copy(alpha = 0.3f))
         Spacer(Modifier.height(10.dp))
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Figure(durationText(s.minutes), stringResource(R.string.travel_time))
             Figure(distanceText(s.distanceKm), stringResource(R.string.travel_distance))
             Figure(persianDigits(s.stationVisits), stringResource(R.string.travel_stations))
             Figure(persianDigits(s.distinctStations), stringResource(R.string.travel_distinct))
-            Figure(durationText(s.averageMinutes.toLong()), stringResource(R.string.travel_average_time))
-            Figure(persianDigits(s.averageStations), stringResource(R.string.travel_average_stations))
+            Figure(
+                durationText(s.averageMinutes.toLong()),
+                stringResource(R.string.travel_average_time)
+            )
+            Figure(
+                persianDigits(s.averageStations),
+                stringResource(R.string.travel_average_stations)
+            )
         }
     }
 }
@@ -79,7 +108,11 @@ internal fun TrendCard(trend: List<TrendPoint>) {
         val days = trend.firstOrNull()?.day != null
         ColumnChart(trend.map { p ->
             val month = JalaliDate.MONTHS[p.month - 1]
-            if (p.day != null) ChartColumn(p.trips, persianDigits(p.day), persianDigits(p.day) + " " + month)
+            if (p.day != null) ChartColumn(
+                p.trips,
+                persianDigits(p.day),
+                persianDigits(p.day) + " " + month
+            )
             else ChartColumn(p.trips, month)
         }, showZeros = !days)
     }
@@ -88,13 +121,28 @@ internal fun TrendCard(trend: List<TrendPoint>) {
 /** When the person rides: by weekday and by part of the day. */
 @Composable
 internal fun HabitCards(s: TravelStats) {
-    HabitCard(R.string.travel_weekdays, stringArrayResource(R.array.travel_weekday_names).toList(), s.byWeekday)
-    HabitCard(R.string.travel_day_parts, stringArrayResource(R.array.travel_day_part_names).toList(), s.byDayPart)
+    HabitCard(
+        R.string.travel_weekdays,
+        stringArrayResource(R.array.travel_weekday_names).toList(),
+        s.byWeekday
+    )
+    HabitCard(
+        R.string.travel_day_parts,
+        stringArrayResource(R.array.travel_day_part_names).toList(),
+        s.byDayPart
+    )
 }
 
 @Composable
 private fun HabitCard(title: Int, names: List<String>, values: List<Int>) {
-    SectionCard(stringResource(title)) { ColumnChart(names.zip(values) { n, v -> ChartColumn(v, n) }) }
+    SectionCard(stringResource(title)) {
+        ColumnChart(names.zip(values) { n, v ->
+            ChartColumn(
+                v,
+                n
+            )
+        })
+    }
 }
 
 /** The share of each line in the stations reached, in the line's own colour and under its name. */
@@ -107,8 +155,12 @@ internal fun LinesCard(s: TravelStats, line: (String) -> Line?) {
     SectionCard(stringResource(R.string.travel_lines)) {
         rows.forEach { (l, count) ->
             val share = (count * 100f / total).roundToInt()
-            BarRow(l.nameFa, stringResource(R.string.travel_share, persianDigits(count), persianDigits(share)),
-                count.toFloat() / most, lineColor(l.color))
+            BarRow(
+                l.nameFa,
+                stringResource(R.string.travel_share, persianDigits(count), persianDigits(share)),
+                count.toFloat() / most,
+                lineColor(l.color)
+            )
         }
     }
 }
@@ -120,7 +172,11 @@ internal fun FavouritePlacesCards(s: TravelStats, name: (Int) -> String?) {
         SectionCard(stringResource(R.string.travel_top_stations)) {
             val most = stations.first().second
             stations.forEachIndexed { i, (n, count) ->
-                BarRow(persianDigits(i + 1) + ". " + n, persianDigits(count), count.toFloat() / most)
+                BarRow(
+                    persianDigits(i + 1) + ". " + n,
+                    persianDigits(count),
+                    count.toFloat() / most
+                )
             }
         }
     }
@@ -132,7 +188,13 @@ internal fun FavouritePlacesCards(s: TravelStats, name: (Int) -> String?) {
     if (ways.isNotEmpty()) {
         SectionCard(stringResource(R.string.travel_top_ways)) {
             val most = ways.first().second
-            ways.forEach { (way, count) -> BarRow(way, persianDigits(count), count.toFloat() / most) }
+            ways.forEach { (way, count) ->
+                BarRow(
+                    way,
+                    persianDigits(count),
+                    count.toFloat() / most
+                )
+            }
         }
     }
 }
@@ -151,7 +213,12 @@ internal fun RecordsCard(s: TravelStats) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Record(label: Int, value: String) {
-    FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    FlowRow(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.titleSmall)
     }
@@ -165,12 +232,22 @@ internal fun RecentCard(rides: List<Ride>, name: (Int) -> String?) {
             val from = ride.fromId?.let(name).orEmpty()
             val to = ride.toId?.let(name).orEmpty()
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text(stringResource(R.string.travel_way, from, to), style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)) {
                 Text(
-                    stringResource(R.string.travel_recent_detail, persianDigits(TravelAnalytics.dateOf(ride.startedAt).label()),
-                        persianDigits(ride.visits.size), durationText(ride.durationMs / 60_000)),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.travel_way, from, to),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    stringResource(
+                        R.string.travel_recent_detail,
+                        persianDigits(TravelAnalytics.dateOf(ride.startedAt).label()),
+                        persianDigits(ride.visits.size),
+                        durationText(ride.durationMs / 60_000)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -181,7 +258,12 @@ internal fun RecentCard(rides: List<Ride>, name: (Int) -> String?) {
 @Composable
 internal fun durationText(minutes: Long): String =
     if (minutes < 60) stringResource(R.string.travel_minutes, persianDigits(minutes.toInt()))
-    else stringResource(R.string.travel_hours, persianDigits((minutes / 60).toInt()), persianDigits((minutes % 60).toInt()))
+    else stringResource(
+        R.string.travel_hours,
+        persianDigits((minutes / 60).toInt()),
+        persianDigits((minutes % 60).toInt())
+    )
 
 @Composable
-private fun distanceText(km: Double): String = stringResource(R.string.travel_km, persianDigits(km.roundToInt()))
+private fun distanceText(km: Double): String =
+    stringResource(R.string.travel_km, persianDigits(km.roundToInt()))

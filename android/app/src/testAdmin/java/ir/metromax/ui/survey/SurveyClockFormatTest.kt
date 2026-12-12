@@ -1,8 +1,8 @@
 package ir.metromax.ui.survey
 
-import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Instant
 
 /** Checks the clock's display independently of Compose and the phone's local time zone. */
 class SurveyClockFormatTest {

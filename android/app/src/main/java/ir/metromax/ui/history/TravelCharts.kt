@@ -42,16 +42,27 @@ internal data class ChartColumn(val value: Int, val label: String, val name: Str
  * it. A name wider than its column is written upright; more columns than fit scroll sideways, showing the latest.
  */
 @Composable
-internal fun ColumnChart(columns: List<ChartColumn>, color: Color = MaterialTheme.colorScheme.primary, showZeros: Boolean = true) {
-    val spoken = columns.filter { it.value > 0 }.joinToString("، ") { "${it.name}: ${persianDigits(it.value)}" }
+internal fun ColumnChart(
+    columns: List<ChartColumn>,
+    color: Color = MaterialTheme.colorScheme.primary,
+    showZeros: Boolean = true
+) {
+    val spoken = columns.filter { it.value > 0 }
+        .joinToString("، ") { "${it.name}: ${persianDigits(it.value)}" }
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall
     val density = LocalDensity.current
     // The widest single word of the names: it decides whether they fit lying down.
     val widest = remember(columns, style, density) {
-        with(density) { (columns.flatMap { it.label.split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0).toDp() }
+        with(density) {
+            (columns.flatMap { it.label.split(' ') }
+                .maxOfOrNull { measurer.measure(it, style).size.width } ?: 0).toDp()
+        }
     }
-    BoxWithConstraints(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = spoken }) {
         val least = MIN_SLOT.withFont()
         val scrolls = least * columns.size > maxWidth
         val slot = if (scrolls) least else maxWidth / columns.size.coerceAtLeast(1)
@@ -68,25 +79,38 @@ internal fun ColumnChart(columns: List<ChartColumn>, color: Color = MaterialThem
 }
 
 @Composable
-private fun Columns(columns: List<ChartColumn>, slot: Dp, upright: Boolean, color: Color, showZeros: Boolean, modifier: Modifier) {
+private fun Columns(
+    columns: List<ChartColumn>,
+    slot: Dp,
+    upright: Boolean,
+    color: Color,
+    showZeros: Boolean,
+    modifier: Modifier
+) {
     val most = (columns.maxOfOrNull { it.value } ?: 0).coerceAtLeast(1)
     Column(modifier) {
         // The bars and their numbers stand on one baseline.
         Row(verticalAlignment = Alignment.Bottom) {
             columns.forEach { c ->
                 Column(Modifier.width(slot), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (c.value > 0 || showZeros) Text(persianDigits(c.value), style = MaterialTheme.typography.labelMedium)
+                    if (c.value > 0 || showZeros) Text(
+                        persianDigits(c.value),
+                        style = MaterialTheme.typography.labelMedium
+                    )
                     Box(
-                        Modifier.padding(top = 2.dp)
+                        Modifier
+                            .padding(top = 2.dp)
                             .width(if (slot > BAR_WIDEST + GAP) BAR_WIDEST else slot - GAP)
                             // A column without a value still shows its place on the baseline.
                             .height(if (c.value == 0) 2.dp else PLOT * (c.value.toFloat() / most))
                             .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                            .background(when {
-                                c.value == 0 -> MaterialTheme.colorScheme.outlineVariant
-                                c.value == most -> color
-                                else -> color.copy(alpha = 0.55f)
-                            }),
+                            .background(
+                                when {
+                                    c.value == 0 -> MaterialTheme.colorScheme.outlineVariant
+                                    c.value == most -> color
+                                    else -> color.copy(alpha = 0.55f)
+                                }
+                            ),
                     )
                 }
             }
@@ -95,8 +119,11 @@ private fun Columns(columns: List<ChartColumn>, slot: Dp, upright: Boolean, colo
             columns.forEach { c ->
                 Box(Modifier.width(slot), contentAlignment = Alignment.TopCenter) {
                     Text(
-                        c.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center, modifier = if (upright) Modifier.upright() else Modifier,
+                        c.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = if (upright) Modifier.upright() else Modifier,
                     )
                 }
             }
@@ -120,15 +147,38 @@ private val GAP = 4.dp
 
 /** A name, its number and a thin bar against the largest, in [color] (a line's own colour where the row is a line). */
 @Composable
-internal fun BarRow(label: String, value: String, fraction: Float, color: Color = MaterialTheme.colorScheme.primary) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun BarRow(
+    label: String,
+    value: String,
+    fraction: Float,
+    color: Color = MaterialTheme.colorScheme.primary
+) {
+    Column(Modifier
+        .fillMaxWidth()
+        .padding(vertical = 5.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text(value, style = MaterialTheme.typography.titleSmall)
         }
-        Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) {
-            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(color))
+        Box(
+            Modifier
+                .padding(top = 4.dp)
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(color)
+            )
         }
     }
 }

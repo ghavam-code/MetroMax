@@ -14,10 +14,13 @@ data class SignPlacement(
     enum class Mode {
         /** Level, under the station (several signs stack downwards): the name stays above. */
         BELOW,
+
         /** Level, left of the station, pointing right (towards it). */
         LEFT,
+
         /** Level, beside the line (left of the way out), as the signs first were. */
         FLAT_BESIDE,
+
         /** Level, over the station (several signs stack upwards). */
         ABOVE,
     }

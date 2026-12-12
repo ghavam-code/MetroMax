@@ -47,17 +47,36 @@ data class AlarmSpec(
 /** The only place that decides what each kind of alarm does (the table in alarm-scenarios.md). */
 object AlarmSpecs {
     fun destination(destinationId: Int, quiz: Boolean, title: String, text: String) = AlarmSpec(
-        kind = AlarmKind.DESTINATION, stationId = destinationId, destinationId = destinationId, quiz = quiz,
-        countStops = true, askReroute = AskReroute.IF_PASSED, endsTripOnStop = true, title = title, text = text,
+        kind = AlarmKind.DESTINATION,
+        stationId = destinationId,
+        destinationId = destinationId,
+        quiz = quiz,
+        countStops = true,
+        askReroute = AskReroute.IF_PASSED,
+        endsTripOnStop = true,
+        title = title,
+        text = text,
     )
 
     /** [ahead]: the stations of the plan after the line change - reaching one of them means the right train. */
     fun transfer(
-        stationId: Int, destinationId: Int, ahead: Set<Int>, quiz: Boolean, title: String, text: String,
+        stationId: Int,
+        destinationId: Int,
+        ahead: Set<Int>,
+        quiz: Boolean,
+        title: String,
+        text: String,
         change: TransferInstruction? = null,
     ) = AlarmSpec(
-        kind = AlarmKind.TRANSFER, stationId = stationId, destinationId = destinationId, quiz = quiz,
-        countStops = true, askReroute = AskReroute.IF_PASSED, backOnRoute = ahead - stationId, title = title, text = text,
+        kind = AlarmKind.TRANSFER,
+        stationId = stationId,
+        destinationId = destinationId,
+        quiz = quiz,
+        countStops = true,
+        askReroute = AskReroute.IF_PASSED,
+        backOnRoute = ahead - stationId,
+        title = title,
+        text = text,
         change = change,
     )
 
@@ -65,8 +84,21 @@ object AlarmSpecs {
      * [wayBack]: the stations of the way from here to the destination - reaching one of them means the person
      * turned round by themselves. Never the alertness question: whoever rides the wrong way is awake.
      */
-    fun wrongWay(stationId: Int, destinationId: Int, wayBack: Set<Int>, title: String, text: String) = AlarmSpec(
-        kind = AlarmKind.WRONG_WAY, stationId = stationId, destinationId = destinationId, quiz = false,
-        countStops = true, askReroute = AskReroute.ALWAYS, backOnRoute = wayBack - stationId, title = title, text = text,
+    fun wrongWay(
+        stationId: Int,
+        destinationId: Int,
+        wayBack: Set<Int>,
+        title: String,
+        text: String
+    ) = AlarmSpec(
+        kind = AlarmKind.WRONG_WAY,
+        stationId = stationId,
+        destinationId = destinationId,
+        quiz = false,
+        countStops = true,
+        askReroute = AskReroute.ALWAYS,
+        backOnRoute = wayBack - stationId,
+        title = title,
+        text = text,
     )
 }
