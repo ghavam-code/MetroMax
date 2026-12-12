@@ -123,13 +123,13 @@ private fun LegCard(leg: JourneyLeg, times: JourneyTimes, network: MetroNetwork,
     }
 }
 
-private enum class RowKind { HERE, END, STOP, PASS, MORE }
+internal enum class RowKind { HERE, END, STOP, PASS, MORE }
 
 /** One station on the leg's rail: dot (pulsing where we are), name, expected time. */
 @Composable
-private fun StationRow(
+internal fun StationRow(
     id: Int?, name: String, timeS: Int?, color: Color, kind: RowKind, modifier: Modifier = Modifier,
-    top: Boolean = true, bottom: Boolean = true,
+    top: Boolean = true, bottom: Boolean = true, passed: Boolean = false,
 ) {
     // Read only while drawing: the pulse redraws this small dot, it never recomposes the row.
     val pulseState = rememberPulse(kind == RowKind.HERE, periodMs = 1_400)
@@ -168,6 +168,7 @@ private fun StationRow(
                     else -> MaterialTheme.colorScheme.onSurface
                 },
             )
+            if (passed) Text(stringResource(R.string.trip_stop_passed), style = MaterialTheme.typography.labelSmall)
             if (kind == RowKind.HERE) Text(stringResource(R.string.jv_you_are_here), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             if (kind == RowKind.PASS) Text(stringResource(R.string.trip_passing), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

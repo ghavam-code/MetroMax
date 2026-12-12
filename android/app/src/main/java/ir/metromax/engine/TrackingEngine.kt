@@ -99,7 +99,7 @@ class TrackingEngine(
     /** Direction of the platform we are on, when its cell tells (side platforms). */
     private var currentRoute: String? = null
     private var candidate: Int? = null
-    private var candidateScore = 0
+    private var candidateScore = 0.0
     /** Station the user just answered "no" to; not asked again until the train moves. */
     private var rejectedConfirm: Int? = null
     private var arrivedAt = 0L
@@ -179,7 +179,14 @@ class TrackingEngine(
         if (topId != null && topP >= minP && (!evidence.isEmpty || gpsView != null)) {
             // No known cell names the leader: while moving it is a tunnel sector of its base station, not the platform.
             val unwitnessed = located == null && config.unwitnessedNeedsStill && (evidence.support[topId] ?: 0) == 0
-            val step = if (motion == MotionState.STILL) 2 else if (unwitnessed) 0 else 1
+            // Standing on the same platform must not double the vote of an overlapping sector.
+            val step = when {
+                gpsView == null && topId in evidence.weakSharedOnly &&
+                    !network.isSurface(topId, currentLine) -> SHARED_SCAN_WEIGHT
+                motion == MotionState.STILL -> 2.0
+                unwitnessed -> 0.0
+                else -> 1.0
+            }
             if (topId == candidate) {
                 candidateScore += step
             } else {
@@ -201,7 +208,7 @@ class TrackingEngine(
         } else {
             // "Consecutive" means consecutive: an unsure or empty scan breaks the streak.
             candidate = null
-            candidateScore = 0
+            candidateScore = 0.0
         }
         if (motion == MotionState.MOVING) rejectedConfirm = null
 
@@ -330,7 +337,7 @@ class TrackingEngine(
     private fun place(stationId: Int, byUser: Boolean): List<EngineEvent> {
         belief.pin(stationId)
         candidate = stationId
-        candidateScore = config.arrivalConfirmScans
+        candidateScore = config.arrivalConfirmScans.toDouble()
         if (stationId == current) return emptyList()
         val events = arrive(stationId, byUser = byUser)
         gpsConfirmedStop = null
@@ -354,7 +361,7 @@ class TrackingEngine(
         if (current == stationId) {
             current = previous
             candidate = null
-            candidateScore = 0
+            candidateScore = 0.0
         }
         last = last.copy(stationId = current, probability = current?.let(belief::probabilityOf) ?: 0.0,
             nextStationId = nextStation())
@@ -446,6 +453,8 @@ class TrackingEngine(
     }
 
     private companion object {
+        // Two ordinary votes take 16 weak shared scans. Independent evidence resumes normal scoring immediately.
+        const val SHARED_SCAN_WEIGHT = 0.125
         const val OFF_ROUTE_WITNESSES = 2
         const val MAX_UNWITNESSED_HOPS = 2
         /** Moving this long after "arrived" without ever standing: the train runs through. */

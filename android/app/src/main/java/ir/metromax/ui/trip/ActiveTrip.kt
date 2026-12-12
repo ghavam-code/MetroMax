@@ -27,12 +27,28 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
     val state by vm.tracking.collectAsStateWithLifecycle()
     val places by vm.tripPlaces.collectAsStateWithLifecycle()
     val confirmCancel = rememberConfirm(R.string.confirm_cancel_title, R.string.confirm_cancel_text, R.string.confirm_cancel_yes)
+    val guided by vm.guidedWay.collectAsStateWithLifecycle()
     val origin = places.origin
     val destination = places.destination
     val nowS = route.nowS
     val destinationName = network.stationById[active.destinationId]?.nameFa.orEmpty()
 
     TripHeading(destinationName) { confirmCancel(vm::cancelTrip) }
+    val itinerary = state.mixedRoute
+    if (itinerary != null && itinerary.legs == active.legs) {
+        state.estimate.trip?.takeIf { it.plan.size >= 2 }?.let { progress ->
+            val end = itinerary.legs[itinerary.active].toId
+            Text(stringResource(R.string.trip_active_segment, network.stationById[end]?.nameFa.orEmpty()))
+            val times = remember(network, progress.plan, state.schedule?.journey, nowS / 15) {
+                JourneyTimes.of(network, progress.plan, state.schedule?.journey, nowS)
+            }
+            JourneyHero(times, network, end, progress.totalStops, progress.stopsLeft)
+        }
+        MixedJourney(itinerary, network, guided, state.estimate.stationId, route.summary)
+        RouteModeButton(route.summary, route.toggle)
+        guided?.let { WayPanel(it.way, network, ref.mapPlane, it.from, it.to) }
+        return
+    }
     val mixed = destination != null && !isMetroOnly(network, origin, destination)
     if (mixed) Text(
         stringResource(R.string.trip_final_destination, destination?.name.orEmpty()),

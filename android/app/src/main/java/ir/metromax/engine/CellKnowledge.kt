@@ -103,6 +103,8 @@ data class Evidence(
     val unknownServing: Int,
     /** Station -> how many different known cells name it (p >= 0.5): independent witnesses. */
     val support: Map<Int, Int> = emptyMap(),
+    /** Only weak shared witnesses, with conflicting or nearly even coverage of the two platforms. */
+    val weakSharedOnly: Set<Int> = emptySet(),
 ) {
     val isEmpty: Boolean get() = scores.isEmpty()
 }
@@ -125,18 +127,34 @@ object EvidenceBuilder {
         val seenNeighbors = HashSet<Any>()
         val seenWitnesses = HashSet<ServingKey>()
         val support = HashMap<Int, Int>()
+        val weakShared = HashSet<Int>()
+        val independent = HashSet<Int>()
+        val ambiguous = HashSet<Int>()
         for (cell in snapshot.cells) {
             val serving = cell.servingKey?.let(knowledge::forServing).orEmpty()
             if (cell.registered) {
                 if (serving.isNotEmpty()) known++ else unknown++
             }
             if (serving.isNotEmpty()) {
-                val witness = cell.servingKey
-                if (witness != null && seenWitnesses.add(witness)) {
-                    serving.filter { it.p >= WITNESS_MIN_P }.forEach { support.merge(it.stationId, 1, Int::plus) }
-                }
                 val signal = signalFactor(cell.rsrp, config)
-                serving.forEach { scores.merge(it.stationId, config.servingWeight * it.p * signal, Double::plus) }
+                val currentShare = if (current != null && signal < 1.0 && serving.size > 1)
+                    serving.firstOrNull { it.stationId == current }?.p ?: 0.0 else 0.0
+                val witness = cell.servingKey
+                val fresh = witness != null && seenWitnesses.add(witness)
+                for (match in serving) {
+                    val id = match.stationId
+                    if (match.p >= WITNESS_MIN_P) {
+                        if (fresh) support.merge(id, 1, Int::plus)
+                        if (id != current) {
+                            if (currentShare == 0.0) independent.add(id)
+                            else {
+                                weakShared.add(id)
+                                if (match.p <= currentShare * MAX_AMBIGUOUS_ODDS) ambiguous.add(id)
+                            }
+                        }
+                    }
+                    scores.merge(id, config.servingWeight * match.p * signal, Double::plus)
+                }
                 continue
             }
             // A new sector of the current station's base station: nearly as good as a known cell.
@@ -160,9 +178,14 @@ object EvidenceBuilder {
         if (expectedNext != null && config.directionBias > 1.0) {
             scores.computeIfPresent(expectedNext) { _, s -> s + ln(config.directionBias) }
         }
-        return Evidence(scores, known, unknown, support)
+        // The returning signal of the current platform must not release an ambiguous candidate.
+        if (current == null || current !in support) weakShared.retainAll(ambiguous)
+        weakShared.removeAll(independent)
+        return Evidence(scores, known, unknown, support, weakShared)
     }
 
+    // A weak sector favouring the new station by at most 2:1 is ambiguous between the two platforms.
+    private const val MAX_AMBIGUOUS_ODDS = 2.0
     private const val WITNESS_MIN_P = 0.5
 
     fun signalFactor(rsrp: Int?, config: EngineConfig): Double {

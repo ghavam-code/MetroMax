@@ -121,7 +121,10 @@ internal fun LiveMap(
         guided?.takeIf { showWay }?.let { WayOnMap.of(it.way, geometry, it.from, it.to) }
     }
     val trip = state.estimate.trip
-    val path = remember(trip) { trip?.plan?.mapTo(HashSet()) { it.stationId }.orEmpty() }
+    val path = remember(trip, state.mixedRoute) {
+        state.mixedRoute?.legs?.flatMapTo(HashSet()) { it.stationIds }
+            ?: trip?.plan?.mapTo(HashSet()) { it.stationId }.orEmpty()
+    }
     val estimate = state.estimate
     // On a train: we arrived here from the previous station and keep going. Not at the trip's
     // line change or its destination, where the user gets off.
@@ -158,7 +161,7 @@ internal fun LiveMap(
             geometry = geometry,
             estimate = mapEstimate,
             riding = riding,
-            destinationId = trip?.trip?.destinationId,
+            destinationId = state.mixedRoute?.destination ?: trip?.trip?.destinationId,
             pathStations = if (offline) drawnWay?.stations.orEmpty() else path,
             selectedStationId = selected,
             onStationTap = { selected = it.takeIf { (metroOn || brtOn) && it !in closedOnly } },

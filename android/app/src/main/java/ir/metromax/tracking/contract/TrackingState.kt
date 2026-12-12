@@ -64,6 +64,7 @@ data class TrackingState(
     /** The BRT stop the GPS fix is within [BRT_SNAP_M] m of (the pulsing dot of the map), and how far. */
     val brtStopId: Int? = null,
     val brtStopDistanceM: Int? = null,
+    val mixedRoute: MixedRoute? = null,
 )
 
 /** [GPS_POOR]: on a BRT ride the receiver is off by more than 400 m or jumping (the bus is followed by GPS alone). */

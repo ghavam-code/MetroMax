@@ -1,5 +1,6 @@
 package ir.metromax.tracking
 
+import ir.metromax.tracking.contract.MixedRoute
 import ir.metromax.engine.EngineEvent
 import ir.metromax.engine.Trip
 import ir.metromax.engine.TripLeg
@@ -8,6 +9,7 @@ import ir.metromax.engine.WayLegs
 /** Chooses the next tracker and origin for a mixed trip, independently of Android and notifications. */
 internal class RideLegTransitions {
     private var way: WayLegs? = null
+    val route: MixedRoute? get() = way?.let { MixedRoute(it.trip.legs, it.index) }
     val onMiddleLeg: Boolean get() = way?.isLast == false
 
     /** Describes the leg to follow and the original trip information needed for transfer notices. */

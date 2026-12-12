@@ -15,6 +15,25 @@ class RideLegTransitionsTest {
     private val metro = TripLeg(TransitMode.METRO, listOf(142, 141, 140))
     private val tracker = RideLegTransitions()
 
+    @Test fun displayRetainsTheWholeWayAcrossTheTransferAndClearsWithTheTrip() {
+        tracker.reset(Trip(140, 2, 5063, listOf(bus, metro)))
+        val first = requireNotNull(tracker.route)
+        assertEquals(140, first.destination)
+        assertEquals(0, first.position(0, 5063))
+        assertEquals(-1, first.position(1, 142))
+        tracker.arrived(5062, 140)
+        val second = requireNotNull(tracker.route)
+        assertEquals(first.legs, second.legs)
+        assertEquals(0, first.active)
+        assertEquals(bus.stationIds.size, second.position(0, null))
+        assertEquals(-1, second.position(1, null))
+        assertEquals(1, second.position(1, 141))
+        for (single in listOf(Trip(140), Trip(5062), null)) {
+            tracker.reset(single)
+            assertNull(tracker.route)
+        }
+    }
+
     @Test fun transferUsesTheNextLegAndLeavesTheFinalArrivalToTheAlarm() {
         val first = requireNotNull(tracker.reset(Trip(140, 2, 5063, listOf(bus, metro))))
         assertEquals(Trip(5062, 0, 5063), first.trip)

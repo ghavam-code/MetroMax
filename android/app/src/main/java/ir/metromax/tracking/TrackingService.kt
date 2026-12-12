@@ -350,7 +350,7 @@ class TrackingService : LifecycleService(), RideHost {
     /** Updates the displayed mode once the tracker and its estimated position are ready. */
     private fun publishTripTracker() {
         val transit = if (brtRide != null) TransitMode.BRT else TransitMode.METRO
-        controller.publish { it.copy(estimate = currentEstimate() ?: it.estimate, transit = transit) }
+        controller.publish { it.copy(estimate = currentEstimate() ?: it.estimate, transit = transit, mixedRoute = legs.route) }
         refreshNotification()
     }
 
@@ -584,7 +584,7 @@ class TrackingService : LifecycleService(), RideHost {
         controller.publish {
             it.copy(running = false, sessionId = null, alarmRinging = false, overshoot = emptyList(), missed = null, estimate = Estimate.Empty, snapshot = null,
                 pendingFeedback = null, schedule = null, passedStationIds = emptyList(), notes = 0,
-                transit = TransitMode.METRO, gpsOn = false, gps = null, trackingOn = false, surveyOn = false,
+                mixedRoute = null, transit = TransitMode.METRO, gpsOn = false, gps = null, trackingOn = false, surveyOn = false,
                 brtStopId = null, brtStopDistanceM = null)
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)

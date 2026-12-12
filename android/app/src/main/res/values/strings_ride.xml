@@ -225,6 +225,11 @@
     <string name="confirm_cancel_text">سفر، هشدار مقصد و تعویض خط و جستجو متوقف می‌شوند.</string>
     <string name="confirm_cancel_yes">لغو سفر</string>
     <string name="stat_missions">امتیاز ماموریت‌ها</string>
+    <string name="trip_stop_passed">پشت سر گذاشته‌اید</string>
+    <string name="trip_change_stops">پیاده شدن در %1$s و ادامهٔ مسیر از %2$s</string>
+    <string name="trip_mixed_bus">اتوبوس تندرو (BRT)</string>
+    <string name="trip_mixed_train">مترو</string>
+    <string name="trip_active_segment">بخش فعلی سفر تا %1$s</string>
     <string name="trip_final_destination">مقصد نهایی: %1$s</string>
     <string name="trip_pro_only">دنبال‌کردن سفر در لحظه (هشدار مقصد و تعویض خط، تشخیص ایستگاه و مبدأ) برای کاربران پرو است؛ مسیریابی برای همه باز است.</string>
     <string name="trip_origin_required">ایستگاه مبدا</string>

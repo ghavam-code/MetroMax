@@ -2,6 +2,8 @@ package ir.metromax.ui.live
 
 import ir.metromax.profile.access
 import ir.metromax.planner.Place
+import ir.metromax.ui.trip.TripHeading
+import ir.metromax.ui.trip.MixedJourney
 import ir.metromax.ui.trip.placeOfStation
 import ir.metromax.model.RecentFix
 import ir.metromax.tracking.contract.TrackingProblem
@@ -201,6 +203,11 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                             ) { offlineSummary = !offlineSummary }
                             ir.metromax.ui.trip.OfflineJourney(offlineWay, network, route)
                         } else {
+                            state.mixedRoute?.let { route ->
+                                TripHeading(network.stationById[route.destination]?.nameFa.orEmpty()) { confirmCancel(vm::cancelTrip) }
+                                MixedJourney(route, network, guided, state.estimate.stationId, summary = false)
+                                Text(stringResource(R.string.trip_active_segment, network.stationById[route.legs[route.active].toId]?.nameFa.orEmpty()))
+                            }
                             state.estimate.trip?.let { TripSummary(it, network, state.schedule?.journey, onCancel = { confirmCancel(vm::cancelTrip) }) }
                             state.schedule?.let { info ->
                                 ScheduleCard(info, network, state.estimate.trip?.trip?.destinationId)
@@ -222,7 +229,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
             SmallFloatingActionButton(
                 onClick = { sheetOpen = !sheetOpen },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
-            ) { Icon(if (sheetOpen) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp, null) }
+            ) { Icon(if (sheetOpen) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp, stringResource(R.string.live_toggle_info)) }
         }
     }
 }
