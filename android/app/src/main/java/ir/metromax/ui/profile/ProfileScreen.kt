@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,6 +80,11 @@ fun ProfileScreen(
     onMedals: () -> Unit = {},
 ) {
     val profile by vm.profile.collectAsStateWithLifecycle()
+    var login by remember { mutableStateOf(false) }
+    if (login) {
+        LoginScreen(vm.loginPreview) { login = false }
+        return
+    }
     val stats by vm.stats.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshStats() }
     val progress = Ranks.progress(Points.of(stats))
@@ -159,13 +165,14 @@ fun ProfileScreen(
                 )
             }
         }
+        if (!profile.verified) LoginCard { login = true }
         WalletRow(onWallet)
         OpenRow(Icons.Default.Insights, R.string.tab_travel, R.string.profile_travel_hint, onTravel)
 
         PersonalCard(
             profile,
             onSave = { f, l -> vm.updateProfile { it.copy(firstName = f, lastName = l) } })
-        IdentityCard(vm, profile)
+        if (profile.verified || !ir.metromax.BuildConfig.DEBUG) IdentityCard(vm, profile)
         KycCard(vm, profile)
         MyBusinessCard(viewModel(), onOpenShop)
         InviteCard(vm)

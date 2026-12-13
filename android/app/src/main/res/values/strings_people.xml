@@ -354,4 +354,20 @@
     <string name="duel_choose_opponent">با چه کسی بازی می‌کنید؟</string>
     <string name="duel_against_bot">با ربات</string>
     <string name="duel_two_people">دو نفر روی همین گوشی</string>
+    <string name="profile_login">ورود یا ثبت‌نام</string>
+    <string name="profile_welcome_offer">۳۰ روز اشتراک رایگان پرو</string>
+    <string name="profile_welcome_rule">اولین بار که با کد ملی خود ثبت‌نام می‌کنید، ۳۰ روز پرو هدیه می‌گیرید. اگر حساب دارید، وارد همان حساب شوید.</string>
+    <string name="profile_identity_reason">برای صدور کارت بلیت شخصی‌سازی‌شدهٔ متروی تهران، کد ملی لازم است. مترومکس کد ملی را برای تطبیق هویت و اختصاص یک‌بارهٔ هدیه دریافت می‌کند.</string>
+    <string name="profile_login_back">بازگشت به پروفایل</string>
+    <string name="profile_login_edit">ویرایش اطلاعات</string>
+    <string name="profile_login_confirm">تأیید و ادامه</string>
+    <string name="profile_preview">نسخهٔ آزمایشی است. اطلاعات واقعی وارد نکنید. پیامک ارسال نمی‌شود و اشتراک واقعی تغییر نمی‌کند.</string>
+    <string name="profile_preview_code">کد آزمایشی برای شمارهٔ پایان‌یافته به %1$s برابر است با %2$s</string>
+    <string name="profile_preview_new">ثبت‌نام آزمایشی انجام شد. ۳۰ روز پرو برای این کد ملی در نظر گرفته شد.</string>
+    <string name="profile_preview_return">خوش آمدید. با این کد ملی قبلاً ثبت‌نام کرده‌اید و هدیه تکرار نمی‌شود.</string>
+    <string name="profile_preview_conflict">شماره و کد ملی با حساب قبلی مطابقت ندارند. برای تغییر شماره، مالکیت حساب قبلی باید تأیید شود.</string>
+    <string name="profile_login_unavailable">ورود پیامکی هنوز فعال نشده است. می‌توانید به‌عنوان مهمان ادامه دهید.</string>
+    <string name="profile_login_wrong">کد تأیید درست نیست.</string>
+    <string name="profile_change_mobile">تغییر شماره موبایل</string>
+    <string name="profile_mobile_help">برای تغییر شماره باید مالکیت حساب قبلی و شمارهٔ جدید تأیید شود. این امکان هنوز فعال نیست.</string>
 </resources>

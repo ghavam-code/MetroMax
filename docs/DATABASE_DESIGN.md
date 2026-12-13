@@ -45,7 +45,13 @@ underground; offline more than `entitlement_recheck_days` (30) days → ask the 
   owner Dec 2026: no SMS step), 2 + national card, 3 + business licence. Doing step 1 needs Pro; the result stays when
   Pro ends. Mobile and national code are stored sealed (`pgp_sym_encrypt`) with an HMAC for lookups (keys in Vault);
   numbers already verified on another account are refused (no merging: Shahkar proves the pair, not who holds the SIM).
-- A first install gets `welcome_pro_days` (14) of Pro, once per phone and edition (`welcome_given`).
+- Local 1.1.137 migration, pending deployment. Installation no longer grants a trial. A trusted backend must
+  consume an SMS challenge and match the mobile owner before calling `metromax_private.finish_verified_login`.
+  This separate path does not require a purchase. The client cannot call it. The legacy paid verification
+  endpoint above remains unchanged. Production SMS and account switching are not enabled in the preview.
+- The identity ledger keys a single 30-day welcome subscription by the server HMAC of the national ID.
+  Existing welcome subscriptions stay intact. The old device ledger is historical only. A matching pair on
+  another phone rotates the session without merging guests. Conflicting pairs require separate recovery.
 - Subscription works for guests too (tied to the guest on that phone; lost with the phone unless verified). Rides from
   before verification earn points once verified; until then the person is told they are **not in the real competition**.
 - Logout: send the outbox, then wipe that user's phone data; a fresh guest follows.

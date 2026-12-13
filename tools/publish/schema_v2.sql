@@ -886,21 +886,33 @@ alter table public.subscription drop constraint if exists subscription_source_ch
 alter table public.subscription add constraint subscription_source_check
     check (source in ('purchase', 'invite', 'points', 'admin_gift', 'welcome'));
 
--- The welcome days of Pro (owner, Dec 2026: 30 days, 180 for the admin edition), once per phone and edition: given at
--- the first registration or, for a phone that has none yet, at its next sync (app_entitlement). A reinstall rejoins the
--- same guest, so what is left of them stays.
+-- Historical device gifts remain untouched. Only a trusted, verified identity can claim a new gift.
+create schema if not exists metromax_private;
+revoke all on schema metromax_private from public, anon, authenticated;
+create table if not exists metromax_private.identity_welcome (
+    national_code_hash bytea primary key,
+    granted_at timestamptz not null default now()
+);
+revoke all on metromax_private.identity_welcome from public, anon, authenticated;
+insert into metromax_private.identity_welcome(national_code_hash)
+select u.national_code_hash from public.app_user u
+where u.national_code_hash is not null and u.kyc_level >= 1
+  and exists (select 1 from public.subscription s where s.user_id=u.user_id and s.source='welcome')
+on conflict do nothing;
+
 create or replace function public.grant_welcome(p_user bigint) returns void
 language plpgsql volatile security definer set search_path = '' as $$
-declare u public.app_user;
+declare u public.app_user; starts timestamptz;
 begin
-    select * into u from public.app_user where user_id = p_user;
-    if u.user_id is null or u.status <> 'active' then return; end if;
-    insert into public.welcome_given(device_id, app_id) values (u.device_id, u.app_id) on conflict do nothing;
-    if found then
-        insert into public.subscription(user_id, source, starts_at, ends_at)
-            values (u.user_id, 'welcome', now(), now() + make_interval(days => (case when u.app_id = 'ir.metromax.admin'
-                then public.setting_int('welcome_pro_days_admin', 180) else public.setting_int('welcome_pro_days', 30) end)::integer));
-    end if;
+    select * into u from public.app_user where user_id=p_user for update;
+    if not found or u.status <> 'active' or u.kyc_level < 1 or u.national_code_hash is null then return; end if;
+    insert into metromax_private.identity_welcome(national_code_hash)
+        values (u.national_code_hash) on conflict do nothing;
+    if not found then return; end if;
+    if exists (select 1 from public.subscription where user_id=p_user and source='welcome') then return; end if;
+    starts := greatest(now(),public.pro_until(p_user));
+    insert into public.subscription(user_id,source,starts_at,ends_at)
+        values (p_user,'welcome',starts,starts + interval '30 days');
 end $$;
 revoke all on function public.grant_welcome(bigint) from public, anon, authenticated;
 
@@ -917,16 +929,14 @@ begin
     insert into public.registration_log(device_id) values (p_device_id);
     update public.app_user u set token_hash = public.app_token_hash(v_token), session_version = u.session_version + 1,
             app_version = p_app_version, last_seen_at = now()
-        where u.user_id = (select x.user_id from public.app_user x where x.device_id = p_device_id and x.app_id = v_app
+        where u.kyc_level = 0 and u.status = 'active' and u.user_id = (select x.user_id from public.app_user x where x.device_id = p_device_id and x.app_id = v_app
                            and x.kyc_level = 0 and x.status = 'active' order by x.last_seen_at desc limit 1)
         returning u.user_id into v_id;
     if v_id is not null then
-        perform public.grant_welcome(v_id);
         return jsonb_build_object('user_id', v_id, 'token', v_token, 'rejoined', true);
     end if;
     insert into public.app_user(device_id, app_id, token_hash, app_version) values (p_device_id, v_app, public.app_token_hash(v_token), p_app_version)
         returning user_id into v_id;
-    perform public.grant_welcome(v_id);
     return jsonb_build_object('user_id', v_id, 'token', v_token, 'rejoined', false);
 end $$;
 revoke all on function public.app_register(text, integer, text) from public;
@@ -1115,7 +1125,6 @@ create or replace function public.app_entitlement(p_token text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare me public.app_user := public.app_caller(p_token); v_until bigint; v_now bigint; v_message text; v_secret text;
 begin
-    perform public.grant_welcome(me.user_id);
     v_until := coalesce(floor(extract(epoch from public.pro_until(me.user_id)) * 1000)::bigint, 0);
     v_now := floor(extract(epoch from now()) * 1000)::bigint;
     v_message := 'metromax-entitlement-v1|' || me.user_id || '|' || v_until || '|' || v_now;
@@ -1556,6 +1565,61 @@ create or replace function public.kyc_secret(p_name text) returns text
 language sql stable security definer set search_path = '' as $$
     select decrypted_secret from vault.decrypted_secrets where name = p_name limit 1 $$;
 revoke all on function public.kyc_secret(text) from public, anon, authenticated;
+
+-- Backend only. The caller must first consume the SMS challenge and verify mobile ownership
+-- against the national ID. Never expose this routine as a client RPC.
+create or replace function metromax_private.finish_verified_login(
+    p_guest_token text, p_national_code text, p_mobile text
+) returns jsonb language plpgsql volatile security invoker set search_path='' as $$
+declare
+    guest public.app_user; owner_row public.app_user;
+    h text := public.kyc_secret('kyc_hmac_key'); seal text := public.kyc_secret('kyc_seal_key');
+    code_hash bytea; phone_hash bytea; new_token text; target bigint; fresh boolean; invitation text;
+begin
+    if nullif(h,'') is null or nullif(seal,'') is null then raise exception 'not_configured'; end if;
+    if p_mobile is null or p_mobile !~ '^09[0-9]{9}$' or p_national_code is null
+       or not public.valid_national_code(p_national_code) then raise exception 'invalid'; end if;
+    select * into guest from public.app_user where token_hash=public.app_token_hash(p_guest_token)
+        and status='active' and kyc_level=0 for update;
+    if not found then raise exception 'session_ended'; end if;
+    code_hash := extensions.hmac(p_national_code,h,'sha256');
+    phone_hash := extensions.hmac(p_mobile,h,'sha256');
+    perform pg_advisory_xact_lock(hashtextextended(encode(code_hash,'hex'),0));
+    select * into owner_row from public.app_user where national_code_hash=code_hash for update;
+    fresh := not found;
+    if fresh then
+        if exists (select 1 from public.app_user where mobile_hash=phone_hash) then
+            return jsonb_build_object('ok',false,'reason','conflict');
+        end if;
+        target := guest.user_id;
+        loop
+            select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789',1+(get_byte(b,i)%31),1),'')
+                into invitation from (select extensions.gen_random_bytes(6) as b) x, generate_series(0,5) i;
+            exit when not exists (select 1 from public.app_user where invite_code=invitation);
+        end loop;
+        update public.app_user set national_code_hash=code_hash, mobile_hash=phone_hash,
+            national_code_encrypted=extensions.pgp_sym_encrypt(p_national_code,seal),
+            mobile_encrypted=extensions.pgp_sym_encrypt(p_mobile,seal), kyc_level=1,
+            invite_code=coalesce(invite_code,invitation)
+        where user_id=target;
+    else
+        if owner_row.mobile_hash is distinct from phone_hash or owner_row.status <> 'active'
+           or owner_row.kyc_level < 1 or owner_row.app_id <> guest.app_id then
+            return jsonb_build_object('ok',false,'reason','conflict');
+        end if;
+        target := owner_row.user_id;
+        update public.app_user set token_hash=extensions.gen_random_bytes(32),session_version=session_version+1
+            where user_id=guest.user_id;
+    end if;
+    new_token := encode(extensions.gen_random_bytes(32),'hex');
+    update public.app_user set token_hash=public.app_token_hash(new_token),session_version=session_version+1,
+        device_id=guest.device_id,app_version=guest.app_version,last_seen_at=now(),
+        device_changed_at=case when device_id<>guest.device_id then now() else device_changed_at end
+        where user_id=target;
+    perform public.grant_welcome(target);
+    return jsonb_build_object('ok',true,'user_id',target,'token',new_token,'registered',fresh);
+end $$;
+revoke all on function metromax_private.finish_verified_login(text,text,text) from public,anon,authenticated;
 
 -- Step 1 of verification for the caller. Answers: ok + matched, or ok=false with a reason (no_pro, already, invalid,
 -- taken = these numbers verify another account, too_many, busy = the day's cap, not_configured, service = no answer).

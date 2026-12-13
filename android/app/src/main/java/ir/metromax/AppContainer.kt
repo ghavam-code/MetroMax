@@ -169,22 +169,6 @@ class AppContainer(context: Context) {
     val outbox by lazy { outboxDb.dao() }
     val rideOutbox by lazy { RideOutbox(app, { outbox }, history) }
 
-    /**
-     * The first start's days of Pro on this phone at once (owner, Dec 2026: 14 days for a first install), so live and
-     * trip work before the server has answered; the server gives the same days on registration, and its signed answer
-     * replaces this one at the first sync (SyncWorker), so installing again does not stretch them.
-     */
-    private fun welcomeOnThisPhone() {
-        appScope.launch {
-            val prefs = app.getSharedPreferences("welcome", Context.MODE_PRIVATE)
-            if (prefs.getBoolean("given", false)) return@launch
-            val now = System.currentTimeMillis()
-            val days = if (BuildConfig.ADMIN_EDITION) WELCOME_DAYS_ADMIN else WELCOME_DAYS
-            session.updateProfile { p -> if (p.proUntil > now) p else p.copy(proUntil = now + days * 24 * 3600 * 1000L) }
-            prefs.edit().putBoolean("given", true).apply()
-        }
-    }
-
     /** Something earned on the phone (mission, quiz answer): into the outbox, sent as soon as there is a network. */
     fun sendLater(item: OutboxEntity) {
         appScope.launch {
@@ -339,16 +323,4 @@ class AppContainer(context: Context) {
 
     /** State all sections share (device id, metro data, profile); started on first use. */
     val session by lazy { AppSession(this) }
-
-    // Last, so everything it uses is already built.
-    init {
-        welcomeOnThisPhone()
-    }
-
-    private companion object {
-        /** The server's base_setting welcome_pro_days (14). */
-        /** The server's welcome days (base_setting welcome_pro_days / _admin), bridged on the phone until the first sync. */
-        const val WELCOME_DAYS = 30
-        const val WELCOME_DAYS_ADMIN = 180
-    }
 }

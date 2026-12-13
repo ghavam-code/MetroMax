@@ -27,6 +27,9 @@ import kotlinx.coroutines.withContext
 
 /** The profile, identity, Pro, invites and the competition. */
 class ProfileViewModel(application: Application) : MetroViewModel(application) {
+    /** The preview never writes mock credentials or entitlements into the real account. */
+    internal val loginPreview = ir.metromax.profile.LoginPreview()
+
     val accountOnline: Boolean get() = container.account.online
 
     private val _stats = MutableStateFlow(RideStats())

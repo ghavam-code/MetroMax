@@ -39,10 +39,10 @@ SETTINGS = [
     (14, "chat_online", "گفتگو از سرور باشد (۰ = نمونهٔ روی گوشی)", 1, None),
     (15, "quiz_points_each", "بیشترین امتیاز یک جواب درست مسابقهٔ قطار", 4, None),
     (16, "daily_quiz_points_max", "سقف امتیاز مسابقهٔ قطار در روز", 200, None),
-    (17, "welcome_pro_days", "روز اشتراک رایگان برای اولین نصب روی هر گوشی", 30, None),
+    (17, "welcome_pro_days", "تنظیم قدیمی هدیهٔ نصب، بدون استفاده", 30, None),
     (18, "kyc_attempts_per_day", "دفعات استعلام شاهکار هر نفر در ۲۴ ساعت", 3, None),
     (19, "kyc_calls_per_day_max", "سقف کل استعلام‌های شاهکار در ۲۴ ساعت (هزینه دارد)", 200, None),
-    (20, "welcome_pro_days_admin", "روز اشتراک رایگان برای اولین نصب نسخهٔ مدیریت روی هر گوشی", 180, None),
+    (20, "welcome_pro_days_admin", "تنظیم قدیمی هدیهٔ نصب مدیریت، بدون استفاده", 180, None),
     (21, "Skipping_pro_and_enable_pro_for_all", "دورهٔ رایگان: همه به بخش‌های اشتراکی دسترسی دارند (احراز همچنان خرید می‌خواهد) و روزهای اشتراک‌ها کم نمی‌شود (۰ یا ۱)", 1, None),
     (22, "min_version_Optional", "کف نسخه برای یادآوری روزانه", None, "001001109"),
     (23, "Send_100_Recently_BugApp_to_Server", "ارسال صد خطای اخیر برنامه", 1, None),
@@ -91,9 +91,6 @@ def seed(cur) -> None:
         cur.execute("insert into public.data_version(dataset, version) values (%s, 1) on conflict do nothing", (dataset,))
     # Every night at 00:05 Tehran (20:35 UTC): while the free period is on, the subscriptions do not run down.
     cur.execute("select cron.schedule('pro-for-all-tick', '35 20 * * *', 'select public.pro_for_all_tick()')")
-    # Phones that have no welcome days yet get them (owner, Dec 2026), on the guest each phone used last.
-    cur.execute("""select public.grant_welcome(x.user_id) from (select distinct on (device_id, app_id) user_id from public.app_user
-                   where status = 'active' order by device_id, app_id, last_seen_at desc) x""")
     # The metro data the app ships: nothing is newer until the owner publishes a bundle.
     shipped = json.loads((REPO / "android/app/src/main/assets/database/metro.meta.json").read_text(encoding="utf-8"))["data_version"]
     cur.execute("update public.data_version set version = %s where dataset = 'network' and version < %s", (shipped, shipped))
@@ -128,7 +125,7 @@ def check(cur) -> list[str]:
     a = call("select public.app_register(%s, 94)", "test-device-aaaa")
     b = call("select public.app_register(%s, 94)", "test-device-bbbb")
     ok("register gives a token", len(a["token"]) == 64)
-    ok("a first install gets 14 days of Pro", call("select public.app_me(%s)", a["token"])["pro_until"] is not None)
+    ok("a guest has no identity gift", call("select public.app_me(%s)", a["token"])["pro_until"] is None)
     # Installing again on the same phone rejoins its guest; the old token stops working.
     again = call("select public.app_register(%s, 95, 'ir.metromax')", "test-device-aaaa")
     try:
@@ -145,19 +142,19 @@ def check(cur) -> list[str]:
     same_phone = call("select public.app_register(%s, 95, 'ir.metromax.admin')", "test-device-aaaa")
     ok("the other edition on the same phone has its own guest", same_phone["user_id"] != a["user_id"])
     cur.execute("reset role")
-    cur.execute("select count(*) from public.subscription where source = 'welcome' and user_id = any(%s)", ([a["user_id"], same_phone["user_id"]],))
-    ok("the welcome days come once per phone and edition (a reinstall gets none)", cur.fetchone()[0] == 2)
-    cur.execute("""select round(extract(epoch from ends_at - starts_at) / 86400) = public.setting_int(case when user_id = %s
-                   then 'welcome_pro_days' else 'welcome_pro_days_admin' end, 0) from public.subscription
-                   where source = 'welcome' and user_id = any(%s)""", (a["user_id"], [a["user_id"], same_phone["user_id"]]))
-    ok("the welcome days are the settings' (the admin edition its own)", all(r[0] for r in cur.fetchall()))
-    cur.execute("delete from public.subscription where source = 'welcome' and user_id = %s", (a["user_id"],))
-    cur.execute("delete from public.welcome_given where device_id = 'test-device-aaaa' and app_id = 'ir.metromax'")
-    cur.execute("set local role anon")
-    call("select public.app_entitlement(%s)", a["token"])
-    cur.execute("reset role")
-    cur.execute("select count(*) from public.subscription where source = 'welcome' and user_id = %s", (a["user_id"],))
-    ok("a phone without its welcome days gets them at its next sync", cur.fetchone()[0] == 1)
+    ok("neither edition grants Pro by device", call(
+        "select count(*) from public.subscription where source='welcome' and user_id=any(%s)",
+        [a["user_id"], same_phone["user_id"]]) == 0)
+    cur.execute("savepoint identity_gift")
+    cur.execute("update public.app_user set kyc_level=1,national_code_hash=extensions.gen_random_bytes(32) where user_id=%s", (a["user_id"],))
+    for _ in range(2):
+        cur.execute("select public.grant_welcome(%s)", (a["user_id"],))
+    ok("one 30-day gift per verified identity", call(
+        "select count(*)=1 and bool_and(ends_at=starts_at+interval '30 days') from public.subscription where source='welcome' and user_id=%s",
+        a["user_id"]))
+    cur.execute("rollback to savepoint identity_gift")
+    # Keep a running subscription for the independent freeze checks.
+    cur.execute("insert into public.subscription(user_id,source,starts_at,ends_at) values (%s,'admin_gift',now(),now()+interval '1 day')", (a["user_id"],))
     # The free period: Pro for everyone, the subscriptions held still.
     cur.execute("update public.base_setting set int_value = 0 where name = 'Skipping_pro_and_enable_pro_for_all'")
     lone = call("select public.app_register(%s, 97)", "test-device-free")
@@ -213,11 +210,11 @@ def check(cur) -> list[str]:
     cur.execute("rollback to savepoint game_policy")
     ok("all 128 combinations of Game activity, subscription, promotion and verification", True)
     cur.execute("delete from public.pro_freeze_day where day = (now() at time zone 'Asia/Tehran')::date")
-    cur.execute("select ends_at from public.subscription where source = 'welcome' and user_id = %s", (a["user_id"],))
+    cur.execute("select ends_at from public.subscription where source = 'admin_gift' and user_id = %s", (a["user_id"],))
     before_end = cur.fetchone()[0]
     first_tick = call("select public.pro_for_all_tick()")
     second_tick = call("select public.pro_for_all_tick()")
-    cur.execute("select ends_at - %s from public.subscription where source = 'welcome' and user_id = %s", (before_end, a["user_id"]))
+    cur.execute("select ends_at - %s from public.subscription where source = 'admin_gift' and user_id = %s", (before_end, a["user_id"]))
     ok("in the free period a subscription ends a day later, once a day", first_tick > 0 and second_tick == 0
        and cur.fetchone()[0] == dt.timedelta(days=1))
     cur.execute("update public.base_setting set int_value = 0 where name = 'Skipping_pro_and_enable_pro_for_all'")
@@ -438,7 +435,7 @@ def check(cur) -> list[str]:
        and call("select public.shahkar_outcome(402, %s::jsonb)", '{"ok":false}') == "error"
        and call("select public.shahkar_outcome(null, null)") == "error")
     kyc = lambda who, code, mobile: call("select public.kyc_shahkar(%s, %s, %s)", who["token"], code, mobile)
-    ok("the welcome gift alone does not allow verifying", kyc(guest, "0084575948", "09121111111")["reason"] == "no_pro"
+    ok("a guest cannot use the legacy paid verification endpoint", kyc(guest, "0084575948", "09121111111")["reason"] == "no_pro"
        and call("select public.app_me(%s)", guest["token"])["paid_pro"] is False)
     cur.execute("reset role")
     cur.execute("insert into public.subscription(user_id, source, starts_at, ends_at) values (%s, 'points', now(), now() + interval '1 day')", (guest["user_id"],))

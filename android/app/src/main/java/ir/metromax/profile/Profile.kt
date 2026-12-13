@@ -41,7 +41,7 @@ data class Profile(
 ) {
     val displayName: String get() = "$firstName $lastName".trim()
 
-    /** Pro by subscription (bought, invite, points, or the 14 welcome days the server gives a first install). */
+    /** Pro by subscription (bought, invite, points, or the one-time identity welcome gift). */
     fun isPro(now: Long = System.currentTimeMillis()) = devAccess?.pro ?: (proUntil > now)
 
     /** The simulated access of an admin phone in development, or null. */
