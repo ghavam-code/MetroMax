@@ -203,8 +203,14 @@
     <string name="settings_update_reminder">برای استفاده از نسخهٔ پشتیبانی‌شدهٔ مترومکس، برنامه را به نسخهٔ %1$s یا جدیدتر به‌روزرسانی کنید.</string>
     <string name="settings_admin_update_pc">برای ادامه، نسخهٔ تازهٔ مترومکس مدیریت را از رایانهٔ مدیریت روی گوشی نصب کنید.</string>
     <string name="settings_update_bazaar">دریافت نسخهٔ تازه از بازار</string>
-    <string name="settings_activate_reference">برای اولین سفر، با حساب تأییدشدهٔ مترومکس اطلاعات مسیرها را دریافت کنید. پس از آن سفر آفلاین در دسترس است.</string>
-    <string name="settings_reference_unavailable">اطلاعات مسیرها آماده نشد. اتصال اینترنت و تأیید مرحلهٔ اول حساب را بررسی و دوباره تلاش کنید.</string>
+    <string name="settings_activate_reference">برای اولین سفر، اطلاعات مسیرها یک‌بار با اینترنت دریافت می‌شود. بعد از آن می‌توانید آفلاین سفر کنید.</string>
     <string name="settings_download_reference">آماده‌سازی مسیرها</string>
-    <string name="settings_verify_reference_account">مشاهده و تأیید حساب</string>
+    <string name="settings_reference_loading">در حال آماده‌سازی اطلاعات مسیرها…</string>
+    <string name="settings_reference_network">ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="settings_reference_account">نشست حساب معتبر نیست. برای برقراری دوبارهٔ ارتباط با حساب، دوباره تلاش کنید.</string>
+    <string name="settings_reference_server">سرور نتوانست درخواست را انجام دهد. کمی بعد دوباره تلاش کنید.</string>
+    <string name="settings_reference_unavailable">بستهٔ مسیرهای سازگار در دسترس نیست. نسخهٔ برنامه را بررسی کنید یا با پشتیبانی تماس بگیرید.</string>
+    <string name="settings_reference_invalid">اعتبار اطلاعات دریافتی تأیید نشد. دوباره تلاش کنید و اگر مشکل ادامه داشت با پشتیبانی تماس بگیرید.</string>
+    <string name="settings_reference_local">ذخیره یا باز کردن مسیرها ممکن نشد. فضای خالی دستگاه را بررسی کنید.</string>
+    <string name="settings_reference_retry">تلاش دوباره</string>
 </resources>

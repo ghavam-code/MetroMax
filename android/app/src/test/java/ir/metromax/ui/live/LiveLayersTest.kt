@@ -15,7 +15,7 @@ class LiveLayersTest {
         assertFalse(initial.showsTrains(false, true))
         assertFalse(initial.showsTrains(true, false))
         assertFalse(initial.toggleTrains().showsTrains(true, true))
-        assertFalse(initial.toggleCity().toggleMetro().showsTrains(true, true))
+        assertTrue(initial.toggleCity().toggleBrt().showsTrains(true, true))
     }
 
     @Test
@@ -24,7 +24,6 @@ class LiveLayersTest {
         val found = walking.stationFound(trainsAllowed = true)
         assertFalse(found.city)
         assertTrue(found.trains)
-        assertTrue(found.metro)
     }
 
     @Test
@@ -44,12 +43,9 @@ class LiveLayersTest {
     }
 
     @Test
-    fun the_next_ride_starts_afresh_and_one_layer_always_shows() {
+    fun the_next_ride_starts_afresh() {
         val next = walking.toggleTrains().stationFound(true).tracking(false).tracking(true)
             .stationFound(true)
         assertTrue(next.trains)
-        assertTrue(LiveLayers().toggleMetro().metro)
-        val onlyCity = LiveLayers().toggleCity().toggleMetro()
-        assertTrue(onlyCity.stationFound(false).metro)
     }
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مترومکس | نقشه و راهنمای سفر با مترو</title>
 <meta name="description" content="نقشه و برنامهٔ حرکت مترو تهران و کرج، مشهد، اصفهان، شیراز و تبریز. برای سفرهای تهران، هشدار مقصد و راهنمای تعویض خط را هم در مترومکس ببینید.">
-<meta name="theme-color" content="#0B0B0C">
+<meta name="theme-color" content="#102641">
 <script>
   (function () {
     var theme;
@@ -14,7 +14,7 @@
       theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     }
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#FAF8F2" : "#0B0B0C";
+    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f4faff" : "#102641";
   })();
 </script>
 <meta property="og:type" content="website">
@@ -27,7 +27,8 @@
 -->
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/vazirmatn_bold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=5">
+<link rel="stylesheet" href="assets/css/style.css?v=6">
+<link rel="stylesheet" href="assets/css/presentation.css">
 </head>
 <body>
 
@@ -39,82 +40,32 @@
 <header class="bar">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="مترومکس"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>مترومکس</a>
-    <nav class="nav" aria-label="بخش‌ها">
+    <button class="menu-key" hidden type="button" aria-controls="sections" aria-expanded="false" aria-label="فهرست بخش‌ها"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <nav id="sections" class="nav" aria-label="بخش‌ها">
       <a href="#story">راهنمای سفر</a><a href="#map-sec">نقشه</a><a href="#guide">راهنمای شهر</a><a href="#demos">نمونه‌ها</a><a href="#champions">قهرمانان</a>
     </nav>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden>تم روشن</button>
-    <a class="btn primary cta" href="#get">به‌زودی</a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden aria-label="حالت روشن"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
+    <a class="btn primary cta" href="#get">وضعیت انتشار</a>
   </div>
 </header>
 
 <main id="top">
 
 <!-- ================= HERO ================= -->
-<section class="hero" data-live>
-  <div class="hero-bg" aria-hidden="true">
-    <div class="tracks">
-      <div class="stripe" style="top:18%;background:#FF0F04"></div>
-      <div class="stripe" style="top:30%;background:#003380"></div>
-      <div class="stripe" style="top:44%;background:#00AAD4"></div>
-      <div class="stripe" style="top:58%;background:#F8C300"></div>
-      <div class="stripe" style="top:70%;background:#6A00FF"></div>
-      <div class="stripe" style="top:82%;background:#008033"></div>
+<section class="panorama">
+  <div class="wrap intro">
+    <h1>شهر در دست تو، <em>با مترومکس</em></h1>
+    <p>مسیرت را با مترو و اتوبوس تندرو پیدا کن و قبل از حرکت، زمان قطار و محل تعویض خط را ببین.</p>
+    <div class="ways">
+      <a class="btn primary" href="#story">سفر از کرج تا تجریش <span aria-hidden="true">←</span></a>
+      <a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>نقشهٔ تهران</a>
     </div>
   </div>
-  <div class="wrap hero-grid">
-    <div>
-      <div class="eyebrow">همسفر هوشمند مترو</div>
-      <h1><span class="row"><span>هیچ‌وقت ایستگاهت را</span></span><span class="row"><span class="hl">گم نکن.</span></span></h1>
-      <p class="lead">از کرج تا تجریش یا در متروی شهر خود، نقشه و مسیر سفر را پیش از حرکت ببینید. در سفرهای تهران با اشتراک پرو، برای مقصد هشدار بگذارید و هنگام تعویض خط، نام خط و جهت سکو را در اعلان ببینید.</p>
-      <div class="actions">
-        <a class="btn primary" href="#get" aria-disabled="true">به‌زودی روی مارکت‌ها</a>
-        <a class="btn ghost" href="#story">نمونهٔ سفر را ببینید</a>
-      </div>
-      <p class="hero-note">برای اندروید ۹ و بالاتر، به زبان فارسی</p>
-      <div class="feature-links" aria-label="امکانات مترومکس">
-        <a href="#cities">شهرهای مترو</a><a href="#guide">راهنمای ایستگاه‌ها</a><a href="#demos">پیش‌نمایش امکانات</a>
-      </div>
-    </div>
-    <div class="hero-phone">
-      <div class="float">
-        <div class="phone" aria-label="نمونهٔ تابلوی ایستگاه در برنامه">
-          <div class="screen"><div class="scr on">
-            <div class="app-head"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span><div><b>مترومکس</b><small>سفر کرج تا تجریش</small></div></div>
-            <div class="board" id="hero-board">
-              <small>ایستگاه فعلی</small>
-              <div class="name" aria-live="polite">کرج (شهید سلطانی)</div>
-              <div class="chips"><span class="chip" style="--c:#008033">خط ۵</span></div>
-              <div class="next"><span><small>ایستگاه بعدی</small><b class="nx">اتمسفر</b></span><span><small>تا تعویض خط</small><b class="left">۸ ایستگاه</b></span></div>
-              <div class="mini-line" style="--c:#008033"><i></i><span class="train"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span></div>
-            </div>
-            <div class="status-row" style="margin-top:16px"><div class="pill"><b>هشدار مقصد</b>با صفحهٔ خاموش هم</div></div>
-            <div class="btn-fake" style="margin-top:12px">تنظیم مقصد</div>
-          </div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <span class="scroll-hint" aria-hidden="true"></span>
+  <div class="skyline" aria-hidden="true"></div>
 </section>
-
-<div class="strip" aria-label="در یک نگاه">
-  <div class="wrap">
-    <div class="stat"><b data-count="5">۵</b><span>شبکهٔ مترو در برنامه</span></div>
-    <div class="stat"><b data-count="128">۱۲۸</b><span>ایستگاه در نقشهٔ نمونهٔ تهران</span></div>
-    <div class="stat"><b data-count="3">۳</b><span>خط در سفر نمونهٔ کرج تا تجریش</span></div>
-    <div class="stat"><b data-count="100">۱۰۰</b><span>رتبهٔ قهرمانان</span></div>
-  </div>
-</div>
-
-<div class="marquee" data-live aria-hidden="true">
-  <div class="row">
-    <span style="--c:#FF0F04">تجریش</span><span style="--c:#FF0F04">قلهک</span><span style="--c:#FF0F04">میرداماد</span><span style="--c:#FF0F04">شهید بهشتی</span><span style="--c:#FF0F04">طالقانی</span><span style="--c:#FF0F04">دروازه دولت</span><span style="--c:#FF0F04">شوش</span><span style="--c:#FF0F04">شهر ری</span><span style="--c:#FF0F04">کهریزک</span>
-    <span style="--c:#00AAD4">آزادگان</span><span style="--c:#00AAD4">زمزم</span><span style="--c:#00AAD4">راه‌آهن</span><span style="--c:#00AAD4">مهدیه</span><span style="--c:#00AAD4">تئاترشهر</span><span style="--c:#00AAD4">میدان جهاد</span><span style="--c:#00AAD4">شهید قدوسی</span><span style="--c:#00AAD4">قائم</span>
-    <span style="--c:#6A00FF">میدان کتاب</span><span style="--c:#6A00FF">برج میلاد تهران</span><span style="--c:#6A00FF">توحید</span><span style="--c:#6A00FF">رودکی</span><span style="--c:#6A00FF">میدان قیام</span><span style="--c:#6A00FF">بسیج</span><span style="--c:#6A00FF">ورزشگاه تختی</span>
-    <span style="--c:#F8C300">شهید کلاهدوز</span><span style="--c:#003380">صادقیه</span><span style="--c:#008033">ارم سبز</span><span style="--c:#FF5599">آرمان علی وردی</span>
-  </div>
-</div>
-
+<nav class="rail wrap" aria-label="شبکه‌های مترو">
+  <a href="#city-1">تهران و کرج</a><a href="#city-2">مشهد</a><a href="#city-3">اصفهان</a><a href="#city-4">شیراز</a><a href="#city-5">تبریز</a>
+</nav>
 <!-- ================= STORY ================= -->
 <section id="story">
   <div class="wrap">
@@ -184,14 +135,14 @@
       <p class="lead">در تنظیمات مترومکس، شهر مترو را انتخاب کنید تا نقشه و مسیرهای همان شهر نمایش داده شوند.</p>
     </div>
     <div class="feature-grid city-grid">
-      <article class="card"><h3>تهران و کرج</h3><p>نقشهٔ مترو و اتوبوس تندرو، مسیریابی ترکیبی و زمان حرکت بر پایهٔ جدول رسمی موجود. راهنمای تهران دیدنی‌ها و امکانات ثبت‌شدهٔ ایستگاه‌ها را هم نشان می‌دهد.</p></article>
-      <article class="card"><h3>مشهد</h3><p>نقشه و مسیریابی خطوط ۱، ۲ و ۳ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
-      <article class="card"><h3>اصفهان</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
-      <article class="card"><h3>شیراز</h3><p>نقشه و مسیریابی خطوط ۱ و ۲ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
-      <article class="card"><h3>تبریز</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
+      <article class="card" id="city-1"><img src="assets/img/tehran_azadi.png" width="480" height="240" loading="lazy" alt=""><h3>تهران و کرج</h3><p>نقشهٔ مترو و اتوبوس تندرو، مسیریابی ترکیبی و زمان حرکت بر پایهٔ جدول رسمی موجود. راهنمای تهران دیدنی‌ها و امکانات ثبت‌شدهٔ ایستگاه‌ها را هم نشان می‌دهد.</p></article>
+      <article class="card" id="city-2"><img src="assets/img/mashhad_shrine.png" width="480" height="240" loading="lazy" alt=""><h3>مشهد</h3><p>نقشه و مسیریابی خطوط ۱، ۲ و ۳ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
+      <article class="card" id="city-3"><img src="assets/img/isfahan_siosepol.png" width="480" height="240" loading="lazy" alt=""><h3>اصفهان</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
+      <article class="card" id="city-4"><img src="assets/img/shiraz_hafezieh.png" width="480" height="240" loading="lazy" alt=""><h3>شیراز</h3><p>نقشه و مسیریابی خطوط ۱ و ۲ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
+      <article class="card" id="city-5"><img src="assets/img/tabriz_kabud.png" width="480" height="240" loading="lazy" alt=""><h3>تبریز</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
     </div>
     <p class="map-foot">راهنمای دیدنی‌های مشهد، اصفهان، شیراز و تبریز به‌مرور به برنامه اضافه می‌شود.</p>
-    <div class="map-intro">
+    <div class="map-intro" id="network">
       <h3>نمونهٔ شبکهٔ تهران</h3>
       <p class="lead">در این نقشه <b class="hl" id="map-count">۱۲۸</b> ایستگاه نمایش داده می‌شود. برای کم‌رنگ کردن هر خط، دکمهٔ آن را بزنید.</p>
     </div>
@@ -495,9 +446,8 @@
   <div class="wrap rv">
     <div class="logo" style="width:84px;height:84px;border-radius:24px;margin:0 auto 22px"><svg viewBox="0 0 24 24" style="width:54px;height:54px"><use href="#train"/></svg></div>
     <h2>مترومکس <span class="hl">به‌زودی</span> می‌آید</h2>
-    <p class="lead" style="margin-inline:auto">لینک دانلود و بازارها هنوز آماده نیست. همین‌جا اعلام می‌کنیم.</p>
-    <!-- BEFORE PUBLISHING: replace this disabled button with the real download link(s). -->
-    <a class="btn primary" href="#top" aria-disabled="true" style="font-size:18px;padding:15px 38px">لینک دانلود: به‌زودی</a>
+    <p class="lead" style="margin-inline:auto">نسخهٔ فارسی برای اندروید ۹ و بالاتر به‌زودی از همین صفحه در دسترس خواهد بود.</p>
+    <a class="btn primary" href="#top">بازگشت به بالای صفحه ↑</a>
   </div>
 </section>
 
@@ -511,7 +461,7 @@
 </footer>
 
 <script src="assets/js/mapdata.js"></script>
-<script src="assets/js/main.js?v=3"></script>
+<script src="assets/js/main.js?v=6"></script>
 <script src="assets/js/preview.js"></script>
 </body>
 </html>

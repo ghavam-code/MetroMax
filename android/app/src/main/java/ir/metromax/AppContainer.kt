@@ -164,7 +164,7 @@ class AppContainer(context: Context) {
     val serverStanding by lazy { ServerStanding(app) }
 
     /** Newer signed metro data from the server, taken at the next start. */
-    val referenceUpdates by lazy { ReferenceUpdates(app) { serverAccount.token() } }
+    val referenceUpdates by lazy { ReferenceUpdates(app, serverAccount) }
     private val outboxDb by lazy { OutboxDatabase.open(app) }
     val outbox by lazy { outboxDb.dao() }
     val rideOutbox by lazy { RideOutbox(app, { outbox }, history) }

@@ -16,7 +16,7 @@ Bucket settings
 Before publishing (all marked in index.html with "BEFORE PUBLISHING")
 1. canonical + og:image tags: they need the real https address; they are commented out now.
    Put a 1200x630 picture at assets/img/og.png if you want link previews.
-2. The "به‌زودی" download buttons (hero and the last section) are disabled placeholders: put the real links in.
+2. Add verified download links to #get when the Android release is available.
 3. Check city and timetable coverage against the passenger app. The embedded map shows a sample of the
    Tehran network, with illustrative train movement. Keep the home page and the 404 fallback in sync.
 
@@ -36,8 +36,8 @@ Attribution and licenses
 
 Files
 - index.html            the whole page (Persian, right-to-left, mobile first)
-- assets/css/style.css  styles
-- assets/js/main.js     animations (reveal on scroll, sample station board, sticky phone story, Tehran map with illustrative train movement)
+- assets/css/style.css and assets/css/presentation.css  styles
+- assets/js/main.js     animations (reveal on scroll, sticky phone story, Tehran map with illustrative train movement)
 - assets/js/preview.js  plays the chat and quiz examples once while in view. Their complete results are in the HTML.
 - Shop, wallet, station and rank previews are static HTML. The footer contains the contact email.
 - assets/js/mapdata.js  generated map data

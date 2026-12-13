@@ -87,9 +87,9 @@ internal class AutomaticTripSearch(
                             .minByOrNull { it.accuracyM }
                         val estimate = tracking.value.estimate
                         val origin =
-                            fix?.let { Place(app.getString(R.string.place_here), it.lat, it.lon) }
-                                ?: estimate.stationId?.takeIf { estimate.knownServing > 0 }
-                                    ?.let(ref.network.stationById::get)?.let { placeOfStation(it) }
+                            estimate.stationId?.takeIf { estimate.knownServing > 0 }
+                                ?.let(ref.network.stationById::get)?.let(::placeOfStation)
+                                ?: fix?.let { Place(app.getString(R.string.place_here), it.lat, it.lon) }
                         if (origin != null && tried != origin) {
                             tried = origin
                             val way = withContext(Dispatchers.Default) {

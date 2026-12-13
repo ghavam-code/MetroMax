@@ -29,6 +29,10 @@ import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.data.guide.GuideData
 import ir.metromax.data.settings.AppSettings
+import ir.metromax.model.Line
+import ir.metromax.ui.theme.lineColor
+import ir.metromax.ui.theme.lineInk
+import ir.metromax.ui.trip.lineName
 import ir.metromax.model.MapPlane
 import ir.metromax.model.MetroNetwork
 import ir.metromax.ui.components.LocalReducedMotion
@@ -197,7 +201,8 @@ internal fun MapStationSearch(
                                 SearchResult(
                                     hit,
                                     hit.station.id in pins,
-                                    network.isBrtStation(hit.station.id)
+                                    network.isBrtStation(hit.station.id),
+                                    network.linesOf(hit.station.id)
                                 ) { if (active && hits != null) choose(hit) }
                             }
                         }
@@ -210,7 +215,7 @@ internal fun MapStationSearch(
 
 /** Show why a suggested station matched, distinguishing guide links from geographic proximity. */
 @Composable
-private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, onClick: () -> Unit) {
+private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, lines: List<Line>, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
@@ -221,24 +226,27 @@ private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, onClick
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.small,
-            color = if (bus) colors.tertiaryContainer else colors.secondaryContainer,
-            contentColor = if (bus) colors.onTertiaryContainer else colors.onSecondaryContainer,
-        ) {
-            Row(
-                Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    if (bus) Icons.Default.DirectionsBus else Icons.Default.DirectionsSubway,
-                    contentDescription = null, modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    stringResource(if (bus) R.string.map_search_bus else R.string.filter_metro),
-                    style = MaterialTheme.typography.labelMedium
-                )
+        Column(Modifier.weight(0.8f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (line in lines.distinctBy { it.id }.ifEmpty { listOf(null) }) {
+                val tint = line?.let { lineColor(it.color) } ?: colors.onSurface
+                Surface(shape = MaterialTheme.shapes.small, color = tint, contentColor = lineInk(tint)) {
+                    Row(
+                        Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(shape = MaterialTheme.shapes.extraSmall, color = lineInk(tint)) {
+                            Icon(
+                                if (bus) Icons.Default.DirectionsBus else Icons.Default.DirectionsSubway,
+                                null, modifier = Modifier.padding(2.dp), tint = tint
+                            )
+                        }
+                        val label = if (line == null) {
+                            stringResource(if (bus) R.string.map_search_bus else R.string.filter_metro)
+                        } else lineName(line)
+                        Text(label, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
             }
         }
         Column(Modifier.weight(1f)) {

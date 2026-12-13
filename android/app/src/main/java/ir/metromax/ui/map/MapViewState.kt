@@ -30,6 +30,8 @@ class MapViewState(showNames: Boolean = true) {
     var canvasTop by mutableFloatStateOf(0f)
     var scale by mutableFloatStateOf(0f)
     var offset by mutableStateOf(Offset.Zero)
+    /** Manual navigation pauses the camera without changing the person's preference. */
+    var followEnabled by mutableStateOf(true)
     var follow by mutableStateOf(true)
     var showNames by mutableStateOf(showNames)
 
@@ -52,7 +54,7 @@ class MapViewState(showNames: Boolean = true) {
     /** Switching between the schematic and the city map: fitted afresh, following again. */
     fun refit() {
         scale = 0f
-        follow = true
+        follow = followEnabled
     }
 
     /** A pinch and pan of the fingers around [centroid]; the view stops following. [offsetNow] is where the map is drawn now. */

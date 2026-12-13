@@ -67,7 +67,6 @@ internal fun LiveMap(
     state: TrackingState,
     all: MetroNetwork,
     metro: MetroNetwork,
-    brt: MetroNetwork?,
     timetable: Timetable?,
     advisor: ScheduleAdvisor?,
     plane: MapPlane,
@@ -84,8 +83,6 @@ internal fun LiveMap(
     closed: MetroNetwork? = null,
     guide: GuideData? = null,
 ) {
-    // Four maps, three switches: 1 the plain metro map (only when nothing else is on), 2 the real metro
-    // with its true bends (M with B or the city), 3 the real BRT (B), 4 the Tehran city map (map button).
     val hasBrt = all.lines.size != metro.lines.size
     var layers by rememberSaveable(stateSaver = LiveLayersSaver) { mutableStateOf(LiveLayers()) }
     // The GPS found a BRT stop: show the BRT layer, with the stop's pulsing dot.
@@ -103,29 +100,21 @@ internal fun LiveMap(
         layers = layers.tracking(state.trackingOn)
         if (stationFound) layers = layers.stationFound(trainsAllowed = pro)
     }
-    val metroOn = layers.metro
     val brtOn = hasBrt && layers.brt
     val cityOn = layers.city
     val trainsOn = layers.showsTrains(pro && !offline, timetable != null && !timetable.isEmpty)
     // The plain map is gone: it is always the real metro (true bends); the street map is the optional layer.
     val realMap = true
     val baseMap by rememberBaseMap(plane.city, enabled = cityOn)
-    val brtOnly = brt
     val network = when {
-        metroOn && brtOn -> all
-        rideLines.isNotEmpty() -> remember(all, rideLines, metroOn, brtOn) {
-            val visible = rideLines.toMutableSet()
-            if (metroOn) visible += metro.lineById.keys
-            if (brtOn) visible += brtOnly?.lineById?.keys.orEmpty()
-            all.forLines(visible)
+        brtOn -> all
+        rideLines.isNotEmpty() -> remember(all, metro, rideLines) {
+            all.forLines(rideLines + metro.lineById.keys)
         }
-
-        brtOn && brtOnly != null -> brtOnly
         else -> metro
     }
-    // The closed lines join the map (only where the metro shows); the network the rest uses stays the open one.
-    val mapNetwork = remember(network, closed, metroOn) {
-        if (closed != null && metroOn) network.withClosed(closed) else network
+    val mapNetwork = remember(network, closed) {
+        if (closed != null) network.withClosed(closed) else network
     }
     val closedOnly = remember(network, closed) {
         closed?.stations?.map { it.id }?.filter { network.stationById[it] == null }?.toSet()
@@ -180,7 +169,6 @@ internal fun LiveMap(
     LaunchedEffect(focus) {
         val id = focus?.stationId ?: return@LaunchedEffect
         if (all.isBrtStation(id)) layers = layers.showBus()
-        else if (!layers.metro) layers = layers.toggleMetro()
         selected = id
     }
     val gpsPoint: Offset? = when {
@@ -188,7 +176,7 @@ internal fun LiveMap(
         !state.trackingOn -> phoneFix?.takeIf { phoneFresh }
             ?.let { geometry.project(it.lat, it.lon) }
 
-        state.brtStopId != null && geometry.points.containsKey(state.brtStopId) -> state.brtStopId?.let { geometry.points[it] }
+        state.brtStopId != null && geometry.points.containsKey(state.brtStopId) -> geometry.points[state.brtStopId]
         fix != null && fixFresh -> geometry.project(fix.lat, fix.lon)
         else -> null
     }
@@ -203,7 +191,7 @@ internal fun LiveMap(
             destinationId = state.mixedRoute?.destination ?: trip?.trip?.destinationId,
             pathStations = if (offline) drawnWay?.stations.orEmpty() else path,
             selectedStationId = selected,
-            onStationTap = { selected = it.takeIf { (metroOn || brtOn) && it !in closedOnly } },
+            onStationTap = { selected = it.takeIf { it !in closedOnly } },
             modifier = Modifier.fillMaxSize(),
             timetable = timetable,
             ownTrain = ownTrain,
@@ -216,9 +204,6 @@ internal fun LiveMap(
             onToggleStyle = { layers = layers.toggleCity() },
             brtShown = if (hasBrt) brtOn else null,
             onToggleBrt = { layers = layers.toggleBrt() },
-            metroShown = metroOn,
-            hideNetwork = !metroOn && !brtOn && rideLines.isEmpty(),
-            onToggleMetro = { layers = layers.toggleMetro() },
             trainsOn = trainsOn,
             onTrainsToggle = { layers = layers.toggleTrains() },
             focus = focus?.takeIf { it.stationId in geometry.points },
@@ -328,7 +313,6 @@ internal fun LiveMap(
 private val LiveLayersSaver = listSaver<LiveLayers, Any>(
     save = {
         listOf(
-            it.metro,
             it.brt,
             it.city,
             it.trains,
@@ -346,8 +330,7 @@ private val LiveLayersSaver = listSaver<LiveLayers, Any>(
             it[3] as Boolean,
             it[4] as Boolean,
             it[5] as Boolean,
-            it[6] as Boolean,
-            it[7] as Long
+            it[6] as Long
         )
     },
 )

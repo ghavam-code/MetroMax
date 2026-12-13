@@ -14,49 +14,68 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.security.MessageDigest
 
-/**
- * Newer metro data from the server (docs/DATABASE_DESIGN.md §10): a bundle the owner signed
- * (tools/publish/publish_reference.py). It is checked (signature, checksum, the app's minimum version, that it is a
- * sound database of the same layout) and only then put aside; ReferenceDatabase takes it at the next start. Anything
- * wrong leaves the current data as it is.
- */
-class ReferenceUpdates(private val context: Context, private val token: suspend () -> String?) {
+/** Serializes background refresh and first activation so a waiting screen can reuse an installed bundle. */
+class ReferenceUpdates(private val context: Context, private val account: AppAccount) {
     private val lock = kotlinx.coroutines.sync.Mutex()
 
-    /** Serializes initial activation and refresh; imports verified rows straight into SQLCipher. */
-    suspend fun check(): Boolean = lock.withLock {
-        val have =
-            if (ReferenceDatabase.available(context)) ReferenceDatabase.installedVersion(context)
-                ?: 0 else 0
+    /** Returns null when ready or already current. Background refresh never replaces a good file on failure. */
+    suspend fun check(initial: Boolean = false): ReferenceIssue? = lock.withLock {
+        val installed = ReferenceDatabase.available(context)
+        if (initial && installed) return@withLock null
+        val have = if (installed) ReferenceDatabase.installedVersion(context) ?: 0 else 0
+        fetch(installed, have, retrySession = initial)
+    }
+
+    /** Retry only an explicitly rejected session once, keeping the install lock across registration. */
+    private suspend fun fetch(installed: Boolean, have: Long, retrySession: Boolean): ReferenceIssue? {
+        val registration = account.tokenResult()
+        if (registration !is ServerResult.Ok) return registration.referenceIssue()
         val args = buildJsonObject {
-            put("p_token", token() ?: return false)
+            put("p_token", registration.value)
             put("p_have", have)
             put("p_app_version", BuildConfig.VERSION_CODE)
         }
-        val answer =
-            (ServerApi.call("verified_reference", args) as? ServerResult.Ok)?.value as? JsonObject
-                ?: return false
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val version =
-                answer.getValue("version").jsonPrimitive.longOrNull ?: return@withContext false
-            val checksum = answer.getValue("checksum_sha256").jsonPrimitive.content
-            val minApp = answer.getValue("min_app_version").jsonPrimitive.intOrNull
-                ?: return@withContext false
-            check(version > have && minApp <= BuildConfig.VERSION_CODE)
-            check(
-                Signatures.verify(
-                    message(DATASET, version, checksum, minApp),
-                    answer.getValue("signature").jsonPrimitive.content
-                )
-            )
-            val bytes = Signatures.hex(answer.getValue("data").jsonPrimitive.content)
-            check(sha256(bytes) == checksum)
-            ReferenceImport.install(context, version, bytes)
-            true
+        val response = ServerApi.call("verified_reference", args)
+        if (response !is ServerResult.Ok) {
+            if (response == ServerResult.SessionEnded) {
+                account.forgetRejected(registration.value)
+                if (retrySession) return fetch(installed, have, retrySession = false)
+            }
+            return response.referenceIssue()
+        }
+        if (response.value == kotlinx.serialization.json.JsonNull) {
+            return if (installed) null else ReferenceIssue.UNAVAILABLE
+        }
+        val answer = response.value as? JsonObject ?: return ReferenceIssue.INVALID
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val bundle = try {
+                verifiedBundle(answer, have, BuildConfig.VERSION_CODE)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: RuntimeException) {
+                android.util.Log.w("ReferenceUpdates", "Rejected route package: " + e.javaClass.simpleName)
+                return@withContext ReferenceIssue.INVALID
+            }
+            ReferenceImport.install(context, bundle.first, bundle.second)
+            null
         }
     }
 
     companion object {
+        /** Validate the signed metadata and exact payload before any write to the local database. */
+        internal fun verifiedBundle(answer: JsonObject, have: Long, appVersion: Int): Pair<Long, ByteArray> {
+            require(answer.getValue("dataset").jsonPrimitive.content == DATASET)
+            val version = requireNotNull(answer.getValue("version").jsonPrimitive.longOrNull)
+            val minApp = requireNotNull(answer.getValue("min_app_version").jsonPrimitive.intOrNull)
+            require(version > have && minApp in 0..appVersion)
+            val checksum = answer.getValue("checksum_sha256").jsonPrimitive.content
+            require(Signatures.verify(message(DATASET, version, checksum, minApp),
+                answer.getValue("signature").jsonPrimitive.content))
+            val bytes = Signatures.hex(answer.getValue("data").jsonPrimitive.content)
+            require(sha256(bytes) == checksum)
+            return version to bytes
+        }
+
         const val DATASET = "network_rows_v1"
         fun message(dataset: String, version: Long, checksum: String, minApp: Int) =
             "metromax-bundle-v1|$dataset|$version|$checksum|$minApp"

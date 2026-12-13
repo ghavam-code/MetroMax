@@ -168,24 +168,30 @@ def check(cur) -> list[str]:
     # Exercise changes as an operator would store them; restore the policy before the other RPC checks.
     cur.execute("savepoint game_policy")
     cur.execute("""do $matrix$
-        declare required integer; actual integer; enabled integer; skipping integer; subscription text;
+        declare required integer; actual integer; enabled integer; skipping integer; plan_kind text;
             subject bigint := (select user_id from public.app_user where device_id = 'test-device-free' order by user_id desc limit 1);
             expected boolean;
         begin
-            foreach subscription in array array['free', 'pro'] loop
-                update public.base_setting set text_value = subscription where name = 'Subscription_Game';
+            update public."ALL_Section_IsActive_Subscription_Account"
+                set is_active = true, subscription = 'free', account = 'NotVerify'
+                where section_key in ('ChatGame','GamesView');
+            foreach plan_kind in array array['free', 'pro'] loop
+                update public."ALL_Section_IsActive_Subscription_Account"
+                    set subscription = plan_kind where section_key = 'Game';
                 for required in 0..3 loop
-                    update public.base_setting set text_value = case when required = 0 then 'NotVerify' else 'Verify_' || required end
-                        where name = 'Account_Game';
+                    update public."ALL_Section_IsActive_Subscription_Account"
+                        set account = case when required = 0 then 'NotVerify' else 'Verify_' || required end
+                        where section_key = 'Game';
                     for actual in 0..3 loop
                         update public.app_user set kyc_level = actual where user_id = subject;
                         for enabled in 0..1 loop
-                            update public.base_setting set int_value = enabled where name = 'IsActive_Game';
+                            update public."ALL_Section_IsActive_Subscription_Account"
+                                set is_active = (enabled = 1) where section_key = 'Game';
                             for skipping in 0..1 loop
                                 update public.base_setting set int_value = skipping where name = 'Skipping_pro_and_enable_pro_for_all';
-                                expected := enabled = 1 and actual >= required and (subscription = 'free' or skipping = 1);
+                                expected := enabled = 1 and actual >= required and (plan_kind = 'free' or skipping = 1);
                                 if public.feature_allowed(subject, 'Game') is distinct from expected then
-                                    raise exception 'Unexpected Game policy: %, %, %, %, %', subscription, required, actual, enabled, skipping;
+                                    raise exception 'Unexpected Game policy: %, %, %, %, %', plan_kind, required, actual, enabled, skipping;
                                 end if;
                             end loop;
                         end loop;
@@ -193,6 +199,17 @@ def check(cur) -> list[str]:
                 end loop;
             end loop;
         end $matrix$""")
+    # A stale legacy value must not grant access when the canonical parent is disabled.
+    cur.execute("""update public."ALL_Section_IsActive_Subscription_Account"
+                   set is_active=false where section_key='GamesView'""")
+    cur.execute("update public.base_setting set int_value=1 where name='IsActive_GamesView'")
+    ok("a disabled parent overrides stale legacy flags", not call("select public.feature_allowed(%s,'Game')", lone["user_id"]))
+    ok("a missing policy denies access", not call("select public.feature_allowed(%s,'MissingPolicy')", lone["user_id"]))
+    cur.execute("""update public."ALL_Section_IsActive_Subscription_Account"
+                   set is_active=true, subscription='free', account='NotVerify' where section_key='Trip'""")
+    cur.execute("""update public.base_setting set name='test_hidden_' || name
+                   where name in ('IsActive_Trip','Subscription_Trip','Account_Trip')""")
+    ok("Trip works without any legacy policy rows", call("select public.feature_allowed(%s,'Trip')", lone["user_id"]))
     cur.execute("rollback to savepoint game_policy")
     ok("all 128 combinations of Game activity, subscription, promotion and verification", True)
     cur.execute("delete from public.pro_freeze_day where day = (now() at time zone 'Asia/Tehran')::date")
@@ -308,7 +325,8 @@ def check(cur) -> list[str]:
     cur.execute("reset role")
     cur.execute("update public.app_user set kyc_level = 1, invite_code = 'TESTA1' where user_id = %s", (a["user_id"],))
     cur.execute("update public.app_user set kyc_level = 1 where user_id in (%s, %s)", (b["user_id"], same_phone["user_id"]))
-    cur.execute("update public.base_setting set int_value = 1 where name = 'IsActive_WalletPay'")
+    cur.execute("""update public."ALL_Section_IsActive_Subscription_Account"
+                   set is_active = true where section_key = 'WalletPay'""")
     cur.execute("set local role anon")
     fresh = call("select public.app_register(%s, 95)", "test-device-aaaa")
     ok("a verified account is never rejoined by the phone (a new guest instead)", fresh["user_id"] != a["user_id"])
@@ -502,8 +520,8 @@ def check(cur) -> list[str]:
         ok("a changed subscription fails the check", False)
     except Exception:
         ok("a changed subscription fails the check", True)
-    shipped = json.loads((REPO / "android/app/src/main/assets/database/metro.meta.json").read_text(encoding="utf-8"))["data_version"]
-    ok("no bundle is newer than the shipped data", call("select public.reference_bundle_newer('network', %s, 95)", shipped) is None)
+    ok("no newer routes for a current guest", call(
+        "select public.verified_reference(%s, 9223372036854775807, 139)", guest["token"]) is None)
     cur.execute("reset role")
     return report
 
@@ -521,10 +539,6 @@ def main() -> None:
             with conn.cursor() as cur:
                 cur.execute(schema)
                 seed(cur)
-                # On a fresh database the compatibility rows are created by seed().
-                start = 'insert into public."ALL_Section_IsActive_Subscription_Account"'
-                end = 'create table if not exists public."Detail_Subscription_Section_Info"'
-                cur.execute(schema[schema.index(start):schema.index(end)])
                 missing = describe(cur)
                 if missing:
                     sys.exit("no Persian description for: " + ", ".join(missing))

@@ -3,6 +3,7 @@ package ir.metromax.engine
 import ir.metromax.model.GpsFix
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.MotionState
+import ir.metromax.model.Station
 import ir.metromax.model.distanceM
 
 /** Tuning of the BRT ride (owner, Dec 2026). */
@@ -38,12 +39,17 @@ class BrtTracker(
     private val trips = TripTracker(network)
     private var trip: Trip? = null
     private var current: Int? = null
+    private var transferFrom: Station? = null
+    private var firstBusFix: Long? = null
+    val awaitingBus: Boolean get() = transferFrom != null
     private var previous: Int? = null
     private var arrivedAt = 0L
     private var last = Estimate.Empty.copy(source = PositionSource.GPS)
 
     /** A chosen origin seeds the trip silently. With an automatic origin, the first observed stop is announced. */
-    fun startTrip(trip: Trip) {
+    fun startTrip(trip: Trip, transferFrom: Station? = null) {
+        this.transferFrom = transferFrom
+        firstBusFix = null
         this.trip = trip
         previous = null
         arrivedAt = 0L
@@ -58,10 +64,12 @@ class BrtTracker(
         val usable = fix != null && now - fix.timeMillis in 0..config.maxAgeMillis &&
                 fix.accuracyM in 0f..config.maxAccuracyM
         // A dropout or a jammed receiver: the last stop is held and nothing is announced.
+        if (!usable) firstBusFix = null
         if (!usable) return EngineUpdate(estimate(now, null, MotionState.UNKNOWN).also {
             last = it
         }, emptyList())
-        fix!!
+        if (awaitingBus && !reachedBus(fix)) return EngineUpdate(last, emptyList())
+        transferFrom = null
         val motion =
             fix.speedMps?.let { if (it < STANDING_MPS) MotionState.STILL else MotionState.MOVING }
                 ?: MotionState.UNKNOWN
@@ -109,6 +117,10 @@ class BrtTracker(
      * metro's engine never hears of it: owner, Dec 2026, a bus stop mark once put the metro trip off its route).
      */
     fun confirmStation(stationId: Int, now: Long): EngineUpdate {
+        if (stationId in network.stationById && awaitingBus) {
+            transferFrom = null
+            last = estimate(now, null, last.motion)
+        }
         if (stationId !in network.stationById || stationId == current) return EngineUpdate(
             last,
             emptyList()
@@ -119,6 +131,26 @@ class BrtTracker(
         ).map { if (it is EngineEvent.Arrived) it.copy(byUser = true) else it }
         last = estimate(now, null, last.motion)
         return EngineUpdate(last, events)
+    }
+
+    /** A transfer notice starts the walk. Only fresh fixes closer to the planned bus than the platform end it. */
+    private fun reachedBus(fix: GpsFix): Boolean {
+        val station = transferFrom ?: return true
+        val platform = if (station.lat != null && station.lon != null) {
+            distanceM(fix.lat, fix.lon, station.lat, station.lon)
+        } else Double.MAX_VALUE
+        val nearest = plannedStops.take(config.lookAhead).minOfOrNull { distance(fix, it) }
+            ?: return false
+        if (nearest > config.skipM || nearest + fix.accuracyM >= platform) {
+            firstBusFix = null
+            return false
+        }
+        val first = firstBusFix
+        if (first == null || fix.timeMillis - first !in 0..config.maxAgeMillis) {
+            firstBusFix = fix.timeMillis
+            return false
+        }
+        return fix.timeMillis > first
     }
 
     /** 0 beyond 400 m, 0.8 there, rising to 1 at 300 m. */
@@ -170,7 +202,7 @@ class BrtTracker(
         val here = current
         return Estimate(
             timeMillis = now,
-            stationId = here,
+            stationId = transferFrom?.id ?: here,
             probability = if (here != null) 1.0 else 0.0,
             previousStationId = previous,
             nextStationId = progress?.nextStationId,
@@ -180,7 +212,7 @@ class BrtTracker(
             unknownServing = 0,
             trip = progress,
             confirmStationId = null,
-            lineId = progress?.plan?.getOrNull(1)?.lineId,
+            lineId = progress?.plan?.getOrNull(1)?.lineId.takeUnless { awaitingBus },
             arrivedAtMillis = arrivedAt,
             source = PositionSource.GPS,
             surfaceApproach = approach,

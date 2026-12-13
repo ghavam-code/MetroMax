@@ -26,6 +26,8 @@ class RideLegTransitionsTest {
         assertEquals(first.legs, second.legs)
         assertEquals(0, first.active)
         assertEquals(bus.stationIds.size, second.position(0, null))
+        assertEquals(bus.stationIds.lastIndex, second.position(0, bus.toId))
+        assertEquals(-1, second.position(1, bus.toId))
         assertEquals(-1, second.position(1, null))
         assertEquals(1, second.position(1, 141))
         for (single in listOf(Trip(140), Trip(5062), null)) {

@@ -25,6 +25,7 @@ import ir.metromax.engine.Estimate
 import ir.metromax.engine.TrackingEngine
 import ir.metromax.engine.Trip
 import ir.metromax.model.GpsFix
+import ir.metromax.model.Station
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.MotionReading
 import ir.metromax.model.TransitMode
@@ -406,7 +407,8 @@ class TrackingService : LifecycleService(), RideHost {
     private fun startLeg(
         start: RideLegTransitions.LegStart,
         eng: TrackingEngine,
-        ref: ReferenceData
+        ref: ReferenceData,
+        transferFrom: Station? = null
     ) {
         val trip = start.trip
         val mode = start.leg.mode
@@ -415,13 +417,14 @@ class TrackingService : LifecycleService(), RideHost {
             EventType.TRIP_SET, trip.destinationId,
             detail = "origin=${trip.originId} leg=${start.number}/${start.total} mode=$mode"
         )
-        startTracker(trip, eng, bus, start.leg.stationIds)
+        startTracker(trip, eng, bus, start.leg.stationIds, transferFrom)
         publishTripTracker()
     }
 
     /** Applies the selected tracker to both single-mode trips and mixed legs. */
     private fun startTracker(
         trip: Trip, eng: TrackingEngine, bus: MetroNetwork?, plannedStops: List<Int> = emptyList(),
+        transferFrom: Station? = null,
     ) {
         if (bus != null) {
             eng.clearTrip()
@@ -429,7 +432,7 @@ class TrackingService : LifecycleService(), RideHost {
                 bus,
                 brt.gps?.positions().orEmpty(),
                 plannedStops = plannedStops
-            ).also { it.startTrip(trip) }
+            ).also { it.startTrip(trip, transferFrom) }
         } else {
             brtRide = null
             events.handle(eng.startTrip(trip))
@@ -453,7 +456,7 @@ class TrackingService : LifecycleService(), RideHost {
         val ref = reference ?: return true
         val eng = engine ?: return true
         events.ringLegTransfer(ref.network, destinationId, next.leg, next.finalDestination)
-        startLeg(next, eng, ref)
+        startLeg(next, eng, ref, ref.network.stationById[destinationId])
         return true
     }
 
@@ -580,7 +583,7 @@ class TrackingService : LifecycleService(), RideHost {
         controller.publish {
             it.withScan(
                 estimate, snapshot, reading, steps, pressure.latestHpa, problem,
-                info, recorded, transit, gps.isOn, gps.latest, brtStop,
+                info, recorded, transit, gps.isOn, gps.latest, brtStop.takeUnless { brtRide?.awaitingBus == true },
             )
         }
         refreshNotification()

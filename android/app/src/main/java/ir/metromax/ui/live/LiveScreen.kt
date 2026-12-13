@@ -89,7 +89,6 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                     state,
                     ref.network,
                     ref.metro,
-                    ref.brt,
                     ref.timetable.takeUnless { offline },
                     advisor.takeUnless { offline },
                     ref.mapPlane,

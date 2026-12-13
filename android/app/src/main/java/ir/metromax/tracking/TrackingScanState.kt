@@ -30,5 +30,7 @@ internal fun TrackingState.withScan(
     schedule = schedule ?: this.schedule.takeIf { transit == TransitMode.METRO },
     recordedScans = recordedScans + if (recorded) 1 else 0,
     transit = transit, gpsOn = gpsOn, gps = gps,
-    brtStopId = brtStop?.first, brtStopDistanceM = brtStop?.second,
+    // A street stop near a metro platform is only evidence for a possible later transfer.
+    brtStopId = brtStop?.first.takeIf { transit == TransitMode.BRT },
+    brtStopDistanceM = brtStop?.second.takeIf { transit == TransitMode.BRT },
 )

@@ -2,7 +2,6 @@ package ir.metromax.ui.map
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -22,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -34,33 +32,28 @@ import ir.metromax.ui.theme.LocalBoard
 import kotlinx.coroutines.delay
 
 private const val MOTION_MS = 220
-private const val HALF_TURN = 180f
 private val ToolSize = 48.dp
-private val NightPanel = Color(0xFF223D59)
-private val NightAccent = Color(0xFF355B80)
+private val NightPanel = Color(0xFF14283E)
+private val NightAccent = Color(0xFF244463)
 private val NightSwitch = Color(0xFF62B9FA)
 
 /**
- * The map's button column: zoom in and out, fit all, names, the layers (M, B, trains, city map) and
+ * The map's button column: zoom in and out, fit all, names, optional layers (BRT, trains, city map) and
  * "follow me". Zoom stays available while secondary layers fold away after inactivity.
  */
 @Composable
 internal fun BoxScope.MapButtons(
-    discovery: Boolean?,
-    onDiscover: () -> Unit,
     showNames: Boolean,
     showTrains: Boolean,
     follow: Boolean,
     hasFollow: Boolean,
     hasTimetable: Boolean,
     liveTrainsAllowed: Boolean,
-    metroShown: Boolean?,
     brtShown: Boolean?,
     geographicStyle: Boolean?,
     onZoom: (Float) -> Unit,
     onFit: () -> Unit,
     onToggleNames: () -> Unit,
-    onToggleMetro: () -> Unit,
     onToggleBrt: () -> Unit,
     onTrainsToggle: () -> Unit,
     onTrainsLocked: () -> Unit,
@@ -78,10 +71,6 @@ internal fun BoxScope.MapButtons(
     }
     val night = LocalBoard.current.dark
     val panel = if (night) NightPanel else colors.surfaceContainer
-    val angle by animateFloatAsState(
-        targetValue = if (buttonsOpen) HALF_TURN else 0f,
-        animationSpec = tween(MOTION_MS), label = "Map tools",
-    )
     // Listen only over the controls so the empty space next to the narrow rail stays pannable.
     val touched = Modifier.pointerInput(Unit) {
         awaitPointerEventScope {
@@ -132,18 +121,6 @@ internal fun BoxScope.MapButtons(
                             showNames,
                             onToggleNames
                         )
-                        if (discovery != null) ToolRow(
-                            R.string.map_discover,
-                            Icons.Default.Explore,
-                            discovery,
-                            onDiscover
-                        )
-                        if (metroShown != null) ToolRow(
-                            R.string.map_metro,
-                            Icons.Default.Route,
-                            metroShown,
-                            onToggleMetro
-                        )
                         if (brtShown != null) ToolRow(
                             R.string.map_brt,
                             Icons.Default.DirectionsBus,
@@ -158,6 +135,12 @@ internal fun BoxScope.MapButtons(
                                 if (liveTrainsAllowed) onTrainsToggle else onTrainsLocked
                             )
                         }
+                        if (geographicStyle != null) ToolRow(
+                            R.string.map_toggle_style,
+                            Icons.Default.Map,
+                            geographicStyle,
+                            onToggleStyle
+                        )
                         if (hasFollow) ToolRow(
                             R.string.map_follow,
                             Icons.Default.MyLocation,
@@ -183,15 +166,6 @@ internal fun BoxScope.MapButtons(
                         IconButton(onClick = { onZoom(1 / MAP_ZOOM_STEP) }) {
                             Icon(Icons.Default.Remove, stringResource(R.string.map_zoom_out))
                         }
-                        if (geographicStyle != null) {
-                            IconToggleButton(
-                                checked = geographicStyle, onCheckedChange = { onToggleStyle() },
-                                colors = IconButtonDefaults.iconToggleButtonColors(
-                                    checkedContentColor = if (night) NightSwitch else colors.primary,
-                                    contentColor = colors.onSurface,
-                                ),
-                            ) { Icon(Icons.Default.Map, stringResource(R.string.map_toggle_style)) }
-                        }
                     }
                 }
             }
@@ -204,11 +178,9 @@ internal fun BoxScope.MapButtons(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Default.KeyboardArrowUp,
+                        Icons.Default.Settings,
                         stringResource(if (buttonsOpen) R.string.map_close else R.string.map_layers),
-                        Modifier
-                            .size(28.dp)
-                            .graphicsLayer { rotationZ = angle },
+                        Modifier.size(28.dp),
                     )
                 }
             }

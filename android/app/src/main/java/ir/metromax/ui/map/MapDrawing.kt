@@ -54,6 +54,8 @@ internal fun DrawScope.drawTrain(
 internal fun DrawScope.mapScaleFactor(scale: Float): Float =
     (scale / (COMFORT_NAME_HEIGHT.toPx() / WORLD_NAME_HEIGHT)).coerceAtMost(MAX_MAP_SCALE_FACTOR)
 
+private const val METRO_ICON_SCALE = 0.6f
+private val MaxNameHeight = 20.dp
 private const val MAX_MAP_SCALE_FACTOR = 1.4f
 
 /** The outline of the trains: white on the dark map, black on the light one (owner, Nov 2026). */
@@ -351,10 +353,11 @@ private fun DrawScope.drawStations(f: MapFrame) = with(f) {
             val layout = (if (emphasised) boldWorldLabels[id] else big ?: names[id]) ?: continue
             val o = toScreen(placement.origin)
             val k = stationLabelScale(big != null, isBrt, geographic)
+            val labelScale = minOf(f.scale, MaxNameHeight.toPx() / (WORLD_NAME_HEIGHT * k))
             withTransform({
                 translate(o.x, o.y)
                 rotate(placement.rotationDeg, pivot = Offset.Zero)
-                scale(f.scale, f.scale, pivot = Offset.Zero)
+                scale(labelScale, labelScale, pivot = Offset.Zero)
             }) {
                 drawNameplate(placement.plate, WORLD_NAME_HEIGHT * k, tints.getValue(id))
                 val unit = worldPerTextPx * k
@@ -384,9 +387,10 @@ private fun DrawScope.drawStations(f: MapFrame) = with(f) {
         val c = toScreen(p)
         if (c.x < -50 || c.y < -50 || c.x > size.width + 50 || c.y > size.height + 50) continue
         val interchange = id in geometry.interchanges
-        val r = (if (interchange) 6.dp else 4.dp).toPx() * detail
+        val baseRadius = (if (interchange) 6.dp else 4.dp).toPx() * detail
         if (id in geometry.brtStations) {
             // The bus-stop sign: a small square, smaller than a metro station.
+            val r = baseRadius
             val h = r * 0.8f
             drawRect(Color.White, c - Offset(h, h), Size(2 * h, 2 * h))
             drawRect(
@@ -410,9 +414,10 @@ private fun DrawScope.drawStations(f: MapFrame) = with(f) {
             continue
         }
         // Match the nameplate height at reading zoom, with a cap for deep zoom.
+        val r = baseRadius * METRO_ICON_SCALE
         val badgeRadius = if (placedNames && id in placements) {
             val target = if (interchange) 220f * scale / TRANSFER_SCALE else 155f * scale
-            target.coerceIn(r, 10.dp.toPx())
+            target.coerceIn(baseRadius, 10.dp.toPx()) * METRO_ICON_SCALE
         } else r
         drawCircle(Color.White, r, c)
         if (id in geometry.closedStations) {

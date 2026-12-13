@@ -8,7 +8,7 @@ internal val DayRoads = listOf(Color.White, Color(0xE6FFFFFF), Color(0xB3FFFFFF)
 internal val NightRoads =
     listOf(Color(0xFF375E83), Color(0xFF2C5075), Color(0xFF234263), Color(0xFF1A3656))
 internal val DayCity = Color(0xFFDCEBF7)
-internal val NightCity = Color(0xFF102843)
+internal val NightCity = Color(0xFF08172A)
 internal const val MAP_ZOOM_STEP = 1.6f
 internal const val TRACK_EDGE = 1.4f
 internal const val NIGHT_THRESHOLD = 0.5f
@@ -26,13 +26,14 @@ internal const val TRANSFER_NAME_GAP = 255f
 internal const val DOT_OBSTACLE = 130f         // station dot size the names keep clear of
 internal val COMFORT_NAME_HEIGHT =
     12.dp       // zoom target when the user switches names on; trains and signs full size here
+internal const val FOLLOW_IDLE_MS = 10_000L
 internal const val FOLLOW_ZOOM = 5f
 
 /** While following the person, their marker sits two thirds down the screen (the upper part shows the way ahead). */
 internal const val FOLLOW_ANCHOR_Y = 2f / 3f
 
 /** City map scales, pixels per metre: the opening view, the zoom that follows the user, the deepest zoom. */
-internal const val BUTTONS_FOLD_MS = 30_000L
+internal const val BUTTONS_FOLD_MS = 10_000L
 
 // Opening view of each city: CityMap.startStationId / startScale (Tehran: Hazrat Vali-e Asr Square at 0.0263 px/m, the
 // widest zoom that still shows lines 2, 3, 4, 6, 7 on a 720 px screen).

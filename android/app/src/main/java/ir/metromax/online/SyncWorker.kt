@@ -51,7 +51,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         refreshMe(container, token)
         refreshEntitlement(container, token)
         try {
-            container.referenceUpdates.check()
+            container.referenceUpdates.check()?.let { issue ->
+                Log.w(TAG, "Reference refresh unavailable: $issue")
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

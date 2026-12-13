@@ -7,7 +7,6 @@ package ir.metromax.ui.live
  * both only once a ride, so what the person switches afterwards stays.
  */
 data class LiveLayers(
-    val metro: Boolean = true,
     val brt: Boolean = false,
     val city: Boolean = false,
     val trains: Boolean = true,
@@ -20,11 +19,10 @@ data class LiveLayers(
     /** The guided way already shown. */
     val wayId: Long = 0,
 ) {
-    fun toggleMetro(): LiveLayers = copy(metro = !metro, trains = trains && !metro).settled()
-    fun toggleBrt(): LiveLayers = copy(brt = !brt).settled()
-    fun toggleCity(): LiveLayers = copy(city = !city).settled()
+    fun toggleBrt(): LiveLayers = copy(brt = !brt)
+    fun toggleCity(): LiveLayers = copy(city = !city)
     fun toggleTrains(): LiveLayers =
-        copy(trains = !trains, metro = metro || !trains, trainsChosen = true)
+        copy(trains = !trains, trainsChosen = true)
 
     /** A BRT stop was found by the satellite receiver. */
     fun showBus(): LiveLayers = copy(brt = true)
@@ -41,14 +39,12 @@ data class LiveLayers(
 
     /** Keep the visibility preference separate from timetable access so a late profile can enable trains. */
     fun showsTrains(allowed: Boolean, hasTimetable: Boolean) =
-        trains && metro && allowed && hasTimetable
+        trains && allowed && hasTimetable
 
     fun stationFound(trainsAllowed: Boolean): LiveLayers {
         if (found) return this
         val moving = trainsAllowed && (trains || !trainsChosen)
-        return copy(found = true, city = false, trains = moving, metro = metro || moving).settled()
+        return copy(found = true, city = false, trains = moving)
     }
 
-    /** At least one layer stays on. */
-    private fun settled(): LiveLayers = if (!metro && !brt && !city) copy(metro = true) else this
 }

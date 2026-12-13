@@ -5,8 +5,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /** What a call to the server gave. [SessionEnded]: this phone's sign-in was replaced (the account moved to another phone). */
@@ -31,32 +29,37 @@ object ServerApi {
                 body = args.toString()
             )
         }
-            .getOrElse { return ServerResult.Offline }
+            .getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                if (it is ResponseTooLargeException) return ServerResult.Failed(it.code, "Response too large")
+                return ServerResult.Offline
+            }
         if (response.code in 200..299) return runCatching { ServerResult.Ok(Json.parse(response.body)) }
             .getOrElse { ServerResult.Failed(response.code, "unreadable answer") }
         if ("session_ended" in response.body) return ServerResult.SessionEnded
         return ServerResult.Failed(response.code, response.body.take(MAX_ERROR))
     }
 
-    /**
-     * This phone's guest account (a new one, or the one this phone and edition had before, when the app is installed
-     * again); null when the server could not be reached.
-     */
-    suspend fun register(deviceId: String, versionCode: Int, appId: String): Pair<Long, String>? =
-        (call(
-            "app_register",
-            buildJsonObject {
-                put("p_device_id", deviceId); put(
-                "p_app_version",
-                versionCode
-            ); put("p_app_id", appId)
-            })
-                as? ServerResult.Ok)
-            ?.value?.jsonObject?.let { o ->
-                val id = o["user_id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: return null
-                val token = o["token"]?.jsonPrimitive?.contentOrNull ?: return null
-                id to token
+    /** Preserve registration failures so first launch can distinguish network, account and service issues. */
+    suspend fun register(deviceId: String, versionCode: Int, appId: String): ServerResult<Pair<Long, String>> {
+        val result = call("app_register", buildJsonObject {
+            put("p_device_id", deviceId)
+            put("p_app_version", versionCode)
+            put("p_app_id", appId)
+        })
+        return when (result) {
+            is ServerResult.Ok -> {
+                val obj = result.value as? JsonObject
+                val id = (obj?.get("user_id") as? JsonPrimitive)?.contentOrNull?.toLongOrNull()
+                val token = (obj?.get("token") as? JsonPrimitive)?.contentOrNull
+                if (id == null || id <= 0 || token.isNullOrBlank()) ServerResult.Failed(200, "Invalid registration")
+                else ServerResult.Ok(id to token)
             }
+            is ServerResult.Failed -> result
+            ServerResult.Offline -> ServerResult.Offline
+            ServerResult.SessionEnded -> ServerResult.SessionEnded
+        }
+    }
 
     fun args(token: String, vararg pairs: Pair<String, JsonElement>): JsonObject = buildJsonObject {
         put("p_token", JsonPrimitive(token))

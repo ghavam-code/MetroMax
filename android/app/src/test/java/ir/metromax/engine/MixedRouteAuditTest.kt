@@ -1,6 +1,7 @@
 package ir.metromax.engine
 
 import ir.metromax.model.TransitMode
+import ir.metromax.model.GpsFix
 import ir.metromax.planner.Place
 import ir.metromax.planner.TripPlanner
 import ir.metromax.planner.tripLegs
@@ -65,6 +66,29 @@ class MixedRouteAuditTest {
                     time
                 ).events.any { it is EngineEvent.Arrived && it.stationId == id })
         }
+    }
+
+    @Test
+    fun transferAtBasijKeepsThePlatformUntilFreshBusFixesAgree() {
+        val ref = ReplayTest().loadReferenceForTmp()
+        val basij = ref.metro.stationById.getValue(142)
+        val bus = requireNotNull(ref.brt)
+        val positions = bus.stations.filter { it.lat != null && it.lon != null }
+            .associate { it.id to (it.lat!! to it.lon!!) }
+        val stops = listOf(5062, 5063, 5064)
+        val tracker = BrtTracker(bus, positions, plannedStops = stops)
+        tracker.startTrip(Trip(stops.last(), originId = stops.first()), basij)
+        assertEquals(basij.id, tracker.currentEstimate().stationId)
+        val platform = GpsFix(1_000, basij.lat!!, basij.lon!!, 8f)
+        assertEquals(basij.id, tracker.onFix(platform, 1_000).estimate.stationId)
+        assertEquals(basij.id, tracker.onFix(null, 2_000).estimate.stationId)
+        val (lat, lon) = positions.getValue(stops.first())
+        val stop = GpsFix(4_000, lat, lon, 8f)
+        assertEquals(basij.id, tracker.onFix(stop, 4_000).estimate.stationId)
+        assertEquals(basij.id, tracker.onFix(stop, 7_000).estimate.stationId)
+        val fresh = tracker.onFix(stop.copy(timeMillis = 10_000), 10_000)
+        assertEquals(stops.first(), fresh.estimate.stationId)
+        assertTrue(fresh.events.isEmpty())
     }
 
     @Test

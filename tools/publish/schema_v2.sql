@@ -370,6 +370,14 @@ update public.base_setting set name = 'IsActive_ChatGame' where name = 'chat_ena
 update public.base_setting set name = 'IsActive_Game' where name = 'games_enabled';
 update public.base_setting set name = 'IsActive_WalletPay' where name = 'wallet_enabled';
 update public.base_setting set name = 'IsActive_Companions' where name = 'local_companions_enabled';
+-- Settings are published as one snapshot; legacy policy rows remain for old installations.
+create table if not exists public."ALL_Section_IsActive_Subscription_Account" (
+    section_key text primary key,
+    is_active boolean not null,
+    subscription text not null check (subscription in ('free','pro')),
+    account text not null check (account in ('NotVerify','Verify_1','Verify_2','Verify_3'))
+);
+-- Bootstrap new sections only. Retiring compatibility rows must not recreate them on a later deploy.
 insert into public.base_setting(setting_id,name,int_value,text_value,description)
 select id,key,flag,value,key from (values
 (1000, 'Subscription_Live', null, 'pro'),
@@ -497,7 +505,12 @@ select id,key,flag,value,key from (values
 (1122, 'IsActive_OnlineData', 1, null),
 (1123, 'Subscription_Medals', null, 'free'),
 (1124, 'Account_Medals', null, 'NotVerify'),
-(1125, 'IsActive_Medals', 1, null)) as defaults(id,key,flag,value) on conflict (name) do nothing;
+(1125, 'IsActive_Medals', 1, null)) as defaults(id,key,flag,value)
+where not exists (
+    select 1 from public."ALL_Section_IsActive_Subscription_Account" policy
+    where policy.section_key = substring(defaults.key from position('_' in defaults.key) + 1)
+)
+on conflict (name) do nothing;
 -- End feature settings migration
 create table if not exists public.app_release (
     version_code integer primary key, version_name text not null, url text, checksum_sha256 text, notes text,
@@ -1089,7 +1102,8 @@ create or replace function public.verified_reference(p_token text,p_have bigint,
 language plpgsql stable security definer set search_path='' as $$
 declare caller public.app_user := public.app_caller(p_token);
 begin
-    if caller.user_id is null or caller.kyc_level < 1 or caller.status <> 'active' then return null; end if;
+    -- app_caller authenticates active guests as well as verified accounts.
+    if caller.user_id is null or caller.status is distinct from 'active' then return null; end if;
     return public.reference_bundle_newer('network_rows_v1',p_have,p_app_version);
 end $$;
 revoke all on function public.verified_reference(text,bigint,integer) from public;
@@ -1123,13 +1137,6 @@ language sql stable security definer set search_path = '' as $$
     select public.setting_int('Skipping_pro_and_enable_pro_for_all', 0) = 1 or coalesce(public.pro_until(p_user) > now(), false) $$;
 revoke all on function public.is_pro(bigint) from public, anon, authenticated;
 
--- Settings are published as one snapshot; legacy policy rows remain for old installations.
-create table if not exists public."ALL_Section_IsActive_Subscription_Account" (
-    section_key text primary key,
-    is_active boolean not null,
-    subscription text not null check (subscription in ('free','pro')),
-    account text not null check (account in ('NotVerify','Verify_1','Verify_2','Verify_3'))
-);
 insert into public."ALL_Section_IsActive_Subscription_Account"
 select substring(a.name from 10), a.int_value=1, s.text_value, k.text_value
 from public.base_setting a
@@ -1191,17 +1198,15 @@ grant execute on function public.app_settings_snapshot() to anon, authenticated;
 
 create or replace function public.feature_allowed(p_user bigint, p_feature text) returns boolean
 language sql stable security definer set search_path = '' as $$
-    select coalesce(bool_and(coalesce(active.int_value = 1 and
-        (sub.text_value = 'free' or (sub.text_value = 'pro' and public.is_pro(p_user))) and
-        u.kyc_level >= case account.text_value when 'NotVerify' then 0 when 'Verify_1' then 1
+    select coalesce(bool_and(coalesce(policy.is_active and
+        (policy.subscription = 'free' or (policy.subscription = 'pro' and public.is_pro(p_user))) and
+        u.kyc_level >= case policy.account when 'NotVerify' then 0 when 'Verify_1' then 1
             when 'Verify_2' then 2 when 'Verify_3' then 3 else 4 end, false)), false)
     from unnest(case p_feature when 'ChatSend' then array['ChatGame','ChatSend']
         when 'Game' then array['ChatGame','GamesView','Game'] when 'WalletPay' then array['Wallet','WalletPay']
         else array[p_feature] end) f(key)
     join public.app_user u on u.user_id = p_user
-    left join public.base_setting active on active.name = 'IsActive_' || f.key
-    left join public.base_setting sub on sub.name = 'Subscription_' || f.key
-    left join public.base_setting account on account.name = 'Account_' || f.key $$;
+    left join public."ALL_Section_IsActive_Subscription_Account" policy on policy.section_key = f.key $$;
 revoke all on function public.feature_allowed(bigint,text) from public, anon, authenticated;
 
 

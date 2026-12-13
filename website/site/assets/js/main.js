@@ -8,7 +8,25 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var fa = function (n) { return String(n).replace(/\d/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹"[d]; }); };
 
-  var themeToggle = $("#theme-toggle");
+const menuKey = $(".menu-key");
+const navigation = $("#sections");
+menuKey.hidden = false;
+function showMenu(open) {
+  menuKey.setAttribute("aria-expanded", String(open));
+  navigation.classList.toggle("open", open);
+}
+menuKey.addEventListener("click", () => showMenu(!navigation.classList.contains("open")));
+document.addEventListener("click", event => {
+  if (!menuKey.contains(event.target)) showMenu(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && navigation.classList.contains("open")) {
+    showMenu(false);
+    menuKey.focus();
+  }
+});
+
+var themeToggle = $("#theme-toggle");
   if (themeToggle) {
     var root = document.documentElement;
     var themeColor = $('meta[name="theme-color"]');
@@ -19,7 +37,7 @@
       light = !light;
       var theme = light ? "light" : "dark";
       root.dataset.theme = theme;
-      themeColor.content = light ? "#FAF8F2" : "#0B0B0C";
+      themeColor.content = light ? "#f4faff" : "#102641";
       themeToggle.setAttribute("aria-pressed", String(light));
       try { localStorage.setItem("metromax-theme", theme); } catch (error) { console.warn("MetroMax theme preference:", error); }
     });
@@ -55,42 +73,6 @@
   var bar = $(".bar");
   function onScroll() { bar.classList.toggle("solid", window.scrollY > 40); }
   window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
-
-  /* ---- hero: sample line 5 segment from Karaj to Sadeghiyeh ---- */
-  var stations = ["کرج (شهید سلطانی)", "اتمسفر", "گرمدره", "وردآورد", "ایران خودرو", "چیتگر", "ورزشگاه آزادی", "ارم سبز", "صادقیه"];
-  var board = $("#hero-board");
-  if (board) {
-    var nameEl = $(".name", board), nextEl = $(".nx", board), fillEl = $(".mini-line i", board), trainEl = $(".mini-line .train", board);
-    var dotsEl = $(".mini-line", board), leftEl = $(".left", board);
-    stations.forEach(function (n, i) {
-      var d = document.createElement("em"); d.style.right = (i / (stations.length - 1) * 100) + "%"; dotsEl.insertBefore(d, trainEl);
-    });
-    var dots = $$("em", dotsEl), at = 0;
-    var show = function (i) {
-      nameEl.classList.add("swap");
-      setTimeout(function () {
-        nameEl.textContent = stations[i];
-        nextEl.textContent = stations[i + 1] || "—";
-        leftEl.textContent = stations[i + 1] ? fa(stations.length - 1 - i) + " ایستگاه" : "همین ایستگاه";
-        nameEl.classList.remove("swap");
-      }, 280);
-      var pos = i / (stations.length - 1) * 100;
-      fillEl.style.width = pos + "%"; trainEl.style.right = pos + "%";
-      dots.forEach(function (d, k) { d.classList.toggle("done", k <= i); });
-    };
-    dots[0].classList.add("done");
-    var timer = null;
-    watch(board, function (vis) {
-      clearInterval(timer);
-      if (vis && !reduce && at < stations.length - 1) {
-        timer = setInterval(function () {
-          at += 1;
-          show(at);
-          if (at === stations.length - 1) clearInterval(timer);
-        }, 3200);
-      }
-    });
-  }
 
   /* ---- story: the sticky phone follows the step in view ---- */
   var steps = $$(".step"), screens = $$("[data-scr]");
@@ -172,14 +154,15 @@
         trains.push({ line: l.id, el: el, p: p, t: (k * .5 + Math.random() * .2) % 1, v: (0.016 + Math.random() * .01) * (k ? -1 : 1) });
       }
     });
-    var raf = 0, last = 0;
+    var raf = 0, last = 0, elapsed = 0;
     var frame = function (now) {
       var dt = Math.min(0.05, (now - last) / 1000); last = now;
       trains.forEach(function (t) {
         t.t += t.v * dt * 3; if (t.t > 1) t.t -= 1; if (t.t < 0) t.t += 1;
         var pt = t.p.getPointAtLength(t.t * t.p._len); t.el.setAttribute("cx", pt.x); t.el.setAttribute("cy", pt.y);
       });
-      raf = requestAnimationFrame(frame);
+      elapsed += dt;
+      if (elapsed < 22) raf = requestAnimationFrame(frame);
     };
     var drawn = false;
     watch(host, function (vis) {
@@ -190,12 +173,9 @@
         setTimeout(function () { trains.forEach(function (t) { if (!t.p.classList.contains("dim")) t.el.style.display = ""; }); }, reduce ? 0 : 1800);
       }
       cancelAnimationFrame(raf);
-      if (vis && !reduce) { last = performance.now(); raf = requestAnimationFrame(frame); }
+      if (vis && !reduce && elapsed < 22) { last = performance.now(); raf = requestAnimationFrame(frame); }
     });
     $("#map-count").textContent = fa(data.stationsShown);
   }
 
-  /* ---- marquee: the row is written twice so it loops without a jump ---- */
-  var mq = $(".marquee .row");
-  if (mq) mq.innerHTML = mq.innerHTML + mq.innerHTML;
 })();

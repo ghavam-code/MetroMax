@@ -1,5 +1,7 @@
 package ir.metromax.ui
 
+import ir.metromax.online.ReferenceIssue
+
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metromax.BuildConfig
@@ -49,17 +51,19 @@ sealed interface UiEvent {
  * trip, guide, survey and settings sections). The other sections have their own models.
  */
 class MainViewModel(application: Application) : MetroViewModel(application) {
-    /** A verified account downloads once. Existing installations can retry opening their reference offline. */
-    suspend fun activateReference(): Boolean =
+    /** Reopen existing data offline, including a package installed concurrently by the sync worker. */
+    suspend fun activateReference(): ReferenceIssue? =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                if (!container.hasReference() && !container.referenceUpdates.check() && !container.hasReference()) return@withContext false
+                val issue = container.referenceUpdates.check(initial = true)
+                if (issue != null && !container.hasReference()) return@withContext issue
                 session.reloadReference()
-                true
+                null
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w("ReferenceActivation", "Could not activate reference", e); false
+                android.util.Log.w("ReferenceActivation", "Could not open routes: " + e.javaClass.simpleName)
+                ReferenceIssue.LOCAL
             }
         }
 

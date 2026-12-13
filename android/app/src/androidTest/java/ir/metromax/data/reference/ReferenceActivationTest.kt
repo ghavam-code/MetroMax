@@ -5,6 +5,10 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.test.platform.app.InstrumentationRegistry
 import ir.metromax.data.crypto.EncryptedDatabases
+import ir.metromax.BuildConfig
+import ir.metromax.online.ReferenceUpdates
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -18,6 +22,11 @@ import java.util.zip.GZIPOutputStream
 
 /** Exercises first installation, reopening offline, and preservation of the active file after a bad update. */
 class ReferenceActivationTest {
+    private fun installedDatabase(ctx: Context): ReferenceDatabase {
+        val prefs = ctx.getSharedPreferences("reference_db", Context.MODE_PRIVATE)
+        return ReferenceDatabase.encryptedRoom(ctx, requireNotNull(prefs.getString("encrypted_filename", null)))
+    }
+
     @Test
     fun signedRowsAreImportedOnlyIntoEncryptedStorage() {
         val target = InstrumentationRegistry.getInstrumentation().targetContext
@@ -58,7 +67,8 @@ class ReferenceActivationTest {
             GZIPOutputStream(out).use { it.write(snapshot.toString().toByteArray()) }
             ReferenceImport.install(ctx, 123, out.toByteArray())
             assertEquals(123L, ReferenceDatabase.installedVersion(ctx))
-            val reopened = ReferenceDatabase.open(ctx)
+            // Debug normally opens its bundled asset. Reopen the encrypted download instead.
+            val reopened = installedDatabase(ctx)
             try {
                 val db = reopened.openHelper.readableDatabase
                 assertFalse(EncryptedDatabases.isPlain(java.io.File(db.path!!)))
@@ -75,6 +85,21 @@ class ReferenceActivationTest {
                 )
             }
             assertEquals(123L, ReferenceDatabase.installedVersion(ctx))
+            val fixture = java.io.File(target.cacheDir, "signed-reference-test.json")
+            if (fixture.isFile) {
+                val answer = Json.parseToJsonElement(fixture.readText()).jsonObject
+                val (version, bytes) = ReferenceUpdates.verifiedBundle(answer, 123L, BuildConfig.VERSION_CODE)
+                ReferenceImport.install(ctx, version, bytes)
+                assertEquals(version, ReferenceDatabase.installedVersion(ctx))
+                val routes = installedDatabase(ctx)
+                try {
+                    routes.openHelper.readableDatabase.query("SELECT COUNT(*) FROM station").use {
+                        assertTrue(it.moveToFirst() && it.getInt(0) > 0)
+                    }
+                } finally {
+                    routes.close()
+                }
+            }
         } finally {
             target.databaseList().filter { it.startsWith(prefix) }.forEach(target::deleteDatabase)
             for (name in listOf(

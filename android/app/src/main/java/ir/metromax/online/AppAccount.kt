@@ -19,13 +19,26 @@ class AppAccount(context: Context, private val deviceId: suspend () -> String) {
     val userId: Long? get() = prefs.getLong(KEY_USER, 0).takeIf { it > 0 }
 
     /** The token, registering this phone first when there is none; null while the server cannot be reached. */
-    suspend fun token(): String? = lock.withLock {
-        prefs.getString(KEY_TOKEN, null)?.let(SecretBox::open)?.let { return@withLock it }
-        val edition = BuildConfig.APPLICATION_ID
-        val (id, token) = ServerApi.register(deviceId(), BuildConfig.VERSION_CODE, edition)
-            ?: return@withLock null
-        prefs.edit().putLong(KEY_USER, id).putString(KEY_TOKEN, SecretBox.seal(token)).apply()
-        token
+    suspend fun token(): String? = (tokenResult() as? ServerResult.Ok)?.value
+
+    /** First launch and background sync share one registration and the same sealed token. */
+    suspend fun tokenResult(): ServerResult<String> = lock.withLock {
+        prefs.getString(KEY_TOKEN, null)?.let(SecretBox::open)?.let { return@withLock ServerResult.Ok(it) }
+        when (val result = ServerApi.register(deviceId(), BuildConfig.VERSION_CODE, BuildConfig.APPLICATION_ID)) {
+            is ServerResult.Ok -> {
+                val (id, token) = result.value
+                prefs.edit().putLong(KEY_USER, id).putString(KEY_TOKEN, SecretBox.seal(token)).apply()
+                ServerResult.Ok(token)
+            }
+            is ServerResult.Failed -> result
+            ServerResult.Offline -> ServerResult.Offline
+            ServerResult.SessionEnded -> ServerResult.SessionEnded
+        }
+    }
+
+    /** A late rejection must not clear a newer registration obtained by a concurrent sync. */
+    suspend fun forgetRejected(token: String) = lock.withLock {
+        if (prefs.getString(KEY_TOKEN, null)?.let(SecretBox::open) == token) sessionEnded()
     }
 
     /** The server no longer knows this token: forget it (the outbox keeps what was not sent). */

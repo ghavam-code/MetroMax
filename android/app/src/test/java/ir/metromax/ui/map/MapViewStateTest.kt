@@ -35,6 +35,17 @@ class MapViewStateTest {
     }
 
     @Test
+    fun manual_navigation_keeps_the_preference_and_refit_respects_explicit_opt_out() {
+        val s = state()
+        s.fitAll(1f, Rect(0f, 0f, 100f, 100f))
+        assertTrue(s.followEnabled)
+        assertFalse(s.follow)
+        s.followEnabled = false
+        s.refit()
+        assertFalse(s.follow)
+    }
+
+    @Test
     fun a_pinch_zooms_around_the_fingers_stops_following_and_respects_the_limits() {
         val s = state(scale = 1f, offset = Offset(100f, 100f))
         // Fingers on the world point (300, 300), which is at screen (400, 400): it stays put while zooming 2x.

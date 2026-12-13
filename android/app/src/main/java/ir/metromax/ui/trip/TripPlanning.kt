@@ -76,8 +76,8 @@ internal fun TripPlanning(
 
     val network = ref.network
     val origin =
-        places.planningOrigin(automatic ?: state.estimate.stationId?.takeIf { locatedByMetro }
-            ?.let(network.stationById::get)?.let(::placeOfStation))
+        places.planningOrigin(state.estimate.stationId?.takeIf { locatedByMetro }
+            ?.let(network.stationById::get)?.let(::placeOfStation) ?: automatic)
     val destination = places.destination
     val autoStart = canTrack && places.origin == null && destination != null
     val gate = rememberPermissionGate { problem = R.string.trip_start_needs_gps }

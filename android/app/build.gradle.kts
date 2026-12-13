@@ -14,7 +14,7 @@ val expiresAt =
     LocalDate.parse(expiresOn).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().toEpochMilli()
 
 val releaseSigner = providers.gradleProperty("metromaxReleaseSignerSha256")
-    .orElse("D2:58:E4:09:10:2A:85:4F:80:40:22:69:26:D2:1D:C1:E5:64:9F:62:69:A1:A5:63:50:04:34:D4:80:DF:C9:F7")
+    .orElse("5D:80:64:E5:8D:27:C3:BE:81:60:51:EF:66:4C:52:68:63:BC:78:0B:82:6A:2C:18:BD:2A:20:19:1C:9C:E6:9B")
     .map { it.trim().replace(":", "") }
 
 val productionSupabaseHost = "dhdfumrmiymbyfdnlois.supabase.co"
@@ -30,8 +30,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 137
-        versionName = "1.1.131"
+        versionCode = 142
+        versionName = "1.1.136"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -92,13 +92,11 @@ android {
             dimension = "edition"
             resValue("string", "app_name", "مترومکس")
             buildConfigField("boolean", "ADMIN_EDITION", "false")
-            // Devices this edition refuses to run on (security/DeviceIntegrity). All false while testing: turn them
-            // to true for the published release. Each is one check: root, debugger and hooking tools, emulator,
-            // developer options / USB debugging on. While one is false nothing is read from the phone for it.
-            buildConfigField("boolean", "BLOCK_ROOT", "false")
-            buildConfigField("boolean", "BLOCK_DEBUGGER", "false")
-            buildConfigField("boolean", "BLOCK_EMULATOR", "false")
-            buildConfigField("boolean", "BLOCK_DEVELOPER_MODE", "false")
+            // DeviceIntegrity applies these checks only to non-debug builds.
+            buildConfigField("boolean", "BLOCK_ROOT", "true")
+            buildConfigField("boolean", "BLOCK_DEBUGGER", "true")
+            buildConfigField("boolean", "BLOCK_EMULATOR", "true")
+            buildConfigField("boolean", "BLOCK_DEVELOPER_MODE", "true")
         }
     }
 

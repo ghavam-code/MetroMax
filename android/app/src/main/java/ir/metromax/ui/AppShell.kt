@@ -118,7 +118,7 @@ internal fun MetroAppUi(vm: MainViewModel) {
         showIntro == true -> IntroScreen(City.of(settings.city), vm::setCity, vm::finishIntro)
         else -> {
             val reference by vm.reference.collectAsStateWithLifecycle()
-            if (reference == null) ReferenceActivation(vm) else MainUi(vm)
+            if (reference == null) ReferenceActivation(vm::activateReference) else MainUi(vm)
         }
     }
 }

@@ -17,12 +17,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
@@ -91,9 +92,6 @@ fun MetroMap(
     /** BRT layer shown (null: the data has no BRT, no button). */
     brtShown: Boolean? = null,
     onToggleBrt: () -> Unit = {},
-    /** Metro layer shown (null: no button). The layers are M, B and the city map; each is its own switch. */
-    metroShown: Boolean? = null,
-    onToggleMetro: () -> Unit = {},
     /** Where the GPS says the user is (the world), pulsing apart from "you are here": the position itself on
      *  the city map, the BRT stop it is at on the schematic one. */
     gpsPoint: Offset? = null,
@@ -245,6 +243,15 @@ fun MetroMap(
     // The city map zooms out over the whole box of its streets, not just the network (a small one would fill the screen).
     val panBoxScale = remember(view.size, panBounds) { fitScale(panBounds, view.size) }
     val limits = ViewLimits(minZoom(geographic, fitScale, panBoxScale), maxScale, panBounds)
+    var touching by remember(view) { mutableStateOf(false) }
+    // Press and release can share one frame, so the final Boolean alone can miss a whole gesture.
+    var releases by remember(view) { mutableIntStateOf(0) }
+    LaunchedEffect(view.followEnabled, view.follow, touching, releases, hasFollow, onScreen, motion.frame != null) {
+        if (view.followEnabled && !view.follow && !touching && hasFollow && onScreen && motion.frame == null) {
+            delay(FOLLOW_IDLE_MS)
+            motion.move(offsetNow, reduced) { view.follow = true }
+        }
+    }
     // Gesture handlers are installed once; read the latest limits through this.
     val currentLimits by rememberUpdatedState(limits)
 
@@ -297,6 +304,19 @@ fun MetroMap(
             Modifier
                 .fillMaxSize()
                 .clipToBounds()
+                .pointerInput(view) {
+                    try {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val pressed = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
+                                if (touching && !pressed) releases++
+                                touching = pressed
+                            }
+                        }
+                    } finally {
+                        touching = false
+                    }
+                }
                 .onSizeChanged { view.size = Size(it.width.toFloat(), it.height.toFloat()) }
                 .onGloballyPositioned { view.canvasTop = it.positionInWindow().y }
                 .pointerInput(geometry, view, motion) {
@@ -461,20 +481,16 @@ fun MetroMap(
             )
         }
 
-        var discover by rememberSaveable { mutableStateOf(true) }
-        if (guide != null && discover && !hideNetwork && !moving) {
+        if (guide != null && !hideNetwork && !moving) {
             DiscoveryLayer(guide, network, geometry, labels, view, offsetNow)
         }
         MapButtons(
-            discovery = discover.takeIf { guide != null },
-            onDiscover = { discover = !discover },
             showNames = view.showNames,
             showTrains = trainsWanted,
-            follow = view.follow,
+            follow = view.followEnabled,
             hasFollow = hasFollow,
             hasTimetable = timetable != null && !timetable.isEmpty,
             liveTrainsAllowed = liveTrainsAllowed,
-            metroShown = metroShown,
             brtShown = brtShown,
             geographicStyle = geographicStyle,
             onZoom = { k -> motion.move(offsetNow, reduced) { view.zoom(k, offsetNow(), limits) } },
@@ -496,7 +512,6 @@ fun MetroMap(
                     )
                 }
             },
-            onToggleMetro = onToggleMetro,
             onToggleBrt = onToggleBrt,
             onTrainsToggle = {
                 val turningOn = !trainsOn
@@ -510,10 +525,11 @@ fun MetroMap(
             onTrainsLocked = onTrainsLocked,
             onToggleStyle = onToggleStyle,
             onFollow = {
-                motion.move(offsetNow, reduced, 420) {
-                    view.follow = true; view.zoomInTo(
-                    followScale
-                )
+                view.followEnabled = !view.followEnabled
+                motion.move(offsetNow, reduced) {
+                    view.offset = offsetNow()
+                    view.follow = view.followEnabled
+                    if (view.follow) view.zoomInTo(followScale)
                 }
             },
         )

@@ -24,12 +24,14 @@ class TrackingScanStateTest {
 
         val metro = previous.withScan(
             Estimate.Empty, snapshot, MotionReading.Unknown, WalkReading.None, null, null,
-            null, true, TransitMode.METRO, false, null, null,
+            null, true, TransitMode.METRO, true, null, 2 to 30,
         )
         val brt = metro.withScan(
             Estimate.Empty, snapshot, MotionReading.Unknown, WalkReading.None, null, null,
             null, false, TransitMode.BRT, true, null, 2 to 30,
         )
+        assertNull(metro.brtStopId)
+        assertNull(metro.brtStopDistanceM)
         assertSame(schedule, metro.schedule)
         assertSame(snapshot, brt.snapshot)
         assertNull(brt.schedule)
