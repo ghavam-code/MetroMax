@@ -71,9 +71,9 @@ internal fun TerminalClockLayer(
                 ?.let { r.lineId to it }
         }
     }
-    // Every name's box on the map (world units): fixed while the names are.
-    val nameBoxes = remember(labels, geometry) {
-        labels?.placements?.keys?.mapNotNull { id -> labels.worldBox(id) }.orEmpty()
+    // Name bounds change when zoom reaches the text size cap.
+    val nameBoxes = remember(labels, geometry, scale) {
+        labels?.placements?.keys?.mapNotNull { id -> labels.worldBox(id, scale) }.orEmpty()
     }
     // The drawn tracks (world units), to keep the signs off them.
     val tracks = remember(geometry) {

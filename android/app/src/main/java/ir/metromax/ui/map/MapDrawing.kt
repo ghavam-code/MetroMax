@@ -55,7 +55,6 @@ internal fun DrawScope.mapScaleFactor(scale: Float): Float =
     (scale / (COMFORT_NAME_HEIGHT.toPx() / WORLD_NAME_HEIGHT)).coerceAtMost(MAX_MAP_SCALE_FACTOR)
 
 private const val METRO_ICON_SCALE = 0.6f
-private val MaxNameHeight = 20.dp
 private const val MAX_MAP_SCALE_FACTOR = 1.4f
 
 /** The outline of the trains: white on the dark map, black on the light one (owner, Nov 2026). */
@@ -346,14 +345,15 @@ private fun DrawScope.drawStations(f: MapFrame) = with(f) {
     val placedNames = showNames
     if (placedNames) {
         for ((id, placement) in placements) {
-            if (!visible.overlaps(labels.bounds.getValue(id))) continue
+            if (!visible.overlaps(labels.worldBox(id, f.scale) ?: continue)) continue
             val isBrt = id in geometry.brtStations
             val emphasised = id in important
             val big = metroNames[id]
             val layout = (if (emphasised) boldWorldLabels[id] else big ?: names[id]) ?: continue
-            val o = toScreen(placement.origin)
+            val ratio = labels.ratio(id, f.scale)
+            val o = toScreen(placement.anchoredOrigin(geometry.points.getValue(id), ratio))
             val k = stationLabelScale(big != null, isBrt, geographic)
-            val labelScale = minOf(f.scale, MaxNameHeight.toPx() / (WORLD_NAME_HEIGHT * k))
+            val labelScale = f.scale * ratio
             withTransform({
                 translate(o.x, o.y)
                 rotate(placement.rotationDeg, pivot = Offset.Zero)

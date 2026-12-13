@@ -36,6 +36,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 
+private val MaxNameHeight = 20.dp
+
 /** Placement, drawing and discovery chips must agree on the rendered edges of each name. */
 internal fun stationLabelScale(boost: Boolean, brt: Boolean, geographic: Boolean): Float {
     val size = if (boost) METRO_NAME_BOOST else if (brt) BRT_NAME_SIZE else 1f
@@ -52,10 +54,25 @@ internal class MapLabels(
     val worldPerTextPx: Float,
     val placements: Map<Int, LabelPlacement>,
     val placeStyle: TextStyle,
+    private val geometry: MapGeometry,
+    private val maxHeightPx: Float,
 ) {
-    val bounds = placements.mapValues { (_, at) -> plateBounds(at) }
+    private val bounds = placements.mapValues { (_, at) -> plateBounds(at) }
 
-    fun worldBox(id: Int): Rect? = bounds[id]
+    /** All layers use the same size limit so the name, its background and its collision box stay together. */
+    fun ratio(id: Int, scale: Float): Float {
+        val factor = stationLabelScale(id in metroNames, id in geometry.brtStations, !geometry.isSchematic)
+        return (maxHeightPx / (WORLD_NAME_HEIGHT * factor * scale)).coerceAtMost(1f)
+    }
+
+    /** Shrink the rotated bounds around the station when the map exceeds the text zoom limit. */
+    fun worldBox(id: Int, scale: Float): Rect? {
+        val box = bounds[id] ?: return null
+        val ratio = ratio(id, scale)
+        if (ratio == 1f) return box
+        val p = geometry.points.getValue(id)
+        return Rect(p + (box.topLeft - p) * ratio, p + (box.bottomRight - p) * ratio)
+    }
 
     /** Bounds of the full rotated plate for discovery and clock collision checks. */
     private fun plateBounds(at: LabelPlacement): Rect {
@@ -168,7 +185,7 @@ internal fun rememberMapLabels(
             fontFamily = Vazirmatn
         )
     }
-    return remember(textMeasurer, names, metroNames, placements, placeStyle) {
+    return remember(textMeasurer, names, metroNames, placements, placeStyle, geometry, density) {
         MapLabels(
             textMeasurer,
             names,
@@ -177,7 +194,9 @@ internal fun rememberMapLabels(
             metroNames,
             worldPerTextPx,
             placements,
-            placeStyle
+            placeStyle,
+            geometry,
+            with(density) { MaxNameHeight.toPx() }
         )
     }
 }

@@ -3,7 +3,7 @@ package ir.metromax.ui.live
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.Station
 
-private const val INITIAL_COUNT = 4
+private const val FUZZY_THRESHOLD = 4
 private const val RESULT_LIMIT = 12
 private const val AREA_LIMIT = 3
 private const val MIN_FUZZY_LENGTH = 4
@@ -34,8 +34,8 @@ internal class StationSuggestions(
     /** Keep pins and recent stops in personal order without letting stale city IDs leak into results. */
     fun find(text: String, preferred: List<Int>): List<StationHit> {
         val raw = text.trim()
-        if (raw.isEmpty()) return (preferred.mapNotNull(stations::get) + metro.sortedBy { it.nameFa } + stations.values)
-            .distinctBy { it.id }.take(INITIAL_COUNT).map { StationHit(it) }
+        if (raw.isEmpty()) return (preferred.mapNotNull(stations::get) + metro.sortedBy { it.nameFa } + stations.values.sortedBy { it.nameFa })
+            .distinctBy { it.id }.map { StationHit(it) }
         val q = clean(raw.replaceFirst(prefix, ""))
         if (q.isEmpty()) return emptyList()
         val hits = linkedMapOf<Int, StationHit>()
@@ -69,7 +69,7 @@ internal class StationSuggestions(
                     hits.putIfAbsent(id, StationHit(stations.getValue(id), landmark = name))
                 }
         }
-        if (q.length >= MIN_FUZZY_LENGTH && hits.size < INITIAL_COUNT) {
+        if (q.length >= MIN_FUZZY_LENGTH && hits.size < FUZZY_THRESHOLD) {
             names.filterValues { values -> values.any { oneEdit(q, it) } }.keys.forEach(::add)
         }
         return hits.values.take(RESULT_LIMIT)

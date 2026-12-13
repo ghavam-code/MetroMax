@@ -50,6 +50,18 @@ class LiveSearchTest {
         }
         val input = rule.onNode(hasSetTextAction())
         input.performClick()
+        val list = hasScrollToIndexAction()
+        rule.waitUntil(TIMEOUT_MS) { rule.onAllNodes(list).fetchSemanticsNodes().isNotEmpty() }
+        val count = ref.network.stations.count { it.id !in ref.network.passOnly }
+        rule.onNode(list).performScrollToIndex(count - 1)
+        val transfer = ref.network.stations.first { it.nameFa == "دروازه شمیران" }
+        input.performTextReplacement(transfer.nameFa)
+        val lines = ref.network.linesOf(transfer.id)
+        check(lines.size > 1)
+        for (line in lines) {
+            val label = app.getString(R.string.mode_metro_line, persianDigits(line.ref))
+            rule.waitUntil(TIMEOUT_MS) { rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+        }
         for (id in listOf(BASIJ, MAHALLATI)) {
             val station = ref.network.stationById.getValue(id)
             val line = ref.network.linesOf(id).first()

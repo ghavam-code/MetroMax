@@ -30,7 +30,9 @@ class StationSuggestionsTest {
     @Test
     fun initialListPrefersPinsAndSkipsUnknownIds() {
         val hits = index.find("", listOf(99, 65, 65, 4))
-        assertEquals(4, hits.size)
+        assertEquals(network.stations.size, hits.size)
+        assertEquals(network.stationById.keys, hits.map { it.station.id }.toSet())
+        assertEquals(search(""), search("  "))
         assertEquals(listOf(65, 4), hits.take(2).map { it.station.id })
     }
 

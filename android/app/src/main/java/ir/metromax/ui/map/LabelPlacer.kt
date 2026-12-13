@@ -17,7 +17,11 @@ data class LabelPlacement(
     val contentSize: Size,
     /** Local background bounds, extending under the badge up to the track centre. */
     val plate: Rect,
-)
+) {
+    /** Scale the offset about the station with the same cap as the text, including west and rotated labels. */
+    fun anchoredOrigin(station: Offset, ratio: Float): Offset =
+        if (ratio == 1f) origin else station + (origin - station) * ratio
+}
 
 /**
  * Greedy label placement, done once per network: every station tries up to eight

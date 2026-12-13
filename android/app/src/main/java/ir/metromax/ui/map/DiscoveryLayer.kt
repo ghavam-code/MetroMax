@@ -154,7 +154,7 @@ private fun placeChips(
         if (dot.overlaps(screen)) occupied.add(dot)
         if (p.x in 0f..screen.right && p.y in 0f..screen.bottom && id !in geometry.closedStations) visible[id] =
             p
-        if (camera.names) labels.worldBox(id)?.let { rect ->
+        if (camera.names) labels.worldBox(id, camera.scale)?.let { rect ->
             val start = rect.topLeft * camera.scale + camera.offset
             val end = rect.bottomRight * camera.scale + camera.offset
             val name =

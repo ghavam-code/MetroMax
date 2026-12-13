@@ -3,6 +3,8 @@ package ir.metromax.ui.live
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,6 +39,8 @@ import ir.metromax.model.MapPlane
 import ir.metromax.model.MetroNetwork
 import ir.metromax.ui.components.LocalReducedMotion
 import ir.metromax.ui.map.BaseMap
+import ir.metromax.ui.map.TRANSFER_SCALE
+import ir.metromax.ui.map.drawStationBadge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -196,7 +200,10 @@ internal fun MapStationSearch(
                     } else key(results) {
                         LazyColumn(Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 256.dp)) {
+                            .heightIn(max = 360.dp),
+                            contentPadding = PaddingValues(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             items(results, key = { it.station.id }) { hit ->
                                 SearchResult(
                                     hit,
@@ -213,33 +220,30 @@ internal fun MapStationSearch(
     }
 }
 
-/** Show why a suggested station matched, distinguishing guide links from geographic proximity. */
+/** Use one shared map badge at a transfer while keeping every route number legible on its own colour. */
 @Composable
-private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, lines: List<Line>, onClick: () -> Unit) {
+private fun RouteLabels(bus: Boolean, lines: List<Line>, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Column(Modifier.weight(0.8f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (line in lines.distinctBy { it.id }.ifEmpty { listOf(null) }) {
+    val transfer = !bus && lines.size > 1
+    Row(modifier, verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        if (transfer) {
+            Canvas(Modifier.size(32.dp)) {
+                drawStationBadge(center, 14.dp.toPx() / TRANSFER_SCALE, lines)
+            }
+        }
+        Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((index, line) in lines.ifEmpty { listOf(null) }.withIndex()) {
                 val tint = line?.let { lineColor(it.color) } ?: colors.onSurface
                 Surface(shape = MaterialTheme.shapes.small, color = tint, contentColor = lineInk(tint)) {
-                    Row(
-                        Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                    Row(Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(shape = MaterialTheme.shapes.extraSmall, color = lineInk(tint)) {
-                            Icon(
-                                if (bus) Icons.Default.DirectionsBus else Icons.Default.DirectionsSubway,
-                                null, modifier = Modifier.padding(2.dp), tint = tint
-                            )
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (!transfer && index == 0) {
+                            Surface(shape = MaterialTheme.shapes.extraSmall, color = lineInk(tint)) {
+                                Icon(if (bus) Icons.Default.DirectionsBus else Icons.Default.DirectionsSubway,
+                                    null, modifier = Modifier.padding(2.dp), tint = tint)
+                            }
                         }
                         val label = if (line == null) {
                             stringResource(if (bus) R.string.map_search_bus else R.string.filter_metro)
@@ -249,26 +253,48 @@ private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, lines: 
                 }
             }
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                hit.station.nameFa,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurface
-            )
-            val note = when {
-                hit.area != null -> stringResource(R.string.map_search_area, hit.area)
-                hit.landmark != null -> stringResource(R.string.map_search_place, hit.landmark)
-                else -> hit.station.nameEn
+    }
+}
+
+/** Show why a suggested station matched, distinguishing guide links from geographic proximity. */
+@Composable
+private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, lines: List<Line>, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val routes = remember(lines) { lines.distinctBy { it.id } }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f))
+    ) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onClick)
+                .heightIn(min = 56.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            RouteLabels(bus, routes, Modifier.weight(0.9f, fill = false))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    hit.station.nameFa,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface
+                )
+                val note = when {
+                    hit.area != null -> stringResource(R.string.map_search_area, hit.area)
+                    hit.landmark != null -> stringResource(R.string.map_search_place, hit.landmark)
+                    else -> hit.station.nameEn
+                }
+                if (note.isNotBlank()) Text(
+                    note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
             }
-            if (note.isNotBlank()) Text(
-                note,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
+            if (pinned) Icon(
+                Icons.Default.PushPin, stringResource(R.string.map_search_pin),
+                Modifier.size(18.dp), tint = colors.primary
             )
         }
-        if (pinned) Icon(
-            Icons.Default.PushPin, stringResource(R.string.map_search_pin),
-            Modifier.size(18.dp), tint = colors.primary
-        )
     }
 }

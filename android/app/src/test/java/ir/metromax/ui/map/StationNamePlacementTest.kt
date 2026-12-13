@@ -8,6 +8,18 @@ import org.junit.Test
 /** Check that the gap is measured from the nearest text edge, even for long Persian names. */
 class StationNamePlacementTest {
     @Test
+    fun deepZoomKeepsTheSameScreenOffsetAroundTheStation() {
+        val station = Offset(400f, 950f)
+        for (delta in listOf(Offset(-975f, -120f), Offset(175f, -120f), Offset(-120f, -415f))) {
+            val label = LabelPlacement(station + delta, 0f, Size.Zero, androidx.compose.ui.geometry.Rect.Zero)
+            assertEquals(label.origin, label.anchoredOrigin(station, 1f))
+            for (zoom in listOf(2f, 4f, 8f)) {
+                assertEquals(delta, (label.anchoredOrigin(station, 1f / zoom) - station) * zoom)
+            }
+        }
+    }
+
+    @Test
     fun ordinaryAndTransferStationsUseTheirOwnClearance() {
         val points = mapOf(1 to Offset.Zero, 2 to Offset(0f, 2000f))
         val placer = LabelPlacer(points, emptyList(), { if (it == 2) 255f else 175f }, 130f)
