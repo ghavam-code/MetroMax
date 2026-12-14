@@ -1,0 +1,50 @@
+package ir.metromax.ui.profile
+
+import android.os.SystemClock
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.*
+import androidx.compose.ui.unit.dp
+import ir.metromax.R
+import ir.metromax.online.*
+import ir.metromax.profile.LoginForm
+import ir.metromax.profile.Validators
+import ir.metromax.ui.components.SectionCard
+import ir.metromax.util.format.persianDigits
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun LoginInput(value: String, label: Int, enabled: Boolean, hidden: Boolean = false, change: (String) -> Unit) {
+    OutlinedTextField(value, change, Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+        label = { Text(stringResource(label)) },
+        visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = if (hidden) KeyboardType.Password else KeyboardType.Phone))
+}
+
+/** Authentication failures must not reveal whether the supplied identity exists. */
+@Composable
+internal fun LoginMessage(reply: LoginReply?, password: Boolean, sending: Boolean) {
+    val label = when (reply) {
+        null, LoginReply.OK, LoginReply.DIFFERENT -> return
+        LoginReply.MATCH -> R.string.profile_match
+        LoginReply.MISSING -> R.string.profile_lookup_missing
+        LoginReply.UNAVAILABLE -> if (sending) R.string.profile_login_unavailable else R.string.profile_service
+        LoginReply.OFFLINE -> R.string.profile_network
+        LoginReply.INVALID -> R.string.kyc1_invalid
+        LoginReply.WRONG -> if (password) R.string.profile_denied else R.string.profile_login_wrong
+        LoginReply.EXPIRED -> R.string.profile_expired
+        LoginReply.CONFLICT -> R.string.profile_conflict
+        LoginReply.LIMIT -> R.string.profile_limit
+        LoginReply.REAUTH -> R.string.profile_reauth
+        LoginReply.WEAK -> R.string.profile_weak
+        LoginReply.ENDED -> R.string.profile_ended
+    }
+    Text(stringResource(label), color = MaterialTheme.colorScheme.error)
+}

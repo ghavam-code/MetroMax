@@ -70,7 +70,13 @@ class ProfileRepository(
         context.profileStore.data.map(::read).flowOn(Dispatchers.IO),
         settings
     ) { p, settings ->
-        p.copy(openAccess = settings.proForAll, rules = settings.rules)
+        p.copy(openAccess = p.verified && settings.proForAll, rules = settings.rules,
+            proUntil = if (p.verified) p.proUntil else 0L)
+    }
+
+    /** Clear identity, verification, paid access and personal fields together on account change. */
+    suspend fun signOut() {
+        context.profileStore.edit { it.clear() }
     }
 
     suspend fun update(transform: (Profile) -> Profile) {

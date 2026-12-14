@@ -156,7 +156,13 @@ class AppContainer(context: Context) {
     val favourites = FavouriteTripStore(app) { historyDb }
 
     // --- The online database (docs/DATABASE_DESIGN.md): this phone's account, the server's settings, the outbox.
-    val serverAccount by lazy { AppAccount(app) { settings.deviceId() } }
+    val serverAccount by lazy {
+        AppAccount(app, reset = {
+            profile.signOut()
+            serverStanding.clear()
+        }) { settings.deviceId() }
+    }
+    internal val login by lazy { ir.metromax.online.PassengerLogin(app, this) }
     val recentCrashes by lazy { ir.metromax.online.RecentCrashes(app) }
     val baseSettings by lazy { BaseSettingsStore(app) }
 

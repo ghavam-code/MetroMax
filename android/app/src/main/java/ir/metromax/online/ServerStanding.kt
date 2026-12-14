@@ -65,6 +65,12 @@ class ServerStanding(context: Context) {
     val standing: StateFlow<Standing?> = _standing.asStateFlow()
 
     /** Keeps only the numbers the app shows (never the name or the invite code the answer also carries). */
+    /** Cached balances and rank must not follow the next account on this installation. */
+    fun clear() {
+        prefs.edit().remove(KEY).apply()
+        _standing.value = null
+    }
+
     fun save(text: String) {
         val s = Standing.parse(text) ?: return
         val kept = buildJsonObject {

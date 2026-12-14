@@ -48,8 +48,7 @@ class AppSession(private val container: AppContainer) {
 
     // Offline Debug can exercise ride features without a server-issued subscription.
     val profile: StateFlow<Profile> = container.profile.profile
-        .map { if (BuildConfig.DEBUG) it.copy(openAccess = true) else it }
-        .stateIn(scope, SharingStarted.Eagerly, Profile(openAccess = BuildConfig.DEBUG))
+        .stateIn(scope, SharingStarted.Eagerly, Profile())
     val isAdmin: StateFlow<Boolean> = deviceId.map { AdminAccess.isAdmin(it) }
         .stateIn(scope, SharingStarted.Eagerly, false)
 

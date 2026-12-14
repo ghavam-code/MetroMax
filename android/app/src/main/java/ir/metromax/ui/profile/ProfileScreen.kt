@@ -80,9 +80,8 @@ fun ProfileScreen(
     onMedals: () -> Unit = {},
 ) {
     val profile by vm.profile.collectAsStateWithLifecycle()
-    var login by remember { mutableStateOf(false) }
-    if (login) {
-        LoginScreen(vm.loginPreview) { login = false }
+    if (!profile.verified) {
+        PassengerSignIn(vm.login::submit)
         return
     }
     val stats by vm.stats.collectAsStateWithLifecycle()
@@ -165,14 +164,14 @@ fun ProfileScreen(
                 )
             }
         }
-        if (!profile.verified) LoginCard { login = true }
+        AccountActions(vm.login::submit)
         WalletRow(onWallet)
         OpenRow(Icons.Default.Insights, R.string.tab_travel, R.string.profile_travel_hint, onTravel)
 
+        HealthCard()
         PersonalCard(
             profile,
             onSave = { f, l -> vm.updateProfile { it.copy(firstName = f, lastName = l) } })
-        if (profile.verified || !ir.metromax.BuildConfig.DEBUG) IdentityCard(vm, profile)
         KycCard(vm, profile)
         MyBusinessCard(viewModel(), onOpenShop)
         InviteCard(vm)

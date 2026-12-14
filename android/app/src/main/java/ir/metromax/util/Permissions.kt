@@ -78,7 +78,7 @@ object Permissions {
     /** Whether battery optimisation (Doze) leaves the app alone. */
     fun isIgnoringBatteryOptimizations(context: Context): Boolean =
         ContextCompat.getSystemService(context, PowerManager::class.java)
-            ?.isIgnoringBatteryOptimizations(context.packageName) != false
+            ?.isIgnoringBatteryOptimizations(context.packageName) == true
 
     /** Android only reports cells while the system location switch is on. */
     fun isLocationEnabled(context: Context): Boolean =

@@ -23,7 +23,6 @@ import ir.metromax.planner.Leg
 import ir.metromax.planner.LinkResult
 import ir.metromax.planner.Place
 import ir.metromax.planner.PlannedWay
-import ir.metromax.planner.TripPlanner
 import ir.metromax.planner.tripLegs
 import ir.metromax.profile.Feature
 import ir.metromax.profile.can
@@ -323,15 +322,12 @@ private fun MixedTripStart(
         FavouriteTripsPanel(vm, ref)
         return
     }
-    val planner = remember(network, ref.lineTimes) { TripPlanner(network, ref.lineTimes) }
-    val result = androidx.compose.runtime.key(planner, from, destination, route.nowS / 60) {
-        androidx.compose.runtime.produceState<Result<ir.metromax.planner.PlannedWay?>?>(null) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                Result.success(planner.plan(from, destination, route.nowS))
-            }
-        }
-    }.value ?: return
-    val way = result.getOrThrow()
+    val preview by vm.mixedPreview.result.collectAsStateWithLifecycle()
+    LaunchedEffect(ref, from, destination, route.now / MixedPreview.MINUTE_MS) {
+        vm.mixedPreview.refresh(ref, from, destination, route)
+    }
+    val current = preview?.takeIf { it.matches(ref, from, destination) } ?: return
+    val way = current.way
     if (way == null) {
         Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
         FavouriteTripsPanel(vm, ref)
@@ -380,8 +376,10 @@ private fun MixedTripStart(
     }
     FavouriteTripsPanel(vm, ref)
     if (!canTrack) Banner(stringResource(R.string.trip_pro_only))
+    if (way.rides.isNotEmpty()) OfflineJourney(guided(), network, route)
     RoutePlanView(
         way, network, route.nowS, tracked = when {
+        !canTrack -> emptyList()
         legs.isNotEmpty() -> way.rides
         busTrip && busStop?.lat != null -> way.rides.filter { network.lineById[it.lineId]?.mode == TransitMode.BRT }
         else -> metroPart?.rides.orEmpty()

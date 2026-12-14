@@ -1,5 +1,7 @@
 package ir.metromax.online
 
+import kotlinx.coroutines.flow.first
+
 import android.content.Context
 import android.util.Log
 import androidx.work.Constraints
@@ -35,13 +37,16 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         if (!OnlineDatabase.configured) return Result.success()
         val container = (applicationContext as MetroApp).container
+        if (container.profile.profile.first().verified) {
+            container.login.submit(LoginRequest(LoginAction.CHECK))
+        }
         container.rideOutbox.backfill()
         val token = container.serverAccount.token() ?: return Result.retry()
         // Rides first (the points of missions and quizzes may depend on nothing else, but rides matter most).
         for ((type, function, param) in KINDS) {
             when (drain(container, token, type, function, param)) {
                 ServerResult.SessionEnded -> {
-                    container.serverAccount.sessionEnded(); return Result.retry()
+                    container.serverAccount.forgetRejected(token); return Result.retry()
                 }
 
                 ServerResult.Offline -> return Result.retry()
@@ -62,7 +67,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         if (container.baseSettings.settings.value.sendRecentBugs) {
             when (container.recentCrashes.send(token)) {
                 ServerResult.SessionEnded -> {
-                    container.serverAccount.sessionEnded(); return Result.retry()
+                    container.serverAccount.forgetRejected(token); return Result.retry()
                 }
 
                 is ServerResult.Ok -> Unit
@@ -151,12 +156,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
      * only the server raises (the provider's check), taken into the profile.
      */
     private suspend fun refreshMe(container: AppContainer, token: String) {
-        val text =
-            (ServerApi.call("app_me", ServerApi.args(token)) as? ServerResult.Ok)?.value?.toString()
-                ?: return
-        container.serverStanding.save(text)
+        val reply = ServerApi.call("app_me", ServerApi.args(token))
+        if (reply == ServerResult.SessionEnded) container.serverAccount.forgetRejected(token)
+        val text = (reply as? ServerResult.Ok)?.value?.toString() ?: return
         val kyc = Standing.parse(text)?.kycLevel ?: return
-        container.session.updateProfile { it.withServerKyc(kyc) }
+        container.serverAccount.current(token) {
+            container.serverStanding.save(text)
+            container.profile.update { it.withServerKyc(kyc) }
+        }
     }
 
     /** The signed subscription end: believed only when its signature checks out for this user. */
@@ -167,7 +174,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val until = Entitlement.parse(answer.toString())
             ?.verifiedUntil(container.serverAccount.userId, System.currentTimeMillis()) ?: return
         // The server's signed end is the final word (the phone's own 14 first days only bridge until this first answer).
-        container.session.updateProfile { it.copy(proUntil = until) }
+        container.serverAccount.current(token) {
+            container.profile.update { it.copy(proUntil = if (it.verified) until else 0L) }
+        }
     }
 
     companion object {

@@ -18,6 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import ir.metromax.tracking.RunHealth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +89,10 @@ fun PermissionsPanel(
             onDismiss = { oemGuide = null })
     }
 
-    val rows = remember(tick, resumeTick) {
+    val reviewed by RunHealth.confirmed.collectAsState()
+    LaunchedEffect(showAll) { if (showAll) RunHealth.restore(context) }
+    val honorGuide = android.os.Build.MANUFACTURER.lowercase() in setOf("honor", "huawei")
+    val rows = remember(tick, resumeTick, reviewed) {
         // One row for every Access (util/Access.kt): its label, whether it is given, and how to grant it.
         Access.entries.map { access ->
             PermissionRow(access.label, access.granted(context), access.essential) {
@@ -98,7 +104,10 @@ fun PermissionsPanel(
             }
         } + listOfNotNull(Permissions.oemBackgroundIntent(context)?.let { intent ->
             // Always listed with its set-up button: Android cannot read the manufacturer's switch, so no "done" mark.
-            PermissionRow(R.string.perm_oem_background, null, false) { oemGuide = intent }
+            PermissionRow(R.string.perm_oem_background, null, false,
+                confirm = if (reviewed) null else ({ RunHealth.confirm(context) })) {
+                if (honorGuide) oemGuide = intent else context.openSafely(intent)
+            }
         })
     }
     // An access that is given leaves the list (and returns if it is taken back); the manufacturer's
@@ -129,7 +138,11 @@ fun PermissionsPanel(
                         },
                     )
                     if (row.label == R.string.perm_oem_background) Text(
-                        oemBackgroundText(),
+                        when {
+                            reviewed -> androidx.compose.ui.text.AnnotatedString(stringResource(R.string.health_manual))
+                            honorGuide -> oemBackgroundText()
+                            else -> androidx.compose.ui.text.AnnotatedString(stringResource(R.string.perm_oem_background))
+                        },
                         Modifier
                             .weight(1f)
                             .padding(horizontal = 8.dp)

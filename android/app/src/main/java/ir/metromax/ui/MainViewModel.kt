@@ -103,6 +103,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val guide: StateFlow<GuideData?> = session.guide
     val stories: StateFlow<StoryBook?> = session.stories
 
+    internal val mixedPreview = ir.metromax.ui.trip.MixedPreview(viewModelScope)
     private val tripSession = session.tripSession
 
     // --- The trip's two places, and a place shared in from another app ---

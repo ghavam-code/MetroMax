@@ -13,6 +13,8 @@ import java.net.URL
  * add rows where a table's row level security allows it, nothing else. Table and column names: tools/publish/schema_map.py.
  */
 object OnlineDatabase {
+    /** Debug uses real passenger credentials but cannot submit test rides or other background data. */
+    internal val accountFunctions = setOf("app_register", "login_password", "login_manage", "app_entitlement", "login_flow")
     private const val MAX_RESPONSE_BYTES = 4 * 1024 * 1024
     val configured: Boolean get() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_KEY.isNotBlank()
 
@@ -27,7 +29,8 @@ object OnlineDatabase {
         body: String? = null,
         headers: Map<String, String> = emptyMap(),
     ): HttpResult = withContext(Dispatchers.IO) {
-        val c = open(path.trimStart('/'), method)
+        require(configured || path.removePrefix("rest/v1/rpc/") in accountFunctions && path.startsWith("rest/v1/rpc/"))
+        val c = open(path.trimStart('/'), method, account = !configured)
         try {
             if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
             headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
@@ -75,12 +78,12 @@ object OnlineDatabase {
             }
         }
 
-    private fun open(path: String, method: String): HttpURLConnection =
-        (URL(BuildConfig.SUPABASE_URL.trimEnd('/') + "/" + path).openConnection() as HttpURLConnection).apply {
+    private fun open(path: String, method: String, account: Boolean = false): HttpURLConnection =
+        (URL((if (account) BuildConfig.ACCOUNT_DB_URL else BuildConfig.SUPABASE_URL).trimEnd('/') + "/" + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 20_000
             readTimeout = 60_000
-            setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
+            setRequestProperty("apikey", if (account) BuildConfig.ACCOUNT_DB_KEY else BuildConfig.SUPABASE_KEY)
             setRequestProperty("Accept", "application/json")
         }
 }

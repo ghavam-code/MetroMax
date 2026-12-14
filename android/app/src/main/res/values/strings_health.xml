@@ -1,0 +1,24 @@
+<resources>
+    <string name="health_title">سلامت اجرای سفر</string>
+    <string name="health_help">برای بررسی ادامهٔ فعالیت سرویس، آزمون را شروع کنید و صفحه را یک دقیقه خاموش کنید. سفری ثبت نمی‌شود.</string>
+    <string name="health_start">آزمون یک دقیقه‌ای</string>
+    <string name="health_stop">توقف آزمون</string>
+    <string name="health_running">در حال بررسی</string>
+    <string name="health_ok">وقفهٔ طولانی دیده نشد</string>
+    <string name="health_gap">وقفهٔ طولانی ثبت شد</string>
+    <string name="health_interrupt">بررسی کامل نشد</string>
+    <string name="health_info">%1$s • %2$d ثانیه
+بیشترین فاصلهٔ ثبت‌شده %3$d میلی‌ثانیه • نمونه‌های صفحهٔ خاموش %4$d</string>
+    <string name="health_trip">آخرین بررسی سفر</string>
+    <string name="health_check">آخرین آزمون</string>
+    <string name="health_fail">آزمون شروع نشد. دسترسی‌های برنامه را بررسی کنید.</string>
+    <string name="health_saver">ذخیرهٔ باتری روشن است</string>
+    <string name="health_confirm">تنظیمات گوشی را بررسی کردم</string>
+    <string name="health_manual">بررسی تنظیمات گوشی به تأیید شما رسیده است</string>
+    <string name="health_samsung">در باتری، محدودیت مصرف پس‌زمینه، مترومکس را به برنامه‌های هرگز در خواب قرار نگیرند اضافه کنید.</string>
+    <string name="health_mi">برای مترومکس شروع خودکار را روشن کنید و مصرف باتری را روی بدون محدودیت بگذارید.</string>
+    <string name="health_honor">در راه‌اندازی برنامه‌ها، مدیریت خودکار مترومکس را خاموش و هر سه گزینهٔ دستی را روشن کنید.</string>
+    <string name="health_other">اگر سفر قطع می‌شود، در تنظیمات باتری برنامه، فعالیت پس‌زمینه و در صورت وجود راه‌اندازی خودکار را مجاز کنید.</string>
+    <string name="health_settings">تنظیمات گوشی</string>
+    <string name="health_ready">محدودیت استاندارد پس‌زمینه دیده نشد</string>
+</resources>

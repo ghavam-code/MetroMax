@@ -196,6 +196,14 @@ class TrackingService : LifecycleService(), RideHost {
             return START_NOT_STICKY
         }
         when (intent?.action) {
+            RunHealth.CHECK -> checkBackground(
+                if (BuildConfig.DEBUG && intent.getBooleanExtra("lab", false)) RunHealth.LAB_LENGTH
+                else RunHealth.LENGTH
+            )
+            RunHealth.CANCEL -> if (loopJob == null) {
+                endCheck(false)
+                stopSelf()
+            }
             TrackingActions.ACTION_STOP -> {
                 // With a feature: only that switch goes off; without: everything.
                 val feature = intent.getStringExtra(TrackingActions.EXTRA_MODE)
@@ -232,6 +240,7 @@ class TrackingService : LifecycleService(), RideHost {
                     ?.let { runCatching { TrackingMode.valueOf(it) }.getOrNull() }
                     ?: TrackingMode.TRIP
                 if (!goForeground()) return START_NOT_STICKY
+                endCheck(false)
                 begin(requested)
             }
         }
@@ -240,7 +249,34 @@ class TrackingService : LifecycleService(), RideHost {
         return START_NOT_STICKY
     }
 
-    private fun goForeground(): Boolean {
+    private var diagnostic: Job? = null
+
+    /** Use the real foreground notification and wake lock without opening a ride journal. */
+    private fun checkBackground(length: Long) {
+        if (loopJob != null || diagnostic != null || !goForeground(checking = true)) return
+        wakeLock.acquire()
+        RunHealth.start(this, true)
+        diagnostic = lifecycleScope.launch {
+            val start = SystemClock.elapsedRealtime()
+            do {
+                delay(RunHealth.PERIOD)
+                RunHealth.beat(this@TrackingService, RunHealth.PERIOD)
+            } while (SystemClock.elapsedRealtime() - start < length)
+            endCheck(true)
+            stopSelf()
+        }
+    }
+
+    /** A real trip takes priority and must not inherit the diagnostic timer. */
+    private fun endCheck(complete: Boolean) {
+        val job = diagnostic ?: return
+        diagnostic = null
+        job.cancel()
+        RunHealth.finish(this, complete)
+        wakeLock.release()
+    }
+
+    private fun goForeground(checking: Boolean = false): Boolean {
         if (!Permissions.hasLocation(this)) {
             controller.publish {
                 it.copy(
@@ -254,7 +290,7 @@ class TrackingService : LifecycleService(), RideHost {
         return try {
             ServiceCompat.startForeground(
                 this, Notifications.ID_LIVE,
-                liveNotification.build(controller.state.value, reference?.network),
+                liveNotification.build(controller.state.value, reference?.network, checking),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
             )
             true
@@ -327,10 +363,13 @@ class TrackingService : LifecycleService(), RideHost {
             Log.i(TIMING, "ready to scan after ${SystemClock.elapsedRealtime() - launchedAt} ms")
             var firstStationTold = false
 
+            RunHealth.start(this@TrackingService, false)
+            var expected = 0L
             while (isActive) {
                 val started = SystemClock.elapsedRealtime()
                 try {
                     scanOnce(eng)
+                    RunHealth.beat(this@TrackingService, expected)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -346,7 +385,8 @@ class TrackingService : LifecycleService(), RideHost {
                     )
                 }
                 val elapsed = SystemClock.elapsedRealtime() - started
-                delay((nextIntervalMs() - elapsed).coerceAtLeast(MIN_GAP_MS))
+                expected = nextIntervalMs()
+                delay((expected - elapsed).coerceAtLeast(MIN_GAP_MS))
             }
         }
     }
@@ -709,6 +749,12 @@ class TrackingService : LifecycleService(), RideHost {
     }
 
     private fun shutdown() {
+        if (diagnostic != null) {
+            endCheck(false)
+            stopSelf()
+            return
+        }
+        RunHealth.finish(this, true)
         rideLog.end()
         recorder.end()
         // The ride may have earned a new rank: said right away, not only when the champions screen is opened.
@@ -748,6 +794,8 @@ class TrackingService : LifecycleService(), RideHost {
     }
 
     override fun onDestroy() {
+        endCheck(false)
+        RunHealth.finish(this, false)
         if (loopJob != null || rideLog.sessionId != null) shutdown()
         gps.release()
         speaker.release()

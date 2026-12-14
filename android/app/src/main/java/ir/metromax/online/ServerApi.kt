@@ -21,7 +21,7 @@ sealed interface ServerResult<out T> {
  */
 object ServerApi {
     suspend fun call(function: String, args: JsonObject): ServerResult<JsonElement> {
-        if (!OnlineDatabase.configured) return ServerResult.Offline
+        if (!OnlineDatabase.configured && function !in OnlineDatabase.accountFunctions) return ServerResult.Offline
         val response = runCatching {
             OnlineDatabase.request(
                 "POST",

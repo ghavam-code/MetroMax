@@ -161,7 +161,8 @@ def check(cur) -> list[str]:
     cur.execute("delete from public.subscription where user_id = %s", (lone["user_id"],))
     off = call("select public.is_pro(%s)", lone["user_id"])
     cur.execute("update public.base_setting set int_value = 1 where name = 'Skipping_pro_and_enable_pro_for_all'")
-    ok("the free period gives Pro to someone without a subscription", off is False and call("select public.is_pro(%s)", lone["user_id"]) is True)
+    guest_promotion = call("select to_regprocedure('public.login_flow(text,text,text,text,text)') is null")
+    ok("a promotion never upgrades a login-v3 guest", off is False and call("select public.is_pro(%s)", lone["user_id"]) == guest_promotion)
     # Exercise changes as an operator would store them; restore the policy before the other RPC checks.
     cur.execute("savepoint game_policy")
     cur.execute("""do $matrix$
@@ -186,7 +187,8 @@ def check(cur) -> list[str]:
                                 set is_active = (enabled = 1) where section_key = 'Game';
                             for skipping in 0..1 loop
                                 update public.base_setting set int_value = skipping where name = 'Skipping_pro_and_enable_pro_for_all';
-                                expected := enabled = 1 and actual >= required and (plan_kind = 'free' or skipping = 1);
+                                expected := enabled = 1 and actual >= required and (plan_kind = 'free' or
+                                    (skipping = 1 and (actual >= 1 or to_regprocedure('public.login_flow(text,text,text,text,text)') is null)));
                                 if public.feature_allowed(subject, 'Game') is distinct from expected then
                                     raise exception 'Unexpected Game policy: %, %, %, %, %', plan_kind, required, actual, enabled, skipping;
                                 end if;
@@ -434,33 +436,38 @@ def check(cur) -> list[str]:
        and call("select public.shahkar_outcome(200, %s::jsonb)", '{"ok":true,"data":{"matched":false}}') == "not_matched"
        and call("select public.shahkar_outcome(402, %s::jsonb)", '{"ok":false}') == "error"
        and call("select public.shahkar_outcome(null, null)") == "error")
-    kyc = lambda who, code, mobile: call("select public.kyc_shahkar(%s, %s, %s)", who["token"], code, mobile)
-    ok("a guest cannot use the legacy paid verification endpoint", kyc(guest, "0084575948", "09121111111")["reason"] == "no_pro"
-       and call("select public.app_me(%s)", guest["token"])["paid_pro"] is False)
-    cur.execute("reset role")
-    cur.execute("insert into public.subscription(user_id, source, starts_at, ends_at) values (%s, 'points', now(), now() + interval '1 day')", (guest["user_id"],))
-    cur.execute("set local role anon")
-    ok("Pro bought with points does not allow verifying", kyc(guest, "0084575948", "09121111111")["reason"] == "no_pro")
-    cur.execute("reset role")
-    cur.execute("insert into public.subscription(user_id, source, starts_at, ends_at) values (%s, 'purchase', now(), now() + interval '30 days')", (guest["user_id"],))
-    cur.execute("set local role anon")
-    ok("a bought subscription shows as paid", call("select public.app_me(%s)", guest["token"])["paid_pro"] is True)
-    ok("bad numbers are refused before any paid call", kyc(guest, "0013542418", "09120000000")["reason"] == "invalid"
-       and kyc(guest, "0013542419", "0912")["reason"] == "invalid")
-    ok("a verified person is not verified again", kyc(b, "0013542419", "09120000000")["reason"] == "already")
-    cur.execute("reset role")
-    cur.execute("update public.app_user set national_code_hash = extensions.hmac('0013542419', public.kyc_secret('kyc_hmac_key'), 'sha256') where user_id = %s", (b["user_id"],))
-    cur.execute("set local role anon")
-    ok("numbers that verify another account are refused", kyc(guest, "۰۰۱۳۵۴۲۴۱۹", "09121111111")["reason"] == "taken")
-    cur.execute("reset role")
-    for _ in range(3):
-        cur.execute("insert into public.kyc_attempt(user_id, outcome) values (%s, 'not_matched')", (guest["user_id"],))
-    cur.execute("set local role anon")
-    ok("three tries a day, then no more paid calls", kyc(guest, "0084575948", "09121111111")["reason"] == "too_many")
-    cur.execute("reset role")
-    cur.execute("update public.subscription set ends_at = now() - interval '1 second', starts_at = now() - interval '1 day' where user_id = %s", (guest["user_id"],))
-    cur.execute("set local role anon")
-    ok("verifying needs a subscription that is not a gift", kyc(guest, "0084575948", "09121111111")["reason"] == "no_pro")
+    if call("select to_regprocedure('public.login_flow(text,text,text,text,text)') is not null"):
+        ok("legacy direct Shahkar cannot bypass OTP",
+           not call("select has_function_privilege('anon','public.kyc_shahkar(text,text,text)','execute')"))
+        ok("login RPC is present", call("select has_function_privilege('anon','public.login_flow(text,text,text,text,text)','execute')"))
+    else:
+        kyc = lambda who, code, mobile: call("select public.kyc_shahkar(%s, %s, %s)", who["token"], code, mobile)
+        ok("a guest cannot use the legacy paid verification endpoint", kyc(guest, "0084575948", "09121111111")["reason"] == "no_pro"
+           and call("select public.app_me(%s)", guest["token"])["paid_pro"] is False)
+        cur.execute("reset role")
+        cur.execute("insert into public.subscription(user_id, source, starts_at, ends_at) values (%s, 'points', now(), now() + interval '1 day')", (guest["user_id"],))
+        cur.execute("set local role anon")
+        ok("Pro bought with points does not allow verifying", kyc(guest, "0084575948", "09121111111")["reason"] == "no_pro")
+        cur.execute("reset role")
+        cur.execute("insert into public.subscription(user_id, source, starts_at, ends_at) values (%s, 'purchase', now(), now() + interval '30 days')", (guest["user_id"],))
+        cur.execute("set local role anon")
+        ok("a bought subscription shows as paid", call("select public.app_me(%s)", guest["token"])["paid_pro"] is True)
+        ok("bad numbers are refused before any paid call", kyc(guest, "0013542418", "09120000000")["reason"] == "invalid"
+           and kyc(guest, "0013542419", "0912")["reason"] == "invalid")
+        ok("a verified person is not verified again", kyc(b, "0013542419", "09120000000")["reason"] == "already")
+        cur.execute("reset role")
+        cur.execute("update public.app_user set national_code_hash = extensions.hmac('0013542419', public.kyc_secret('kyc_hmac_key'), 'sha256') where user_id = %s", (b["user_id"],))
+        cur.execute("set local role anon")
+        ok("numbers that verify another account are refused", kyc(guest, "۰۰۱۳۵۴۲۴۱۹", "09121111111")["reason"] == "taken")
+        cur.execute("reset role")
+        for _ in range(3):
+            cur.execute("insert into public.kyc_attempt(user_id, outcome) values (%s, 'not_matched')", (guest["user_id"],))
+        cur.execute("set local role anon")
+        ok("three tries a day, then no more paid calls", kyc(guest, "0084575948", "09121111111")["reason"] == "too_many")
+        cur.execute("reset role")
+        cur.execute("update public.subscription set ends_at = now() - interval '1 second', starts_at = now() - interval '1 day' where user_id = %s", (guest["user_id"],))
+        cur.execute("set local role anon")
+        ok("verifying needs a subscription that is not a gift", kyc(guest, "0084575948", "09121111111")["reason"] == "no_pro")
 
     # Points for Pro: from the server's own points, kept apart (the rank does not drop), refused when short.
     ok("too few points buy no Pro", call("select public.points_to_pro(%s, 1)", same_phone["token"])["reason"] == "not_enough")
@@ -525,6 +532,9 @@ def check(cur) -> list[str]:
 
 def main() -> None:
     schema = (HERE / "schema_v2.sql").read_text(encoding="utf-8")
+    if "--login-v3" in sys.argv:
+        for filename in ("login_v3.sql", "otp_daily.sql", "login_flow.sql"):
+            schema += "\n" + (HERE / filename).read_text(encoding="utf-8")
     dry = "--dry-run" in sys.argv
     if "--check" not in sys.argv and "--yes" not in sys.argv and not dry:
         print(schema)

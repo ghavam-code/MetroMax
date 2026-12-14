@@ -1143,7 +1143,10 @@ grant execute on function public.app_entitlement(text) to anon, authenticated;
 -- Pro, or everyone while base_setting Skipping_pro_and_enable_pro_for_all is 1 (owner, Dec 2026: a free period; verifying still needs is_paid_pro).
 create or replace function public.is_pro(p_user bigint) returns boolean
 language sql stable security definer set search_path = '' as $$
-    select public.setting_int('Skipping_pro_and_enable_pro_for_all', 0) = 1 or coalesce(public.pro_until(p_user) > now(), false) $$;
+    select (to_regprocedure('public.login_flow(text,text,text,text,text)') is null or exists (
+        select 1 from public.app_user where user_id=p_user and kyc_level>=1 and status='active'
+    )) and (public.setting_int('Skipping_pro_and_enable_pro_for_all', 0) = 1
+        or coalesce(public.pro_until(p_user) > now(), false)) $$;
 revoke all on function public.is_pro(bigint) from public, anon, authenticated;
 
 insert into public."ALL_Section_IsActive_Subscription_Account"
@@ -1616,7 +1619,7 @@ begin
         device_id=guest.device_id,app_version=guest.app_version,last_seen_at=now(),
         device_changed_at=case when device_id<>guest.device_id then now() else device_changed_at end
         where user_id=target;
-    perform public.grant_welcome(target);
+    if fresh then perform public.grant_welcome(target); end if;
     return jsonb_build_object('ok',true,'user_id',target,'token',new_token,'registered',fresh);
 end $$;
 revoke all on function metromax_private.finish_verified_login(text,text,text) from public,anon,authenticated;
@@ -1673,7 +1676,14 @@ begin
     return jsonb_build_object('ok', true, 'matched', true);
 end $$;
 revoke all on function public.kyc_shahkar(text, text, text) from public;
-grant execute on function public.kyc_shahkar(text, text, text) to anon, authenticated;
+-- Reapplying v2 must never reopen a legacy verification route after the OTP migration.
+do $$ begin
+    if to_regprocedure('public.login_flow(text,text,text,text,text)') is null then
+        grant execute on function public.kyc_shahkar(text, text, text) to anon, authenticated;
+    else
+        revoke all on function public.kyc_shahkar(text, text, text) from anon, authenticated;
+    end if;
+end $$;
 
 -- ===================================================================================== free period (owner, Dec 2026)
 -- While base_setting Skipping_pro_and_enable_pro_for_all is 1 everyone has the Pro features (is_pro), and the subscriptions people already have

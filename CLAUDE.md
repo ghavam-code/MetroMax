@@ -146,8 +146,9 @@ export JAVA_HOME=/d/DevTools/jdk-17
 cd android
 ./gradlew.bat --offline :app:testUserDebugUnitTest :app:testAdminDebugUnitTest :app:lintUserDebug :app:lintAdminDebug :app:assembleUserDebug :app:assembleAdminDebug
 ```
-- Debug uses Android Studio's local key, a `.debug` package suffix, and the bundled local reference. The install script
-  builds Debug; see `docs/DEVELOPMENT_SETUP.md` for the four variants and release signing.
+- Debug uses Android Studio's local key, a `.debug` package suffix, and the bundled local reference. From the root use
+  `python tools/install_android.py` for Debug or `python tools/install_android.py --release` for signed Release, without an AI session.
+  Both editions are included by default. See `docs/DEVELOPMENT_SETUP.md` for `--edition`, `--serial`, `--check`, `--build-only` and signing.
 - Release uses R8, the published package IDs, server gates, and the owner-supplied signing certificate. `expiresOn` remains
   the Tehran-calendar cutoff, and `metromaxReleaseSignerSha256` can set the public certificate fingerprint.
 - Python tools: `cd tools && PYTHONIOENCODING=utf-8 python -m metro_tools <command>`; tests: `python -m unittest discover -s tests`.

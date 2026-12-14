@@ -16,6 +16,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import ir.metromax.BuildExpiry
 import ir.metromax.data.settings.ThemeMode
 import ir.metromax.online.SyncWorker
@@ -35,6 +38,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                (application as ir.metromax.MetroApp).container.login.monitor()
+            }
+        }
         // A ride still being tracked when the trial ends is stopped.
         val genuine = Integrity.genuine(this)
         if (BuildExpiry.expired(this) || !genuine) vm.stopTracking()

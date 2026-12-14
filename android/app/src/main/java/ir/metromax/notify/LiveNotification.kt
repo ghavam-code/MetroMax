@@ -34,7 +34,7 @@ class LiveNotification(private val context: Context) {
         )
     }
 
-    fun build(state: TrackingState, network: MetroNetwork?): Notification {
+    fun build(state: TrackingState, network: MetroNetwork?, checking: Boolean = false): Notification {
         val estimate = state.estimate
         val station = estimate.stationId?.let { network?.stationById?.get(it) }
         val next = estimate.nextStationId?.let { network?.stationById?.get(it) }
@@ -47,6 +47,7 @@ class LiveNotification(private val context: Context) {
         }
 
         val title = when {
+            checking -> context.getString(R.string.health_title)
             state.problem == TrackingProblem.NO_LOCATION_PERMISSION -> context.getString(R.string.live_no_permission)
             state.problem == TrackingProblem.LOCATION_OFF -> context.getString(R.string.warn_location_off_title)
             state.problem == TrackingProblem.AIRPLANE -> context.getString(R.string.warn_airplane_title)
@@ -60,6 +61,10 @@ class LiveNotification(private val context: Context) {
             else -> context.getString(R.string.live_searching)
         }
         val parts = buildList {
+            if (checking) {
+                add(context.getString(R.string.health_running))
+                return@buildList
+            }
             trip?.stopsLeft?.let { left ->
                 val dest = network?.stationById?.get(trip.trip.destinationId)?.nameFa.orEmpty()
                 add(context.getString(R.string.live_stops_left, persianDigits(left), dest))
@@ -91,8 +96,9 @@ class LiveNotification(private val context: Context) {
             .setContentIntent(Notifications.openAppIntent(context))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(
-                0, context.getString(R.string.action_stop_tracking),
-                Notifications.serviceIntent(context, TrackingActions.ACTION_STOP, 1)
+                0, context.getString(if (checking) R.string.health_stop else R.string.action_stop_tracking),
+                Notifications.serviceIntent(context,
+                    if (checking) ir.metromax.tracking.RunHealth.CANCEL else TrackingActions.ACTION_STOP, 1)
             )
             .setRequestPromotedOngoing(true)
         station?.let { builder.setShortCriticalText(it.nameFa.take(14)) }

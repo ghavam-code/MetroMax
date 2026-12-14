@@ -30,8 +30,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 144
-        versionName = "1.1.138"
+        versionCode = 150
+        versionName = "1.1.144"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -46,12 +46,11 @@ android {
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"\"")
         // The online database (Supabase). The publishable key is meant to be in apps: it can only do what the row level
         // security of each table allows (read the metro data, add uploads). The database password never goes here.
-        buildConfigField("String", "SUPABASE_URL", "\"https://$productionSupabaseHost\"")
-        buildConfigField(
-            "String",
-            "SUPABASE_KEY",
-            "\"sb_publishable_9Ql9D18qwJmA22116MkV7A_9LzrLKtn\""
-        )
+        val publicKey = "\"sb_publishable_9Ql9D18qwJmA22116MkV7A_9LzrLKtn\""
+        for (prefix in listOf("ACCOUNT_DB", "SUPABASE")) {
+            buildConfigField("String", "${prefix}_URL", "\"https://$productionSupabaseHost\"")
+            buildConfigField("String", "${prefix}_KEY", publicKey)
+        }
         // SHA-256 of the certificate the published APKs are signed with: a copy signed by anyone else refuses to run.
         buildConfigField("String", "SIGNER_SHA256", "\"\"")
     }
