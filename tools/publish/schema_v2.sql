@@ -1607,7 +1607,7 @@ begin
         where user_id=target;
     else
         if owner_row.mobile_hash is distinct from phone_hash or owner_row.status <> 'active'
-           or owner_row.kyc_level < 1 or owner_row.app_id <> guest.app_id then
+           or owner_row.kyc_level < 1 or owner_row.app_id not in (guest.app_id,'ir.metromax') then
             return jsonb_build_object('ok',false,'reason','conflict');
         end if;
         target := owner_row.user_id;

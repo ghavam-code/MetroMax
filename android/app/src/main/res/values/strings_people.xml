@@ -399,10 +399,21 @@
     <string name="profile_choice">یک حساب برای همهٔ سفرها</string>
     <string name="profile_next">ادامه</string>
     <string name="profile_return_menu">بازگشت به انتخاب روش</string>
-    <string name="profile_match">حساب شما پیدا شد. رمز عبور را وارد کنید.</string>
+    <string name="profile_match">این کد ملی قبلاً ثبت شده است. برای ورود رمز عبور را وارد کنید.</string>
     <string name="profile_masked">شمارهٔ ثبت‌شده برای این کد ملی ‎%1$s‎ است. همان شماره را وارد کنید یا تغییر شماره را بزنید.</string>
     <string name="profile_new_number">شماره موبایل جدید</string>
     <string name="profile_change_note">برای تغییر شماره، کد ملی و شمارهٔ جدید را وارد کنید. پس از تأیید پیامک و مالکیت شماره با شاهکار، باقیماندهٔ اشتراک شما حفظ می‌شود.</string>
     <string name="profile_recover_note">کد ملی و شمارهٔ ثبت‌شده را وارد کنید تا کد ورود بگیرید.</string>
     <string name="profile_lookup_missing">حساب منطبقی پیدا نشد. اطلاعات را بررسی کنید یا ثبت‌نام کنید.</string>
+    <string name="profile_security">امنیت حساب کاربری</string>
+    <string name="profile_unlock">برای تغییر رمز، قفل گوشی را تأیید کنید.</string>
+    <string name="profile_lock_required">ابتدا در تنظیمات گوشی قفل صفحه را فعال کنید.</string>
+    <string name="profile_old">رمز فعلی</string>
+    <string name="profile_new">رمز جدید</string>
+    <string name="profile_first_password">تعیین رمز پس از تأیید پیامک</string>
+    <string name="profile_daily">بازیابی رمز فقط یک بار در روز مجاز است. فردا به وقت تهران دوباره تلاش کنید.</string>
+    <string name="profile_session">این نشست قبلاً وارد حساب شده است. وضعیت حساب را در پروفایل بررسی کنید.</string>
+    <string name="profile_wait">تا تلاش بعدی ‎%1$s‎ صبر کنید (ساعت، دقیقه، ثانیه).</string>
+    <string name="profile_attempt_rule">بین تلاش‌ها ۵ ثانیه فاصله بگذارید. پس از ۵ خطا، یک ساعت و در دوره‌های بعد دو برابر صبر کنید.</string>
+    <string name="profile_done">تمام</string>
 </resources>

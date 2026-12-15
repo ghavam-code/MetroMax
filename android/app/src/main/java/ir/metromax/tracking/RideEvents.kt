@@ -112,7 +112,8 @@ class RideEvents(
                         network,
                         event.stationId,
                         event.expectedNextId,
-                        event.wrongDirection
+                        event.wrongDirection,
+                        event.boarded
                     )
                 }
 

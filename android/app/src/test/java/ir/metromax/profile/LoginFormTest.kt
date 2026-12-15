@@ -7,6 +7,7 @@ class LoginFormTest {
     @Test fun acceptsPersianAndInternationalIdentifiers() {
         assertEquals("0013542419", LoginForm.identifier("۰۰۱۳۵۴۲۴۱۹"))
         assertEquals("09121111111", LoginForm.identifier("+98 912 111 1111"))
+        assertEquals("09121111111", LoginForm.identifier("\u200e09121111111\u200f"))
         assertNull(LoginForm.identifier("0013542418"))
         assertNull(LoginForm.identifier("abc09121111111"))
     }

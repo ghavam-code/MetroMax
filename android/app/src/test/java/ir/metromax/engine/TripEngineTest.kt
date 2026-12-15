@@ -29,6 +29,16 @@ class TripEngineTest : EngineFixture() {
     }
 
     @Test
+    fun repeatedOriginNeverMeansTravelInReverse() {
+        val tracker = TripTracker(network)
+        tracker.start(Trip(5), 3)
+        repeat(10) {
+            assertTrue(tracker.onArrived(3, it * 60_000L).none { event -> event is TripEvent.OffRoute })
+            assertEquals(4, tracker.progress()?.nextStationId)
+        }
+    }
+
+    @Test
     fun aNewJourneyCannotInheritACorrection() {
         val tracker = TripTracker(network)
         tracker.start(Trip(5), 1)
@@ -156,6 +166,7 @@ class TripEngineTest : EngineFixture() {
             (1..3).flatMap { scan(engine, MotionState.STILL, cell(203), cell(203, "35", 1)).events }
         val warning =
             events.filterIsInstance<EngineEvent.OffRoute>().single()   // once, not every scan
+        assertTrue(!warning.boarded)
         assertTrue(warning.wrongDirection)
         assertEquals(4, warning.expectedNextId)
     }

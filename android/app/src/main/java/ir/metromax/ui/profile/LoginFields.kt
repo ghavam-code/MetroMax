@@ -28,11 +28,13 @@ internal fun LoginInput(value: String, label: Int, enabled: Boolean, hidden: Boo
         keyboardOptions = KeyboardOptions(keyboardType = if (hidden) KeyboardType.Password else KeyboardType.Phone))
 }
 
-/** Authentication failures must not reveal whether the supplied identity exists. */
+/** Show recovery guidance separately from the server retry timer. */
 @Composable
 internal fun LoginMessage(reply: LoginReply?, password: Boolean, sending: Boolean) {
     val label = when (reply) {
-        null, LoginReply.OK, LoginReply.DIFFERENT -> return
+        LoginReply.WAIT, null, LoginReply.OK, LoginReply.DIFFERENT -> return
+        LoginReply.DAILY -> R.string.profile_daily
+        LoginReply.SESSION -> R.string.profile_session
         LoginReply.MATCH -> R.string.profile_match
         LoginReply.MISSING -> R.string.profile_lookup_missing
         LoginReply.UNAVAILABLE -> if (sending) R.string.profile_login_unavailable else R.string.profile_service

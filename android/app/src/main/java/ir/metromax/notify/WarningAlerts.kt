@@ -17,10 +17,16 @@ class WarningAlerts(private val context: Context) {
         network: MetroNetwork,
         stationId: Int,
         expectedNextId: Int?,
-        wrongDirection: Boolean
+        wrongDirection: Boolean,
+        boarded: Boolean
     ) {
         val here = network.stationById[stationId]?.nameFa.orEmpty()
         val expected = expectedNextId?.let { network.stationById[it]?.nameFa }
+        if (!boarded) {
+            if (expected != null) show(context.getString(R.string.warn_platform_title),
+                context.getString(R.string.warn_platform, here, expected), Haptics.PRE_ALARM)
+            return
+        }
         val title =
             context.getString(if (wrongDirection) R.string.warn_wrong_direction_title else R.string.warn_off_route_title)
         val text = buildString {

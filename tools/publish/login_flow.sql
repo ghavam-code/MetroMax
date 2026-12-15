@@ -3,12 +3,12 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  me public.app_user; h text:=public.kyc_secret('kyc_hmac_key'); ph bytea; nh bytea;
  c metromax_private.challenge; pin text; answer jsonb; v_code text:=p_national; v_mobile text:=p_mobile;
- owner_row public.app_user; old_phone text; delivery text; known boolean; has_password boolean;
+ owner_row public.app_user; old_phone text; delivery text; known boolean; gate jsonb;
  v_key text; v_response extensions.http_response; v_body jsonb; v_outcome text;
 begin
  select * into me from public.app_user where token_hash=public.app_token_hash(p_token) and status='active' for update;
  if not found then raise exception 'session_ended'; end if;
- if me.kyc_level<>0 or p_mobile is null or p_mobile !~ '^09[0-9]{9}$' or p_national is null
+ if (me.kyc_level<>0 and p_purpose is distinct from 'recover') or p_mobile is null or p_mobile !~ '^09[0-9]{9}$' or p_national is null
  or not public.valid_national_code(p_national) then return jsonb_build_object('reason','invalid'); end if;
  if nullif(h,'') is null then return jsonb_build_object('reason','unavailable'); end if;
  ph:=extensions.hmac(p_mobile,h,'sha256'); nh:=extensions.hmac(p_national,h,'sha256');
@@ -19,21 +19,39 @@ begin
  then return jsonb_build_object('reason','too_many'); end if;
  select * into owner_row from public.app_user where national_code_hash=nh for update;
  known:=found;
- if known and (owner_row.status<>'active' or owner_row.kyc_level<1 or owner_row.app_id<>me.app_id)
+ if known and (owner_row.status<>'active' or owner_row.kyc_level<1 or owner_row.app_id not in (me.app_id,'ir.metromax'))
  then return jsonb_build_object('reason','conflict'); end if;
- if not known and p_purpose<>'register' then return jsonb_build_object('reason','missing'); end if;
+ if me.kyc_level<>0 and me.user_id is distinct from owner_row.user_id then return jsonb_build_object('reason','invalid'); end if;
+ if p_code is null then
+   gate:=metromax_private.attempt_gate(nh,'lookup','check');
+   if gate is not null then return gate; end if;
+   if known and p_purpose='register' then
+     return metromax_private.attempt_gate(nh,'lookup','touch') || jsonb_build_object('reason','password');
+   end if;
+   if not known and p_purpose<>'register' then
+     return metromax_private.attempt_gate(nh,'lookup','fail') || jsonb_build_object('reason','missing');
+   end if;
+ elsif known <> (p_purpose<>'register') then return jsonb_build_object('reason','expired');
+ end if;
  if known and owner_row.mobile_hash is distinct from ph and p_purpose<>'change' then
+   gate:=metromax_private.attempt_gate(nh,'lookup','check');
+   if gate is not null then return gate; end if;
    old_phone:=extensions.pgp_sym_decrypt(owner_row.mobile_encrypted,public.kyc_secret('kyc_seal_key'));
-   return jsonb_build_object('reason','different','masked',left(old_phone,4)||'*****'||right(old_phone,2));
+   return metromax_private.attempt_gate(nh,'lookup','fail') || jsonb_build_object('reason','different','masked',left(old_phone,4)||'*****'||right(old_phone,2));
  end if;
  if exists(select 1 from public.app_user where mobile_hash=ph and national_code_hash is distinct from nh)
- then return jsonb_build_object('reason','conflict'); end if;
- if p_purpose='change' and owner_row.mobile_hash=ph then return jsonb_build_object('reason','invalid'); end if;
- select exists(select 1 from metromax_private.login_secret where uid=owner_row.user_id and password_digest is not null)
- into has_password;
- if known and p_purpose='register' and has_password then return jsonb_build_object('reason','password'); end if;
+ then return metromax_private.attempt_gate(nh,'lookup','fail') || jsonb_build_object('reason','conflict'); end if;
+ if p_purpose='change' and owner_row.mobile_hash=ph then
+   return metromax_private.attempt_gate(nh,'lookup','fail') || jsonb_build_object('reason','invalid');
+ end if;
+ if p_purpose='recover' and exists(select from metromax_private.login_secret where uid=owner_row.user_id
+ and reset_day=(now() at time zone 'Asia/Tehran')::date and password_digest is not null)
+ then return jsonb_build_object('reason','daily'); end if;
+ gate:=metromax_private.attempt_gate(nh,'otp','check');
+ if gate is not null then return gate; end if;
  select * into c from metromax_private.challenge where phone=ph for update;
  if p_code is null then
+   perform metromax_private.attempt_gate(nh,'lookup','touch');
    delete from metromax_private.login_limit where started < now()-interval '1 day';
    if c.issued>now()-interval '60 seconds'
    or not metromax_private.allowed(ph,5) or not metromax_private.allowed(me.token_hash,5)
@@ -49,7 +67,7 @@ begin
  or c.issued<=clock_timestamp()-interval '5 minutes' or c.tries>=5 then return jsonb_build_object('reason','expired'); end if;
  if p_code !~ '^[0-9]{6}$' or c.proof<>extensions.hmac(p_token||p_code,h,'sha256') then
    update metromax_private.challenge set tries=tries+1 where phone=ph;
-   return jsonb_build_object('reason','wrong');
+   return metromax_private.attempt_gate(nh,'otp','fail');
  end if;
  delete from metromax_private.challenge where phone=ph;
  update metromax_private.otp_daily set success_count=success_count+1,failed_count=failed_count-1
@@ -82,7 +100,13 @@ begin
    update metromax_private.login_secret set password_digest=null where uid=owner_row.user_id;
  end if;
  end if;
- answer:=metromax_private.finish_verified_login(p_token,p_national,p_mobile);
+ perform metromax_private.attempt_gate(nh,'otp','success');
+ perform metromax_private.attempt_gate(nh,'lookup','success');
+ if me.kyc_level<>0 then
+   answer:=jsonb_build_object('ok',true,'token',p_token,'user_id',me.user_id);
+ else
+   answer:=metromax_private.finish_verified_login(p_token,p_national,p_mobile);
+ end if;
  if answer->>'ok'='true' then
    insert into metromax_private.login_secret(uid,otp_verified_at) values((answer->>'user_id')::bigint,clock_timestamp())
    on conflict(uid) do update set otp_verified_at=excluded.otp_verified_at;

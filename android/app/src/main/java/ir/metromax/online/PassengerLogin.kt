@@ -12,12 +12,12 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.*
 
-internal enum class LoginAction { SEND, VERIFY, PASSWORD, SET, LOGOUT, CHECK }
-internal enum class LoginReply { MATCH, DIFFERENT, MISSING, OK, OFFLINE, UNAVAILABLE, INVALID, WRONG, EXPIRED, CONFLICT, LIMIT, REAUTH, WEAK, ENDED }
+internal enum class LoginAction { SEND, VERIFY, PASSWORD, CHANGE, SET, LOGOUT, CHECK }
+internal enum class LoginReply { WAIT, DAILY, SESSION, MATCH, DIFFERENT, MISSING, OK, OFFLINE, UNAVAILABLE, INVALID, WRONG, EXPIRED, CONFLICT, LIMIT, REAUTH, WEAK, ENDED }
 
 /** Transient inputs only. Neither credentials nor OTP are written to saved state. */
 internal class LoginRequest(val action: LoginAction, val who: String = "", val mobile: String = "", val secret: String = "",
-    val purpose: String = "register", val onMask: (String) -> Unit = {})
+    val purpose: String = "register", val old: String = "", val onWait: (Long) -> Unit = {}, val onMask: (String) -> Unit = {})
 
 /** Use the installation token for guest requests and rotate it only on a verified server reply. */
 internal class PassengerLogin(private val app: Context, private val container: AppContainer) {
@@ -67,11 +67,17 @@ internal class PassengerLogin(private val app: Context, private val container: A
 
     private suspend fun exchange(input: LoginRequest): LoginReply {
         val action = input.action
-        val token = account.token() ?: return LoginReply.OFFLINE
+        val token = when (val registration = account.tokenResult()) {
+            is ServerResult.Ok -> registration.value
+            is ServerResult.Failed -> return LoginReply.UNAVAILABLE
+            ServerResult.SessionEnded -> return LoginReply.ENDED
+            ServerResult.Offline -> return LoginReply.OFFLINE
+        }
         val device = container.settings.deviceId()
         val function = when (action) {
             LoginAction.SEND, LoginAction.VERIFY -> "login_flow"
             LoginAction.PASSWORD -> "login_password"
+            LoginAction.CHANGE -> "login_change"
             else -> "login_manage"
         }
         val args = buildJsonObject {
@@ -82,6 +88,13 @@ internal class PassengerLogin(private val app: Context, private val container: A
                     put("p_national", Validators.normalizeNationalId(input.who))
                     put("p_mobile", Validators.normalizeMobile(input.mobile))
                     if (action == LoginAction.VERIFY) put("p_code", Validators.latin(input.secret))
+                }
+                LoginAction.CHANGE -> {
+                    put("p_device", device)
+                    put("p_national", Validators.normalizeNationalId(input.who))
+                    put("p_mobile", Validators.normalizeMobile(input.mobile))
+                    put("p_old", input.old)
+                    put("p_password", input.secret)
                 }
                 LoginAction.PASSWORD -> {
                     put("p_login", LoginForm.identifier(input.who))
@@ -103,7 +116,11 @@ internal class PassengerLogin(private val app: Context, private val container: A
             is ServerResult.Failed -> return LoginReply.UNAVAILABLE
             is ServerResult.Ok -> response.value.jsonObject
         }
+        reply["seconds"]?.jsonPrimitive?.longOrNull?.let(input.onWait)
         if (reply["ok"]?.jsonPrimitive?.booleanOrNull != true) return when (reply["reason"]?.jsonPrimitive?.content) {
+            "wait" -> LoginReply.WAIT
+            "daily" -> LoginReply.DAILY
+            "session" -> LoginReply.SESSION
             "password" -> LoginReply.MATCH
             "different" -> {
                 input.onMask(reply["masked"]?.jsonPrimitive?.content.orEmpty())
@@ -112,7 +129,8 @@ internal class PassengerLogin(private val app: Context, private val container: A
             "missing" -> LoginReply.MISSING
             "invalid" -> LoginReply.INVALID
             "expired" -> LoginReply.EXPIRED
-            "wrong", "denied" -> LoginReply.WRONG
+            "wrong" -> LoginReply.WRONG
+            "denied" -> LoginReply.INVALID
             "conflict", "mismatch" -> LoginReply.CONFLICT
             "too_many", "busy" -> LoginReply.LIMIT
             "reauth" -> LoginReply.REAUTH

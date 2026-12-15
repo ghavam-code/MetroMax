@@ -115,7 +115,7 @@ internal class AutomaticTripSearch(
                                 break
                             }
                         }
-                        delay(SEARCH_INTERVAL_MS)
+                        delay(if (SystemClock.elapsedRealtime() - start >= INITIAL_SEARCH_MS) WEAK_SIGNAL_MS else SEARCH_INTERVAL_MS)
                     }
                     true
                 }
@@ -139,6 +139,7 @@ internal class AutomaticTripSearch(
     }
 
     private companion object {
+        const val WEAK_SIGNAL_MS = 4_000L
         const val SEARCH_INTERVAL_MS = 1_000L
     }
 }

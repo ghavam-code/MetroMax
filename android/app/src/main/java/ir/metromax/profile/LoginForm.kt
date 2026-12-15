@@ -8,7 +8,7 @@ internal object LoginForm {
     private const val MAX_BYTES = 72
 
     fun identifier(value: String): String? {
-        val digits = Validators.latin(value).filterNot { it.isWhitespace() || it == '-' }
+        val digits = Validators.latin(value).filterNot { it.isWhitespace() || it == '-' || it.category == CharCategory.FORMAT }
         if (!digits.matches(Regex("[+]?[0-9]+"))) return null
         if (digits.length == 10 && Validators.nationalId(digits)) return digits
         return Validators.normalizeMobile(digits) ?: Validators.normalizeNationalId(digits)

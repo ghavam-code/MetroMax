@@ -12,7 +12,7 @@ class RouteGuards(private val network: MetroNetwork, private val config: EngineC
     /** (station, route) already warned about, so the wrong-platform warning fires once. */
     private var warnedPlatform: Pair<Int, String>? = null
 
-    /** One SIM: the (station, route) named scan after scan, and for how many scans. */
+    /** Require successive evidence even when two SIMs switch cells together. */
     private var platformStreak: Pair<Int, String>? = null
     private var platformStreakScans = 0
 
@@ -51,7 +51,14 @@ class RouteGuards(private val network: MetroNetwork, private val config: EngineC
         // One SIM's sector is no proof: the phone may camp on the other platform's cell
         // (17 Shahrivar, Nov 2026, warned "wrong direction" on the right platform). Both SIMs must agree.
         val votes = snapshot?.let { knowledge.platformRouteVotes(it, cur, routeId) } ?: 0
-        if (votes < MIN_PLATFORM_VOTES) {
+        if (votes >= MIN_PLATFORM_VOTES) {
+            // A brief handover near the entrance must not decide the direction of the platform.
+            if (platformStreak != cur to routeId) {
+                platformStreak = cur to routeId
+                platformStreakScans = 1
+                return null
+            }
+        } else {
             // A phone with one SIM has one witness only: it must say the same for several scans in a row.
             val sims = snapshot?.serving?.mapTo(HashSet()) { it.slot }?.size ?: 0
             if (sims != 1 || votes < 1) {

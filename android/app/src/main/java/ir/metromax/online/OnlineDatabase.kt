@@ -14,7 +14,7 @@ import java.net.URL
  */
 object OnlineDatabase {
     /** Debug uses real passenger credentials but cannot submit test rides or other background data. */
-    internal val accountFunctions = setOf("app_register", "login_password", "login_manage", "app_entitlement", "login_flow")
+    internal val accountFunctions = setOf("app_register", "login_password", "login_manage", "login_change", "app_entitlement", "login_flow")
     private const val MAX_RESPONSE_BYTES = 4 * 1024 * 1024
     val configured: Boolean get() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_KEY.isNotBlank()
 

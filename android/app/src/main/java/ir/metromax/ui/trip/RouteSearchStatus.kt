@@ -14,7 +14,8 @@ import ir.metromax.ui.components.Banner
 import ir.metromax.util.format.persianDigits
 import kotlinx.coroutines.delay
 
-internal const val ROUTE_SEARCH_TIMEOUT_MS = 60_000L
+internal const val ROUTE_SEARCH_TIMEOUT_MS = 300_000L
+internal const val INITIAL_SEARCH_MS = 60_000L
 private const val SECOND_MS = 1_000L
 
 /** Both tabs display the same search deadline and cancel action. */
@@ -32,7 +33,8 @@ internal fun RouteSearchStatus(vm: MainViewModel) {
         }
         val remaining = (start + ROUTE_SEARCH_TIMEOUT_MS - now).coerceAtLeast(0)
         val seconds = ((remaining + SECOND_MS - 1) / SECOND_MS).toInt()
-        Banner(stringResource(R.string.trip_search_remaining, persianDigits(seconds))) {
+        Banner(if (now - start >= INITIAL_SEARCH_MS) stringResource(R.string.trip_search_signal)
+            else stringResource(R.string.trip_search_remaining, persianDigits(seconds))) {
             TextButton(onClick = vm::cancelRouteSearch) { Text(stringResource(R.string.common_cancel)) }
         }
     } else if (expired) {

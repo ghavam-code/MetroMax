@@ -29,6 +29,7 @@ internal typealias Submit = suspend (LoginRequest) -> LoginReply
 @Composable
 internal fun PassengerSignIn(submit: Submit) {
     var mode by remember { mutableStateOf<Entry?>(null) }
+    var retry by remember { mutableLongStateOf(0L) }
     var mask by remember { mutableStateOf("") }
     val password = mode == Entry.PASSWORD
     var who by remember { mutableStateOf("") }
@@ -48,6 +49,7 @@ internal fun PassengerSignIn(submit: Submit) {
         }
     }
     fun choose(next: Entry?) {
+        retry = 0L
         mode = next
         deadline = 0L
         secret = ""
@@ -60,13 +62,13 @@ internal fun PassengerSignIn(submit: Submit) {
         if (sent) choose(mode) else choose(null)
     }
     fun send(action: LoginAction) {
-        if (busy) return
+        if (busy || SystemClock.elapsedRealtime() < retry) return
         if (!password && (!Validators.nationalId(who) || !Validators.mobile(mobile))) {
             result = LoginReply.INVALID
             return
         }
         if (password && (LoginForm.identifier(who) == null || secret.isEmpty())) {
-            result = LoginReply.WRONG
+            result = LoginReply.INVALID
             return
         }
         busy = true
@@ -74,9 +76,13 @@ internal fun PassengerSignIn(submit: Submit) {
             try {
                 mask = ""
                 var received = ""
-                result = submit(LoginRequest(action, who, mobile, secret, mode?.purpose.orEmpty()) { received = it })
+                result = submit(LoginRequest(action, who, mobile, secret, mode?.purpose.orEmpty(),
+                    onWait = { retry = retryDeadline(it) }) { received = it })
                 mask = received
-                if (result == LoginReply.MATCH) mode = Entry.PASSWORD
+                if (result == LoginReply.MATCH) {
+                    choose(Entry.PASSWORD)
+                    result = LoginReply.MATCH
+                }
                 if (action == LoginAction.SEND && result == LoginReply.OK) {
                     deadline = SystemClock.elapsedRealtime() + LoginForm.CODE_SECONDS * SECOND
                     left = LoginForm.CODE_SECONDS
@@ -138,6 +144,8 @@ internal fun PassengerSignIn(submit: Submit) {
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             LoginMessage(result, password, !sent && !password)
+            AttemptTimer(retry)
+            Text(stringResource(R.string.profile_attempt_rule), style = MaterialTheme.typography.bodySmall)
         }
         TextButton(onClick = { choose(null) }, enabled = !busy) { Text(stringResource(R.string.profile_return_menu)) }
     }
