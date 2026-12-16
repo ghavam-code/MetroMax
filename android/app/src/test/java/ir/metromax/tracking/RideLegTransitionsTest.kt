@@ -67,9 +67,25 @@ class RideLegTransitionsTest {
 
         val next = tracker.metroReached(listOf(EngineEvent.Arrived(141, null, null)))
         assertEquals(Trip(140, 2, 141), next?.trip)
+        assertEquals(listOf(141, 140), next?.leg?.stationIds)
+        assertNull(next?.transferFromId)
         assertNull(tracker.metroReached(listOf(EngineEvent.Arrived(140, null, null))))
         tracker.reset()
         assertFalse(tracker.onMiddleLeg)
+    }
+
+    @Test
+    fun onlyWalkingFromTheMetroNeedsAPlatformWait() {
+        val longer = TripLeg(TransitMode.BRT, listOf(5064, 5063, 5062))
+        val trip = Trip(5062, 1, 142, listOf(metro, longer))
+        tracker.reset(trip)
+        assertEquals(140, tracker.arrived(140, 5062).next?.transferFromId)
+        tracker.reset(trip)
+        assertNull(tracker.busReached(5063, 30_000, 30_000, 0))
+        val next = requireNotNull(tracker.busReached(5063, 39_000, 39_000, 0))
+        assertNull(next.transferFromId)
+        assertEquals(bus, next.leg)
+        assertEquals(trip.legs, tracker.route?.legs)
     }
 
     @Test

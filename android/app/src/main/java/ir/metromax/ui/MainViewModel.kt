@@ -23,6 +23,7 @@ import ir.metromax.planner.Place
 import ir.metromax.planner.SavedPlace
 import ir.metromax.planner.TripCityDecision
 import ir.metromax.profile.ProIcon
+import ir.metromax.profile.access
 import ir.metromax.schedule.ScheduleAdvisor
 import ir.metromax.sensors.TripCityLocation
 import ir.metromax.session.TripPlaces
@@ -328,7 +329,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
      * screen: some launchers close the app when its launcher entry changes (Honor, Nov 2026).
      */
     fun applyLauncherIcon() {
-        runCatching { ProIcon.apply(getApplication(), profile.value.isPro()) }
+        runCatching { ProIcon.apply(getApplication(), profile.value.access().pro) }
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {

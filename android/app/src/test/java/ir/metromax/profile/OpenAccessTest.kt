@@ -13,7 +13,7 @@ class OpenAccessTest {
         val p = Profile(openAccess = true)
         assertTrue(p.access(now).pro)
         assertTrue(AccessPolicy.allows(p.access(now), Feature.VERIFY_IDENTITY))
-        // Still no subscription: no badge, no Pro avatars (the card itself asks the server for a bought one).
+        // A promotional badge must not qualify as a subscription renewal.
         assertFalse(p.isPro(now))
     }
 
@@ -38,6 +38,26 @@ class OpenAccessTest {
     @Test
     fun withoutItNothingOpens() {
         assertFalse(Profile().access(now).pro)
+    }
+
+    @Test
+    fun paidProDoesNotNeedVerification() {
+        val paid = Profile(proUntil = now + 86_400_000L, openAccess = false)
+        assertFalse(paid.verified)
+        assertTrue(paid.isPro(now))
+        assertTrue(paid.access(now).pro)
+    }
+
+    @Test
+    fun freePeriodDoesNotNeedVerification() {
+        val open = Profile(openAccess = true)
+        assertFalse(open.verified)
+        assertTrue(open.access(now).pro)
+        assertFalse(open.isPro(now))
+        assertFalse(open.copy(openAccess = false).access(now).pro)
+        val paid = open.withServerKyc(1).copy(proUntil = now + 1)
+        assertTrue(paid.copy(openAccess = false).access(now).pro)
+        assertFalse(paid.copy(openAccess = false).access(now + 1).pro)
     }
 
     @Test

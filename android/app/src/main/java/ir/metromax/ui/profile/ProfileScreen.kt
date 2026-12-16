@@ -57,6 +57,7 @@ import ir.metromax.profile.Points
 import ir.metromax.profile.Profile
 import ir.metromax.profile.RankProgress
 import ir.metromax.profile.Ranks
+import ir.metromax.profile.access
 import ir.metromax.profile.realAccess
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.components.withFont
@@ -87,7 +88,7 @@ fun ProfileScreen(
     val stats by vm.stats.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshStats() }
     val progress = Ranks.progress(Points.of(stats))
-    val pro = profile.isPro()
+    val pro = profile.access().pro
     var choosingAvatar by rememberSaveable { mutableStateOf(false) }
     if (choosingAvatar) AvatarDialog(
         profile.avatar,

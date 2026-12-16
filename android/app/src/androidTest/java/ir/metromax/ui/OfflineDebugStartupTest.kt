@@ -26,7 +26,9 @@ class OfflineDebugStartupTest {
         assertTrue(BuildConfig.DEBUG)
         assertTrue(app.packageName.endsWith(".debug"))
         assertTrue(BuildConfig.SIGNER_SHA256.isEmpty())
-        assertFalse(OnlineDatabase.configured)
+        // Debug now shares the online hosts (primary domain + Supabase) so failover can run; rides are still not uploaded.
+        assertTrue(OnlineDatabase.configured)
+        assertTrue(BuildConfig.ONLINE_PRIMARY_URL.contains("online.metromaxiran.ir"))
         assertFalse(DeviceIntegrity.policy.active)
         assertTrue(Integrity.genuine(app))
         assertFalse(BuildExpiry.expired(app))

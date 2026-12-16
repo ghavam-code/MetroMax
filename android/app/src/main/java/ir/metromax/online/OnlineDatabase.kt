@@ -9,14 +9,30 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * The online database (Supabase, PostgREST API) with the publishable key: it may read the public metro tables and
- * add rows where a table's row level security allows it, nothing else. Table and column names: tools/publish/schema_map.py.
+ * The online database (PostgREST) with the publishable key: tries [BuildConfig.ONLINE_PRIMARY_URL] first
+ * (custom domain), then Supabase; when both fail the callers treat the phone as offline and keep using the
+ * local reference for routing. Table names: tools/publish/schema_map.py.
  */
 object OnlineDatabase {
     /** Debug uses real passenger credentials but cannot submit test rides or other background data. */
-    internal val accountFunctions = setOf("app_register", "login_password", "login_manage", "login_change", "app_entitlement", "login_flow")
+    internal val accountFunctions = setOf(
+        "app_register", "login_password", "login_manage", "login_change", "app_entitlement", "login_flow"
+    )
     private const val MAX_RESPONSE_BYTES = 4 * 1024 * 1024
-    val configured: Boolean get() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_KEY.isNotBlank()
+    private const val PRIMARY_CONNECT_MS = 5_000
+    private const val PRIMARY_READ_MS = 8_000
+    private const val SECONDARY_CONNECT_MS = 20_000
+    private const val SECONDARY_READ_MS = 60_000
+
+    private val picker = OnlineHostPicker(
+        primary = BuildConfig.ONLINE_PRIMARY_URL,
+        secondary = BuildConfig.SUPABASE_URL.ifBlank { BuildConfig.ACCOUNT_DB_URL },
+    )
+
+    val configured: Boolean
+        get() = BuildConfig.SUPABASE_KEY.isNotBlank() &&
+            (BuildConfig.ONLINE_PRIMARY_URL.isNotBlank() || BuildConfig.SUPABASE_URL.isNotBlank() ||
+                BuildConfig.ACCOUNT_DB_URL.isNotBlank())
 
     /** A raw response preserves status and range so callers can handle authentication and paging. */
     data class HttpResult(val code: Int, val body: String, val contentRange: String?)
@@ -29,61 +45,121 @@ object OnlineDatabase {
         body: String? = null,
         headers: Map<String, String> = emptyMap(),
     ): HttpResult = withContext(Dispatchers.IO) {
-        require(configured || path.removePrefix("rest/v1/rpc/") in accountFunctions && path.startsWith("rest/v1/rpc/"))
-        val c = open(path.trimStart('/'), method, account = !configured)
-        try {
-            if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
-            headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
+        require(
+            configured || path.removePrefix("rest/v1/rpc/") in accountFunctions &&
+                path.startsWith("rest/v1/rpc/")
+        )
+        exchange(path.trimStart('/'), method, token, body, headers) { c ->
             if (body != null) {
                 c.setRequestProperty("Content-Type", "application/json")
                 c.doOutput = true
-                c.outputStream.writer(Charsets.UTF_8).use { it.write(body) }
+                val bytes = body.toByteArray(Charsets.UTF_8)
+                c.setFixedLengthStreamingMode(bytes.size)
+                c.outputStream.use { it.write(bytes) }
             }
-            val code = c.responseCode
-            val stream = if (code in 200..299) c.inputStream else c.errorStream
-            HttpResult(
-                code,
-                stream?.use { readBoundedResponseBody(it, MAX_RESPONSE_BYTES, code) }.orEmpty(),
-                c.getHeaderField("Content-Range")
-            )
-        } finally {
-            c.disconnect()
         }
     }
 
     /** Adds one row to [table]; [writeBody] writes its JSON. True when the server took it. */
     suspend fun insert(table: String, writeBody: (OutputStream) -> Unit): Boolean =
         withContext(Dispatchers.IO) {
-            val c = open("rest/v1/$table", "POST")
-            c.setRequestProperty("Content-Type", "application/json")
-            c.setRequestProperty("Prefer", "return=minimal")
-            c.doOutput = true
-            c.setChunkedStreamingMode(64 * 1024)
-            try {
+            val result = exchange("rest/v1/$table", "POST", token = null, body = null, headers = emptyMap()) { c ->
+                c.setRequestProperty("Content-Type", "application/json")
+                c.setRequestProperty("Prefer", "return=minimal")
+                c.doOutput = true
+                c.setChunkedStreamingMode(64 * 1024)
                 c.outputStream.buffered().use(writeBody)
-                c.responseCode in 200..299
-            } finally {
-                c.disconnect()
             }
+            result.code in 200..299
         }
 
     /** Reads rows of a public table ([query] is PostgREST's, e.g. "select=*&order=station_id"). */
     suspend fun <T> select(table: String, query: String, read: (InputStream) -> T): T? =
         withContext(Dispatchers.IO) {
-            val c = open("rest/v1/$table?$query", "GET")
+            val hosts = picker.hostsInOrder()
+            if (hosts.isEmpty()) return@withContext null
+            var lastError: Exception? = null
+            for ((index, base) in hosts.withIndex()) {
+                val c = open(base, "rest/v1/$table?$query", "GET")
+                try {
+                    val code = c.responseCode
+                    if (code in 200..299) {
+                        picker.remember(base)
+                        return@withContext c.inputStream.use(read)
+                    }
+                    if (!OnlineHostPicker.shouldFailover(code) || index == hosts.lastIndex) {
+                        if (!OnlineHostPicker.shouldFailover(code)) picker.remember(base)
+                        return@withContext null
+                    }
+                    picker.forget(base)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    picker.forget(base)
+                    lastError = e
+                    if (index == hosts.lastIndex) throw e
+                } finally {
+                    c.disconnect()
+                }
+            }
+            lastError?.let { throw it }
+            null
+        }
+
+    private fun exchange(
+        path: String,
+        method: String,
+        token: String?,
+        body: String?,
+        headers: Map<String, String>,
+        write: (HttpURLConnection) -> Unit,
+    ): HttpResult {
+        val hosts = picker.hostsFor(method)
+        require(hosts.isNotEmpty()) { "no online host configured" }
+        var last: HttpResult? = null
+        var lastError: Exception? = null
+        for ((index, base) in hosts.withIndex()) {
+            val c = open(base, path, method)
             try {
-                if (c.responseCode in 200..299) c.inputStream.use(read) else null
+                if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
+                headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
+                write(c)
+                val code = c.responseCode
+                val stream = if (code in 200..299) c.inputStream else c.errorStream
+                val result = HttpResult(
+                    code,
+                    stream?.use { readBoundedResponseBody(it, MAX_RESPONSE_BYTES, code) }.orEmpty(),
+                    c.getHeaderField("Content-Range")
+                )
+                if (!OnlineHostPicker.shouldFailover(code) || index == hosts.lastIndex) {
+                    if (!OnlineHostPicker.shouldFailover(code)) picker.remember(base)
+                    else if (index == hosts.lastIndex) picker.forget(base)
+                    return result
+                }
+                picker.forget(base)
+                last = result
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                picker.forget(base)
+                lastError = e
+                if (index == hosts.lastIndex) throw e
             } finally {
                 c.disconnect()
             }
         }
+        return last ?: throw (lastError ?: IllegalStateException("online exchange failed"))
+    }
 
-    private fun open(path: String, method: String, account: Boolean = false): HttpURLConnection =
-        (URL((if (account) BuildConfig.ACCOUNT_DB_URL else BuildConfig.SUPABASE_URL).trimEnd('/') + "/" + path).openConnection() as HttpURLConnection).apply {
+    private fun open(base: String, path: String, method: String): HttpURLConnection {
+        val primary = OnlineHostPicker.normalize(BuildConfig.ONLINE_PRIMARY_URL)
+        val fast = primary != null && base == primary
+        return (URL(base.trimEnd('/') + "/" + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
-            connectTimeout = 20_000
-            readTimeout = 60_000
-            setRequestProperty("apikey", if (account) BuildConfig.ACCOUNT_DB_KEY else BuildConfig.SUPABASE_KEY)
+            connectTimeout = if (fast) PRIMARY_CONNECT_MS else SECONDARY_CONNECT_MS
+            // SMS and identity checks can take longer than the read-only failover window.
+            instanceFollowRedirects = OnlineHostPicker.isRead(method)
+            readTimeout = if (fast && OnlineHostPicker.isRead(method)) PRIMARY_READ_MS else SECONDARY_READ_MS
+            setRequestProperty("apikey", BuildConfig.SUPABASE_KEY.ifBlank { BuildConfig.ACCOUNT_DB_KEY })
             setRequestProperty("Accept", "application/json")
         }
+    }
 }

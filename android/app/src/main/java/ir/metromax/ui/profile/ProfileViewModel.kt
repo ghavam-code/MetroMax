@@ -187,7 +187,7 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
     /** Buys or renews Pro (renewing while Pro is 10 % off). */
     fun buyPro(plan: ProPlan, onResult: (AccountResult) -> Unit) {
         val p = profile.value
-        // Pro needs no verification (owner, Dec 2026: it is the other way round, verifying needs Pro).
+        if (!p.copy(devLevel = "").verified) return onResult(AccountResult.Failed("unverified"))
         account({ buy(plan, renewal = p.isPro()) }) { r ->
             if (r == AccountResult.Ok) updateProfile {
                 val leftover = ProPlans.applyCredit(

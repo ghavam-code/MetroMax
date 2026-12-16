@@ -30,8 +30,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 152
-        versionName = "1.1.146"
+        versionCode = 154
+        versionName = "1.1.148"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -44,9 +44,10 @@ android {
         buildConfigField("long", "EXPIRES_AT_MS", "${expiresAt}L")
         // Where the app looks for a newer version (a JSON file, see update/AppUpdate.kt). Empty = no server yet.
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"\"")
-        // The online database (Supabase). The publishable key is meant to be in apps: it can only do what the row level
-        // security of each table allows (read the metro data, add uploads). The database password never goes here.
+        // Online API: custom domain first (ONLINE_PRIMARY_URL), then the same Supabase project as fallback.
+        // The publishable key is meant to be in apps: it can only do what RLS allows. The DB password never goes here.
         val publicKey = "\"sb_publishable_9Ql9D18qwJmA22116MkV7A_9LzrLKtn\""
+        buildConfigField("String", "ONLINE_PRIMARY_URL", "\"https://online.metromaxiran.ir\"")
         for (prefix in listOf("ACCOUNT_DB", "SUPABASE")) {
             buildConfigField("String", "${prefix}_URL", "\"https://$productionSupabaseHost\"")
             buildConfigField("String", "${prefix}_KEY", publicKey)
@@ -58,8 +59,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            buildConfigField("String", "SUPABASE_URL", "\"\"")
-            buildConfigField("String", "SUPABASE_KEY", "\"\"")
+            // Same hosts as release so failover can be tested; SyncWorker still skips submitting Debug rides.
         }
         release {
             isMinifyEnabled = true

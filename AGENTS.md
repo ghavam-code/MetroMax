@@ -24,6 +24,8 @@ no endless animations, no main-thread work, no DB password or service key in cod
 4. Push existing commits when requested. Creating a commit, force-pushing and deleting a branch each require specific authorization. Follow the owner's restrictions for local data, credentials and external transfers.
 
 ## Test, review and install
+- Owner decision (2026-12-16): Never install any edition on a phone until the owner explicitly requests installation. General approval, a connected phone or a request to test does not authorize installation. Use `--build-only` for APK builds.
+- Debug is intended to send data like Release for testing. Treat its backend as live. Supabase is the intended direct database target. The owner deferred the Asanak integration fix. See [Gradle repository history and rollback](docs/GRADLE_REPOSITORIES.md).
 - Review the diff for scope, accidental secrets, migrations and both editions. Run relevant checks and record actual results. On failure, identify the cause and retry with a concrete adjustment. If the same cause persists after three attempts, continue with viable alternatives and report the remaining blocker.
 - Python checks from `tools/`: `python -m unittest discover -s tests`.
 - Android checks from `android/` on PowerShell: set `$env:JAVA_HOME='D:/DevTools/jdk-17'` and run `.\gradlew.bat --offline --max-workers=1 :app:testUserDebugUnitTest :app:testAdminDebugUnitTest :app:lintUserDebug :app:lintAdminDebug` for shared changes. Diagnose actual Gradle failures. Separate JVM, emulator, physical-device and field results.

@@ -144,4 +144,20 @@ class EvidenceBuilderTest {
                 ?: 0.0) > 0.0
         )
     }
+
+    @Test
+    fun keepingDropsStationsOutsideTheAllowList() {
+        val full = Evidence(
+            scores = mapOf(68 to 2.0, 94 to 1.0),
+            knownServing = 2,
+            unknownServing = 0,
+            support = mapOf(68 to 1, 94 to 1),
+            weakSharedOnly = setOf(94),
+        )
+        val kept = full.keeping(setOf(68))
+        org.junit.Assert.assertEquals(setOf(68), kept.scores.keys)
+        org.junit.Assert.assertEquals(setOf(68), kept.support.keys)
+        assertTrue(kept.weakSharedOnly.isEmpty())
+        org.junit.Assert.assertTrue(full.keeping(emptySet()).isEmpty)
+    }
 }

@@ -157,11 +157,15 @@ class TrackingEngine(
     /**
      * @param fix BRT: a usable fix places the bus (GPS first).
      * @param surfaceFix metro: the phone's fix, given its share at ground-level stations only ([SurfaceGps]).
+     * @param cellStations when set (a BRT ride): only these station ids may be taught by cells, so street
+     *   cells never move the metro belief; pass the next metro leg's stops for an early mixed handover, or empty
+     *   to ignore every street cell.
      */
     fun onScan(
         snapshot: RadioSnapshot,
         fix: GpsFix? = null,
-        surfaceFix: GpsFix? = null
+        surfaceFix: GpsFix? = null,
+        cellStations: Set<Int>? = null,
     ): EngineUpdate {
         val now = snapshot.timeMillis
         lastScanAt = now
@@ -175,14 +179,17 @@ class TrackingEngine(
         trackStop(now, motion)
         belief.predict(now, motion)
         val evidence = if (located != null) gps!!.evidence(located)
-        else EvidenceBuilder.build(
-            snapshot,
-            knowledge,
-            config,
-            nextStation(),
-            current,
-            reachable(now)
-        )
+        else {
+            val raw = EvidenceBuilder.build(
+                snapshot,
+                knowledge,
+                config,
+                nextStation(),
+                current,
+                reachable(now)
+            )
+            if (cellStations == null) raw else raw.keeping(cellStations)
+        }
         belief.update(evidence, trips.pathStations())
         // Ground-level platforms: the GPS's opinion mixed with the cells' (SurfaceGps); null elsewhere.
         val gpsView = if (located == null) surfaceGps.view(surfaceFix, now, currentLine) else null

@@ -126,6 +126,19 @@ data class Evidence(
     val weakSharedOnly: Set<Int> = emptySet(),
 ) {
     val isEmpty: Boolean get() = scores.isEmpty()
+
+    /** Keeps only stations in [allowed] so a BRT ride's street cells cannot teach the metro elsewhere. */
+    fun keeping(allowed: Set<Int>): Evidence {
+        if (allowed.isEmpty()) return Evidence(emptyMap(), 0, unknownServing)
+        val keptScores = scores.filterKeys { it in allowed }
+        if (keptScores.isEmpty()) return Evidence(emptyMap(), 0, unknownServing)
+        return copy(
+            scores = keptScores,
+            support = support.filterKeys { it in allowed },
+            weakSharedOnly = weakSharedOnly.intersect(allowed),
+            knownServing = knownServing,
+        )
+    }
 }
 
 object EvidenceBuilder {

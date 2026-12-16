@@ -44,6 +44,7 @@ import ir.metromax.profile.Points
 import ir.metromax.profile.PointsExchange
 import ir.metromax.profile.Ranks
 import ir.metromax.profile.Tier
+import ir.metromax.profile.access
 import ir.metromax.profile.can
 import ir.metromax.schedule.JalaliDate
 import ir.metromax.schedule.TehranClock
@@ -129,7 +130,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    if (profile.isPro()) {
+                    if (profile.access().pro) {
                         Spacer(Modifier.width(6.dp)); ProBadge()
                     }
                 }

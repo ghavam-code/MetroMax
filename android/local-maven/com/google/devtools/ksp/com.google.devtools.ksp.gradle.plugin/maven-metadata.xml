@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+  <groupId>com.google.devtools.ksp</groupId>
+  <artifactId>com.google.devtools.ksp.gradle.plugin</artifactId>
+  <versioning>
+    <latest>2.3.13</latest>
+    <release>2.3.13</release>
+    <versions><version>2.3.13</version></versions>
+  </versioning>
+</metadata>

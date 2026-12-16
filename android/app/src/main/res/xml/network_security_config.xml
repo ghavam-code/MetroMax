@@ -3,11 +3,10 @@
   - nothing ever goes unencrypted (no http);
   - only the phone's own certificate authorities are trusted, never one a user or another app installed (a proxy that
     reads traffic cannot slip in);
-  - the online database (supabase.co) must also present a key from this list: the chain it uses now (Google Trust
-    Services WE1 / GTS Root R4) and, as backups, the other roots its host issues from (GTS R1/R3, Let's Encrypt ISRG
-    X1/X2, SSL.com). Pins taken on 2026-12-04 from the live chain and the JDK's trusted roots, not typed from memory.
-    They lapse with this version (expiresOn in build.gradle.kts), so a change of certificate authority can never lock
-    an old copy out for good. Check the chain again with each release:
+  - the online database hosts must also present a key from this list. supabase.co: Google Trust Services WE1 / GTS Root
+    R4 (2026-12-04). online.metromaxiran.ir (Arvan CDN in front of the same project): leaf + Let's Encrypt YE2 + Root YE /
+    ISRG X2 (2026-12-16). They lapse with this version (expiresOn in build.gradle.kts). Re-check each release:
+    openssl s_client -connect online.metromaxiran.ir:443 -servername online.metromaxiran.ir -showcerts
     openssl s_client -connect dhdfumrmiymbyfdnlois.supabase.co:443 -showcerts
 -->
 <network-security-config>
@@ -16,6 +15,21 @@
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">metromaxiran.ir</domain>
+        <pin-set expiration="2027-03-10">
+            <!-- in use: leaf metromaxiran.ir, YE2, Root YE, ISRG Root X2 -->
+            <pin digest="SHA-256">ep4gnDEoTtk9KTdEubYvCkbw2FCx/WG35HD5j/o2jFU=</pin>
+            <pin digest="SHA-256">s/tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb+Vby1ST+U3Y=</pin>
+            <pin digest="SHA-256">sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=</pin>
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>
+            <!-- backup: ISRG Root X1 -->
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>
+        </pin-set>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">supabase.co</domain>
         <pin-set expiration="2027-03-10">

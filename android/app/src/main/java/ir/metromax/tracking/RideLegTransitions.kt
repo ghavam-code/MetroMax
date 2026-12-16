@@ -18,7 +18,8 @@ internal class RideLegTransitions {
         val leg: TripLeg,
         val number: Int,
         val total: Int,
-        val finalDestination: Int
+        val finalDestination: Int,
+        val transferFromId: Int? = null,
     )
 
     /** Keeps ordinary destination handling separate from a leg transfer or an unrelated arrival. */
@@ -35,7 +36,7 @@ internal class RideLegTransitions {
         val mixed = way ?: return Arrival(ordinaryDestination != station)
         if (mixed.current.toId != station) return Arrival(true)
         if (!mixed.ended(station)) return Arrival(mixed.trip.destinationId != station)
-        return Arrival(true, mixed.start())
+        return Arrival(true, mixed.start(transferFromId = station))
     }
 
     /** Hands over from bus tracking at the latest confirmed stop of the following metro leg. */
@@ -53,6 +54,11 @@ internal class RideLegTransitions {
     }
 
     /** Takes a snapshot so applying the leg does not depend on later mutations of the cursor. */
-    private fun WayLegs.start(from: Int? = null): LegStart =
-        LegStart(legTrip(from), current, index + 1, trip.legs.size, trip.destinationId)
+    private fun WayLegs.start(from: Int? = null, transferFromId: Int? = null): LegStart {
+        // Only the tracker and announcement skip passed stops. The display keeps the full route.
+        val remaining = if (from == null) current else current.copy(
+            stationIds = current.stationIds.dropWhile { it != from }
+        )
+        return LegStart(legTrip(from), remaining, index + 1, trip.legs.size, trip.destinationId, transferFromId)
+    }
 }

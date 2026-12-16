@@ -1143,10 +1143,12 @@ grant execute on function public.app_entitlement(text) to anon, authenticated;
 -- Pro, or everyone while base_setting Skipping_pro_and_enable_pro_for_all is 1 (owner, Dec 2026: a free period; verifying still needs is_paid_pro).
 create or replace function public.is_pro(p_user bigint) returns boolean
 language sql stable security definer set search_path = '' as $$
-    select (to_regprocedure('public.login_flow(text,text,text,text,text)') is null or exists (
-        select 1 from public.app_user where user_id=p_user and kyc_level>=1 and status='active'
-    )) and (public.setting_int('Skipping_pro_and_enable_pro_for_all', 0) = 1
-        or coalesce(public.pro_until(p_user) > now(), false)) $$;
+    select exists (
+        select 1 from public.app_user where user_id = p_user and status = 'active'
+        and (public.setting_int('Skipping_pro_and_enable_pro_for_all', 0) = 1
+             or ((kyc_level >= 1 or to_regprocedure('public.login_flow(text,text,text,text,text)') is null)
+                 and public.pro_until(p_user) > now()))
+    ) $$;
 revoke all on function public.is_pro(bigint) from public, anon, authenticated;
 
 insert into public."ALL_Section_IsActive_Subscription_Account"

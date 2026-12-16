@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 
 import android.content.Context
 import android.util.Log
+import ir.metromax.BuildConfig
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -42,15 +43,18 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         container.rideOutbox.backfill()
         val token = container.serverAccount.token() ?: return Result.retry()
-        // Rides first (the points of missions and quizzes may depend on nothing else, but rides matter most).
-        for ((type, function, param) in KINDS) {
-            when (drain(container, token, type, function, param)) {
-                ServerResult.SessionEnded -> {
-                    container.serverAccount.forgetRejected(token); return Result.retry()
-                }
+        // Debug builds must not push test rides or quiz points into the live outbox (owner, Dec 2026).
+        if (!BuildConfig.DEBUG) {
+            // Rides first (the points of missions and quizzes may depend on nothing else, but rides matter most).
+            for ((type, function, param) in KINDS) {
+                when (drain(container, token, type, function, param)) {
+                    ServerResult.SessionEnded -> {
+                        container.serverAccount.forgetRejected(token); return Result.retry()
+                    }
 
-                ServerResult.Offline -> return Result.retry()
-                else -> Unit
+                    ServerResult.Offline -> return Result.retry()
+                    else -> Unit
+                }
             }
         }
         refreshMe(container, token)
@@ -174,8 +178,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val until = Entitlement.parse(answer.toString())
             ?.verifiedUntil(container.serverAccount.userId, System.currentTimeMillis()) ?: return
         // The server's signed end is the final word (the phone's own 14 first days only bridge until this first answer).
+        // Pro does not require verification (owner, Dec 2026).
         container.serverAccount.current(token) {
-            container.profile.update { it.copy(proUntil = if (it.verified) until else 0L) }
+            container.profile.update { it.copy(proUntil = until) }
         }
     }
 

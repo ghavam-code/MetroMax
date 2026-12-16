@@ -82,10 +82,8 @@ def main():
             password = credential(getpass.getpass("رمز عبور (برای تولید خودکار خالی بگذارید): "))
         if input("تأیید دستی مالک بدون استعلام شاهکار را ثبت کنم؟ [y/N] ").strip().lower() != "y":
             return
-        if not os.environ.get("ONLINE_DB_PASSWORD") and not os.environ.get("SUPABASE_PASSWORD"):
-            secret = with_password.password()
-            os.environ["ONLINE_DB_PASSWORD"] = secret
-            os.environ["SUPABASE_PASSWORD"] = secret
+        if not os.environ.get("SUPABASE_PASSWORD"):
+            os.environ["SUPABASE_PASSWORD"] = with_password.password()
         with online_db.connect() as db:
             uid, end = register(db, national, mobile, password)
     except psycopg.errors.UniqueViolation:

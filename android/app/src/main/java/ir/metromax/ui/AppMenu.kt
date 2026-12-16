@@ -58,6 +58,7 @@ import ir.metromax.profile.Access
 import ir.metromax.profile.Avatars
 import ir.metromax.profile.ProDays
 import ir.metromax.profile.Profile
+import ir.metromax.profile.access
 import ir.metromax.ui.components.fontGrowth
 import ir.metromax.ui.profile.AvatarView
 import ir.metromax.ui.profile.ProBadge
@@ -89,7 +90,7 @@ internal fun MenuSheet(
                 .padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Logo(44)
-                    if (profile.isPro()) {
+                    if (profile.access().pro) {
                         // The days of Pro left, a bare number between the logo and the badge (owner, Dec 2026); none at 0.
                         val days = ProDays.left(profile.proUntil, System.currentTimeMillis())
                         if (days > 0) {

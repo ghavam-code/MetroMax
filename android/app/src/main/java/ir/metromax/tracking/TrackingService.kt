@@ -415,8 +415,9 @@ class TrackingService : LifecycleService(), RideHost {
             legs.reset()
             ring.reset()
         } else {
-            // A new trip (also "plan again"): no alarm of the old one, and the wrong-way mute is lifted.
-            if (!alarm.isRinging) ring.reset()
+            // A new trip (also "plan again"): stop any old alarm, and the wrong-way mute is lifted.
+            if (alarm.isRinging) alarm.stop()
+            ring.reset()
             rideLog.log(
                 EventType.TRIP_SET,
                 trip.destinationId,
@@ -495,8 +496,7 @@ class TrackingService : LifecycleService(), RideHost {
         val next = arrival.next ?: return arrival.handled
         val ref = reference ?: return true
         val eng = engine ?: return true
-        events.ringLegTransfer(ref.network, destinationId, next.leg, next.finalDestination)
-        startLeg(next, eng, ref, ref.network.stationById[destinationId])
+        ringAndStartLeg(next, eng, ref)
         return true
     }
 
@@ -509,8 +509,30 @@ class TrackingService : LifecycleService(), RideHost {
             next.trip.originId,
             detail = "metro_took_over leg=${next.number}"
         )
-        startLeg(next, eng, ref)
+        ringAndStartLeg(next, eng, ref)
         return true
+    }
+
+    /** Change notice with the alarm sound, then the next leg's tracker (same as a formal leg end). */
+    private fun ringAndStartLeg(
+        next: RideLegTransitions.LegStart,
+        eng: TrackingEngine,
+        ref: ReferenceData,
+    ) {
+        val from = next.transferFromId ?: next.leg.fromId
+        events.ringLegTransfer(ref.network, from, next.leg, next.finalDestination)
+        val platform = next.transferFromId?.let { ref.network.stationById[it] ?: ref.brt?.stationById?.get(it) }
+        startLeg(next, eng, ref, platform)
+    }
+
+    /**
+     * On a BRT ride only the next metro leg's stops may be named by cells (early mixed handover); a pure bus
+     * ride passes an empty set so street cells never move the metro belief (owner, Dec 2026).
+     */
+    private fun brtCellStations(): Set<Int> {
+        val route = legs.route ?: return emptySet()
+        val next = route.legs.getOrNull(route.active + 1) ?: return emptySet()
+        return if (next.mode == TransitMode.METRO) next.stationIds.toSet() else emptySet()
     }
 
     /** The GPS stands in for the stations: a trip on the metro (not a bus leg), in a call that keeps the cells away. */
@@ -554,11 +576,14 @@ class TrackingService : LifecycleService(), RideHost {
         }
         // The receiver's fix, unless it is jammed.
         val fix = gps.read()
-        // The metro is placed by its cells. Ground-level stations: the fix has its share there (SurfaceGps).
-        val update = eng.onScan(snapshot, surfaceFix = fix)
-        val now = snapshot.timeMillis
-        // A BRT trip is placed by the GPS alone; what the metro engine hears from the street is not announced.
+        // A BRT trip is placed by GPS alone; the metro engine may only hear cells of the next metro leg (or none).
         val ride = brtRide
+        val update = eng.onScan(
+            snapshot,
+            surfaceFix = fix,
+            cellStations = if (ride != null) brtCellStations() else null,
+        )
+        val now = snapshot.timeMillis
         val rideUpdate = ride?.onFix(fix, System.currentTimeMillis())
         if (update.estimate.knownServing > 0) brt.metroHeardAt = now
         val brtStop = brt.nearStop(fix, now)
@@ -601,7 +626,7 @@ class TrackingService : LifecycleService(), RideHost {
             legs.busReached(brtStop?.first, fix?.timeMillis, now, brt.metroHeardAt)
         } else null
         if (busLeg != null && ref != null) {
-            startLeg(busLeg, eng, ref)
+            ringAndStartLeg(busLeg, eng, ref)
         } else if (ride != null && metroTookOver(
                 update,
                 eng

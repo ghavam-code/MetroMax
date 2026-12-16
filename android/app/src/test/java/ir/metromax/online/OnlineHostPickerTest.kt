@@ -1,0 +1,82 @@
+package ir.metromax.online
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OnlineHostPickerTest {
+    @Test
+    fun onlyReadsMayReplayAcrossHosts() {
+        val picker = OnlineHostPicker("https://first", "https://second")
+        for (method in listOf("GET", "HEAD")) assertEquals(2, picker.hostsFor(method).size)
+        for (method in listOf("POST", "PUT", "DELETE", "PATCH")) {
+            assertEquals(listOf("https://first"), picker.hostsFor(method))
+        }
+        picker.remember("https://second")
+        assertEquals(listOf("https://second"), picker.hostsFor("POST"))
+    }
+
+    @Test
+    fun primaryComesBeforeSecondary() {
+        val picker = OnlineHostPicker(
+            "https://online.metromaxiran.ir/",
+            "https://dhdfumrmiymbyfdnlois.supabase.co",
+        )
+        assertEquals(
+            listOf(
+                "https://online.metromaxiran.ir",
+                "https://dhdfumrmiymbyfdnlois.supabase.co",
+            ),
+            picker.hostsInOrder(),
+        )
+    }
+
+    @Test
+    fun stickyWinnerIsTriedFirstUntilItExpires() {
+        var now = 1_000L
+        val picker = OnlineHostPicker(
+            "https://online.metromaxiran.ir",
+            "https://dhdfumrmiymbyfdnlois.supabase.co",
+            nowMs = { now },
+            stickyMs = 1_000,
+        )
+        picker.remember("https://dhdfumrmiymbyfdnlois.supabase.co/")
+        assertEquals(
+            "https://dhdfumrmiymbyfdnlois.supabase.co",
+            picker.hostsInOrder().first(),
+        )
+        now = 2_500L
+        assertEquals(
+            "https://online.metromaxiran.ir",
+            picker.hostsInOrder().first(),
+        )
+    }
+
+    @Test
+    fun forgetDropsStickyHost() {
+        val picker = OnlineHostPicker(
+            "https://online.metromaxiran.ir",
+            "https://example.supabase.co",
+        )
+        picker.remember("https://example.supabase.co")
+        picker.forget("https://example.supabase.co")
+        assertEquals("https://online.metromaxiran.ir", picker.hostsInOrder().first())
+    }
+
+    @Test
+    fun blankOrHttpBasesAreIgnored() {
+        val picker = OnlineHostPicker("http://insecure.example", "")
+        assertTrue(picker.hostsInOrder().isEmpty())
+    }
+
+    @Test
+    fun onlyGatewayAndMissingCodesFailover() {
+        assertTrue(OnlineHostPicker.shouldFailover(0))
+        assertTrue(OnlineHostPicker.shouldFailover(502))
+        assertTrue(OnlineHostPicker.shouldFailover(504))
+        assertFalse(OnlineHostPicker.shouldFailover(200))
+        assertFalse(OnlineHostPicker.shouldFailover(401))
+        assertFalse(OnlineHostPicker.shouldFailover(404))
+    }
+}

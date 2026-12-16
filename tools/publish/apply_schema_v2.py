@@ -161,8 +161,7 @@ def check(cur) -> list[str]:
     cur.execute("delete from public.subscription where user_id = %s", (lone["user_id"],))
     off = call("select public.is_pro(%s)", lone["user_id"])
     cur.execute("update public.base_setting set int_value = 1 where name = 'Skipping_pro_and_enable_pro_for_all'")
-    guest_promotion = call("select to_regprocedure('public.login_flow(text,text,text,text,text)') is null")
-    ok("a promotion never upgrades a login-v3 guest", off is False and call("select public.is_pro(%s)", lone["user_id"]) == guest_promotion)
+    ok("a guest has Pro only during the promotion", off is False and call("select public.is_pro(%s)", lone["user_id"]) is True)
     # Exercise changes as an operator would store them; restore the policy before the other RPC checks.
     cur.execute("savepoint game_policy")
     cur.execute("""do $matrix$
@@ -188,7 +187,7 @@ def check(cur) -> list[str]:
                             for skipping in 0..1 loop
                                 update public.base_setting set int_value = skipping where name = 'Skipping_pro_and_enable_pro_for_all';
                                 expected := enabled = 1 and actual >= required and (plan_kind = 'free' or
-                                    (skipping = 1 and (actual >= 1 or to_regprocedure('public.login_flow(text,text,text,text,text)') is null)));
+                                    skipping = 1);
                                 if public.feature_allowed(subject, 'Game') is distinct from expected then
                                     raise exception 'Unexpected Game policy: %, %, %, %, %', plan_kind, required, actual, enabled, skipping;
                                 end if;
@@ -533,7 +532,7 @@ def check(cur) -> list[str]:
 def main() -> None:
     schema = (HERE / "schema_v2.sql").read_text(encoding="utf-8")
     if "--login-v3" in sys.argv:
-        for filename in ("login_v3.sql", "otp_daily.sql", "login_flow.sql"):
+        for filename in ("login_v3.sql", "otp_daily.sql", "login_flow.sql", "deliver_sms_asanak.sql"):
             schema += "\n" + (HERE / filename).read_text(encoding="utf-8")
     dry = "--dry-run" in sys.argv
     if "--check" not in sys.argv and "--yes" not in sys.argv and not dry:
