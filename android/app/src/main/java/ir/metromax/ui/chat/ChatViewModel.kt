@@ -140,7 +140,8 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
                 if (network == null || maker == null || !on) flowOf<GameFrame?>(null) else flow<GameFrame?> {
                     val engine = GameEngine(
                         DefaultGameFactory(network, maker),
-                        roomId = { chatRoom.value?.id.orEmpty() })
+                        roomId = { chatRoom.value?.id.orEmpty() },
+                        companions = { serverSettings.value.companionCount > 0 && profile.value.can(Feature.COMPANIONS) })
                     gameEngine = engine
                     while (true) {
                         val now = System.currentTimeMillis()
@@ -148,7 +149,8 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
                         if (now - lastPlayAt > IDLE_STOPS_GAME_MS) {
                             gameOn.value = false; break
                         }
-                        emit(GameFrame(engine.advance(now), now))
+                        val state = engine.advance(now)
+                        emit(GameFrame(state, now, engine.picks(state, now)))
                         delay(250)
                     }
                 }
@@ -190,4 +192,4 @@ private const val AWAY_STOPS_GAME_MS = 3 * 60_000L
 private const val IDLE_STOPS_GAME_MS = 5 * 60_000L
 
 /** What the game card draws: the room's state at [now]. */
-data class GameFrame(val state: GameState, val now: Long)
+data class GameFrame(val state: GameState, val now: Long, val picks: List<Int> = emptyList())

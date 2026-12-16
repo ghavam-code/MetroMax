@@ -300,4 +300,5 @@
     <string name="warn_platform_title">جهت سکو را بررسی کنید</string>
     <string name="warn_platform">در %1$s، پیش از سوار شدن مطمئن شوید ایستگاه بعدی %2$s است.</string>
     <string name="trip_search_signal">در حال تشخیص ایستگاه فعلی هستیم. می‌توانید مبدأ را هم دستی انتخاب کنید.</string>
+    <string name="ride_board_from">در %1$s سوار %2$s به سمت %3$s شوید. ایستگاه بعدی %4$s است.</string>
 </resources>

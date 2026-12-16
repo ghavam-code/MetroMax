@@ -39,6 +39,7 @@ graphify-out/
 
 # Local credentials reference (owner): never commit
 database-connection.txt
+database_abraarvan.txt
 # Ed25519 signing key of reference bundles and subscriptions (owner): never commit
 signing-key.txt
 

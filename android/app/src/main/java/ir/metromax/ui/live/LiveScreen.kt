@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -122,95 +121,82 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                 )
             }
         }
-        Column(
-            // Scrolls when the sign, the warnings and the transfer guide are taller than the screen (a large font on a
-            // small phone); otherwise it only covers its own height and the map stays free to pan.
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (!offline && !state.trackingOn && network != null) {
-                reference?.let { ref ->
-                    MapStationSearch(network, ref.mapPlane, discoveryGuide, searchSettings) { id ->
-                        focus = StationFocus(id, System.nanoTime())
-                    }
-                }
-            }
-            if (offline) {
-                if (offlineWay != null && network != null) {
-                    ir.metromax.ui.trip.OfflineTripStart(vm, network, offlineWay)
-                } else {
-                    Button(onClick = onOpenTrip) { Text(stringResource(R.string.tab_trip)) }
-                }
-            } else ir.metromax.ui.trip.RouteSearchStatus(vm)
-            if (!offline && reference?.knowledge?.isEmpty == true) {
-                Banner(stringResource(R.string.no_cell_data_banner))
-            }
-            if (state.trackingOn && state.problem == TrackingProblem.LOCATION_OFF) {
-                Banner(
-                    stringResource(R.string.warn_location_off_text),
-                    MaterialTheme.colorScheme.errorContainer
-                )
-            }
-            // A BRT ride follows the GPS alone: a disturbed receiver is said, without a sound.
-            if (state.trackingOn && state.problem == TrackingProblem.GPS_POOR) {
-                Banner(stringResource(R.string.warn_gps_poor))
-            }
-            // Airplane mode only: no signal in a tunnel is normal and shows nothing.
-            if (state.trackingOn && state.problem == TrackingProblem.AIRPLANE) {
-                Banner(
-                    stringResource(R.string.warn_airplane_text),
-                    MaterialTheme.colorScheme.errorContainer
-                )
-            }
-            if (state.alarmRinging) {
-                Banner(
-                    stringResource(R.string.alarm_ringing),
-                    MaterialTheme.colorScheme.errorContainer
-                ) {
-                    Button(onClick = vm::stopAlarm) {
-                        Icon(Icons.Default.AlarmOff, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_stop_alarm))
-                    }
-                }
-            }
-            // Folded: only a small button to open the board again (open, its fold arrow is on the board itself).
-            if (state.trackingOn && network != null && !infoOpen) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    SmallFloatingActionButton(onClick = { infoOpen = true }) {
-                        Icon(Icons.Default.ExpandMore, stringResource(R.string.live_toggle_info))
-                    }
-                }
-            }
-            if (state.trackingOn && network != null && infoOpen) {
-                StationBoard(
-                    state, network, onStart = onOpenTrip, compact = true,
-                    onCollapse = { infoOpen = false })
-                // No questions while tracking: the station is shown here and notified, never asked.
-                state.estimate.trip?.takeIf { state.trackingOn }?.let { trip ->
-                    val originId = trip.plan.firstOrNull()?.stationId
-                    val next = trip.plan.getOrNull(1)
-                    if (originId != null && originId == state.estimate.stationId && next != null &&
-                        (trip.trip.originId == originId || trip.stopsLeft == trip.totalStops)
-                    ) {
-                        val route = network.routes.firstOrNull {
-                            it.lineId == next.lineId &&
-                                    it.stationIds.zipWithNext().contains(originId to next.stationId)
+        val hasPanel = network != null && hasTripPanel(
+            offline, offlineWay != null, state.mixedRoute != null || state.estimate.trip != null,
+            state.schedule != null, state.trackingOn && state.passedStationIds.any { it in network.stationById },
+        )
+        var expanded by rememberSaveable(hasPanel) { mutableStateOf(false) }
+        val sheetOpen = expanded && hasPanel
+        BackHandler(enabled = sheetOpen) { expanded = false }
+        // Keep the station, directions and schedule in one scroll surface even at large font sizes.
+        val scroll = androidx.compose.runtime.key(sheetOpen) { rememberScrollState() }
+        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().verticalScroll(scroll)) {
+            Column(
+                Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (!offline && !state.trackingOn && network != null) {
+                    reference?.let { ref ->
+                        MapStationSearch(network, ref.mapPlane, discoveryGuide, searchSettings) { id ->
+                            focus = StationFocus(id, System.nanoTime())
                         }
-                        val line = network.lineById[next.lineId]
-                        val towards = route?.stopIds?.lastOrNull()?.let(network.stationById::get)
-                        if (line != null && towards != null) {
-                            Banner(
-                                stringResource(
-                                    R.string.ride_board_line_towards,
-                                    line.nameFa,
-                                    towards.nameFa
-                                )
-                            )
+                    }
+                }
+                if (offline) {
+                    if (offlineWay != null && network != null) {
+                        ir.metromax.ui.trip.OfflineTripStart(vm, network, offlineWay)
+                    } else {
+                        Button(onClick = onOpenTrip) { Text(stringResource(R.string.tab_trip)) }
+                    }
+                } else ir.metromax.ui.trip.RouteSearchStatus(vm)
+                if (!offline && reference?.knowledge?.isEmpty == true) {
+                    Banner(stringResource(R.string.no_cell_data_banner))
+                }
+                if (state.trackingOn && state.problem == TrackingProblem.LOCATION_OFF) {
+                    Banner(
+                        stringResource(R.string.warn_location_off_text),
+                        MaterialTheme.colorScheme.errorContainer
+                    )
+                }
+                // A BRT ride follows the GPS alone: a disturbed receiver is said, without a sound.
+                if (state.trackingOn && state.problem == TrackingProblem.GPS_POOR) {
+                    Banner(stringResource(R.string.warn_gps_poor))
+                }
+                // Airplane mode only: no signal in a tunnel is normal and shows nothing.
+                if (state.trackingOn && state.problem == TrackingProblem.AIRPLANE) {
+                    Banner(
+                        stringResource(R.string.warn_airplane_text),
+                        MaterialTheme.colorScheme.errorContainer
+                    )
+                }
+                if (state.alarmRinging) {
+                    Banner(
+                        stringResource(R.string.alarm_ringing),
+                        MaterialTheme.colorScheme.errorContainer
+                    ) {
+                        Button(onClick = vm::stopAlarm) {
+                            Icon(Icons.Default.AlarmOff, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.action_stop_alarm))
+                        }
+                    }
+                }
+                // Folded: only a small button to open the board again (open, its fold arrow is on the board itself).
+                if (state.trackingOn && network != null && !infoOpen) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        SmallFloatingActionButton(onClick = { infoOpen = true }) {
+                            Icon(Icons.Default.ExpandMore, stringResource(R.string.live_toggle_info))
+                        }
+                    }
+                }
+                if (state.trackingOn && network != null && infoOpen) {
+                    StationBoard(
+                        state, network, onStart = onOpenTrip, compact = true,
+                        onCollapse = { infoOpen = false })
+                    // No questions while tracking: the station is shown here and notified, never asked.
+                    state.estimate.trip?.takeIf { state.trackingOn }?.let { trip ->
+                        ir.metromax.ui.trip.BoardingHint(network, trip)?.let { route ->
+                            val originId = trip.plan.first().stationId
                             val now by ir.metromax.ui.components.rememberNow(15_000)
                             val days = ir.metromax.schedule.ServiceDays.at(now)
                             val departure = remember(reference, originId, route.id, days) {
@@ -234,33 +220,21 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                                 )
                             )
                         }
-                    }
-                    TransferGuide.next(network, trip.plan)?.let { t ->
-                        val here = state.estimate.stationId == t.stationId
-                        val until = trip.plan.indexOfFirst { it.stationId == t.stationId }
-                            .takeIf { it > 0 }?.let { i ->
-                                trip.plan.subList(1, i + 1)
-                                    .count { network.isStop(it.lineId, it.stationId) }
-                            }
-                        TransferCard(t, network, here, until, walking = state.walk.walking)
+                        TransferGuide.next(network, trip.plan)?.let { t ->
+                            val here = state.estimate.stationId == t.stationId
+                            val until = trip.plan.indexOfFirst { it.stationId == t.stationId }
+                                .takeIf { it > 0 }?.let { i ->
+                                    trip.plan.subList(1, i + 1)
+                                        .count { network.isStop(it.lineId, it.stationId) }
+                                }
+                            TransferCard(t, network, here, until, walking = state.walk.walking)
+                        }
                     }
                 }
             }
-        }
-        if (network != null && hasTripPanel(
-                offline, offlineWay != null, state.mixedRoute != null || state.estimate.trip != null, state.schedule != null,
-                state.trackingOn && state.passedStationIds.any { it in network.stationById },
-            )
-        ) {
-            var sheetOpen by rememberSaveable { mutableStateOf(false) }
-            // Back closes the sheet first.
-            BackHandler(enabled = sheetOpen) { sheetOpen = false }
-            if (sheetOpen) {
+            if (sheetOpen && network != null) {
                 Surface(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .fillMaxHeight(0.62f),
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
                     shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 6.dp,
@@ -268,7 +242,6 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                 ) {
                     Column(
                         Modifier
-                            .verticalScroll(rememberScrollState())
                             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 72.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -309,9 +282,11 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                     }
                 }
             }
+        }
+        if (hasPanel) {
             // After the sheet, so it is drawn above it: the same button opens and closes it.
             SmallFloatingActionButton(
-                onClick = { sheetOpen = !sheetOpen },
+                onClick = { expanded = !sheetOpen },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
             ) { Icon(if (sheetOpen) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp, stringResource(R.string.live_toggle_info)) }
         }

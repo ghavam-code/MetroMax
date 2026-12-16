@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -136,10 +137,15 @@ class ServerChatTransport(
             _connected.value = false; return after
         }
         _connected.value = true
-        val fresh = parseMessages(room.id, r.value as? JsonArray ?: return after)
-        if (fresh.isEmpty()) return after
+        val rows = r.value as? JsonArray ?: return after
+        val fresh = parseMessages(room.id, rows)
+        // Advance over old automatic replies too, even if the whole page consisted of them.
+        val cursor = rows.maxOfOrNull { row ->
+            ((row as? JsonObject)?.get("message_id") as? JsonPrimitive)?.longOrNull ?: after
+        } ?: after
+        if (fresh.isEmpty()) return cursor
         merge.withLock { _messages.update { list -> mergeFetched(list, fresh) } }
-        return fresh.mapNotNull { it.serverId }.maxOrNull() ?: after
+        return cursor
     }
 
     override fun report(message: ChatMessage) {
@@ -208,6 +214,8 @@ class ServerChatTransport(
             rows.mapNotNull { row ->
                 runCatching {
                     val o = row.jsonObject
+                    // SQL mine = (user_id = viewer): explicit null identifies legacy server companions.
+                    if (o["mine"] == JsonNull) return@mapNotNull null
                     ChatMessage(
                         roomId = roomId,
                         text = o["body"]!!.jsonPrimitive.content,

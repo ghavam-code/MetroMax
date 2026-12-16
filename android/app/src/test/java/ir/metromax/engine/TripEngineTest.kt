@@ -29,6 +29,18 @@ class TripEngineTest : EngineFixture() {
     }
 
     @Test
+    fun automaticOriginShowsPlatformUntilTheTrainAdvances() {
+        val tracker = TripTracker(network)
+        tracker.start(Trip(5), null)
+        tracker.onArrived(2)
+        assertEquals("l1a", tracker.progress()?.boardingRoute(network)?.id)
+        tracker.onArrived(3)
+        assertNull(tracker.progress()?.boardingRoute(network))
+        tracker.start(Trip(1), 4)
+        assertEquals(1, tracker.progress()?.boardingRoute(network)?.stopIds?.last())
+    }
+
+    @Test
     fun repeatedOriginNeverMeansTravelInReverse() {
         val tracker = TripTracker(network)
         tracker.start(Trip(5), 3)

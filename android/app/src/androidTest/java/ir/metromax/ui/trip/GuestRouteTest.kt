@@ -25,6 +25,21 @@ class GuestRouteTest {
         const val POLL_MS = 500L
     }
 
+    /** Replay the reported first station using the bundled network without changing phone tracking. */
+    @Test fun bagheriBoardingDirection() {
+        val app = rule.activity.application as MetroApp
+        val network = runBlocking { app.container.reference.get() }.network
+        val start = network.stations.first { !network.isBrtStation(it.id) && "باقری" in it.nameFa }
+        val destination = network.stations.first { !network.isBrtStation(it.id) && "نواب" in it.nameFa }
+        val tracker = ir.metromax.engine.TripTracker(network)
+        tracker.start(ir.metromax.engine.Trip(destination.id), null)
+        tracker.onArrived(start.id)
+        val trip = requireNotNull(tracker.progress())
+        rule.setContent { MetroTheme(ThemeMode.LIGHT) { BoardingHint(network, trip) } }
+        rule.onNodeWithText("صادقیه", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("علم و صنعت", substring = true).assertIsDisplayed()
+    }
+
     @Test fun mixedRoutes() {
         val app = rule.activity.application as MetroApp
         val network = runBlocking { app.container.reference.get() }.network

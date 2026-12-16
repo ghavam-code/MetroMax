@@ -15,6 +15,7 @@ class GameEngine(
     /** All the games, and how many of them each vote offers (a different few every time). */
     private val pool: List<Game> = Game.entries,
     private val choices: Int = 3,
+    private val companions: () -> Boolean = { false },
 ) {
     var state: GameState? = null
         private set
@@ -28,6 +29,7 @@ class GameEngine(
         while (now >= phaseEnd(s)) {
             s = next(s, phaseEnd(s)) ?: voting(offered(), phaseEnd(s), revote = false)
         }
+        if (s is GameState.Voting) s = s.copy(votes = tally(s, now))
         state = s
         return s
     }
@@ -37,7 +39,9 @@ class GameEngine(
         val s = state as? GameState.Voting ?: return false
         if (game !in s.candidates) return false
         myVote = game
-        state = s.copy(myVote = game, votes = tally(s.candidates))
+        state = s.copy(myVote = game, votes = s.votes.mapValues { (candidate, count) ->
+            count + (if (candidate == game) 1 else 0) - (if (candidate == s.myVote) 1 else 0)
+        })
         return true
     }
 
@@ -54,7 +58,7 @@ class GameEngine(
 
     private fun next(s: GameState, at: Long): GameState? = when (s) {
         is GameState.Voting -> {
-            val counts = tally(s.candidates)
+            val counts = tally(s, at)
             val top = counts.values.maxOrNull() ?: 0
             val winners = s.candidates.filter { counts[it] == top }
             when {
@@ -84,15 +88,23 @@ class GameEngine(
         return GameState.Voting(
             candidates,
             at + GameRounds.VOTE_MS,
-            tally(candidates),
+            emptyMap(),
             null,
             revote
         )
     }
 
-    private fun tally(candidates: List<Game>): Map<Game, Int> {
+    /** Keep local participants out of passenger answers, rankings and the sync queue. */
+    internal fun picks(state: GameState, now: Long): List<Int> =
+        if (companions()) CompanionChoices.at(state, now, roomId()) else emptyList()
+
+    private fun tally(state: GameState.Voting, now: Long): Map<Game, Int> {
         val extra = others()
-        return candidates.associateWith { (extra[it] ?: 0) + if (myVote == it) 1 else 0 }
+        val participants = picks(state, now)
+        return state.candidates.associateWith { game ->
+            (extra[game] ?: 0) + participants.count { state.candidates[it] == game } +
+                (if (myVote == game) 1 else 0)
+        }
     }
 
     /** Null when the factory has no question (no data): the room just votes again. */

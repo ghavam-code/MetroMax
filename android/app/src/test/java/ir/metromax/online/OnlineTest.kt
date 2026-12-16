@@ -101,7 +101,8 @@ class OnlineTest {
     fun the_servers_messages_are_read_and_a_damaged_row_is_left_out() {
         val rows = Json.parseToJsonElement(
             """[{"message_id":5,"alias":"مسافر","body":"سلام","mine":false,"created_at":"2026-12-04T10:00:00.5+00:00"},
-            {"message_id":6,"body":"x"}]"""
+            {"message_id":6,"body":"x"},
+            {"message_id":7,"alias":"legacy","body":"auto","mine":null,"created_at":"2026-12-04T10:00:01+00:00"}]"""
         ) as JsonArray
         val list = ServerChatTransport.parseMessages("r", rows)
         assertEquals(1, list.size)

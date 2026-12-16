@@ -5,6 +5,14 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import ir.metromax.ui.chat.RoomPanel
+import ir.metromax.ui.chat.RoomSection
+import ir.metromax.ui.chat.RoomTabs
+import ir.metromax.ui.chat.OnlineDuel
+import ir.metromax.ui.chat.roomCompanionMessages
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import ir.metromax.R
@@ -31,6 +39,31 @@ class LocalCompanionPhoneTest {
     @get:Rule
     val ui = createAndroidComposeRule<ComponentActivity>()
 
+    /** The online lobby does not contact the server until a match is requested. */
+    @Test
+    fun onlineLobbyKeepsConversationVisible() {
+        val ctx = ui.activity
+        val lines = ctx.resources.getStringArray(R.array.chat_companion_lines)
+        org.junit.Assert.assertTrue(lines.size > 50)
+        ui.setContent {
+            val messages = roomCompanionMessages("fixture")
+            Column {
+                RoomTabs(RoomSection.entries, RoomSection.ONLINE, false) {}
+                Column(androidx.compose.ui.Modifier.weight(1f)) {
+                    RoomPanel(RoomSection.ONLINE) {
+                        OnlineDuel("fixture", androidx.lifecycle.viewmodel.compose.viewModel(), true)
+                    }
+                    messages.takeLast(2).forEach { Text(it.text) }
+                }
+                Text(ctx.getString(R.string.chat_section_room))
+            }
+        }
+        ui.waitUntil(12_000) { ui.onAllNodesWithText(lines[1]).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(ctx.getString(R.string.duel_online_join)).assertIsDisplayed()
+        ui.onNodeWithText(lines[0]).assertIsDisplayed()
+        ui.onNodeWithText(lines[1]).assertIsDisplayed()
+    }
+
     @Test
     fun localChatAndGameRunWithoutTransport() {
         val ctx = ui.activity
@@ -38,17 +71,7 @@ class LocalCompanionPhoneTest {
             val selected = androidx.compose.runtime.remember {
                 androidx.compose.runtime.mutableStateOf<Int?>(null)
             }
-            val message = androidx.compose.runtime.remember {
-                ir.metromax.chat.ChatMessage(
-                    "fixture",
-                    "سلام",
-                    System.currentTimeMillis(),
-                    true,
-                    "fixture",
-                    false
-                )
-            }
-            ir.metromax.ui.chat.roomCompanionMessages("fixture", listOf(message), 2).forEach {
+            ir.metromax.ui.chat.roomCompanionMessages("fixture").forEach {
                 androidx.compose.material3.Text(it.text)
             }
             CompanionPanel(2) { selected.value = it }
@@ -60,7 +83,7 @@ class LocalCompanionPhoneTest {
             }
         }
         ui.waitUntil(5000) {
-            ui.onAllNodesWithText(ctx.getString(R.string.bot_hi)).fetchSemanticsNodes().isNotEmpty()
+            ui.onAllNodesWithText(ctx.resources.getStringArray(R.array.chat_companion_lines).first()).fetchSemanticsNodes().isNotEmpty()
         }
         ui.onNodeWithText(ctx.getString(R.string.bot_ava)).performClick()
         ui.onAllNodesWithText("·")[0].performClick()

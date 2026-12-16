@@ -78,7 +78,8 @@ fun ChatScreen(vm: ChatViewModel) {
     val room by vm.chatRoom.collectAsStateWithLifecycle()
     val connected by vm.chatConnected.collectAsStateWithLifecycle()
     val detected by vm.detectedRoom.collectAsStateWithLifecycle()
-    val tracking by vm.tracking.collectAsStateWithLifecycle()
+    // Keep an active round subscribed while switching between conversation and games.
+    val frame by vm.game.collectAsStateWithLifecycle()
     val all by vm.chatMessages.collectAsStateWithLifecycle()
     // Names from every city: chat does not change with the city chosen.
     val network = catalog?.network
@@ -96,15 +97,11 @@ fun ChatScreen(vm: ChatViewModel) {
     val canSend = profile.can(Feature.CHAT_SEND) && server.chatEnabled
     val canPlay = profile.can(Feature.GAMES_PLAY)
     val companions = profile.can(Feature.COMPANIONS) && server.companionCount > 0
-    val messages =
-        if (!connected && companions && room != null && server.chatEnabled && profile.can(Feature.LOCAL_CHAT)) {
-            val localTurns = passengerMessages.filter { it.mine && it.serverId == null }
-            (passengerMessages + roomCompanionMessages(
-                room!!.id,
-                localTurns,
-                server.companionCount
-            )).sortedBy { it.sentAt }
-        } else passengerMessages
+    val showCompanions = companions && room != null && server.chatEnabled &&
+        (connected || profile.can(Feature.LOCAL_CHAT))
+    val messages = if (showCompanions) {
+        (passengerMessages + roomCompanionMessages(room!!.id)).sortedBy { it.sentAt }
+    } else passengerMessages
     val askReport = rememberConfirm(
         R.string.chat_report_title,
         R.string.chat_report_text,
@@ -116,10 +113,11 @@ fun ChatScreen(vm: ChatViewModel) {
             delay(1_000); wait = vm.chatWaitSeconds()
         }
     }
-    // The newest message: after the three header items (room, notices, game).
+    // A reader scrolling through older messages should not be pulled back by each new turn.
     LaunchedEffect(messages.lastOrNull(), room?.id) {
-        val size = list.layoutInfo.totalItemsCount
-        if (messages.isNotEmpty() && size > 0) list.animateScrollToItem(size - 1)
+        if (messages.isNotEmpty() && (list.firstVisibleItemIndex == 0 || messages.last().mine)) {
+            list.scrollToItem(0)
+        }
     }
 
     // A game for two on this phone takes the whole section; back returns here.
@@ -148,86 +146,81 @@ fun ChatScreen(vm: ChatViewModel) {
     Column(Modifier
         .fillMaxSize()
         .imePadding()) {
-        // Everything but the writing box scrolls together: the room's sign, notices, the game and the messages.
-        // (Kept above the list, they left no room for the messages at a large font on a small phone.)
         val closing by vm.closingAt.collectAsStateWithLifecycle()
-        LazyColumn(
-            state = list,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val roomId = room?.id
-            if (canPlay && roomId != null && server.int(
-                    ir.metromax.online.BaseSettings.CHAT_ONLINE,
-                    0
-                ) == 1L
-            ) {
-                item(key = "online-duel-$roomId") { OnlineDuel(roomId, vm, companions) }
-            }
-            item(key = "duels") {
-                if (canPlay) DuelMenuCard(
-                    { opponentChoice = it.name },
-                    Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
-                )
-            }
-            item(key = "room") {
-                // The room, as a small station sign.
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(BoardBg)
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val line = room?.lineId?.let { network?.lineById?.get(it) }
-                    if (line != null) LineBadge(line, 30) else Icon(
-                        Icons.Default.Forum,
-                        null,
-                        tint = BoardAccent
-                    )
-                    Spacer(Modifier.size(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.chat_room_label),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = OnBoardMuted
-                        )
-                        Text(
-                            when (room?.kind) {
-                                ChatRoom.Kind.TRAIN -> stringResource(
-                                    R.string.chat_room_train,
-                                    line?.nameFa.orEmpty(),
-                                    persianDigits(room?.tripNo ?: 0)
-                                )
-
-                                ChatRoom.Kind.STATION -> stringResource(
-                                    R.string.chat_room_station,
-                                    room?.stationId?.let { network?.stationById?.get(it)?.nameFa }
-                                        .orEmpty()
-                                )
-
-                                null -> stringResource(R.string.chat_room_none)
-                            },
-                            style = MaterialTheme.typography.titleMedium, color = OnBoard,
-                        )
-                    }
-                    // Leaving is only ever the user's choice (the ride may end, the room stays).
-                    if (room != null) {
-                        TextButton(onClick = vm::leaveRoom) {
-                            Text(
-                                stringResource(R.string.chat_leave),
-                                color = OnBoardMuted
+        val roomId = room?.id
+        val online = canPlay && roomId != null && server.int(ir.metromax.online.BaseSettings.CHAT_ONLINE, 0) == 1L
+        val sections = buildList {
+            add(RoomSection.CHAT)
+            if (canPlay) add(RoomSection.DUELS)
+            if (online) add(RoomSection.ONLINE)
+            if (roomId != null && server.gamesEnabled) add(RoomSection.GROUP)
+        }
+        var selected by rememberSaveable(roomId) { mutableStateOf(RoomSection.CHAT) }
+        val panel = selected.takeIf { it in sections } ?: RoomSection.CHAT
+        RoomTabs(sections, panel, frame != null) { selected = it }
+        if (showCompanions) Text(stringResource(R.string.chat_auto_notice),
+            style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp))
+        Column(Modifier.weight(1f).fillMaxWidth()) {
+            RoomPanel(panel) {
+                when (panel) {
+                    RoomSection.ONLINE -> if (roomId != null) OnlineDuel(roomId, vm, companions)
+                    RoomSection.DUELS -> DuelMenuCard({ opponentChoice = it.name }, Modifier.padding(horizontal = 12.dp))
+                    RoomSection.GROUP -> GameCard(vm, profile.quizPoints, canPlay && server.gamesEnabled)
+                    RoomSection.CHAT -> {
+                        // The room, as a small station sign.
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(BoardBg)
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val line = room?.lineId?.let { network?.lineById?.get(it) }
+                            if (line != null) LineBadge(line, 30) else Icon(
+                                Icons.Default.Forum,
+                                null,
+                                tint = BoardAccent
                             )
+                            Spacer(Modifier.size(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(R.string.chat_room_label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = OnBoardMuted
+                                )
+                                Text(
+                                    when (room?.kind) {
+                                        ChatRoom.Kind.TRAIN -> stringResource(
+                                            R.string.chat_room_train,
+                                            line?.nameFa.orEmpty(),
+                                            persianDigits(room?.tripNo ?: 0)
+                                        )
+
+                                        ChatRoom.Kind.STATION -> stringResource(
+                                            R.string.chat_room_station,
+                                            room?.stationId?.let { network?.stationById?.get(it)?.nameFa }
+                                                .orEmpty()
+                                        )
+
+                                        null -> stringResource(R.string.chat_room_none)
+                                    },
+                                    style = MaterialTheme.typography.titleMedium, color = OnBoard,
+                                )
+                            }
+                            // Leaving is only ever the user's choice (the ride may end, the room stays).
+                            if (room != null) {
+                                TextButton(onClick = vm::leaveRoom) {
+                                    Text(
+                                        stringResource(R.string.chat_leave),
+                                        color = OnBoardMuted
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            }
-            item(key = "notices") {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     // The ride ended: everything still works, and the room closes (and is emptied) when the time is up.
                     closing?.let { at ->
@@ -265,14 +258,14 @@ fun ChatScreen(vm: ChatViewModel) {
                     }
                 }
             }
-            item(key = "games") {
-                Column {
-                    // Chat and games belong to a room (a train, or a station): without one they are off.
-                    if (room != null) GameCard(
-                        vm,
-                        profile.quizPoints,
-                        canPlay = profile.can(Feature.GAMES_PLAY) && server.gamesEnabled
-                    )
+            LazyColumn(
+                state = list,
+                reverseLayout = true,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
+            ) {
+                item(key = "access") {
                     if (!server.chatEnabled) Box(
                         Modifier.padding(
                             horizontal = 16.dp,
@@ -286,69 +279,69 @@ fun ChatScreen(vm: ChatViewModel) {
                         )
                     ) { Banner(stringResource(R.string.chat_view_only)) }
                 }
-            }
-            if (messages.isEmpty()) {
-                item {
-                    Text(
-                        stringResource(if (room == null) R.string.chat_start_tracking else R.string.chat_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 24.dp),
-                    )
-                }
-            }
-            items(
-                messages,
-                key = { m ->
-                    m.serverId?.let { "s$it" } ?: "p${m.sentAt}:${m.text.hashCode()}"
-                }) { m ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = if (m.mine) Arrangement.Start else Arrangement.End
-                ) {
-                    // Someone else's message that reached the server: a long press reports it.
-                    val reportable = canSend && !m.mine && m.serverId != null
-                    val reportLabel = stringResource(R.string.chat_report_label)
-                    Column(
-                        Modifier
-                            .widthIn(max = 300.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .then(
-                                if (reportable) Modifier.combinedClickable(
-                                    onClick = {}, onLongClickLabel = reportLabel,
-                                    onLongClick = { askReport { vm.reportMessage(m) } }) else Modifier
-                            )
-                            .background(if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AvatarView(Avatars.get(m.avatar), 28.dp)
-                            Spacer(Modifier.size(8.dp))
-                            Column {
-                                Text(
-                                    m.sender,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                if (m.rankTitle.isNotBlank()) Text(
-                                    m.rankTitle, style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(m.text, style = MaterialTheme.typography.bodyLarge)
-                        Spacer(Modifier.height(2.dp))
+                if (messages.isEmpty()) {
+                    item {
                         Text(
-                            persianDigits(TehranClock.hhmm(TehranClock.secondOfDay(m.sentAt))) +
-                                    if (m.pending) " • " + stringResource(R.string.chat_pending) else "",
-                            style = MaterialTheme.typography.labelSmall,
+                            stringResource(if (room == null) R.string.chat_start_tracking else R.string.chat_empty),
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 24.dp),
                         )
+                    }
+                }
+                items(
+                    messages.asReversed(),
+                    key = { m ->
+                        m.serverId?.let { "s$it" } ?: "p${m.sentAt}:${m.text.hashCode()}"
+                    }) { m ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = if (m.mine) Arrangement.Start else Arrangement.End
+                    ) {
+                        // Someone else's message that reached the server: a long press reports it.
+                        val reportable = canSend && !m.mine && m.serverId != null
+                        val reportLabel = stringResource(R.string.chat_report_label)
+                        Column(
+                            Modifier
+                                .widthIn(max = 300.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .then(
+                                    if (reportable) Modifier.combinedClickable(
+                                        onClick = {}, onLongClickLabel = reportLabel,
+                                        onLongClick = { askReport { vm.reportMessage(m) } }) else Modifier
+                                )
+                                .background(if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AvatarView(Avatars.get(m.avatar), 28.dp)
+                                Spacer(Modifier.size(8.dp))
+                                Column {
+                                    Text(
+                                        m.sender,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    if (m.rankTitle.isNotBlank()) Text(
+                                        m.rankTitle, style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(m.text, style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                persianDigits(TehranClock.hhmm(TehranClock.secondOfDay(m.sentAt))) +
+                                        if (m.pending) " • " + stringResource(R.string.chat_pending) else "",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

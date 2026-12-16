@@ -103,6 +103,14 @@ fun GameCard(vm: ChatViewModel, totalPoints: Int, canPlay: Boolean = true) {
                 is GameState.Voting -> Voting(state, now, vm::voteGame)
                 is GameState.Playing -> Playing(state, now, vm::answerGame)
             }
+            frame?.picks?.forEachIndexed { index, choice ->
+                val name = stringResource(if (index == 0) R.string.bot_ava else R.string.bot_radin)
+                val label = when (state) {
+                    is GameState.Voting -> name + " · " + stringResource(state.candidates[choice].label())
+                    is GameState.Playing -> stringResource(R.string.chat_auto_answer, name, persianDigits(choice + 1))
+                }
+                Text(label, color = OnBoardMuted, style = MaterialTheme.typography.labelSmall)
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 stringResource(R.string.quiz_total, persianDigits(totalPoints)),

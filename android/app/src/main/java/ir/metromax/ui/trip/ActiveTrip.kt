@@ -34,6 +34,7 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
     val destinationName = network.stationById[active.destinationId]?.nameFa.orEmpty()
 
     TripHeading(destinationName) { confirmCancel(vm::cancelTrip) }
+    state.estimate.trip?.let { BoardingHint(network, it) }
     val itinerary = state.mixedRoute
     if (itinerary != null && itinerary.legs == active.legs) {
         state.estimate.trip?.takeIf { it.plan.size >= 2 }?.let { progress ->
