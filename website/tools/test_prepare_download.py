@@ -1,0 +1,79 @@
+"""Exercise static downloads without modifying the owner's release directory."""
+import functools
+import http.server
+import io
+import re
+import tempfile
+import threading
+import unittest
+import urllib.request
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+import prepare_download as release
+
+
+class DownloadTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.site = self.root / "site"
+        self.site.mkdir()
+        self.folder = self.root / "download"
+        self.folder.mkdir()
+        for page in ("index.html", "404.html"):
+            (self.site / page).write_bytes((release.ROOT / "site" / page).read_bytes())
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(self.site))
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        self.addCleanup(server.server_close)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        self.base = f"http://127.0.0.1:{server.server_port}"
+
+    def fetch(self, path):
+        with urllib.request.urlopen(self.base + path, timeout=5) as response:
+            return response.read()
+
+    def check_pages(self, name):
+        for page in ("/", "/404.html"):
+            html = self.fetch(page).decode()
+            links = re.findall(r'href="(/download/[^"]+)" download', html)
+            self.assertEqual(links, ["/download/" + name] * 3 if name else [])
+            if not name:
+                self.assertIn("به‌زودی", html)
+
+    @patch.object(release, "version", return_value="1.1.145")
+    def test_static_download_and_replacement(self, verify):
+        apk = self.folder / "app.apk"
+        apk.write_bytes(b"first")
+        name = release.prepare(self.root)
+        self.check_pages(name)
+        self.assertEqual(self.fetch("/download/" + name), b"first")
+        apk.write_bytes(b"second")
+        self.assertNotEqual(name, release.prepare(self.root))
+        guide = self.folder / "راهنما" / "guide.txt"
+        guide.parent.mkdir()
+        guide.write_bytes(b"read me")
+        name = release.prepare(self.root)
+        self.check_pages(name)
+        with zipfile.ZipFile(io.BytesIO(self.fetch("/download/" + name))) as archive:
+            self.assertEqual(archive.read("app.apk"), b"second")
+            self.assertEqual(archive.read("راهنما/guide.txt"), b"read me")
+            self.assertEqual(len(archive.namelist()), 2)
+        apk.unlink()
+        guide.unlink()
+        self.assertIsNone(release.prepare(self.root))
+        self.check_pages(None)
+        self.assertEqual(list((self.site / "download").iterdir()), [])
+
+    def test_rejection_preserves_pages(self):
+        original = (self.site / "index.html").read_bytes()
+        (self.folder / "app.apk").write_bytes(b"invalid")
+        with patch.object(release, "version", side_effect=ValueError), self.assertRaises(ValueError):
+            release.prepare(self.root)
+        self.assertEqual(original, (self.site / "index.html").read_bytes())
+        (self.folder / ".env").touch()
+        with self.assertRaises(ValueError):
+            release.collect(self.folder)

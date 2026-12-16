@@ -1,8 +1,9 @@
 MetroMax - introduction site (static files only)
 ==================================================
 
-Upload the CONTENTS of this folder (index.html, 404.html, assets/) to the root of the object storage bucket.
-No build step, no server code, no external requests.
+Run python website/tools/prepare_download.py from the repository root before uploading.
+Upload the CONTENTS of this folder (index.html, 404.html, assets/, download/) to the bucket root.
+No server code or bucket listing is required. See website/README.md for release instructions.
 
 Bucket settings
 - Index document : index.html
@@ -16,7 +17,7 @@ Bucket settings
 Before publishing (all marked in index.html with "BEFORE PUBLISHING")
 1. canonical + og:image tags: they need the real https address; they are commented out now.
    Put a 1200x630 picture at assets/img/og.png if you want link previews.
-2. Add verified download links to #get when the Android release is available.
+2. Upload the generated download object before updating both HTML pages.
 3. Check city and timetable coverage against the passenger app. The embedded map shows a sample of the
    Tehran network, with illustrative train movement. Keep the home page and the 404 fallback in sync.
 

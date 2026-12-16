@@ -1,0 +1,4 @@
+/download/*
+!/download/.gitkeep
+/site/download/
+__pycache__/
