@@ -1,6 +1,11 @@
 package ir.metromax.ui.trip
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import ir.metromax.ui.live.LiveScreen
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.test.platform.app.InstrumentationRegistry
@@ -35,9 +40,28 @@ class GuestRouteTest {
         tracker.start(ir.metromax.engine.Trip(destination.id), null)
         tracker.onArrived(start.id)
         val trip = requireNotNull(tracker.progress())
-        rule.setContent { MetroTheme(ThemeMode.LIGHT) { BoardingHint(network, trip) } }
-        rule.onNodeWithText("صادقیه", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("علم و صنعت", substring = true).assertIsDisplayed()
+        val vm = rule.runOnIdle { ViewModelProvider(rule.activity)[MainViewModel::class.java] }
+        val state = app.container.tracking
+        val before = state.state.value
+        check(!before.running && state.trip.value == null)
+        try {
+            state.publish { before.copy(trackingOn = true, estimate = before.estimate.copy(
+                stationId = start.id, nextStationId = trip.nextStationId, trip = trip
+            )) }
+            rule.setContent {
+                MetroTheme(ThemeMode.LIGHT) {
+                    Box(Modifier.height(320.dp)) { LiveScreen(vm) }
+                }
+            }
+            val toggle = app.getString(R.string.live_toggle_info)
+            rule.waitUntil(20_000) { rule.onAllNodesWithContentDescription(toggle).fetchSemanticsNodes().isNotEmpty() }
+            rule.onAllNodesWithContentDescription(toggle).onLast().performClick()
+            rule.onNodeWithText(app.getString(R.string.trip_cancel)).performScrollTo().assertIsDisplayed()
+            rule.onNodeWithText("صادقیه", substring = true).performScrollTo().assertIsDisplayed()
+            rule.onAllNodesWithText("علم و صنعت", substring = true).onLast().assertIsDisplayed()
+        } finally {
+            state.publish { before }
+        }
     }
 
     @Test fun mixedRoutes() {
