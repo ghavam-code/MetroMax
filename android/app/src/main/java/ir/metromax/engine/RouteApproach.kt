@@ -37,10 +37,12 @@ private const val CORRIDOR_M = 45.0
 internal const val DEPARTURE_M = 60.0
 
 /** Only distinct fixes advancing toward the planned platform can bridge a brief loss of GPS. */
-internal class PlatformApproach {
+internal class PlatformApproach(private val requireBraking: Boolean = false) {
     private var target: Int? = null
     private var lastTime = Long.MIN_VALUE
     private var previousDistance = 0.0
+    private var approachStart = 0.0
+    private var brakingAt: Long? = null
     private var previousSpeed: Float? = null
     private var closeAt: Long? = null
 
@@ -50,6 +52,7 @@ internal class PlatformApproach {
         lastTime = Long.MIN_VALUE
         closeAt = null
         previousSpeed = null
+        brakingAt = null
     }
 
     /** A slow approach or a second nearby fix after a gap supports a stop without radio motion. */
@@ -61,14 +64,29 @@ internal class PlatformApproach {
         if (fix.timeMillis <= lastTime || fix.accuracyM !in 0f..MAX_ERROR_M || !distance.isFinite()) return false
         if (lastTime != Long.MIN_VALUE && fix.timeMillis - lastTime > GAP_MS) reset()
         target = id
+        if (lastTime == Long.MIN_VALUE || distance > previousDistance + ADVANCE_M) {
+            approachStart = distance
+            brakingAt = null
+        }
         val nearer = lastTime != Long.MIN_VALUE && previousDistance - distance >= ADVANCE_M
         val slowing = (previousSpeed ?: 0f) > SLOW_MPS && fix.speedMps?.let { it in 0f..SLOW_MPS } == true
+        // Several small advances can add up to a stop before the platform roof blocks GPS.
+        val speed = fix.speedMps
+        if (distance > PLATFORM_M || speed == null || speed !in 0f..BRAKING_MPS) {
+            brakingAt = null
+        } else if ((previousSpeed ?: 0f) >= RUNNING_MPS) {
+            brakingAt = fix.timeMillis
+        }
+        val braking = brakingAt?.let { fix.timeMillis - it in BRAKING_MS..DWELL_MS } == true &&
+            distance < previousDistance && approachStart - distance >= ADVANCE_M
         lastTime = fix.timeMillis
         previousDistance = distance
         previousSpeed = fix.speedMps
         val since = closeAt
         if (distance > PLATFORM_M || (since != null && fix.timeMillis - since > GAP_MS)) closeAt = null
         if (distance > PLATFORM_M) return false
+        if (requireBraking) return braking
+        if (braking) return true
         if (closeAt == null && nearer) closeAt = fix.timeMillis
         val elapsed = closeAt?.let { fix.timeMillis - it } ?: return false
         val resumed = elapsed >= MIN_GAP_MS
@@ -77,6 +95,9 @@ internal class PlatformApproach {
     }
 
     private companion object {
+        const val BRAKING_MS = 5_000L
+        const val RUNNING_MPS = 4f
+        const val BRAKING_MPS = 2f
         const val MAX_ERROR_M = 40f
         const val ADVANCE_M = 12.0
         const val SLOW_MPS = 1.5f

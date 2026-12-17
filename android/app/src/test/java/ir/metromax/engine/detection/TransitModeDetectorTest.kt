@@ -20,6 +20,27 @@ class TransitModeDetectorTest {
     private val detector = TransitModeDetector(metro, bus, knowledge)
     private fun scan(t: Long, cells: List<CellObservation> = listOf(cell)) = RadioSnapshot(t, emptyList(), cells)
 
+    @Test fun singleSlowFixCannotConfirmIndependentArrival() {
+        val fast = GpsFix(0, 35.0093, 51.0, 10f, 6f)
+        val slow = GpsFix(7000, 35.0098, 51.0, 10f, 1f)
+        detector.observe(scan(0, emptyList()), fast, fast, null)
+        assertFalse(detector.observe(scan(7000, emptyList()), slow, slow, null).confirmed)
+    }
+
+    @Test fun surfaceTrainSlowsBeforeLosingGpsUnderTheRoof() {
+        fun sample(t: Long, metres: Int, speed: Float): DetectionDecision {
+            val fix = GpsFix(t, 35.01 - metres / METERS_PER_DEGREE_LAT, 51.0, 15f, speed)
+            return detector.observe(scan(t, emptyList()), fix, fix, null)
+        }
+        assertFalse(sample(0, 55, 5.13f).confirmed)
+        assertFalse(sample(7000, 44, 1.53f).confirmed)
+        assertFalse(sample(7000, 44, 1.53f).confirmed)
+        val arrival = sample(14000, 36, 1.63f)
+        assertTrue(arrival.confirmed)
+        assertEquals(21, arrival.station)
+        assertFalse(sample(21000, 60, 8f).confirmed)
+    }
+
     @Test fun weakStreetFixIsProvisionalUntilBothSimsAgreeOnTheMetro() {
         val fix = GpsFix(1000, 35.0, 51.0, 100f)
         val initial = detector.observe(scan(1000, emptyList()), fix, fix, 5080)

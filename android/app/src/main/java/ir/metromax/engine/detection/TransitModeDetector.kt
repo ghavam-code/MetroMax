@@ -32,7 +32,8 @@ internal class TransitModeDetector(
         val descending = descent.observe(now, pressure)
         val underground = (quality <= GpsQuality.WEAK || (quality == GpsQuality.FAIR && descending)) &&
             anchor != null
-        val outdoor = platform != null && (platform == anchor ||
+        val stopped = platform != null && busStop == null && surface.stopped(platform, precise)
+        val outdoor = platform != null && (stopped || platform == anchor ||
             (busStop == null && (precise.speedMps ?: 0f) <= MAX_PLATFORM_SPEED))
         val metroId = when {
             outdoor -> platform
@@ -50,7 +51,7 @@ internal class TransitModeDetector(
         val onBus = precise != null && platform == null && road.moved(busStop, precise)
         if (metroId == null) dwell.clear()
         val at = if (outdoor) precise.timeMillis else radio.measuredAt
-        val metroReady = metroId != null && dwell.accepts(metroId, at, score)
+        val metroReady = metroId != null && (dwell.accepts(metroId, at, score) || stopped)
         val mode = when {
             metroId != null -> TransitMode.METRO
             busStop != null && quality >= GpsQuality.WEAK -> TransitMode.BRT
