@@ -81,15 +81,17 @@ class MixedRouteAuditTest {
             .associate { it.id to (it.lat!! to it.lon!!) }
         val tracker = BrtTracker(bus, positions, plannedStops = legs.first().stationIds)
         tracker.startTrip(journey.legTrip())
-        fun observe(id: Int, at: Long, offsetLat: Double = 0.0): EngineUpdate {
+        fun observe(id: Int, at: Long, offsetLat: Double = 0.0, accuracy: Float = 12f): EngineUpdate {
             val (lat, lon) = positions.getValue(id)
-            return tracker.onFix(ir.metromax.model.GpsFix(at, lat + offsetLat, lon, 65f), at)
+            return tracker.onFix(ir.metromax.model.GpsFix(at, lat + offsetLat, lon, accuracy), at)
         }
 
+        assertTrue(observe(5064, 7_000, 0.0016, 65f).events.isEmpty())
         val first = observe(5064, 10_000, 0.0016)
         assertTrue(first.events.any { it is EngineEvent.Arrived && it.stationId == 5064 })
         assertFalse(observe(5064, 13_000).events.any { it is EngineEvent.Arrived })
         for ((id, time) in listOf(5063 to 90_000L, 5062 to 150_000L)) {
+            assertTrue(observe(id, time - 3_000, accuracy = 65f).events.isEmpty())
             assertTrue(
                 observe(
                     id,

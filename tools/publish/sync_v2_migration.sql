@@ -7,7 +7,7 @@ create table if not exists metromax_sync.point_receipt (
 );
 revoke all on metromax_sync.point_receipt from public, anon, authenticated;
 
-create or replace function public.submit_rides(p_token text, p_rides jsonb) returns jsonb
+create or replace function public.submit_rides_v2(p_token text, p_rides jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
     me public.app_user := public.app_caller(p_token);
@@ -38,13 +38,34 @@ begin
                 end if;
                 continue;
             end if;
-            if jsonb_typeof(r->'visits') is distinct from 'array' or r->>'started_at' is null then
+            if jsonb_typeof(r->'visits') is distinct from 'array' then
                 refused := refused || v_key;
                 rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
                 continue;
             end if;
-            if jsonb_array_length(r->'visits') not between 1 and 200
-               or exists (select 1 from jsonb_array_elements(r->'visits') x
+            if jsonb_array_length(r->'visits') not between 1 and 200 then
+                refused := refused || v_key;
+                rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
+                continue;
+            end if;
+            -- Only input conversions belong here. Even a data exception from award_ride must retry.
+            begin
+                perform (r->>'origin')::integer, (r->>'destination')::integer,
+                        (r->>'reached')::boolean, (r->>'by_bus')::boolean;
+                perform (x->>'station_id')::integer from jsonb_array_elements(r->'visits') x;
+                reason := 'INVALID_TIME';
+                if not coalesce(isfinite((r->>'started_at')::timestamptz), false)
+                   or exists (select 1 from jsonb_array_elements(r->'visits') x
+                              where not coalesce(isfinite((x->>'t')::timestamptz), false)) then
+                    raise sqlstate '22007';
+                end if;
+            exception when data_exception then
+                refused := refused || v_key;
+                rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
+                continue;
+            end;
+            reason := 'INVALID_PAYLOAD';
+            if exists (select 1 from jsonb_array_elements(r->'visits') x
                           where not exists (select 1 from public.stations s where s.station_id = (x->>'station_id')::integer)) then
                 refused := refused || v_key;
                 rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
@@ -71,9 +92,24 @@ begin
     return jsonb_build_object('version', 2, 'accepted', done, 'refused', refused,
                               'rejected', rejected, 'retry', retries);
 end $$;
+revoke all on function public.submit_rides_v2(text, jsonb) from public;
+grant execute on function public.submit_rides_v2(text, jsonb) to anon, authenticated;
+
+-- 7f72023 deletes an unacknowledged singleton on HTTP success. Fail the whole
+-- legacy request on retry, rolling back sibling writes before individual fallback.
+create or replace function public.submit_rides(p_token text, p_rides jsonb) returns jsonb
+language plpgsql volatile security invoker set search_path = '' as $$
+declare
+    reply jsonb := public.submit_rides_v2(p_token, p_rides);
+begin
+    if jsonb_array_length(reply->'retry') > 0 then
+        raise sqlstate 'PT503' using message = 'TEMPORARY_SERVER_ERROR';
+    end if;
+    return reply;
+end $$;
 revoke all on function public.submit_rides(text, jsonb) from public;
 grant execute on function public.submit_rides(text, jsonb) to anon, authenticated;
-create or replace function public.submit_points(p_token text, p_events jsonb) returns jsonb
+create or replace function public.submit_points_v2(p_token text, p_events jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
     me public.app_user := public.app_caller(p_token);
@@ -104,7 +140,19 @@ begin
                 end if;
                 continue;
             end if;
-            v_at := (e->>'at')::timestamptz;
+            -- Keep conversions separate from reads, triggers and ledger writes.
+            begin
+                if e->>'kind' = 'quiz' then
+                    v_amount := (e->>'amount')::integer;
+                end if;
+                reason := 'INVALID_TIME';
+                v_at := (e->>'at')::timestamptz;
+            exception when data_exception then
+                refused := refused || v_key;
+                rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
+                continue;
+            end;
+            reason := 'INVALID_PAYLOAD';
             if v_at is null or v_at > now() + interval '10 minutes' or v_at < now() - interval '45 days' then
                 refused := refused || v_key;
                 rejected := rejected || jsonb_build_object('id', v_key, 'reason', 'INVALID_TIME');
@@ -131,7 +179,6 @@ begin
                         values (me.user_id, m.points, 'mission', 'mission:' || m.mission_id || ':' || v_period) on conflict do nothing;
                 end if;
             elsif e->>'kind' = 'quiz' then
-                v_amount := (e->>'amount')::integer;
                 if v_amount is null or v_amount not between 1 and v_each or not public.feature_allowed(me.user_id, 'Game') or not public.feature_allowed(me.user_id, 'Ranked') then
                     refused := refused || v_key;
                     rejected := rejected || jsonb_build_object('id', v_key, 'reason', 'POLICY_DENIED');
@@ -156,6 +203,21 @@ begin
     end loop;
     return jsonb_build_object('version', 2, 'accepted', done, 'refused', refused,
                               'rejected', rejected, 'retry', retries);
+end $$;
+revoke all on function public.submit_points_v2(text, jsonb) from public;
+grant execute on function public.submit_points_v2(text, jsonb) to anon, authenticated;
+
+-- 7f72023 deletes an unacknowledged singleton on HTTP success. Fail the whole
+-- legacy request on retry, rolling back sibling writes before individual fallback.
+create or replace function public.submit_points(p_token text, p_events jsonb) returns jsonb
+language plpgsql volatile security invoker set search_path = '' as $$
+declare
+    reply jsonb := public.submit_points_v2(p_token, p_events);
+begin
+    if jsonb_array_length(reply->'retry') > 0 then
+        raise sqlstate 'PT503' using message = 'TEMPORARY_SERVER_ERROR';
+    end if;
+    return reply;
 end $$;
 revoke all on function public.submit_points(text, jsonb) from public;
 grant execute on function public.submit_points(text, jsonb) to anon, authenticated;

@@ -128,8 +128,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
         /** What the outbox sends, in this order: (outbox type, server function, its parameter). */
         private val KINDS = listOf(
-            Triple(OutboxType.RIDE, "submit_rides", "p_rides"),
-            Triple(OutboxType.POINTS, "submit_points", "p_events"),
+            Triple(OutboxType.RIDE, "submit_rides_v2", "p_rides"),
+            Triple(OutboxType.POINTS, "submit_points_v2", "p_events"),
         )
         private const val PERIODIC = "sync-server"
         private const val NOW = "sync-server-now"

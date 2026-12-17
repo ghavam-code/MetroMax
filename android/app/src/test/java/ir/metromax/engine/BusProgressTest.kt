@@ -32,6 +32,18 @@ class BusProgressTest {
         assertFalse(progress.recovering())
     }
 
+    @Test fun plannedStopWithWeakFixOnlyWarnsUntilAccurateFix() {
+        val bus = tracker()
+        val weak = bus.sample(0, 980, 80f)
+        assertEquals(2, weak.nearStop)
+        assertEquals(1, weak.estimate.stationId)
+        assertTrue(weak.events.isEmpty())
+        val precise = bus.sample(3_000, 990)
+        assertNull(precise.nearStop)
+        assertEquals(2, precise.events.filterIsInstance<EngineEvent.Arrived>().single().stationId)
+        assertEquals(3, precise.estimate.nextStationId)
+    }
+
     @Test fun crossingsAlwaysWarnBeforeArrival() {
         for (distances in listOf(listOf(600,450,399,320,150,50),listOf(430,290),listOf(500,150),
             listOf(410,390,420,385),listOf(350),listOf(80))) {

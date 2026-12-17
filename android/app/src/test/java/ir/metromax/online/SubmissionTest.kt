@@ -73,6 +73,25 @@ class SubmissionTest {
         assertEquals(setOf("a"), queue.records.keys)
     }
 
+    @Test fun temporarySingleFailureAfterBatchFailureStaysQueued() = runTest {
+        for (type in listOf("ride", "points")) {
+            queue.add(row("ok", type = type))
+            queue.add(row(type, type = type))
+            val result = drain { items ->
+                when {
+                    items.size > 1 -> ServerResult.Failed(400, "bad_batch")
+                    "ok" in items.toString() -> ok("""{"accepted":["ok"],"refused":[]}""")
+                    else -> ok("""{"version":2,"accepted":[],"rejected":[],"retry":[{"id":"$type","reason":"TEMPORARY_SERVER_ERROR"}]}""")
+                }
+            }.run(1, type)
+            assertEquals(ServerResult.Offline, result)
+            assertFalse("ok" in queue.records)
+            val pending = queue.records.getValue(type)
+            assertNull(pending.rejectedAt)
+            assertTrue(pending.due > time)
+        }
+    }
+
     @Test fun outagesDoNotParkOrReassignRows() = runTest {
         queue.add(row("a", type="points"))
         queue.add(row("legacy", null))

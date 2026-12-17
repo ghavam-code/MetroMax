@@ -91,7 +91,7 @@ class BrtTracker(
             fix.speedMps?.let { if (it < STANDING_MPS) MotionState.STILL else MotionState.MOVING }
                 ?: MotionState.UNKNOWN
         val events = mutableListOf<EngineEvent>()
-        if (current == null && (quality.arrival || plannedStops.isNotEmpty())) {
+        if (current == null && quality.arrival) {
             locate(fix)
             current?.let { station ->
                 arrivedAt = now
@@ -116,8 +116,6 @@ class BrtTracker(
             val forward = movement.forward(remaining, fix.accuracyM)
             val left = departed && toNext + config.leftMarginM < from
             val near = forward && departed && remaining <= config.approachM
-            val corroborated = next.stationId in plannedStops && remaining <= config.stopRadiusM &&
-                ahead.drop(1).take(config.lookAhead).all { distance(fix, it.stationId) > toNext + fix.accuracyM }
             val passed = movement.passed(fix, positions.getValue(next.stationId), from,
                 quality.recovery && left && remaining <= config.approachM) && warned == next.stationId
             val stopped = near && left && quality.arrival && platform.reached(next.stationId, toNext, fix)
@@ -125,7 +123,7 @@ class BrtTracker(
                 toNext > config.stopRadiusM) recoveryTarget(fix, ahead, toNext) else null
             if (recovery != null) {
                 events += arrive(recovery, now)
-            } else if (passed || near && left && (quality.arrival || corroborated) &&
+            } else if (passed || near && left && quality.arrival &&
                 (stopped || remaining <= config.stopRadiusM)) {
                 events += arrive(next.stationId, now)
             } else if (near) {

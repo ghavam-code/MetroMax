@@ -46,8 +46,48 @@ grant select on all tables in schema public to authenticated;
 """
 
 
+def check_fallback(db, kind, good, broken):
+    """Run real RPCs and model the 7f72023 single-item ifEmpty removal and v2 acknowledgements."""
+    for legacy in (True, False):
+        name = "submit_" + kind + ("" if legacy else "_v2")
+        sql = f"select {name}('test',%s)"
+        batch = [good, broken]
+        queued = {item["id"] for item in batch}
+        # Legacy rolls back the batch on an internal fault. For v2 exercise a
+        # rejected envelope (P0001 / HTTP 400), then resend its members individually.
+        request = batch if legacy else {"items": batch}
+        try:
+            db.execute(sql, [Jsonb(request)]).fetchone()
+        except psycopg.Error as error:
+            if legacy:
+                assert error.sqlstate == "PT503"
+            else:
+                assert error.sqlstate == "P0001" and "bad_batch" in str(error)
+        else:
+            raise AssertionError("batch did not fail")
+        for item in batch:
+            try:
+                reply = db.execute(sql, [Jsonb([item])]).fetchone()[0]
+            except psycopg.Error as error:
+                assert legacy and error.sqlstate == "PT503" and item == broken
+                continue
+            if legacy:
+                queued.difference_update((reply["accepted"] + reply["refused"]) or [item["id"]])
+            else:
+                queued.difference_update(reply["accepted"])
+                if item == broken:
+                    assert reply["retry"] == [{"id": item["id"], "reason": "TEMPORARY_SERVER_ERROR"}]
+        assert queued == {broken["id"]}
+
+
 def exercise(uri):
     with psycopg.connect(uri, autocommit=True) as db:
+        schema = (HERE / "schema_v2.sql").read_text(encoding="utf-8")
+        migration = (HERE / "sync_v2_migration.sql").read_text(encoding="utf-8")
+        for kind in ("rides", "points"):
+            start = migration.index(f"create or replace function public.submit_{kind}_v2(")
+            grant = f"grant execute on function public.submit_{kind}(text, jsonb) to anon, authenticated;"
+            assert schema.count(migration[start:migration.index(grant, start) + len(grant)]) == 1
         db.execute(FIXTURES)
         for script in ('sync_v2_migration.sql', 'admin_order_migration.sql'):
             for _ in range(2):
@@ -71,7 +111,17 @@ def exercise(uri):
             raise AssertionError("upload conflict was ignored")
         ride = dict(id=str(uuid.uuid4()), started_at='now', visits=[dict(station_id=1, t='now')])
         broken = dict(ride, id='deadbeef-0000-4000-8000-000000000001')
-        submit = "select submit_rides('test',%s)"
+        submit = "select submit_rides_v2('test',%s)"
+        check_fallback(db, "rides", ride, broken)
+        for changes, reason in [
+            (dict(visits=[dict(station_id="bad", t="now")]), "INVALID_PAYLOAD"),
+            (dict(visits=[dict(station_id=1, t="invalid")]), "INVALID_TIME"),
+            (dict(started_at="invalid"), "INVALID_TIME"),
+        ]:
+            invalid = dict(ride, id=str(uuid.uuid4()), **changes)
+            reply = db.execute(submit, [Jsonb([invalid])]).fetchone()[0]
+            assert reply["rejected"] == [{"id": invalid["id"], "reason": reason}]
+            assert not reply["retry"] and not reply["accepted"]
         result = db.execute(submit, [Jsonb([ride, ride, broken, {'id': 'bad'}])]).fetchone()[0]
         assert result['version'] == 2 and result['accepted'] == [ride['id']]
         assert result['refused'] == ['bad'] and result['rejected'][0]['reason'] == 'INVALID_PAYLOAD'
@@ -99,15 +149,30 @@ def exercise(uri):
         assert db.execute("select sum(amount) from point_entry").fetchone()[0] == 3
         assert db.execute("select count(*) from awards").fetchone()[0] == 2
         db.execute("insert into mission_def values ('local',true,'game_right','daily',1,5)")
-        points = "select submit_points('test',%s)"
+        points = "select submit_points_v2('test',%s)"
+        db.execute("""create function fail_points() returns trigger language plpgsql as $$
+            begin
+                if new.source_id like 'quiz:deadbeef%' then
+                    raise sqlstate '22P02' using message = 'internal conversion failed';
+                end if;
+                return new;
+            end $$""")
+        db.execute("create trigger fail_points before insert on point_entry for each row execute function fail_points()")
+        failed = dict(event, id='deadbeef-0000-4000-8000-000000000002')
+        check_fallback(db, "points", event, failed)
         claim = dict(id=str(uuid.uuid4()), kind='mission', mission_id='local', at='now')
         bad = dict(event, id=str(uuid.uuid4()), at="invalid")
+        malformed = dict(event, id=str(uuid.uuid4()), amount="bad")
         denied = dict(event, id=str(uuid.uuid4()), amount=-1)
         for _ in range(2):
-            result = db.execute(points, [Jsonb([claim, bad, denied])]).fetchone()[0]
+            result = db.execute(points, [Jsonb([claim, bad, malformed, denied, failed])]).fetchone()[0]
             assert result['accepted'] == [claim['id']]
-            assert result['retry'] == [{'id': bad['id'], 'reason': 'TEMPORARY_SERVER_ERROR'}]
-            assert result['rejected'] == [{'id': denied['id'], 'reason': 'POLICY_DENIED'}]
+            assert result['retry'] == [{'id': failed['id'], 'reason': 'TEMPORARY_SERVER_ERROR'}]
+            assert result['rejected'] == [
+                {'id': bad['id'], 'reason': 'INVALID_TIME'},
+                {'id': malformed['id'], 'reason': 'INVALID_PAYLOAD'},
+                {'id': denied['id'], 'reason': 'POLICY_DENIED'},
+            ]
         assert db.execute("select sum(amount) from point_entry").fetchone()[0] == 8
         assert db.execute("select count(*) from metromax_sync.point_receipt").fetchone()[0] == 2
         db.execute("create or replace function is_administrator() returns boolean language sql as 'select false'")
@@ -118,7 +183,7 @@ def exercise(uri):
         else:
             raise AssertionError("unauthorized catalog access")
         db.execute((HERE / 'admin_order_rollback.sql').read_text())
-        print('PASS: v2, legacy mirror, isolated rollback, auth, concurrent retries and catalog ordering')
+        print('PASS: schema parity, legacy/v2 fallback, validation, internal faults, auth, concurrency and ordering')
 
 
 if __name__ == '__main__':
