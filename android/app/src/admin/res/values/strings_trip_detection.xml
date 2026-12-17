@@ -1,0 +1,20 @@
+<resources>
+    <string name="trip_detection_title">تحلیل تشخیص موقعیت</string>
+    <string name="trip_detection_stats">امتیاز مترو %1$d از ۱۰۰ • امتیاز BRT %2$d از ۱۰۰\nآنتن‌های دریافتی %3$d • شناخته‌شده %4$d\nقوی‌ترین سیگنال شناخته‌شده %5$s\nدقت موقعیت %6$s متر • قدمت %7$s ثانیه</string>
+    <string name="trip_detection_road">حرکت در مسیر BRT</string>
+    <string name="trip_detection_platform">موقعیت دقیق کنار سکوی روزمینی</string>
+    <string name="trip_detection_radio">آنتن اختصاصی مترو و افت کیفیت موقعیت</string>
+    <string name="trip_detection_wait">شواهد هنوز کافی نیست</string>
+    <string name="trip_detection_confirmed">تشخیص تأیید شد</string>
+    <string name="trip_detection_near_bus">نزدیک ایستگاه BRT</string>
+    <string name="trip_detection_missing">نامشخص</string>
+    <string name="trip_fix_excellent">عالی</string>
+    <string name="trip_fix_good">خوب</string>
+    <string name="trip_fix_fair">متوسط</string>
+    <string name="trip_fix_weak">ضعیف</string>
+    <string name="trip_fix_poor">بسیار ضعیف</string>
+    <string name="trip_fix_stale">قدیمی</string>
+    <string name="trip_fix_rejected">نامعتبر</string>
+    <string name="trip_last_mode">آخرین تشخیص قطعی %1$s • کیفیت موقعیت %2$s</string>
+    <string name="trip_detection_specific">آنتن‌های اختصاصی ایستگاه %1$d • سیم‌کارت‌های تأییدکننده %2$d</string>
+</resources>

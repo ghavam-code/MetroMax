@@ -53,6 +53,23 @@ internal class RideLegTransitions {
         return if (mixed.busReached(stop, fixTime, now, metroHeardAt)) mixed.start(stop) else null
     }
 
+    fun onNextLeg(station: Int): Boolean = way?.next?.stationIds?.contains(station) == true
+
+    /** The detector has already checked sustained movement, so no second GPS dwell is needed. */
+    fun confirmedBus(station: Int?): LegStart? {
+        val mixed = way ?: return null
+        val next = mixed.next ?: return null
+        if (next.mode != ir.metromax.model.TransitMode.BRT || station == null ||
+            station == next.toId || !onNextLeg(station)) return null
+        return if (mixed.ended(mixed.current.toId)) mixed.start(station) else null
+    }
+
+    /** The engine may have reached this platform before the independent dwell gate opened. */
+    fun confirmedMetro(station: Int): LegStart? {
+        val mixed = way ?: return null
+        return if (mixed.metroReached(station)) mixed.start(station) else null
+    }
+
     /** Takes a snapshot so applying the leg does not depend on later mutations of the cursor. */
     private fun WayLegs.start(from: Int? = null, transferFromId: Int? = null): LegStart {
         // Only the tracker and announcement skip passed stops. The display keeps the full route.

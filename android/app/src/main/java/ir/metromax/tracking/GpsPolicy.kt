@@ -15,6 +15,12 @@ import ir.metromax.sensors.GpsTracker
 class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     private val surface = SurfaceWatch()
     private val jam = GpsJamFilter()
+    private var observeRoadUntil = 0L
+
+    /** Do not cut a GPS burst short between the first two bus stops. */
+    fun observeRoad(now: Long) {
+        if (now >= observeRoadUntil) observeRoadUntil = now + ir.metromax.engine.detection.DetectionConfig.MAX_HOP_MS
+    }
 
     val isOn: Boolean get() = tracker.isOn
     val latest: GpsFix? get() = tracker.latest
@@ -26,7 +32,14 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     var fix: GpsFix? = null
         private set
 
-    fun read(): GpsFix? = jam.accept(raw).also { fix = it }
+    /** The receiver may advance while a scan runs. Record exactly what the filter inspected. */
+    var sample: GpsFix? = null
+        private set
+
+    fun read(): GpsFix? {
+        sample = raw
+        return jam.accept(sample).also { fix = it }
+    }
 
     /** Switches the receiver and returns a station when its approach warning is due. */
     fun afterScan(
@@ -44,7 +57,7 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
         val atSurface = tripOn && !brtRide && (surface.wanted(metro, estimate) || callFallback)
         // Survey (admin): the fix is recorded with every scan for the whole ride, to replay and tune the GPS's share later.
         tracker.setWanted(
-            surveyOn || atSurface || brtRide || brt.gpsWanted(
+            surveyOn || atSurface || brtRide || (tripOn && now < observeRoadUntil) || brt.gpsWanted(
                 now,
                 tracking = tripOn,
                 surveying = surveyOn,
@@ -55,10 +68,13 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     }
 
     /** Rearms the approach warning for the next trip. */
-    fun resetTrip() = surface.reset()
+    fun resetTrip() {
+        observeRoadUntil = 0L
+        surface.reset()
+    }
 
     fun stop() {
-        resetTrip(); jam.reset(); fix = null; tracker.stop()
+        resetTrip(); jam.reset(); fix = null; sample = null; tracker.stop()
     }
 
     fun release() = tracker.release()

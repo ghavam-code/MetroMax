@@ -3,14 +3,17 @@ package ir.metromax.ui.trip
 import ir.metromax.data.reference.ReferenceData
 import ir.metromax.planner.Place
 import ir.metromax.planner.PlannedWay
-import ir.metromax.planner.TripPlanner
+import ir.metromax.planner.RouteAlternatives
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** A single preview survives tab disposal. A different station pair never inherits the old itinerary. */
 internal class MixedPreview(private val scope: CoroutineScope) {
-    class Snapshot(val ref: ReferenceData, val from: Place, val to: Place, val way: PlannedWay?) {
+    class Snapshot(
+        val ref: ReferenceData, val from: Place, val to: Place, val way: PlannedWay?,
+        val metro: PlannedWay? = null, val bus: PlannedWay? = null,
+    ) {
         fun matches(data: ReferenceData, origin: Place, destination: Place) =
             ref === data && from == origin && to == destination
     }
@@ -26,11 +29,14 @@ internal class MixedPreview(private val scope: CoroutineScope) {
         if (latest.value?.matches(ref, from, to) == true && requested == minute && job?.isActive != true) return
         job?.cancel()
         job = scope.launch {
-            val way = withContext(Dispatchers.Default) {
-                TripPlanner(ref.network, ref.lineTimes).plan(from, to, clock.nowS)
+            val snapshot = withContext(Dispatchers.Default) {
+                val routes = RouteAlternatives(ref.network, ref.lineTimes)
+                val metro = routes.only(from, to, clock.nowS, ir.metromax.model.TransitMode.METRO)
+                val bus = routes.only(from, to, clock.nowS, ir.metromax.model.TransitMode.BRT)
+                Snapshot(ref, from, to, routes.preferred(from, to, clock.nowS, metro), metro, bus)
             }
             minute = requested
-            latest.value = Snapshot(ref, from, to, way)
+            latest.value = snapshot
         }
     }
 

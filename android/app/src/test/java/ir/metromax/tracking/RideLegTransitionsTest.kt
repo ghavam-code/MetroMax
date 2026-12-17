@@ -75,6 +75,19 @@ class RideLegTransitionsTest {
     }
 
     @Test
+    fun confirmedHandoverStartsAtObservedStopOnlyOnce() {
+        tracker.reset(Trip(140, 2, 5063, listOf(bus, metro)))
+        assertNull(tracker.confirmedMetro(999))
+        assertTrue(tracker.onNextLeg(141))
+        assertEquals(141, tracker.confirmedMetro(141)?.leg?.fromId)
+        assertNull(tracker.confirmedMetro(141))
+        tracker.reset(Trip(5062, 1, 142, listOf(metro, bus)))
+        assertNull(tracker.confirmedBus(999))
+        assertEquals(5063, tracker.confirmedBus(5063)?.leg?.fromId)
+        assertNull(tracker.confirmedBus(5063))
+    }
+
+    @Test
     fun onlyWalkingFromTheMetroNeedsAPlatformWait() {
         val longer = TripLeg(TransitMode.BRT, listOf(5064, 5063, 5062))
         val trip = Trip(5062, 1, 142, listOf(metro, longer))

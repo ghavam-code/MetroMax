@@ -34,6 +34,9 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
     val destinationName = network.stationById[active.destinationId]?.nameFa.orEmpty()
 
     TripHeading(destinationName) { confirmCancel(vm::cancelTrip) }
+    if (state.detection?.mode == null && state.transit == TransitMode.BRT && state.trackingOn) {
+        Text(stringResource(R.string.trip_detection_pending))
+    }
     state.estimate.trip?.let { BoardingHint(network, it) }
     val itinerary = state.mixedRoute
     if (itinerary != null && itinerary.legs == active.legs) {
@@ -50,9 +53,10 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
         guided?.let { WayPanel(it.way, network, ref.mapPlane, it.from, it.to) }
         return
     }
-    val mixed = destination != null && !isMetroOnly(network, origin, destination)
+    val mixed = destination != null && (!isMetroOnly(network, origin, destination) ||
+        guided?.way?.rides?.any { network.lineById[it.lineId]?.mode == TransitMode.BRT } == true)
     if (mixed) Text(
-        stringResource(R.string.trip_final_destination, destination?.name.orEmpty()),
+        stringResource(R.string.trip_final_destination, destination.name),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -74,15 +78,21 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
         else JourneyTimeline(times, network, state.estimate.stationId, walking = state.walk.walking)
         RouteModeButton(route.summary, route.toggle)
     }
-    if (mixed && destination != null) {
+    if (mixed) {
         // Where to go and which stations to take, whole way: from the station the train is at (else from the start).
         val from =
             state.estimate.stationId?.let { id -> network.stationById[id]?.let(::placeOfStation) }
-                ?: origin
+                ?: guided?.from ?: origin
         if (from != null) {
-            val planner = remember(network, ref.lineTimes) { TripPlanner(network, ref.lineTimes) }
-            val way =
-                remember(from, destination, nowS / 60) { planner.plan(from, destination, nowS) }
+            val selected = guided?.takeIf { it.way.rides.isNotEmpty() }
+            val fallback = androidx.compose.runtime.produceState<ir.metromax.planner.PlannedWay?>(
+                null, from, destination, selected, nowS / 60
+            ) {
+                if (selected == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    TripPlanner(network, ref.lineTimes).plan(from, destination, nowS)
+                }
+            }
+            val way = selected?.way ?: fallback.value
             if (way != null) {
                 RoutePlanView(
                     way, network, nowS, tracked = when {
@@ -92,7 +102,7 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
                 }
                 )
                 // The map of a mixed way sits under the suggested route.
-                WayPanel(way, network, ref.mapPlane, from, destination)
+                WayPanel(way, network, ref.mapPlane, selected?.from ?: from, destination)
             }
         }
     }

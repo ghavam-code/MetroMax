@@ -1,0 +1,14 @@
+<resources>
+    <string name="trip_corrected_mode">وسیلهٔ سفر تغییر کرد. مسیر از این ایستگاه دوباره محاسبه شد.</string>
+    <string name="trip_metro_closed">در این ساعت قطار مناسب برای ادامهٔ مسیر وجود ندارد</string>
+    <string name="trip_metro_unknown">برنامهٔ حرکت این مسیر کامل نیست</string>
+    <string name="trip_bus_option">مسیر مترو را نگه دارید یا با BRT مسیریابی کنید. مسیر BRT با فرض سرویس شبانه‌روزی محاسبه می‌شود.</string>
+    <string name="trip_no_bus_option">مسیر جایگزین با BRT پیدا نشد. برنامهٔ حرکت مترو را در ایستگاه بررسی کنید.</string>
+    <string name="trip_choose_bus">مسیریابی با BRT</string>
+    <string name="trip_keep_metro">حفظ مسیر مترو</string>
+    <string name="trip_detection_pending">در حال بررسی موقعیت؛ مسیر فعلی حفظ شده است.</string>
+    <string name="trip_choice_default">پیشنهادی</string>
+    <string name="trip_choice_metro">مترو</string>
+    <string name="trip_choice_bus">بی‌آرتی</string>
+    <string name="trip_choice_minutes">%1$s • %2$d دقیقه</string>
+</resources>

@@ -77,6 +77,15 @@ class PipelineTest(unittest.TestCase):
         path.write_text(json.dumps(doc), encoding="utf-8")
         return intake.import_file(self.conn, path)
 
+    def test_survey_street_radio_is_archived_but_not_trained(self):
+        start = 1_797_439_581_547
+        scans = ride(start, [(1, [cell(42)])])
+        sample = session("street", start, scans, mode="survey")
+        sample["events"] = [{"type": "detection_v1", "t": start, "detail": "raw_only=true mode=BRT"}]
+        result = self.submit(export_doc("survey-phone", [sample]))
+        self.assertEqual(len(scans) - 1, result.cells)
+        self.assertEqual(len(scans), result.scans)
+
     def test_rejects_malformed_records_before_writing(self):
         valid_scan = {"t": T0, "cells": [cell(1001)]}
         valid = session("first", T0, [valid_scan])

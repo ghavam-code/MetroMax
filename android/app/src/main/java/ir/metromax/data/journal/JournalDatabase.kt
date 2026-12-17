@@ -64,9 +64,11 @@ interface JournalDao {
     suspend fun sessionsThatArrived(): List<String>
 
     @Transaction
-    suspend fun insertScanWithCells(scan: ScanEntity, cells: List<ScanCellEntity>): Long {
+    suspend fun insertScanWithCells(scan: ScanEntity, cells: List<ScanCellEntity>, diagnostic: EventEntity?): Long {
         val id = insertScan(scan)
         insertCells(cells.map { it.copy(scanId = id) })
+        // A crash cannot leave street radio without its training exclusion.
+        if (diagnostic != null) insertEvent(diagnostic)
         return id
     }
 

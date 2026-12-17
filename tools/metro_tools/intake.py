@@ -156,6 +156,9 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
             )
             result.sessions += 1
 
+            # Keep full street radio in the original recording, outside the metro training tables.
+            raw_only = {e.get("t") for e in s.get("events") or []
+                        if e.get("type") == "detection_v1" and str(e.get("detail")).startswith("raw_only=true ")}
             for scan in s.get("scans") or []:
                 t = _int_or_none(scan.get("t"))
                 if t is None or not started - 60_000 <= t <= limit:
@@ -163,7 +166,7 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
                     continue
                 # Scans without any cell are kept: they show where coverage ends (and tell a
                 # dead zone apart from a phone that stopped scanning).
-                cells = [c for c in map(_clean_cell, scan.get("cells") or []) if c]
+                cells = [] if t in raw_only else [c for c in map(_clean_cell, scan.get("cells") or []) if c]
                 pressure = scan.get("pressure")
                 pressure = float(pressure) if isinstance(pressure, (int, float)) and 300 < pressure < 1100 else None
                 level = scan.get("motion_level")

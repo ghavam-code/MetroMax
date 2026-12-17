@@ -20,7 +20,6 @@ import ir.metromax.engine.BrtTracker
 import ir.metromax.engine.CallDisruption
 import ir.metromax.engine.CallGpsFallback
 import ir.metromax.engine.EngineEvent
-import ir.metromax.engine.EngineUpdate
 import ir.metromax.engine.Estimate
 import ir.metromax.engine.TrackingEngine
 import ir.metromax.engine.Trip
@@ -101,7 +100,8 @@ class TrackingService : LifecycleService(), RideHost {
 
     /** A mixed way (bus and metro) followed leg by leg; null for a trip on one of them. */
     private val legs = RideLegTransitions()
-    private val arbiter = ModeArbiter()
+    private lateinit var detector: ir.metromax.engine.detection.TransitModeDetector
+    private val rerouting = AutomaticRerouting()
     override var reference: ReferenceData? = null
         private set
     override var settings = AppSettings()
@@ -311,6 +311,7 @@ class TrackingService : LifecycleService(), RideHost {
             TrackingMode.TRIP -> tripOn = true
             TrackingMode.SURVEY -> surveyOn = true
         }
+        if (surveyOn) gps.tracker.setWanted(true)
         if (loopJob?.isActive == true) {
             lifecycleScope.launch { applyFeatures() }
             return
@@ -331,6 +332,7 @@ class TrackingService : LifecycleService(), RideHost {
                 return@launch
             }
             reference = ref
+            detector = ir.metromax.engine.detection.TransitModeDetector(ref.metro, ref.brt, ref.knowledge)
             // The metro alone, exactly as before BRT existed; the BRT in an engine of its own.
             val eng = TrackingEngine(ref.metro, ref.knowledge)
             ref.brt?.let { brt.start(it) }
@@ -339,6 +341,7 @@ class TrackingService : LifecycleService(), RideHost {
             pressure.start()
             wakeLock.acquire()
             safely("open session") { rideLog.openIfNeeded() }
+            if (rideLog.sessionId != null) gps.tracker.setWanted(true)
             logStart(ref.dataVersion, ref.knowledge.servingCellCount)
             controller.publish {
                 TrackingState(
@@ -409,6 +412,7 @@ class TrackingService : LifecycleService(), RideHost {
         // A new trip (or another city): the GPS stand-in of a call starts afresh, on the current network.
         callGps = null
         if (trip == null) {
+            rerouting.reset()
             if (currentEstimate()?.trip != null) rideLog.log(EventType.TRIP_CLEARED)
             eng.clearTrip()
             brtRide = null
@@ -500,19 +504,6 @@ class TrackingService : LifecycleService(), RideHost {
         return true
     }
 
-    /** Hands metro events over to the next tracker after a confirmed stop on its leg. */
-    private fun metroTookOver(update: EngineUpdate, eng: TrackingEngine): Boolean {
-        val ref = reference ?: return false
-        val next = legs.metroReached(update.events) ?: return false
-        rideLog.log(
-            EventType.TRIP_SET,
-            next.trip.originId,
-            detail = "metro_took_over leg=${next.number}"
-        )
-        ringAndStartLeg(next, eng, ref)
-        return true
-    }
-
     /** Change notice with the alarm sound, then the next leg's tracker (same as a formal leg end). */
     private fun ringAndStartLeg(
         next: RideLegTransitions.LegStart,
@@ -523,16 +514,6 @@ class TrackingService : LifecycleService(), RideHost {
         events.ringLegTransfer(ref.network, from, next.leg, next.finalDestination)
         val platform = next.transferFromId?.let { ref.network.stationById[it] ?: ref.brt?.stationById?.get(it) }
         startLeg(next, eng, ref, platform)
-    }
-
-    /**
-     * On a BRT ride only the next metro leg's stops may be named by cells (early mixed handover); a pure bus
-     * ride passes an empty set so street cells never move the metro belief (owner, Dec 2026).
-     */
-    private fun brtCellStations(): Set<Int> {
-        val route = legs.route ?: return emptySet()
-        val next = route.legs.getOrNull(route.active + 1) ?: return emptySet()
-        return if (next.mode == TransitMode.METRO) next.stationIds.toSet() else emptySet()
     }
 
     /** The GPS stands in for the stations: a trip on the metro (not a bus leg), in a call that keeps the cells away. */
@@ -576,23 +557,31 @@ class TrackingService : LifecycleService(), RideHost {
         }
         // The receiver's fix, unless it is jammed.
         val fix = gps.read()
-        // A BRT trip is placed by GPS alone; the metro engine may only hear cells of the next metro leg (or none).
+        val raw = gps.sample
+        val now = snapshot.timeMillis
+        val brtStop = brt.nearStop(fix, now)
+        val active = controller.trip.value
+        val pressureHpa = pressure.latestHpa
+        val decision = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            detector.observe(snapshot, raw, fix, brtStop?.first, pressureHpa)
+        }
+        if (active != null && decision.mode == TransitMode.BRT) gps.observeRoad(now)
+        // Independent evidence can open a metro station outside the planned transfer.
         val ride = brtRide
         val update = eng.onScan(
             snapshot,
             surfaceFix = fix,
-            cellStations = if (ride != null) brtCellStations() else null,
+            cellStations = if (ride == null) null else if (decision.confirmed && decision.mode == TransitMode.METRO)
+                setOfNotNull(decision.station) else emptySet(),
         )
-        val now = snapshot.timeMillis
         val rideUpdate = ride?.onFix(fix, System.currentTimeMillis())
         if (update.estimate.knownServing > 0) brt.metroHeardAt = now
-        val brtStop = brt.nearStop(fix, now)
         gps.afterScan(
             reference?.metro,
             update.estimate,
             now,
             tripOn,
-            surveyOn,
+            surveyOn || rideLog.sessionId != null,
             surveyOnBrtLine,
             brtRide = ride != null,
             callFallback = callFallbackOn(ride)
@@ -610,29 +599,46 @@ class TrackingService : LifecycleService(), RideHost {
         // Recorded per scan: the radio's standing/moving (the train), nothing from step sensors.
         val reading = MotionReading(update.estimate.motion, null, 0L)
         checks.expireFeedback()
-        // Recorded as the receiver gave it, so a jammed stretch can be looked at later.
-        // On a BRT ride the cells are not kept (owner, Dec 2026: street cells must never teach the metro), only the fixes.
-        val recorded = scans.record(
-            if (ride != null) snapshot.copy(cells = emptyList()) else snapshot,
-            reading, pressure.latestHpa, update.estimate, gps.raw
-        )
-        // On a BRT ride (GPS alone) a fix off by more than 400 m, or one the jam filter refuses, is said on the board.
-        val raw = gps.raw
         val problem = scans.problem(locationOn, snapshot)
             ?: TrackingProblem.GPS_POOR.takeIf { ride != null && raw != null && (raw.accuracyM > GPS_POOR_M || fix == null) }
-        // A mixed way whose bus part the metro has taken over: from now on the metro's engine speaks.
+        // RideLog opens recording sessions only for the admin edition.
+        val recorded = scans.record(
+            snapshot,
+            reading, pressureHpa, rideUpdate?.estimate ?: update.estimate, raw,
+            decision, ride != null || surveyOnBrtLine, problem,
+        )
+        if (controller.trip.value !== active || !controller.state.value.running) return
         val ref = reference
-        val busLeg = if (ride == null && ref?.brt != null) {
-            legs.busReached(brtStop?.first, fix?.timeMillis, now, brt.metroHeardAt)
+        if (active != null && tripOn && !alarm.isRinging && ref != null &&
+            rerouting.correct(active, decision, ride != null, legs.route, ref,
+                (application as MetroApp).container.session.tripSession, controller, now)
+        ) {
+            val station = decision.station ?: return
+            if (decision.mode == TransitMode.METRO) eng.confirmDetected(station)
+            controller.publish {
+                it.copy(detection = decision, recordedScans = it.recordedScans + if (recorded) 1 else 0)
+            }
+            rideLog.log(EventType.TRANSIT_MODE, station, detail = "rerouted=${decision.mode}")
+            arrivals.onCorrection(ref.network, station, settings)
+            return
+        }
+        if (controller.trip.value !== active || !controller.state.value.running) return
+        val busLeg = if (ride == null && ref?.brt != null && decision.mode == TransitMode.BRT && decision.confirmed) {
+            legs.confirmedBus(brtStop?.first)
         } else null
         if (busLeg != null && ref != null) {
             ringAndStartLeg(busLeg, eng, ref)
-        } else if (ride != null && metroTookOver(
-                update,
-                eng
-            )
-        ) events.handle(update.events.filter { it is EngineEvent.Arrived })
-        else events.handle(rideUpdate?.events ?: update.events)
+        } else if (ride != null && decision.confirmed && decision.mode == TransitMode.METRO &&
+            decision.station != null && legs.onNextLeg(decision.station)) {
+            val arrivalsHere = eng.confirmDetected(decision.station).ifEmpty {
+                update.events.filterIsInstance<EngineEvent.Arrived>().filter { it.stationId == decision.station }
+            }
+            val next = legs.confirmedMetro(decision.station)
+            if (next != null && ref != null) {
+                ringAndStartLeg(next, eng, ref)
+                events.handle(arrivalsHere)
+            }
+        } else events.handle(rideUpdate?.events ?: update.events)
         // In a call that keeps the cells from being read: a station ahead within 400 m of the fix is announced.
         placeByGpsInCall(eng, brtRide, fix, now)
         events.tick(now)
@@ -647,9 +653,9 @@ class TrackingService : LifecycleService(), RideHost {
         val info = schedule.info(estimate)
         controller.publish {
             it.withScan(
-                estimate, snapshot, reading, steps, pressure.latestHpa, problem,
+                estimate, snapshot, reading, steps, pressureHpa, problem,
                 info, recorded, transit, gps.isOn, gps.latest, brtStop.takeUnless { brtRide?.awaitingBus == true },
-            )
+            ).copy(detection = decision)
         }
         refreshNotification()
     }
@@ -657,7 +663,7 @@ class TrackingService : LifecycleService(), RideHost {
     /** The wait between two scans: the user's interval, longer while the metro is silent (see [ScanPacer]). */
     private fun nextIntervalMs(): Long =
         // A BRT trip is followed at the full pace: out of the metro's reach is where it lives.
-        if (brtRide != null) settings.scanIntervalSeconds * 1000L else scanInterval.next(
+        if (brtRide != null || rideLog.sessionId != null) settings.scanIntervalSeconds * 1000L else scanInterval.next(
             settings.scanIntervalSeconds * 1000L,
             leftMetro.silentMs(SystemClock.elapsedRealtime())
         ) { seconds ->
@@ -701,6 +707,7 @@ class TrackingService : LifecycleService(), RideHost {
             if (loopJob?.isActive != true) return
             rideLog.mode = sessionMode()
             rideLog.openIfNeeded()
+            if (rideLog.sessionId != null) gps.tracker.setWanted(true)
             if (loopJob?.isActive != true) {
                 rideLog.closeForModeSwitch()
                 return
@@ -734,7 +741,7 @@ class TrackingService : LifecycleService(), RideHost {
                 controller.clearTrip()
                 brtRide = null
                 events.reset(); leftMetro.reset(); checks.reset(); recorder.end()
-                gps.stop()
+                if (!surveyOn) gps.stop()
             }
 
             TrackingMode.SURVEY -> {
@@ -792,7 +799,7 @@ class TrackingService : LifecycleService(), RideHost {
         calls.reset()
         callGps = null
         gps.stop()
-        arbiter.reset()
+        rerouting.reset()
         brt.reset()
         tripOn = false; surveyOn = false; surveyOnBrtLine = false
         schedule.reset()

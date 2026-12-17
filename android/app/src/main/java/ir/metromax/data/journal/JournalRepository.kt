@@ -41,6 +41,7 @@ class JournalRepository(private val dao: JournalDao) {
         pressure: Float?,
         estimate: Estimate? = null,
         gps: GpsFix? = null,
+        diagnostic: EventEntity? = null,
     ) {
         val scan = ScanEntity(
             sessionId = sessionId,
@@ -65,7 +66,7 @@ class JournalRepository(private val dao: JournalDao) {
                 arfcn = it.arfcn, rsrp = it.rsrp, rsrq = it.rsrq,
             )
         }
-        dao.insertScanWithCells(scan, cells)
+        dao.insertScanWithCells(scan, cells, diagnostic)
     }
 
     suspend fun event(

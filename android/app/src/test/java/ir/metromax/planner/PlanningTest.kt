@@ -122,10 +122,10 @@ class TripPlannerTest {
     }
 
     @Test
-    fun aBrtLineThatDoesNotRunAtNightIsNotUsed() {
+    fun brtUsesNightHeadwayEvenWithLegacyDaytimeHours() {
         val night = LineTiming("b", 100, 240, 240, firstS = 6 * 3600, lastS = 22 * 3600)
         val p = TripPlanner(network, mapOf("b" to night))
-        assertNull(p.plan(at(1), at(13), 23 * 3600 + 1800))
+        assertNotNull(p.plan(at(1), at(13), 23 * 3600 + 1800))
         assertNotNull(p.plan(at(1), at(13), noon))
     }
 

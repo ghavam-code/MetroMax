@@ -157,7 +157,11 @@ class TripPlanner(
     private enum class Kind { BOARD, RIDE, ALIGHT, WALK }
     private class Edge(val to: State, val cost: Int, val kind: Kind, val meters: Int = 0)
 
-    fun plan(from: Place, to: Place, nowS: Int): PlannedWay? {
+    /** Mode-restricted searches allow walking at either end without boarding another network. */
+    fun plan(
+        from: Place, to: Place, nowS: Int,
+        only: TransitMode? = null, boardHere: Boolean = false,
+    ): PlannedWay? {
         val entry = access(from)
         val exit = access(to)
         if (entry.isEmpty() || exit.isEmpty()) return null
@@ -187,6 +191,8 @@ class TripPlanner(
                 }
             }
             for (e in edges(state, nowS)) {
+                if (boardHere && state !in prev && e.kind == Kind.WALK) continue
+                if (only != null && e.kind == Kind.BOARD && network.lineById[e.to.line]?.mode != only) continue
                 val bus =
                     e.kind == Kind.BOARD && network.lineById[e.to.line]?.mode == TransitMode.BRT
                 val c = (cost.first + e.cost) to (cost.second + if (bus) 1 else 0)
@@ -235,12 +241,11 @@ class TripPlanner(
         }
     }
 
-    /** Wait for a vehicle of [lineId]; null when none runs now (a daytime-only line at night). */
+    /** BRT runs all day, with a different night headway. */
     private fun wait(lineId: String, nowS: Int): Int? {
         val timing = lineTimes[lineId]
         return if (network.lineById[lineId]?.mode == TransitMode.BRT) {
-            if (timing == null) config.defaultBrtWaitS else timing.takeIf { it.runsAt(nowS) }
-                ?.waitAt(nowS)
+            timing?.waitAt(nowS) ?: config.defaultBrtWaitS
         } else config.metroWaitS
     }
 

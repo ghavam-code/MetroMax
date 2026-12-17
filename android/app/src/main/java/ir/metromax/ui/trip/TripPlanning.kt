@@ -55,7 +55,8 @@ internal fun TripPlanning(
     // Every visit starts on "one station before" (owner, Dec 2026).
     LaunchedEffect(Unit) { vm.updateSettings { it.copy(alarmStopsBefore = DEFAULT_STOPS_BEFORE) } }
     val locatedByMetro =
-        state.trackingOn && state.estimate.knownServing > 0 && state.estimate.stationId != null
+        state.trackingOn && state.estimate.knownServing > 0 && state.estimate.stationId != null &&
+            state.detection?.mode != TransitMode.BRT
     val context = LocalContext.current
     var problem by remember(places.origin, places.destination) { mutableStateOf<Int?>(null) }
     val automatic =
@@ -74,9 +75,11 @@ internal fun TripPlanning(
     if (canTrack) TripAlarmSettings(vm, settings.alarmStopsBefore)
 
     val network = ref.network
-    val origin =
-        places.planningOrigin(state.estimate.stationId?.takeIf { locatedByMetro }
-            ?.let(network.stationById::get)?.let(::placeOfStation) ?: automatic)
+    val accurate = automatic?.takeIf {
+        state.detection?.quality?.let { it >= ir.metromax.engine.detection.GpsQuality.GOOD } == true
+    }
+    val origin = places.planningOrigin(accurate ?: state.estimate.stationId?.takeIf { locatedByMetro }
+        ?.let(network.stationById::get)?.let(::placeOfStation) ?: automatic)
     val destination = places.destination
     val autoStart = canTrack && places.origin == null && destination != null
     val gate = rememberPermissionGate { problem = R.string.trip_start_needs_gps }
@@ -327,7 +330,7 @@ private fun MixedTripStart(
         vm.mixedPreview.refresh(ref, from, destination, route)
     }
     val current = preview?.takeIf { it.matches(ref, from, destination) } ?: return
-    val way = current.way
+    val way = choosePreview(current, !places.awaitsAutomaticOriginFor(destination) || !canTrack)
     if (way == null) {
         Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
         FavouriteTripsPanel(vm, ref)
@@ -361,7 +364,7 @@ private fun MixedTripStart(
             rideButton(stringResource(R.string.trip_start_brt), true) {
                 start(
                     busStop.id,
-                    originId,
+                    originId?.takeIf { it in way.rides.first().stations },
                     guided(),
                     emptyList()
                 )

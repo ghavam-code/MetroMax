@@ -119,6 +119,7 @@ fun SurveyScreen(vm: MainViewModel) {
                         persianDigits(state.marks)
                     )
                 )
+                DetectionDiagnostics(state, network)
                 // The GPS is recorded with every scan of a survey (GpsPolicy): show whether there is a fix now.
                 val fix =
                     state.gps?.takeIf { state.gpsOn && System.currentTimeMillis() - it.timeMillis < 10_000 }

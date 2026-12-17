@@ -110,6 +110,7 @@ class GpsTracker(private val context: Context) {
             lat = latitude, lon = longitude,
             accuracyM = if (hasAccuracy()) accuracy else Float.MAX_VALUE,
             speedMps = if (hasSpeed()) speed else null,
+            bearing = if (hasBearing()) bearing else null,
         )
     }
 

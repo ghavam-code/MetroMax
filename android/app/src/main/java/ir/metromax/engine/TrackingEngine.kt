@@ -389,6 +389,9 @@ class TrackingEngine(
      */
     fun confirmByGps(stationId: Int): List<EngineEvent> = place(stationId, byUser = false)
 
+    /** Independent radio/GPS confirmation must not be stored as a manual survey mark. */
+    fun confirmDetected(stationId: Int): List<EngineEvent> = place(stationId, byUser = false)
+
     private fun place(stationId: Int, byUser: Boolean): List<EngineEvent> {
         belief.pin(stationId)
         candidate = stationId

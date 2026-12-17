@@ -37,6 +37,8 @@ object CellInfoMapper {
             // Some modems put ASU or garbage here (e.g. +13 for WCDMA neighbours).
             rsrp = raw.rsrp?.takeIf { it in SIGNAL_DBM_RANGE }, rsrq = raw.rsrq,
             ageMs = ageMs(info),
+            rssi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && info is CellInfoLte)
+                info.cellSignalStrength.rssi.valid()?.takeIf { it in SIGNAL_DBM_RANGE } else null,
         )
     }
 

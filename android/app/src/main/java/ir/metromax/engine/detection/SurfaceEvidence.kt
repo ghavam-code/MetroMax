@@ -1,0 +1,18 @@
+package ir.metromax.engine.detection
+
+import ir.metromax.model.GpsFix
+import ir.metromax.model.MetroNetwork
+import ir.metromax.model.distanceM
+
+/** A parallel bus lane must not displace a train at a known surface platform. */
+internal class SurfaceEvidence(network: MetroNetwork) {
+    private val outdoor = network.routes.flatMap { it.surfaceStationIds }.toSet()
+    private val platforms = network.stations.filter {
+        (it.surface || it.id in outdoor) && it.lat != null && it.lon != null
+    }
+
+    /** Returns the closest platform inside the uncertainty gate. */
+    fun near(fix: GpsFix): Int? = platforms.map { station ->
+        station.id to distanceM(fix.lat, fix.lon, station.lat!!, station.lon!!)
+    }.minByOrNull { it.second }?.takeIf { it.second <= DetectionConfig.PLATFORM_M }?.first
+}

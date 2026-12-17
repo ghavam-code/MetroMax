@@ -26,6 +26,7 @@ data class TrackingState(
     val sessionId: String? = null,
     val estimate: Estimate = Estimate.Empty,
     val snapshot: RadioSnapshot? = null,
+    val detection: ir.metromax.engine.detection.DetectionDecision? = null,
     /** Train standing/moving, from the radio (never the accelerometer); level = walking cadence. */
     val motion: MotionReading = MotionReading.Unknown,
     /** The user walking (getting on, changing lines, getting off). */
@@ -55,7 +56,7 @@ data class TrackingState(
     val passedStationIds: List<Int> = emptyList(),
     /** Notes the user wrote during this session. */
     val notes: Int = 0,
-    /** Metro or BRT, chosen by [ModeArbiter]. */
+    /** Active tracker. The independent evidence is available in [detection]. */
     val transit: TransitMode = TransitMode.METRO,
     /** The receiver is on (BRT, or out of reach of the metro's cells). */
     val gpsOn: Boolean = false,

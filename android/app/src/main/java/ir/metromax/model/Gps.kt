@@ -12,6 +12,7 @@ data class GpsFix(
     val accuracyM: Float,
     /** Ground speed in m/s, when the receiver reports one. */
     val speedMps: Float? = null,
+    val bearing: Float? = null,
 )
 
 /** Distance in metres; an equirectangular approximation, exact enough within a city. */

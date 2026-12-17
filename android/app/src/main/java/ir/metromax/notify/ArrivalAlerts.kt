@@ -154,6 +154,13 @@ class ArrivalAlerts(
             Notifications.ID_REMINDER
         )
 
+    /** A corrected route keeps the destination alarm separate from this informational notice. */
+    fun onCorrection(network: MetroNetwork, stationId: Int, settings: AppSettings) {
+        val station = network.stationById[stationId] ?: return
+        notice(network, stationId, station.nameFa, context.getString(R.string.trip_corrected_mode),
+            settings, Notifications.ID_REMINDER)
+    }
+
     /** A short word about the ride (not an arrival): notification, vibration, sound and the banner. */
     private fun notice(
         network: MetroNetwork,

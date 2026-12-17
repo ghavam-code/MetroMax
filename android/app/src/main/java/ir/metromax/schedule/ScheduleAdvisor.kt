@@ -295,17 +295,7 @@ class ScheduleAdvisor(
         val onBoard = ride?.onBoard == true
         val wait = if (onBoard) 0 else t.waitAt(readyS)
         val depart = readyS + wait
-        if (!onBoard && !t.runsAt(depart)) return LegEta(
-            t.lineId,
-            route,
-            from,
-            to,
-            null,
-            null,
-            null,
-            null,
-            false
-        )
+        // BRT uses the night headway even where the imported hours still describe daytime service.
         val hop = LineTiming.blendedHop(t.hopS, ride?.measuredHopsS.orEmpty())
         // On board between stations: part of the first hop is already behind.
         val behind = if (onBoard) (ride?.sinceDepartS ?: 0).coerceIn(0, hop) else 0

@@ -26,6 +26,36 @@ class MixedRouteAuditTest {
     }
 
     @Test
+    fun towhidStreetAndModafeanPlatformPreferMetroToAzadegan() {
+        val ref = ReplayTest().loadReferenceForTmp()
+        val net = ref.network
+        fun place(id: Int) = net.stationById.getValue(id).let { Place(it.nameFa, it.lat!!, it.lon!!, id) }
+        val destination = place(101)
+        val now = 20 * 3600 + 16 * 60
+        val routes = ir.metromax.planner.RouteAlternatives(net, ref.lineTimes)
+        val street = place(5080).copy(stationId = null)
+        val chosen = requireNotNull(routes.preferred(street, destination, now))
+        assertEquals(132, chosen.rides.first().stations.first())
+        assertEquals(101, chosen.rides.last().stations.last())
+        val corrected = requireNotNull(TripPlanner(net, ref.lineTimes).plan(place(132), destination, now, boardHere = true))
+        assertEquals(132, corrected.rides.first().stations.first())
+        assertEquals(101, corrected.rides.last().stations.last())
+        val night = requireNotNull(routes.only(street, destination, 0, TransitMode.BRT))
+        assertTrue(night.rides.all { net.lineById[it.lineId]?.mode == TransitMode.BRT })
+        val original = Trip(night.rides.last().stations.last(), 2, 5080)
+        val guided = ir.metromax.planner.GuidedWay(1, street, destination, night)
+        val reroute = ir.metromax.tracking.AutomaticRerouting()
+        for (station in listOf(132, 21, 35, 133, 135, 136, 94, 97)) {
+            val result = requireNotNull(reroute.correctedRoute(original, station, ref, guided, 1_797_439_581_547L))
+            assertEquals(station, result.first.originId)
+            assertEquals(101, result.first.destinationId)
+            assertEquals(2, result.first.alarmStopsBefore)
+            assertEquals(destination, result.second.to)
+            assertEquals(TransitMode.METRO, net.lineById[result.second.way.rides.first().lineId]?.mode)
+        }
+    }
+
+    @Test
     fun gpsPointAtAemmeAtharStartsWithBusBeforeMetroToAzadegan() {
         val ref = ReplayTest().loadReferenceForTmp()
         val network = ref.network

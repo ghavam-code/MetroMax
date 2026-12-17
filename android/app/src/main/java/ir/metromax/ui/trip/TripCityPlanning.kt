@@ -8,7 +8,7 @@ import ir.metromax.model.City
 import ir.metromax.planner.GuidedWay
 import ir.metromax.planner.OfflineRoute
 import ir.metromax.planner.TripCityDecision
-import ir.metromax.planner.TripPlanner
+import ir.metromax.planner.RouteAlternatives
 import ir.metromax.schedule.TehranClock
 import ir.metromax.sensors.GpsTracker
 import ir.metromax.sensors.TripCityLocation
@@ -139,7 +139,7 @@ internal class TripCityPlanning(
                     if (city == null || ref?.city != city) return@collectLatest
                     val now = System.currentTimeMillis()
                     val way = withContext(Dispatchers.Default) {
-                        TripPlanner(ref.network, ref.lineTimes).plan(
+                        RouteAlternatives(ref.network, ref.lineTimes).preferred(
                             from,
                             to,
                             TehranClock.secondOfDay(now)

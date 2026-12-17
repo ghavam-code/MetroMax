@@ -60,18 +60,30 @@ class ScanJournal(
         reading: MotionReading,
         pressureHpa: Float?,
         estimate: Estimate,
-        fix: GpsFix?
+        fix: GpsFix?,
+        decision: ir.metromax.engine.detection.DetectionDecision? = null,
+        bus: Boolean = false,
+        problem: TrackingProblem? = null,
     ): Boolean {
         val session = rideLog.sessionId ?: return false
         rideLog.observe(snapshot, estimate)
         return runCatching {
+            val diagnostic = decision?.let {
+                val screen = context.getSystemService(android.os.PowerManager::class.java).isInteractive
+                val detail = DetectionJournal.detail(decision, snapshot, fix, screen, bus, problem?.name)
+                ir.metromax.data.journal.EventEntity(
+                    sessionId = session, type = DetectionJournal.TYPE, stationId = decision.station,
+                    detail = detail, t = snapshot.timeMillis
+                )
+            }
             journal.record(
                 session,
                 snapshot,
                 reading,
                 pressureHpa,
                 estimate,
-                fix
+                fix,
+                diagnostic
             )
         }
             .onFailure { Log.e(TAG, "journal write failed", it) }

@@ -220,13 +220,13 @@ class BrtTest {
     }
 
     @Test
-    fun daytimeOnlyLineHasNoBusAtNight() {
+    fun legacyDaytimeMetadataDoesNotDisableNightBusAdvice() {
         val timing = LineTiming("brt-7", 100, 360, 360, firstS = 6 * 3600, lastS = 22 * 3600 + 1800)
         assertTrue(timing.runsAt(12 * 3600))
         assertFalse(timing.runsAt(23 * 3600 + 1800))
         val advisor =
             ScheduleAdvisor(network, Timetable.Empty, lineTimes = mapOf("brt-7" to timing))
-        assertTrue(
+        assertFalse(
             advisor.journey(
                 network.plan(5001, 5003)!!,
                 null,

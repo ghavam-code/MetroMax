@@ -3,6 +3,7 @@ package ir.metromax.ui.trip
 import android.app.Application
 import android.os.SystemClock
 import ir.metromax.R
+import ir.metromax.engine.detection.GpsQuality
 import ir.metromax.data.reference.ReferenceData
 import ir.metromax.engine.Trip
 import ir.metromax.engine.TripLeg
@@ -10,7 +11,7 @@ import ir.metromax.model.RecentFix
 import ir.metromax.planner.GuidedWay
 import ir.metromax.planner.Place
 import ir.metromax.planner.TripCityDecision
-import ir.metromax.planner.TripPlanner
+import ir.metromax.planner.RouteAlternatives
 import ir.metromax.schedule.TehranClock
 import ir.metromax.sensors.GpsTracker
 import ir.metromax.sensors.TripCityLocation
@@ -70,7 +71,7 @@ internal class AutomaticTripSearch(
                         val now = System.currentTimeMillis()
                         val fixes = listOfNotNull(receiver.latest, tracking.value.gps) +
                                 withContext(Dispatchers.IO) { receiver.lastKnownOrigins() }
-                        val location = cityLocation.find(fixes, now)
+                        val location = cityLocation.find(fixes.filter { GpsQuality.of(it, now) >= GpsQuality.POOR }, now)
                         val decision =
                             TripCityDecision.forTrip(ref.city, location?.city, null, destination)
                         if (!isCurrent(ref, destination)) break
@@ -84,17 +85,21 @@ internal class AutomaticTripSearch(
                         }
                         val fix = fixes
                             .filter { RecentFix.usableOrigin(it, ref.city.map, now) }
-                            .minByOrNull { it.accuracyM }
+                            .filter { GpsQuality.of(it, now) >= GpsQuality.POOR }
+                            .maxWithOrNull(compareBy<ir.metromax.model.GpsFix> { GpsQuality.of(it, now) }
+                                .thenBy { -it.accuracyM }.thenBy { it.timeMillis })
                         val estimate = tracking.value.estimate
-                        val origin =
-                            estimate.stationId?.takeIf { estimate.knownServing > 0 }
-                                ?.let(ref.network.stationById::get)?.let(::placeOfStation)
-                                ?: fix?.let { Place(app.getString(R.string.place_here), it.lat, it.lon) }
+                        val point = fix?.let { Place(app.getString(R.string.place_here), it.lat, it.lon) }
+                        val signal = tracking.value.detection
+                        val station = signal?.takeIf { it.confirmed }?.station
+                            ?: estimate.stationId?.takeIf { estimate.knownServing > 0 }
+                        val origin = point?.takeIf { GpsQuality.of(fix, now) >= GpsQuality.GOOD }
+                            ?: station?.let(ref.network.stationById::get)?.let(::placeOfStation) ?: point
                         if (origin != null && tried != origin) {
                             tried = origin
                             val way = withContext(Dispatchers.Default) {
-                                TripPlanner(ref.network, ref.lineTimes)
-                                    .plan(origin, destination, TehranClock.secondOfDay(now))
+                                RouteAlternatives(ref.network, ref.lineTimes)
+                                    .preferred(origin, destination, TehranClock.secondOfDay(now))
                             }
                             val journey = way?.let {
                                 AutomaticJourney.from(

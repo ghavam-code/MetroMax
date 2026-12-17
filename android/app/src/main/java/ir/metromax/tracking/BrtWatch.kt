@@ -10,8 +10,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Everything the tracking knows about the BRT: where its stops are (from the data and learned on
- * rides), the GPS dot near a stop, and when the satellite receiver is worth switching on. No cell
- * heard on the street is ever kept (owner, Dec 2026: it would spoil the metro's cell knowledge).
+ * rides), the GPS dot near a stop, and when the satellite receiver is worth switching on. Street observations stay in survey recordings and never teach metro fingerprints.
  */
 class BrtWatch(
     private val journal: JournalRepository,

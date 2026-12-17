@@ -184,6 +184,7 @@ private fun MainUi(vm: MainViewModel) {
     val admin by vm.isAdmin.collectAsStateWithLifecycle()
     val unread by vm.chatUnread.collectAsStateWithLifecycle()
     val inboxUnread by vm.inboxUnread.collectAsStateWithLifecycle()
+    reference?.let { ir.metromax.ui.trip.MetroClosedDialog(vm, it) }
     val access = profile.access()
     val pro = access.pro
     // Home is the live section for Pro, the route planner for the others (who cannot open the live one).
