@@ -1,7 +1,11 @@
 """Run directly with pgserver and psycopg. Always creates a disposable cluster, never takes a DSN."""
+import json
+import re
+import sqlite3
 import tempfile
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 
 import pgserver
@@ -28,7 +32,7 @@ create table awards(id uuid primary key);
 create function award_ride(bigint,uuid) returns void language plpgsql as $$
 begin
  insert into public.awards values($2);
- if $2::text like 'deadbeef%' then raise exception 'private details'; end if;
+ if $2::text like 'deadbeef%' and current_setting('fixture.recovered', true) is distinct from 'yes' then raise exception 'private details'; end if;
 end $$;
 create table mission_def(mission_id text, active boolean, kind text, period text, target int, points int);
 create table user_mission(user_id bigint,mission_id text,period_key text,progress int,claimed_at timestamptz,
@@ -78,6 +82,86 @@ def check_fallback(db, kind, good, broken):
                 if item == broken:
                     assert reply["retry"] == [{"id": item["id"], "reason": "TEMPORARY_SERVER_ERROR"}]
         assert queued == {broken["id"]}
+
+
+def check_legacy_limit(db, kind, good, broken):
+    """Replay the 7f72023 drain loop against SQLite v1 and the legacy PostgreSQL RPC."""
+    schema = HERE.parents[1] / "android/app/schemas/ir.metromax.data.outbox.OutboxDatabase/1.json"
+    ddl = json.loads(schema.read_text())["database"]["entities"][0]["createSql"]
+    # Frozen OutboxDao.next/failed/remove and SyncWorker.BATCH/MAX_ATTEMPTS from 7f72023.
+    select = "SELECT * FROM outbox WHERE type = :type AND attempts < :maxAttempts ORDER BY created_at LIMIT :limit"
+    fail = "UPDATE outbox SET attempts = attempts + 1, last_error = :error WHERE id IN (:ids)"
+    remove = "DELETE FROM outbox WHERE id IN (:ids)"
+    params = dict(type=kind, limit=50, maxAttempts=10)
+    rpc = "select submit_rides('test',%s)" if kind == "ride" else "select submit_points('test',%s)"
+    calls = []
+
+    with closing(sqlite3.connect(":memory:")) as queue:
+        queue.row_factory = sqlite3.Row
+        queue.execute(ddl.replace("${TABLE_NAME}", "outbox"))
+
+        def enqueue(item, created):
+            queue.execute("insert into outbox values (?,?,?,?,0,null)",
+                          (item["id"], kind, json.dumps(item), created))
+
+        def send(rows):
+            calls.append([row["id"] for row in rows])
+            try:
+                reply = db.execute(rpc, [Jsonb([json.loads(r["payload"]) for r in rows])]).fetchone()[0]
+            except psycopg.Error as error:
+                assert error.sqlstate == "PT503"
+                return None
+            assert reply["accepted"] == calls[-1] and not reply["refused"]
+            return reply["accepted"] + reply["refused"]
+
+        def drain():
+            while batch := queue.execute(select, params).fetchall():
+                ids = send(batch)
+                if ids is not None:
+                    if not ids:
+                        return
+                    queue.executemany(remove, [{"ids": key} for key in ids])
+                elif len(batch) == 1:
+                    queue.execute(fail, dict(ids=batch[0]["id"], error="503"))
+                else:
+                    for row in batch:
+                        ids = send([row])
+                        if ids is None:
+                            queue.execute(fail, dict(ids=row["id"], error="503"))
+                        else:
+                            queue.executemany(remove, [{"ids": key} for key in ids or [row["id"]]])
+
+        db.execute("set fixture.recovered = 'no'")
+        enqueue(good, 1)
+        enqueue(broken, 2)
+        drain()
+        key = broken["id"]
+        assert calls == [[good["id"], key], [good["id"]]] + [[key]] * 10
+        assert queue.execute("select attempts from outbox where id=?", (key,)).fetchone()[0] == 10
+
+        db.execute("set fixture.recovered = 'yes'")
+        calls.clear()
+        drain()
+        assert calls == []
+        # A fresh control proves the endpoint is healthy. Never bypass next() for the parked item.
+        control = dict(broken, id="deadbeef-" + str(uuid.uuid4())[9:])
+        enqueue(control, 3)
+        drain()
+        assert calls == [[control["id"]]]
+        assert [tuple(r) for r in queue.execute("select id,attempts,payload from outbox")] == [
+            (key, 10, json.dumps(broken))
+        ]
+        # Exercise the actual upgrade and owner filter. A current login cannot prove legacy ownership.
+        source = HERE.parents[1] / "android/app/src/main/java/ir/metromax/data/outbox/OutboxDatabase.kt"
+        dao = source.read_text(encoding="utf-8")
+        for sql in re.findall(r'db.execSQL\("(ALTER TABLE outbox [^"]+)"\)', dao):
+            queue.execute(sql)
+        current = re.search(r'@Query\("(SELECT \* FROM outbox WHERE owner=[^"]+)"\)', dao)[1]
+        assert queue.execute("select owner from outbox").fetchone()[0] is None
+        for owner in (1, 2):
+            assert not queue.execute(current, dict(owner=owner, type=kind, now=1, limit=50)).fetchall()
+        print(f"PASS {kind}: batch failed, 10 single failures, 0 automatic retries after recovery, "
+              "fresh control accepted, original retained unassigned after migration")
 
 
 def exercise(uri):
@@ -152,7 +236,7 @@ def exercise(uri):
         points = "select submit_points_v2('test',%s)"
         db.execute("""create function fail_points() returns trigger language plpgsql as $$
             begin
-                if new.source_id like 'quiz:deadbeef%' then
+                if new.source_id like 'quiz:deadbeef%' and current_setting('fixture.recovered', true) is distinct from 'yes' then
                     raise sqlstate '22P02' using message = 'internal conversion failed';
                 end if;
                 return new;
@@ -182,6 +266,8 @@ def exercise(uri):
             assert "not an administrator" in str(error)
         else:
             raise AssertionError("unauthorized catalog access")
+        check_legacy_limit(db, "ride", dict(ride, id=str(uuid.uuid4())), broken)
+        check_legacy_limit(db, "points", dict(event, id=str(uuid.uuid4())), failed)
         db.execute((HERE / 'admin_order_rollback.sql').read_text())
         print('PASS: schema parity, legacy/v2 fallback, validation, internal faults, auth, concurrency and ordering')
 
