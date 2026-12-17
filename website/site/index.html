@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>مترومکس | نقشه و راهنمای سفر با مترو</title>
-<meta name="description" content="نقشه و برنامهٔ حرکت مترو تهران و کرج، مشهد، اصفهان، شیراز و تبریز. برای سفرهای تهران، هشدار مقصد و راهنمای تعویض خط را هم در مترومکس ببینید.">
+<title>راهنمای متروهای ایران | مقایسه شهرها و دانلود مترومکس</title>
+<meta name="description" content="شهر را انتخاب کنید، خطوط مترو و مسیرهای نمونه را ببینید و پوشش مترومکس در تهران، کرج، مشهد، اصفهان، شیراز و تبریز را مقایسه کنید.">
 <meta name="theme-color" content="#102641">
 <script>
   (function () {
@@ -18,8 +18,8 @@
   })();
 </script>
 <meta property="og:type" content="website">
-<meta property="og:title" content="مترومکس | نقشه و راهنمای سفر با مترو">
-<meta property="og:description" content="نقشه و برنامهٔ حرکت مترو تهران و کرج، مشهد، اصفهان، شیراز و تبریز. برای سفرهای تهران، هشدار مقصد و راهنمای تعویض خط را هم در مترومکس ببینید.">
+<meta property="og:title" content="راهنمای متروهای ایران | مقایسه شهرها و دانلود مترومکس">
+<meta property="og:description" content="شهر را انتخاب کنید، خطوط مترو و مسیرهای نمونه را ببینید و پوشش مترومکس در تهران، کرج، مشهد، اصفهان، شیراز و تبریز را مقایسه کنید.">
 <meta property="og:locale" content="fa_IR">
 <link rel="canonical" href="https://metromaxiran.ir/">
 <meta property="og:url" content="https://metromaxiran.ir/">
@@ -27,10 +27,11 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/vazirmatn_bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css?v=7">
-<link rel="stylesheet" href="assets/css/presentation.css?v=3">
+<link rel="stylesheet" href="assets/css/presentation.css?v=4">
 <meta property="og:image" content="https://metromaxiran.ir/assets/img/tehran-day.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "مترومکس", "url": "https://metromaxiran.ir/"}</script>
 <noscript><style>.rv{opacity:1;transform:none}.map-static{width:100%;height:auto}#map{display:none}</style></noscript>
+<script defer src="/assets/js/cities.js"></script>
 </head>
 <body>
 
@@ -44,10 +45,10 @@
     <a class="brand" href="#top" aria-label="مترومکس"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>مترومکس</a>
     <button class="menu-key" hidden type="button" aria-controls="sections" aria-expanded="false" aria-label="فهرست بخش‌ها"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     <nav id="sections" class="nav" aria-label="بخش‌ها">
-      <a href="#story">راهنمای سفر</a><a href="#map-sec">نقشه</a><a href="/cities.html">شهرها</a><a href="#demos">نمونه‌ها</a><a href="#champions">قهرمانان</a>
+      <a href="#story">راهنمای سفر</a><a href="#map-sec">نقشه</a><a href="#cities">شهرها</a><a href="#demos">نمونه‌ها</a><a href="#champions">قهرمانان</a>
     </nav>
     <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden aria-label="حالت روشن"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
-    <!-- download:nav --><span class="btn primary cta" aria-disabled="true">به‌زودی</span><!-- /download -->
+    <!-- download:nav --><a class="btn primary cta" href="#get">دانلود اپ</a><!-- /download -->
   </div>
 </header>
 
@@ -56,24 +57,62 @@
 <!-- ================= HERO ================= -->
 <section class="panorama">
   <div class="wrap intro">
-    <h1>شهر در دست تو، <em>با مترومکس</em></h1>
-    <p>مسیرت را با مترو و اتوبوس تندرو پیدا کن و قبل از حرکت، زمان قطار و محل تعویض خط را ببین.</p>
+    <h1 id="cities">راهنمای <em>متروهای ایران</em></h1>
+    <p>شهر را انتخاب کنید تا نقشه یا فهرست خطوط و راهنمای مسیریابی را ببینید.</p>
+    <div class="finder" hidden>
+      <input type="search" aria-label="جست‌وجوی شهر" placeholder="نام شهر را بنویسید">
+      <span role="status"></span>
+    </div>
+    <nav class="directory" aria-label="انتخاب مترو">
+      <a data-city="تهران" href="/tehran.html">
+        <strong>تهران <span>←</span></strong>
+        <span>تعویض خط در مرکز شهر و مسیر تجریش</span>
+        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
+        <small>مترومکس · مترو و مسیر ترکیبی با اتوبوس تندرو</small>
+      </a>
+      <a data-city="کرج" href="/karaj.html">
+        <strong>کرج <span>←</span></strong>
+        <span>تفکیک مسیر داخل کرج از قطار صادقیه</span>
+        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
+        <small>مترومکس · خط ۲ و اتصال تهران در گزینهٔ «تهران و کرج»</small>
+      </a>
+      <a data-city="مشهد" href="/mashhad.html">
+        <strong>مشهد <span>←</span></strong>
+        <span>از راه آهن به مفتح و بررسی مسیر بازگشت</span>
+        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
+        <small>مترومکس · خطوط ۱، ۲ و ۳</small>
+      </a>
+      <a data-city="اصفهان" href="/isfahan.html">
+        <strong>اصفهان <span>←</span></strong>
+        <span>خط ۱ و بررسی دسترسی به سی‌وسه‌پل</span>
+        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
+        <small>مترومکس · خط ۱</small>
+      </a>
+      <a data-city="شیراز" href="/shiraz.html">
+        <strong>شیراز <span>←</span></strong>
+        <span>مقایسهٔ خطوط ۱ و ۲ برای سفر به بافت تاریخی</span>
+        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
+        <small>مترومکس · خطوط ۱ و ۲</small>
+      </a>
+      <a data-city="تبریز" href="/tabriz.html">
+        <strong>تبریز <span>←</span></strong>
+        <span>بررسی مسیر خط ۱ و پیاده‌روی تا مسجد کبود</span>
+        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
+        <small>مترومکس · خط ۱</small>
+      </a>
+    </nav>
+    <p class="scope">وضعیت شبکه بر اساس سابقهٔ جابه‌جایی مسافر است. برای حرکت امروز اطلاعیهٔ بهره‌بردار را بررسی کنید. طرح‌های توسعهٔ کرج (خطوط شهری ۳ تا ۶) در پوشش این راهنما نیستند. آغاز سرویس آن‌ها تأیید نشده است.</p>
+    <a class="comparison" href="/cities.html">مقایسهٔ امکانات اپ در شهرها ←</a>
+    <h2>دانلود مترومکس برای اندروید</h2>
+    <p>مبدأ و مقصد را در اپ انتخاب کنید و پیش از سفر محل تعویض خط را ببینید.</p>
     <div class="ways" id="get">
       <!-- download:hero --><span class="btn primary" aria-disabled="true">به‌زودی</span><!-- /download -->
       <a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>نقشهٔ تهران</a>
     </div>
     <div class="release-info"><!-- download:info -->دانلود نسخهٔ اندروید به‌زودی فعال می‌شود.<!-- /download --></div>
-    <nav class="quick" aria-label="راهنمای مترو">
-      <a href="/tehran.html">خطوط مترو تهران</a>
-      <a href="/karaj.html">مترو کرج به تهران</a>
-      <a href="/cities.html">همهٔ شهرها ←</a>
-    </nav>
   </div>
   <div class="skyline" aria-hidden="true"></div>
 </section>
-<nav class="rail wrap" aria-label="شبکه‌های مترو">
-  <a href="#city-1">تهران و کرج</a><a href="#city-2">مشهد</a><a href="#city-3">اصفهان</a><a href="#city-4">شیراز</a><a href="#city-5">تبریز</a>
-</nav>
 <!-- ================= STORY ================= -->
 <section id="story">
   <div class="wrap">

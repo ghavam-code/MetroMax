@@ -68,3 +68,17 @@ class SiteTest(unittest.TestCase):
             self.assertEqual(schema['@type'], 'WebSite' if url == ROOT else 'BreadcrumbList')
             for item in schema.get('itemListElement', []):
                 self.assertIn(item['item'], urls)
+
+    def test_city_directory(self):
+        home = Page(SITE / 'index.html')
+        names = {'tehran': 'تهران', 'karaj': 'کرج', 'mashhad': 'مشهد',
+                 'isfahan': 'اصفهان', 'shiraz': 'شیراز', 'tabriz': 'تبریز'}
+        for slug, name in names.items():
+            path = slug + '.html'
+            self.assertEqual(len(home.select('a', href='/' + path, **{'data-city': name})), 1)
+            page = Page(SITE / path)
+            self.assertIn(name, page.content['h1'][0])
+            self.assertTrue(page.select('a', href='/#cities'))
+            self.assertTrue(page.select('a', href='/#get'))
+            self.assertTrue(page.select('meta', property='og:title', content=page.content['title'][0]))
+            self.assertEqual(json.loads(page.content['script'][0])['itemListElement'][-1]['item'], ROOT + path)

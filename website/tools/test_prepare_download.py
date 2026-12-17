@@ -58,7 +58,9 @@ class DownloadTest(unittest.TestCase):
         guide = self.folder / "راهنما" / "guide.txt"
         guide.parent.mkdir()
         guide.write_bytes(b"read me")
-        name = release.prepare(self.root)
+        with self.assertRaisesRegex(ValueError, "include"):
+            release.prepare(self.root)
+        name = release.prepare(self.root, ["راهنما/guide.txt"])
         self.check_pages(name)
         with zipfile.ZipFile(io.BytesIO(self.fetch("/download/" + name))) as archive:
             self.assertEqual(archive.read("app.apk"), b"second")

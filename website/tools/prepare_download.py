@@ -1,4 +1,5 @@
 """Prepare direct, versioned download links for the static MetroMax website."""
+import argparse
 import hashlib
 import os
 import re
@@ -50,9 +51,12 @@ def collect(folder):
     return files
 
 
-def bundle(folder, output):
+def bundle(folder, output, include=()):
     """Keep APK downloads directly installable and preserve paths in multi-file archives."""
     files = collect(folder)
+    attachments = {f.relative_to(folder).as_posix() for f in files if f.suffix.lower() != ".apk"}
+    if attachments != set(include):
+        raise ValueError("فهرست پیوست‌ها با مجوز --include همخوانی ندارد.")
     if not files:
         return None, ""
     versions = [version(f) for f in files if f.suffix.lower() == ".apk"]
@@ -85,6 +89,8 @@ def render(html, name, detail):
                                  ("footer", "primary", "دانلود برای اندروید")):
         if name and slot != "hero":
             body = f'<a class="btn {classes}" href="#get" data-download>{title}</a>'
+        elif slot == "nav":
+            body = f'<a class="btn {classes}" href="#get">{title}</a>'
         elif name:
             icon = ICON
             body = f'<a class="btn {classes}" href="/download/{name}" download>{icon}{title}</a>'
@@ -103,7 +109,7 @@ def replace_slot(html, slot, body):
     return before + start + body + end + after.split(end, 1)[1]
 
 
-def prepare(root):
+def prepare(root, include=()):
     """Stage downloads before publishing the home page. Only remove our own previous outputs."""
     folder, site = root / "download", root / "site"
     folder.mkdir(exist_ok=True)
@@ -116,7 +122,7 @@ def prepare(root):
         raise ValueError("فایل‌های ورودی را در website/download قرار دهید و خروجی را بررسی کنید.")
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         stage = Path(tmp)
-        artifact, detail = bundle(folder, stage)
+        artifact, detail = bundle(folder, stage, include)
         name = artifact.name if artifact else None
         pages = [site / "index.html"]
         for page in pages:
@@ -132,8 +138,15 @@ def prepare(root):
     return name
 
 
+def attachments():
+    """Require a reviewed path for each companion file, both at build and upload."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--include", action="append", default=[], help="مسیر نسبی پیوست عمومی")
+    return parser.parse_args().include
+
+
 if __name__ == "__main__":
     try:
-        print(prepare(ROOT) or "پوشه خالی است. وضعیت به‌زودی فعال شد.")
+        print(prepare(ROOT, attachments()) or "پوشه خالی است. وضعیت به‌زودی فعال شد.")
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"آماده‌سازی انجام نشد. {error}") from None

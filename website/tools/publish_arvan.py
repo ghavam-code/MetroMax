@@ -2,25 +2,23 @@
 """Upload website/site to Arvan Object Storage (S3) with public-read ACL.
 
 Reads credentials from arvan_s3.txt at the repo root (git-ignored).
-Does not upload APKs; empty download/ stays as «به‌زودی».
+Verify downloads before publishing the entry page.
 """
 from __future__ import annotations
 
+import filecmp
 import mimetypes
-import sys
 from pathlib import Path
+import tempfile
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
 
-try:
-    import boto3
-    from botocore.client import Config
-except ImportError:
-    print("pip install boto3 first", file=sys.stderr)
-    sys.exit(1)
+import prepare_download as release
 
 ROOT = Path(__file__).resolve().parents[2]
 CREDS = ROOT / "arvan_s3.txt"
 SITE = ROOT / "website" / "site"
-SKIP_NAMES = {".gitkeep", "Thumbs.db", ".DS_Store"}
+PUBLIC_FILES = Path(__file__).with_name("public_files.txt").read_text(encoding="utf8").splitlines()
 
 
 def load_creds() -> dict[str, str]:
@@ -53,17 +51,101 @@ def content_type(path: Path) -> str:
         return "image/webp"
     if path.suffix.lower() == ".svg":
         return "image/svg+xml"
+    if path.suffix == ".apk":
+        return "application/vnd.android.package-archive"
+    if path.suffix == ".zip":
+        return "application/zip"
     guessed, _ = mimetypes.guess_type(str(path))
     return guessed or "application/octet-stream"
 
 
 def cache_control(path: Path) -> str:
-    if path.suffix.lower() in {".html", ".txt"}:
+    if path.suffix.lower() in {".html", ".txt", ".xml", ".css", ".js"}:
         return "public, max-age=60, must-revalidate"
     return "public, max-age=31536000, immutable"
 
 
+class DownloadLinks(HTMLParser):
+    """Find even malformed download links before allowing the HTML to go live."""
+    def __init__(self, html):
+        super().__init__()
+        self.links = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        href = values.get("href") or ""
+        if tag == "a" and ("download" in values or "download/" in href or
+                           urlsplit(href).path.lower().endswith((".apk", ".zip"))):
+            self.links.append(href)
+
+
+def public_path(site, key):
+    """Reject missing files and links through any parent directory."""
+    if not key or any(part in ("", ".", "..") or part.startswith(".") for part in key.split("/")):
+        raise ValueError("مسیر عمومی نامعتبر است.")
+    if "\\" in key or ":" in key:
+        raise ValueError("مسیر عمومی نامعتبر است.")
+    path = site
+    for part in key.split("/"):
+        path = path / part
+        if path.is_symlink() or path.is_junction():
+            raise ValueError("انتشار میان‌بر مجاز نیست.")
+    if not path.is_file() or not path.stat().st_size:
+        raise ValueError(f"فایل عمومی پیدا نشد یا خالی است. {key}")
+    return path
+
+
+def upload(client, bucket, path, key, **headers):
+    client.upload_file(str(path), bucket, key, ExtraArgs={
+        "ACL": "public-read", "ContentType": content_type(path),
+        "CacheControl": cache_control(path), **headers,
+    })
+
+
+def publish(client, bucket, site=SITE, include=()):
+    """Stage only reviewed assets and verify the referenced binary before any HTML."""
+    if site.is_symlink() or site.is_junction():
+        raise ValueError("پوشهٔ سایت نباید میان‌بر باشد.")
+    files = {key: public_path(site, key) for key in PUBLIC_FILES}
+    links = []
+    for key, path in files.items():
+        if path.suffix.lower() in {".apk", ".zip"} or key.startswith("download/"):
+            raise ValueError("فایل نصب نباید در فهرست ثابت باشد.")
+        if path.suffix == ".html":
+            found = DownloadLinks(path.read_text(encoding="utf8")).links
+            if found and key != "index.html":
+                raise ValueError("لینک مستقیم فقط در صفحهٔ اصلی مجاز است.")
+            links.extend(found)
+    if links:
+        name = links[0].removeprefix("/download/")
+        key = "download/" + name
+        if links != ["/" + key] or not release.GENERATED.fullmatch(name):
+            raise ValueError("لینک دانلود غیرمجاز است.")
+        path = public_path(site, key)
+        # Rebuild from the approved input to recheck every APK, including ZIP members.
+        with tempfile.TemporaryDirectory() as tmp:
+            verified, detail = release.bundle(site.parent / "download", Path(tmp), include)
+            html = files["index.html"].read_text(encoding="utf8")
+            if (not verified or verified.name != name or not filecmp.cmp(verified, path, shallow=False)
+                    or release.render(html, name, detail) != html):
+                raise ValueError("بسته و اطلاعات دانلود با ورودی تأییدشده یکسان نیستند.")
+            upload(client, bucket, verified, key, ContentDisposition="attachment")
+            try:
+                result = client.head_object(Bucket=bucket, Key=key)
+            except Exception as error:
+                raise RuntimeError("فایل دانلود در مقصد تأیید نشد. انتشار صفحه متوقف شد.") from error
+            if result.get("ContentLength") != verified.stat().st_size:
+                raise RuntimeError("حجم فایل مقصد نادرست است. انتشار صفحه متوقف شد.")
+    for key, path in files.items():
+        upload(client, bucket, path, key)
+
+
 def main() -> None:
+    import boto3
+    from botocore.client import Config
+
+    include = release.attachments()
     c = load_creds()
     if not SITE.is_dir():
         raise SystemExit(f"missing {SITE}")
@@ -75,31 +157,7 @@ def main() -> None:
         region_name=c["region"],
         config=Config(signature_version="s3v4"),
     )
-    bucket = c["bucket"]
-    uploaded = 0
-    for path in sorted(SITE.rglob("*")):
-        if not path.is_file() or path.name in SKIP_NAMES:
-            continue
-        # No APK / zip on this publish pass.
-        if path.suffix.lower() in {".apk", ".zip"}:
-            print(f"skip binary {path.relative_to(SITE)}")
-            continue
-        key = path.relative_to(SITE).as_posix()
-        extra = {
-            "ACL": "public-read",
-            "ContentType": content_type(path),
-            "CacheControl": cache_control(path),
-        }
-        print(f"put {key} ({path.stat().st_size} B)")
-        client.upload_file(str(path), bucket, key, ExtraArgs=extra)
-        uploaded += 1
-    # Drop the old maintenance landing page so the error doc cannot serve it.
-    try:
-        client.delete_object(Bucket=bucket, Key="maintenance.html")
-        print("deleted maintenance.html")
-    except Exception as exc:  # noqa: BLE001 — best-effort cleanup
-        print(f"maintenance.html delete skipped: {exc}")
-    print(f"done: {uploaded} objects → s3://{bucket}/")
+    publish(client, c["bucket"], include=include)
 
 
 if __name__ == "__main__":
