@@ -73,6 +73,10 @@ class SiteTest(unittest.TestCase):
         home = Page(SITE / 'index.html')
         names = {'tehran': 'تهران', 'karaj': 'کرج', 'mashhad': 'مشهد',
                  'isfahan': 'اصفهان', 'shiraz': 'شیراز', 'tabriz': 'تبریز'}
+        markup = (SITE / 'index.html').read_text(encoding='utf8')
+        self.assertLess(markup.index('id="map-sec"'), markup.index('id="cities"'))
+        self.assertLess(markup.index('id="city-5"'), markup.index('id="network"'))
+        self.assertNotIn('وضعیت شبکه بر اساس سابقه', markup)
         cards = [a['data-city'] for a in home.select('article') if 'data-city' in a]
         self.assertEqual(cards, ['تهران و کرج', 'مشهد', 'اصفهان', 'شیراز', 'تبریز'])
         self.assertEqual(sum(a.get('id') == 'cities' for _, a in home.tags), 1)
