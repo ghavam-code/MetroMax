@@ -1,5 +1,8 @@
 # MetroMax data design v2 (agreed with the owner, Dec 2026)
 
+> **مرجع فنی مصوب** · آخرین تغییر پیش از سامان‌دهی 2026-12-13 · [نمایهٔ مستندات](DOCUMENTATION_INDEX.md)
+> طرح دادهٔ v2 و سطوح دسترسی. برای وضعیت اجرا، کد و مهاجرت را بررسی کنید.
+
 The binding description of what lives online, what lives on the phone, and the rules between them. Persian copy
 for the owner: `docs/database-design.html` (offline page; keep both in step). Server DDL: `tools/publish/schema_v2.sql`
 (additive; applied with `tools/publish/apply_schema_v2.py`, which also seeds and self-checks inside a rolled-back
@@ -131,6 +134,9 @@ RouteStop → `direction_stops`, TrackShape → `track_points` / `map_track_bend
 Not on the phone: wallet, transactions, documents, full mobile/national code, sellers, chat, leaderboards.
 
 ## 12. Status in the app (1.1.90)
+
+> **وضعیت تاریخی نسخهٔ ۱.۱.۹۰** · توقف پس از ده شکست مربوط به [صف قدیمی](REVIEW_legacy_queue.md) بود. برای نسخهٔ ۱.۱.۱۴۸ [قرارداد v2](REVIEW_13_FIXES.md) و [تفاوت مرجع Debug و Release](../obsidian-vault/MetroMax.md) را ببینید. بررسی پیشین سرور تأیید نصب مهاجرت‌های بعدی نیست.
+
 Done: server v2 applied and self-checked (`apply_schema_v2.py --check`, 55 checks); access model of §4
 (`profile/AccessPolicy.kt`); wallet top-up merged; `base_setting` client (min version, maintenance, chat/games/wallet
 switches, `chat_online`/`shops_online`); outbox with rides sent to `submit_rides` (each ride on its own: a bad one is

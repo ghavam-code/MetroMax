@@ -19,9 +19,12 @@ isProject: false
 
 # پیاده‌سازی ارسال OTP با آسانک
 
+> **طرح و پیگیری تاریخی** · آخرین تغییر پیش از سامان‌دهی 2026-12-16 · [نمایهٔ مستندات](DOCUMENTATION_INDEX.md)
+> تکمیل کار پنل یا کد به معنی تحویل پیامک نیست. اصلاح اتصال طبق AGENTS به تعویق افتاده است. [وضعیت ورود](LOGIN_V3.md)
+
 ## وضعیت فعلی
-- ورود مسافر از قبل `metromax_private.issue_code` → `deliver_sms(mobile, pin)` را صدا می‌زند ([otp_daily.sql](tools/publish/otp_daily.sql)).
-- `deliver_sms` فعلاً همیشه `false` است تا تأمین‌کننده وصل شود ([login_v3.sql](tools/publish/login_v3.sql) خطوط ۲۵–۳۰).
+- ورود مسافر از قبل `metromax_private.issue_code` → `deliver_sms(mobile, pin)` را صدا می‌زند ([otp_daily.sql](../tools/publish/otp_daily.sql)).
+- `deliver_sms` فعلاً همیشه `false` است تا تأمین‌کننده وصل شود ([login_v3.sql](../tools/publish/login_v3.sql) خطوط ۲۵–۳۰).
 - وب‌سرویس پنل ساخته شده: `metromax_ws` / رمز در `asanak.txt` (خارج از گیت). Base URL مستند ارسال: `https://sms.asanak.ir/webservice/v2rest/template`.
 - اندروید تغییری لازم ندارد؛ فقط سرور.
 
@@ -49,7 +52,7 @@ sequenceDiagram
 ## تغییرات کد
 
 ### 1) نصب اسرار — فایل جدید `tools/publish/install_asanak_secrets.py`
-الگوی [install_kyc_secrets.py](tools/publish/install_kyc_secrets.py):
+الگوی [install_kyc_secrets.py](../tools/publish/install_kyc_secrets.py):
 - از `asanak.txt` بخواند: `username`، `password`، `template_id`
 - در Vault بنویسد/به‌روز کند: `asanak_username`، `asanak_password`، `asanak_template_id`
 - بدون چاپ مقدار اسرار؛ فقط dry-run / `--yes`
@@ -65,13 +68,13 @@ sequenceDiagram
 - هیچ لاگ از کد، رمز یا بدنه ننویسد
 - `REVOKE` برای `public`/`anon`/`authenticated` مثل بقیهٔ توابع خصوصی
 
-### 3) اتصال به نصب اسکیما — [apply_schema_v2.py](tools/publish/apply_schema_v2.py)
+### 3) اتصال به نصب اسکیما — [apply_schema_v2.py](../tools/publish/apply_schema_v2.py)
 بعد از فایل‌های `--login-v3`، `deliver_sms_asanak.sql` را هم در همان تراکنش اعمال کند تا استاب اولیه جایگزین شود.
 
 ### 4) پروب — `tools/publish/probe_asanak.py`
 با `with_password.py`: استعلام اعتبار یا لیست قالب‌ها از آسانک از داخل دیتابیس (بدون ارسال کد واقعی و بدون چاپ اسرار)؛ برای تأیید اتصال و قالب.
 
-### 5) مستند — [docs/LOGIN_V3.md](docs/LOGIN_V3.md)
+### 5) مستند — [docs/LOGIN_V3.md](LOGIN_V3.md)
 جایگزینی جملهٔ «آداپتور همیشه شکست» با آسانک، نام اسرار Vault، و نیاز به تأیید قالب.
 
 ### 6) آزمون

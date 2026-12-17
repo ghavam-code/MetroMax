@@ -1,5 +1,8 @@
 # Alarm scenarios (v1.1.20)
 
+> **پیشنهاد و سناریوی آزمون** · آخرین تغییر پیش از سامان‌دهی 2026-11-13 · [نمایهٔ مستندات](../DOCUMENTATION_INDEX.md)
+> انتظارهای آلارم را با AlarmScenarioTest مقایسه کنید. · [رفتار فعلی](../../obsidian-vault/MetroMax.md)
+
 Spec of what the app does at the three points of a trip: **A** the start and the ride, **B** the line change,
 **C** the destination. Every scenario names the test that checks it. Code: `tracking/alarm/` (one module for
 every alarm), `engine/TripTracker.kt` (what is "off the route").
