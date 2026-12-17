@@ -1,0 +1,70 @@
+"""Static checks for the object-storage release, without a browser or network."""
+import json
+import unittest
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+
+SITE = Path(__file__).resolve().parents[1] / 'site'
+ROOT = 'https://metromaxiran.ir/'
+
+
+class Page(HTMLParser):
+    def __init__(self, path):
+        super().__init__()
+        self.tags = []
+        self.content = {}
+        self.feed(path.read_text(encoding='utf8'))
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+
+    def handle_data(self, data):
+        if self.tags:
+            tag, attrs = self.tags[-1]
+            if tag in ('title', 'h1') or attrs.get('type') == 'application/ld+json':
+                self.content.setdefault(tag, []).append(data.strip())
+
+    def select(self, tag, **attrs):
+        return [a for t, a in self.tags if t == tag and attrs.items() <= a.items()]
+
+
+class SiteTest(unittest.TestCase):
+    def test_routes(self):
+        pages = {ROOT + ('' if f.name == 'index.html' else f.name): Page(f)
+                 for f in SITE.glob('*.html')}
+        urls = [n.text for n in ET.parse(SITE / 'sitemap.xml').findall('.//{*}loc')]
+        self.assertCountEqual(urls, set(pages) - {ROOT + '404.html'})
+        self.assertIn('Sitemap: ' + ROOT + 'sitemap.xml', (SITE / 'robots.txt').read_text())
+        seen = set()
+        for url, page in pages.items():
+            self.assertTrue(page.select('html', lang='fa', dir='rtl'))
+            self.assertEqual(len(page.select('h1')), 1)
+            for _, attrs in page.tags:
+                ref = attrs.get('href') or attrs.get('src')
+                if not ref:
+                    continue
+                target = urlsplit(urljoin(url, ref))
+                if target.netloc != urlsplit(ROOT).netloc:
+                    continue
+                path = target.path[1:] or 'index.html'
+                self.assertTrue((SITE / path).is_file(), ref)
+                if target.fragment:
+                    self.assertTrue(any(a.get('id') == target.fragment
+                                        for _, a in pages[ROOT + target.path[1:]].tags), ref)
+            if url not in urls:
+                self.assertTrue(page.select('meta', name='robots', content='noindex'))
+                continue
+            self.assertFalse(page.select('meta', name='robots'))
+            self.assertEqual([a['href'] for a in page.select('link', rel='canonical')], [url])
+            self.assertTrue(page.select('meta', property='og:url', content=url))
+            for value in (page.content['title'][0], page.content['h1'][0],
+                          page.select('meta', name='description')[0]['content']):
+                self.assertTrue(value)
+                self.assertNotIn(value, seen)
+                seen.add(value)
+            schema = json.loads(page.content['script'][0])
+            self.assertEqual(schema['@type'], 'WebSite' if url == ROOT else 'BreadcrumbList')
+            for item in schema.get('itemListElement', []):
+                self.assertIn(item['item'], urls)

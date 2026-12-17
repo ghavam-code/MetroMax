@@ -25,9 +25,12 @@
 <meta property="og:url" content="https://metromaxiran.ir/">
 
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/vazirmatn_bold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=6">
-<link rel="stylesheet" href="assets/css/presentation.css?v=2">
+<link rel="preload" href="assets/fonts/vazirmatn_bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css?v=7">
+<link rel="stylesheet" href="assets/css/presentation.css?v=3">
+<meta property="og:image" content="https://metromaxiran.ir/assets/img/tehran-day.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "مترومکس", "url": "https://metromaxiran.ir/"}</script>
+<noscript><style>.rv{opacity:1;transform:none}.map-static{width:100%;height:auto}#map{display:none}</style></noscript>
 </head>
 <body>
 
@@ -41,7 +44,7 @@
     <a class="brand" href="#top" aria-label="مترومکس"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>مترومکس</a>
     <button class="menu-key" hidden type="button" aria-controls="sections" aria-expanded="false" aria-label="فهرست بخش‌ها"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     <nav id="sections" class="nav" aria-label="بخش‌ها">
-      <a href="#story">راهنمای سفر</a><a href="#map-sec">نقشه</a><a href="#guide">راهنمای شهر</a><a href="#demos">نمونه‌ها</a><a href="#champions">قهرمانان</a>
+      <a href="#story">راهنمای سفر</a><a href="#map-sec">نقشه</a><a href="/cities.html">شهرها</a><a href="#demos">نمونه‌ها</a><a href="#champions">قهرمانان</a>
     </nav>
     <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden aria-label="حالت روشن"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
     <!-- download:nav --><span class="btn primary cta" aria-disabled="true">به‌زودی</span><!-- /download -->
@@ -55,12 +58,16 @@
   <div class="wrap intro">
     <h1>شهر در دست تو، <em>با مترومکس</em></h1>
     <p>مسیرت را با مترو و اتوبوس تندرو پیدا کن و قبل از حرکت، زمان قطار و محل تعویض خط را ببین.</p>
-    <div class="ways">
+    <div class="ways" id="get">
       <!-- download:hero --><span class="btn primary" aria-disabled="true">به‌زودی</span><!-- /download -->
       <a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>نقشهٔ تهران</a>
     </div>
     <div class="release-info"><!-- download:info -->دانلود نسخهٔ اندروید به‌زودی فعال می‌شود.<!-- /download --></div>
-    <a class="story-link" href="#story">سفر از کرج تا تجریش ←</a>
+    <nav class="quick" aria-label="راهنمای مترو">
+      <a href="/tehran.html">خطوط مترو تهران</a>
+      <a href="/karaj.html">مترو کرج به تهران</a>
+      <a href="/cities.html">همهٔ شهرها ←</a>
+    </nav>
   </div>
   <div class="skyline" aria-hidden="true"></div>
 </section>
@@ -149,6 +156,7 @@
     </div>
     <div class="map-card rv rv-s">
       <div id="map" data-live></div>
+      <noscript><a href="/tehran.html"><img class="map-static" src="/assets/img/network.svg" alt="نقشهٔ خطوط مترو تهران و راهنمای تعویض خط"></a></noscript>
     </div>
     <div class="filters" id="filters" aria-label="نمایش خط‌ها"></div>
     <p class="map-foot">نقطهٔ زرد و حرکت قطارها بخشی از نمایش نمونه‌اند. <a class="map-credit" href="https://www.openstreetmap.org/copyright" lang="en" dir="ltr">© OpenStreetMap</a></p>
@@ -443,7 +451,7 @@
 </section>
 
 <!-- ================= CTA ================= -->
-<section class="final" id="get">
+<section class="final" id="install">
   <div class="wrap rv">
     <div class="logo" style="width:84px;height:84px;border-radius:24px;margin:0 auto 22px"><svg viewBox="0 0 24 24" style="width:54px;height:54px"><use href="#train"/></svg></div>
     <h2>مترومکس برای <span class="hl">اندروید</span></h2>
@@ -463,6 +471,7 @@
 
 <script src="assets/js/mapdata.js"></script>
 <script src="assets/js/main.js?v=6"></script>
+<script defer src="assets/js/download.js"></script>
 <script src="assets/js/preview.js"></script>
 </body>
 </html>

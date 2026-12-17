@@ -83,8 +83,10 @@ def render(html, name, detail):
     for slot, classes, title in (("nav", "primary cta", "دانلود اپ"),
                                  ("hero", "primary", "دانلود اپلیکیشن"),
                                  ("footer", "primary", "دانلود برای اندروید")):
-        if name:
-            icon = "" if slot == "nav" else ICON
+        if name and slot != "hero":
+            body = f'<a class="btn {classes}" href="#get" data-download>{title}</a>'
+        elif name:
+            icon = ICON
             body = f'<a class="btn {classes}" href="/download/{name}" download>{icon}{title}</a>'
         else:
             body = f'<span class="btn {classes}" aria-disabled="true">به‌زودی</span>'
@@ -102,7 +104,7 @@ def replace_slot(html, slot, body):
 
 
 def prepare(root):
-    """Stage downloads before publishing the two pages. Only remove our own previous outputs."""
+    """Stage downloads before publishing the home page. Only remove our own previous outputs."""
     folder, site = root / "download", root / "site"
     folder.mkdir(exist_ok=True)
     public = site / "download"
@@ -116,7 +118,7 @@ def prepare(root):
         stage = Path(tmp)
         artifact, detail = bundle(folder, stage)
         name = artifact.name if artifact else None
-        pages = [site / "index.html", site / "404.html"]
+        pages = [site / "index.html"]
         for page in pages:
             html = render(page.read_text(encoding="utf8"), name, detail)
             (stage / page.name).write_text(html, encoding="utf8", newline="\n")

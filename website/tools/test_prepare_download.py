@@ -40,8 +40,10 @@ class DownloadTest(unittest.TestCase):
         for page in ("/", "/404.html"):
             html = self.fetch(page).decode()
             links = re.findall(r'href="(/download/[^"]+)" download', html)
-            self.assertEqual(links, ["/download/" + name] * 3 if name else [])
-            if not name:
+            self.assertEqual(links, ["/download/" + name] if name and page == "/" else [])
+            if page == "/404.html":
+                self.assertIn('href="/#get"', html)
+            elif not name:
                 self.assertIn("به‌زودی", html)
 
     @patch.object(release, "version", return_value="1.1.145")
@@ -77,3 +79,15 @@ class DownloadTest(unittest.TestCase):
         (self.folder / ".env").touch()
         with self.assertRaises(ValueError):
             release.collect(self.folder)
+
+    def test_invalid_packages(self):
+        for package, extra in [('ir.metromax.admin', ''), ('ir.metromax', 'application-debuggable'),
+                               ('ir.metromax', '')]:
+            info = f"package: name='{package}' versionCode='1' versionName='1.0'\n{extra}"
+            with patch.object(release.subprocess, 'check_output', side_effect=[info.encode(), b'bad cert']):
+                with self.assertRaises(ValueError):
+                    release.version(self.folder / 'renamed.apk')
+
+    def test_malformed_template(self):
+        with self.assertRaises(ValueError):
+            release.render('<!-- download:nav -->', None, '')
