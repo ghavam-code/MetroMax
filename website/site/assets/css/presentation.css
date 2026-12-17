@@ -126,39 +126,34 @@ section {scroll-margin-top:78px}
  .intro h1 {font-size:clamp(27px,7vw,35px)}
 }
 
-/* The phone shows selected stops from the same journey as the six cards. */
-.story-phone .notif small {color:#ced9e6}
-.trip-summary {display:none;position:absolute;inset:0;padding:0 6% 3%;background:linear-gradient(#102641 62%,transparent 84%),url(../img/metro-night.webp) 34% bottom/auto 36% no-repeat}
-.screen:has(.on:is([data-scr="1"],[data-scr="2"],[data-scr="3"],[data-scr="4"])) .trip-summary {display:block}
-.trip-summary > b {display:block;margin-top:64%;color:#bad0e6}
-.trip-summary ol {list-style:none;padding:0;margin:.55em 0}
-.trip-summary li {position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 1.8em 0 .4em;height:3em;font-weight:700;color:#cfdeed}
-.trip-summary li::before,.trip-summary li::after {content:"";position:absolute;background:var(--track,#ff7373)}
-.trip-summary li::before {right:.7em;width:.22em;top:50%;height:100%}
-.trip-summary li:last-child::before {display:none}
-.trip-summary li::after {right:.4em;width:.82em;height:.82em;border-radius:50%;box-shadow:0 0 0 2px #102641}
-.trip-summary li:first-child {--track:#48dc96}
-.trip-summary li:nth-child(2) {--track:#63a6ff}
-.trip-summary small {color:var(--track,#ff9797)}
-.screen:has(.on[data-scr="1"]) li:first-child,
-.screen:has(.on[data-scr="2"]) li:nth-child(2),
-.screen:has(.on[data-scr="3"]) li:nth-child(3),
-.screen:has(.on[data-scr="4"]) li:nth-child(4) {background:#244865;color:#ffcf56;border-radius:.65em}
-@media(max-width:899px){
- .story-phone .notif {padding:6px;gap:5px;border-radius:10px;margin-bottom:5px}
- .story-phone .notif .logo {width:18px;height:18px}
- .story-phone .notif b,.story-phone .notif small {font-size:9px}
- .trip-summary > b {margin-top:83%}
- .trip-summary li {height:2.6em}
- .trip-summary {background-size:100% 100%,auto 28%}
+/* Decorative transit lines in the margins of the travel guide. */
+#story {
+  isolation:isolate;
+  background:radial-gradient(ellipse at 75% 42%,#14b8bd18,transparent 52%),
+             linear-gradient(var(--ink),var(--sky) 35%,var(--sky) 75%,var(--ink-2));
 }
-.screen:has(.on[data-scr="1"]) .trip-summary > * {display:none}
-.screen:has(.on[data-scr="4"]) .trip-summary > b {margin-top:85%}
+#story::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 940' fill='none' stroke-width='6'%3E%3Cpath stroke='%2317b9b2' d='M100 0V174Q100 194 114 208L266 360Q280 374 280 394V580Q280 600 266 614L114 766Q100 780 100 800V940'/%3E%3Cpath stroke='%23478fe6' d='M420 0V80Q420 100 406 114L114 406Q100 420 100 440V500Q100 520 114 534L406 826Q420 840 420 860V940'/%3E%3Cpath stroke='%23f8ab28' d='M0 680H344Q364 680 378 666L492 552Q506 538 520 552L634 666Q640 672 640 680'/%3E%3Cg fill='white' stroke='%2317b9b2'%3E%3Ccircle cx='100' cy='120' r='8'/%3E%3Ccircle cx='280' cy='472' r='8'/%3E%3Ccircle cx='100' cy='860' r='8'/%3E%3C/g%3E%3Cg fill='white' stroke='%23478fe6'%3E%3Ccircle cx='100' cy='470' r='8'/%3E%3Ccircle cx='338' cy='182' r='8'/%3E%3C/g%3E%3Cg fill='white' stroke='%23406484'%3E%3Ccircle cx='220' cy='314' r='12'/%3E%3Ccircle cx='260' cy='680' r='12'/%3E%3Ccircle cx='200' cy='680' r='12'/%3E%3C/g%3E%3C/svg%3E") left top/640px 940px repeat,
+    radial-gradient(var(--muted) 1px,transparent 1.5px) 0 0/24px 24px;
+  opacity:.26;
+  mask-image:linear-gradient(90deg,#000, #0003 35%, #0004 61%, #000);
+}
+#story .steps {position:relative}
+#story .steps::before {
+  content:"";
+  position:absolute;
+  inset:18px 50px;
+  width:4px;
+  background:linear-gradient(#13ae8b 30%,#418dea 50%,#ee6371 72%);
+  z-index:-1;
+}
 @media(max-width:899px){
- .story-phone .board {padding:8px}
- .story-phone .board .name {font-size:16px}
- .story-phone .board small,.story-phone .board .next b {font-size:9px}
- .screen:has(.on[data-scr="4"]) .trip-summary > b {margin-top:100%}
- .screen:has(.on[data-scr="4"]) .trip-summary li {height:2.25em}
- .story-phone {background:var(--ink)}
+  #story::before {background-size:380px auto,24px 24px;opacity:.18}
+  .story-phone {background:linear-gradient(var(--sky) 88%,transparent)}
 }
