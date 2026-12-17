@@ -13,7 +13,7 @@ data class BrtConfig(
     val maxAccuracyM: Float = 100f,
     /** [approachProbability] at this distance from the next stop, rising to 1 at [arriveM]. */
     val approachM: Double = 400.0,
-    val arriveM: Double = 50.0,
+    val arriveM: Double = 300.0,
     val approachProbability: Double = 0.8,
     /** The next stop is judged only once the bus is this much nearer to it than to the one it left. */
     val leftMarginM: Double = 20.0,
@@ -26,7 +26,7 @@ data class BrtConfig(
 
 /**
  * Follows a BRT trip by the GPS alone (no cells): of the planned stops only the next one is looked for, once the bus
- * has left the current one; it is 80 % at 400 m and announced at the stop. Speaks the metro engine's language
+ * has left the current one; it is 80 % at 400 m and announced within 300 m. Speaks the metro engine's language
  * ([Estimate], [EngineEvent], [TripTracker]), so alarms, notices and the trip screen need nothing of their own.
  * Stops without a position are passed over (positions are never invented). Pure: no Android.
  */
