@@ -36,7 +36,7 @@ h3 {font-size:20px}
 .story-link:hover {text-decoration:underline}
 .btn[aria-disabled=true] {opacity:.72;pointer-events:none}
 .skyline {height:clamp(330px,38.5vw,870px);margin-top:clamp(-168px,-9vw,-40px);background:linear-gradient(var(--sky),transparent 36%),url(../img/day.webp) center bottom/cover}
-[data-theme=dark] .skyline {margin-top:-22px;filter:url(#night-detail);background-image:linear-gradient(var(--sky),transparent 37%),url(../img/trip_night.jpg)}
+[data-theme=dark] .skyline {margin-top:-22px;background-image:linear-gradient(var(--sky),transparent 37%),url(../img/metro-night.webp)}
 .rail {display:flex;justify-content:space-between;padding-block:32px 38px;border-bottom:1px solid var(--line)}
 .rail a {position:relative;text-align:center;flex:1;padding-top:24px;font-weight:700;color:var(--muted);font-size:16px}
 .rail a:before,.rail a:after {content:"";position:absolute;top:8px;right:50%;height:3px;width:100%;background:var(--line)}
