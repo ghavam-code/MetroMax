@@ -59,9 +59,9 @@ shahkar.txt
 asanak.txt
 
 # Local Obsidian settings and access requests
-/obsidian-vault/.obsidian/
+
 /security-vault/
-obsidian-vault
+
 
 
 docs/android-security-course
