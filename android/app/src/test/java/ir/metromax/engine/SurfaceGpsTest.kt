@@ -108,6 +108,25 @@ class SurfaceGpsTest {
     }
 
     @Test
+    fun plannedSurfaceStopCanRecoverAfterGpsSilenceWithoutCells() {
+        val engine = TrackingEngine(net, knowledge, config)
+        engine.startTrip(Trip(3, originId = 1))
+        fun observe(at: Long, metres: Double, accuracy: Float): EngineUpdate {
+            val fix = GpsFix(at, 35.0135 - metres / 110_540.0, 51.0, accuracy)
+            return engine.onScan(RadioSnapshot(at, emptyList(), emptyList()), surfaceFix = fix)
+        }
+        observe(100_000, 55.0, 14f)
+        observe(114_000, 36.0, 17f)
+        observe(118_000, 30.0, 38f)
+        val silent = engine.onScan(RadioSnapshot(170_000, emptyList(), emptyList()))
+        assertTrue(silent.events.none { it is EngineEvent.Arrived })
+        val resumed = observe(198_000, 45.0, 30f)
+        assertEquals(2, resumed.estimate.stationId)
+        assertEquals(1, resumed.events.count { it is EngineEvent.Arrived && !it.byUser })
+        assertTrue(observe(205_000, 61.0, 13f).events.none { it is EngineEvent.Arrived })
+    }
+
+    @Test
     fun approachingAPlatformChangesOnlyTheSilentScore() {
         val engine = TrackingEngine(net, knowledge, relaxed)
         repeat(6) { scan(engine, 101, null) }

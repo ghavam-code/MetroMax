@@ -19,6 +19,7 @@ object OnlineDatabase {
         "app_register", "login_password", "login_manage", "login_change", "app_entitlement", "login_flow"
     )
     private const val MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+    private const val PROBE_MS = 2_000
     private const val PRIMARY_CONNECT_MS = 5_000
     private const val PRIMARY_READ_MS = 8_000
     private const val SECONDARY_CONNECT_MS = 20_000
@@ -113,7 +114,8 @@ object OnlineDatabase {
         headers: Map<String, String>,
         write: (HttpURLConnection) -> Unit,
     ): HttpResult {
-        val hosts = picker.hostsFor(method)
+        val account = method == "POST" && path.removePrefix("rest/v1/rpc/") in accountFunctions
+        val hosts = if (account) listOf(picker.accountHost(::gatewayHealthy)) else picker.hostsFor(method)
         require(hosts.isNotEmpty()) { "no online host configured" }
         var last: HttpResult? = null
         var lastError: Exception? = null
@@ -124,6 +126,7 @@ object OnlineDatabase {
                 headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
                 write(c)
                 val code = c.responseCode
+                if (account && BuildConfig.DEBUG) android.util.Log.d("AccountHttp", "POST status=$code")
                 val stream = if (code in 200..299) c.inputStream else c.errorStream
                 val result = HttpResult(
                     code,
@@ -147,6 +150,24 @@ object OnlineDatabase {
             }
         }
         return last ?: throw (lastError ?: IllegalStateException("online exchange failed"))
+    }
+
+    /** No passenger token, request body or redirects on the preflight. */
+    private fun gatewayHealthy(base: String): Boolean {
+        val connection = open(base, "rest/v1/base_setting?limit=0", "HEAD")
+        return try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = PROBE_MS
+            connection.readTimeout = PROBE_MS
+            val code = connection.responseCode
+            if (BuildConfig.DEBUG) android.util.Log.d("AccountHttp", "HEAD status=$code")
+            code in 200..299
+        } catch (error: java.io.IOException) {
+            if (BuildConfig.DEBUG) android.util.Log.d("AccountHttp", "HEAD ${error.javaClass.simpleName}")
+            false
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun open(base: String, path: String, method: String): HttpURLConnection {

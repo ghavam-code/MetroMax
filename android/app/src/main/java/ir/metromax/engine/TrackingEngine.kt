@@ -80,7 +80,7 @@ sealed interface EngineEvent {
     data class Overdue(val fromStationId: Int, val expectedNextId: Int) : EngineEvent
 }
 
-data class EngineUpdate(val estimate: Estimate, val events: List<EngineEvent>)
+data class EngineUpdate(val estimate: Estimate, val events: List<EngineEvent>, val nearStop: Int? = null)
 
 /**
  * Pure Kotlin, no Android types: radio snapshot in, station estimate + events out. Whether
@@ -99,6 +99,7 @@ class TrackingEngine(
     private val trips = TripTracker(network)
     private val guards = RouteGuards(network, config)
     private val surfaceGps = SurfaceGps(network, config)
+    private val platform = PlatformApproach()
     private val surfaceStopHold = SurfaceStopHold()
 
     /** The station the cells were stuck on when the GPS placed the user at the next one (see onScan). */
@@ -198,8 +199,23 @@ class TrackingEngine(
             current?.let { gpsView?.atPlatform(it) } == true,
         )
         val expected = nextStation()
+        val progress = trips.progress()
+        val here = current ?: progress?.plan?.firstOrNull()?.stationId
+        val approachLine = currentLine ?: progress?.plan?.getOrNull(1)?.lineId
+        val routeStop = if (here != null && expected != null && here != expected &&
+            progress?.nextStationId == expected && cellStations == null &&
+            network.isSurface(expected, approachLine)
+        ) {
+            val stop = network.stationById[expected]
+            gpsView != null && surfaceFix != null && stop?.lat != null && stop.lon != null &&
+                network.onCourse(here, expected, approachLine, surfaceFix) &&
+                platform.reached(expected, distanceM(surfaceFix.lat, surfaceFix.lon, stop.lat, stop.lon), surfaceFix)
+        } else {
+            platform.reset()
+            false
+        }
         val platformArrival = expected?.takeIf {
-            current != null && it != current && motion == MotionState.STILL && gpsView?.atPlatform(
+            routeStop || current != null && it != current && motion == MotionState.STILL && gpsView?.atPlatform(
                 it
             ) == true
         }
@@ -234,7 +250,7 @@ class TrackingEngine(
                 candidate = topId
                 candidateScore = step
             }
-            if (candidateScore >= scansNeeded(first, topId, evidence) && topId != current &&
+            if ((routeStop || candidateScore >= scansNeeded(first, topId, evidence)) && topId != current &&
                 canAcceptArrival(topId, motion, evidence, surfacePositionHeld, gpsView)
             ) {
                 // Placed by the GPS against the cells (still on the previous station): seat their belief here too, or
@@ -446,6 +462,7 @@ class TrackingEngine(
         // the usual confidence (a pinned origin used to announce "Mahdiyeh" the second the trip started).
         val origin = trip.originId?.takeIf { it != current && !keepsPositionAgainst(it) }
         origin?.let(belief::hint)
+        platform.reset()
         trips.start(trip, origin ?: current)
         last = last.copy(
             trip = trips.progress(),
@@ -462,6 +479,7 @@ class TrackingEngine(
     }
 
     fun clearTrip() {
+        platform.reset()
         trips.clear()
         last = last.copy(trip = null, nextStationId = nextStation(), surfaceApproach = null)
     }

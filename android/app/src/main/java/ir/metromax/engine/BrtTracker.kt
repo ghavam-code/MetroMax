@@ -13,7 +13,7 @@ data class BrtConfig(
     val maxAccuracyM: Float = 100f,
     /** [approachProbability] at this distance from the next stop, rising to 1 at [arriveM]. */
     val approachM: Double = 400.0,
-    val arriveM: Double = 300.0,
+    val arriveM: Double = 50.0,
     val approachProbability: Double = 0.8,
     /** The next stop is judged only once the bus is this much nearer to it than to the one it left. */
     val leftMarginM: Double = 20.0,
@@ -26,7 +26,7 @@ data class BrtConfig(
 
 /**
  * Follows a BRT trip by the GPS alone (no cells): of the planned stops only the next one is looked for, once the bus
- * has left the current one; it is 80 % at 400 m and announced at 300 m. Speaks the metro engine's language
+ * has left the current one; it is 80 % at 400 m and announced at the stop. Speaks the metro engine's language
  * ([Estimate], [EngineEvent], [TripTracker]), so alarms, notices and the trip screen need nothing of their own.
  * Stops without a position are passed over (positions are never invented). Pure: no Android.
  */
@@ -42,6 +42,8 @@ class BrtTracker(
     private var transferFrom: Station? = null
     private var firstBusFix: Long? = null
     val awaitingBus: Boolean get() = transferFrom != null
+    private val platform = PlatformApproach()
+    private var warned: Int? = null
     private var previous: Int? = null
     private var arrivedAt = 0L
     private var last = Estimate.Empty.copy(source = PositionSource.GPS)
@@ -51,6 +53,8 @@ class BrtTracker(
         this.transferFrom = transferFrom
         firstBusFix = null
         this.trip = trip
+        platform.reset()
+        warned = null
         previous = null
         arrivedAt = 0L
         current = trip.originId?.takeIf { it in network.stationById && it != trip.destinationId }
@@ -86,6 +90,7 @@ class BrtTracker(
             }
         }
         var approach: Candidate? = null
+        var warning: Int? = null
         val here = current
         val ahead = trips.progress()?.plan.orEmpty().drop(1)
             .filter { it.stationId in positions && network.isStop(it.lineId, it.stationId) }
@@ -104,12 +109,22 @@ class BrtTracker(
             val d = distance(fix, target.stationId)
             // Stops can be nearer each other than 300 m: judged only once the bus is on its way to the next one.
             val left = here !in positions || d + config.leftMarginM < distance(fix, here)
-            val p = if (left) probability(d) else 0.0
-            if (p >= 1.0) events += arrive(target.stationId, now)
-            else if (p > 0.0) approach = Candidate(target.stationId, p)
+            val departed = here !in positions || distance(fix, here) > DEPARTURE_M + fix.accuracyM
+            val aligned = d <= config.approachM && network.onCourse(here, next.stationId, next.lineId, fix)
+            val stopped = passed == null && aligned && left && platform.reached(next.stationId, d, fix)
+            val p = probability(d)
+            if (stopped || left && p >= 1.0 && (passed != null || aligned)) {
+                events += arrive(target.stationId, now)
+            } else if (passed == null && departed && aligned && p > 0.0) {
+                approach = Candidate(next.stationId, p)
+                if (warned != next.stationId) {
+                    warning = next.stationId
+                    warned = warning
+                }
+            }
         }
         last = estimate(now, approach, motion)
-        return EngineUpdate(last, events)
+        return EngineUpdate(last, events, warning)
     }
 
     /**
@@ -153,7 +168,7 @@ class BrtTracker(
         return fix.timeMillis > first
     }
 
-    /** 0 beyond 400 m, 0.8 there, rising to 1 at 300 m. */
+    /** Probability reaches certainty only inside the arrival radius. */
     internal fun probability(distance: Double): Double = when {
         distance > config.approachM -> 0.0
         distance <= config.arriveM -> 1.0
@@ -172,6 +187,8 @@ class BrtTracker(
     }
 
     private fun arrive(stationId: Int, now: Long): List<EngineEvent> {
+        platform.reset()
+        warned = null
         previous = current
         current = stationId
         arrivedAt = now

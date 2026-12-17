@@ -7,6 +7,16 @@ import org.junit.Test
 
 class OnlineHostPickerTest {
     @Test
+    fun aGatewayFailureSelectsOneDirectWriteBeforeSending() {
+        val picker = OnlineHostPicker("https://gateway", "https://direct")
+        assertEquals("https://gateway", picker.accountHost { true })
+        assertEquals("https://direct", picker.accountHost { false })
+        picker.remember("https://direct")
+        assertEquals("https://direct", picker.accountHost { error("sticky direct host") })
+        assertEquals(listOf("https://direct"), picker.hostsFor("POST"))
+    }
+
+    @Test
     fun onlyReadsMayReplayAcrossHosts() {
         val picker = OnlineHostPicker("https://first", "https://second")
         for (method in listOf("GET", "HEAD")) assertEquals(2, picker.hostsFor(method).size)

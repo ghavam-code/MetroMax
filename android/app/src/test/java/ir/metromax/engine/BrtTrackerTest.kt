@@ -161,21 +161,24 @@ class BrtTrackerTest {
                 originId = line.stops.first()
             )
         )
+        val warned = mutableListOf<Int>()
         val arrived = mutableListOf<Int>()
         val events = mutableListOf<EngineEvent>()
         var t = 1_000_000L
         for ((a, b) in line.stops.zipWithNext()) {
             for (f in drive(line.at.getValue(a), line.at.getValue(b), t)) {
                 val update = line.tracker.onFix(f, f.timeMillis)
+                update.nearStop?.let { warned += it }
                 update.events.filterIsInstance<EngineEvent.Arrived>().forEach {
                     arrived += it.stationId
                     val left = gap(f.lat to f.lon, line.at.getValue(it.stationId))
-                    assertTrue("announced ${left.toInt()} m ahead", left <= 300.5)
+                    assertTrue("announced ${left.toInt()} m ahead", left <= 50.5)
                 }
                 events += update.events
                 t = f.timeMillis + 3_000
             }
         }
+        assertEquals(line.stops.drop(1), warned)
         assertEquals(line.stops.drop(1), arrived)
         assertEquals(1, events.count { it is EngineEvent.PreAlarm })
         assertEquals(1, events.count { it is EngineEvent.DestinationReached })
@@ -211,12 +214,13 @@ class BrtTrackerTest {
     }
 
     @Test
-    fun the_next_stop_is_80_percent_at_400_m_and_certain_at_300() {
+    fun the_next_stop_is_80_percent_at_400_m_and_certain_at_50() {
         val line = line()
         assertEquals(0.0, line.tracker.probability(401.0), 1e-9)
         assertEquals(0.8, line.tracker.probability(400.0), 1e-9)
-        assertEquals(0.9, line.tracker.probability(350.0), 1e-9)
-        assertEquals(1.0, line.tracker.probability(300.0), 1e-9)
+        assertEquals(0.9, line.tracker.probability(225.0), 1e-9)
+        assertTrue(line.tracker.probability(300.0) < 1.0)
+        assertEquals(1.0, line.tracker.probability(50.0), 1e-9)
         assertEquals(1.0, line.tracker.probability(20.0), 1e-9)
     }
 

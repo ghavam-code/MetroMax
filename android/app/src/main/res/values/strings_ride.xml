@@ -77,7 +77,6 @@
     <string name="trip_brt_no_tracking">موقعیت این ایستگاه اتوبوس هنوز ثبت نشده است؛ فقط زمان تقریبی رسیدن نشان داده می‌شود.</string>
     <string name="trip_start_brt">شروع سفر با اتوبوس تندرو</string>
     <string name="trip_alarm_hint">پیشنهاد می‌کنیم یک ایستگاه زودتر باشد؛ چون ممکن است زمانی که اعلام می‌شود، وقت کافی برای پیاده شدن نداشته باشید.</string>
-    <string name="brt_alarm_text">ایستگاه مقصد نزدیک است؛ برای پیاده شدن آماده شوید.</string>
     <string name="ring_kind_near">نزدیک مقصد</string>
     <string name="ring_get_ready">آمادهٔ پیاده شدن شوید</string>
     <string name="live_station">ایستگاه %1$s</string>
@@ -254,8 +253,8 @@
     <string name="way_brt">BRT %1$s دقیقه</string>
     <string name="way_metro">مترو %1$s دقیقه</string>
     <string name="route_tracked">ردیابی می‌شود</string>
-    <string name="near_title">نزدیک ایستگاه %1$s</string>
-    <string name="near_text">حدود ۴۰۰ متر تا ایستگاه. برای پیاده شدن آماده شوید.</string>
+    <string name="near_title">در حال نزدیک شدن به ایستگاه %1$s هستید.</string>
+    <string name="near_text">برای پیاده شدن آماده شوید.</string>
     <string name="transfer_reminder_title">در تعویض خط دقت کنید</string>
     <string name="transfer_reminder_towards">باید سوار %1$s شوید، سکوی «به سمت %2$s». تابلوی سکو را نگاه کنید.</string>
     <string name="transfer_reminder">باید سوار %1$s شوید. تابلوی سکو را نگاه کنید.</string>

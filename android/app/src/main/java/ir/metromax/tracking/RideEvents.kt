@@ -145,15 +145,11 @@ class RideEvents(
                     recorder.onDestination()
                     val dest = network.stationById[event.destinationId]?.nameFa.orEmpty()
                     // Replaces any other alarm that may ring (X2).
-                    val bus = controller.state.value.transit == TransitMode.BRT
                     ring(
                         AlarmSpecs.destination(
                             event.destinationId, host.settings.alarmQuiz,
-                            host.context.getString(
-                                if (bus) R.string.near_title else R.string.alarm_title,
-                                dest
-                            ),
-                            host.context.getString(if (bus) R.string.brt_alarm_text else R.string.alarm_text)
+                            host.context.getString(R.string.alarm_title, dest),
+                            host.context.getString(R.string.alarm_text)
                         )
                     )
                 }
@@ -182,7 +178,7 @@ class RideEvents(
             "stops=${event.stops} next=${event.nextStationId} route=${estimate?.routeId} travel=${estimate?.travelRouteId} by_user=${event.byUser}"
         )
         val transit = controller.state.value.transit
-        // The pass detector reads the metro's radio stops; a BRT stop is announced ahead of the bus.
+        // The pass detector reads the metro's radio stops.
         if (transit == TransitMode.METRO) detectPassed(
             event.stationId,
             event.previousStopped,

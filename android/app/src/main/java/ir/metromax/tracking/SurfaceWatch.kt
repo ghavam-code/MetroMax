@@ -1,5 +1,7 @@
 package ir.metromax.tracking
 
+import ir.metromax.engine.DEPARTURE_M
+import ir.metromax.engine.onCourse
 import ir.metromax.engine.EngineConfig
 import ir.metromax.engine.Estimate
 import ir.metromax.engine.SURFACE_APPROACH_ALERT_M
@@ -29,7 +31,7 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
     fun target(network: MetroNetwork?, estimate: Estimate?): Int? {
         val next = estimate?.nextStationId ?: return null
         // The platform of the line the person rides: at Eram-e Sabz line 5 is on the ground, line 4 underground.
-        return next.takeIf { network?.isSurface(it, estimate.lineId) == true }
+        return next.takeIf { network?.isSurface(it, estimate.lineId ?: estimate.trip?.plan?.getOrNull(1)?.lineId) == true }
     }
 
     /**
@@ -55,10 +57,19 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
         ) return null
         val distance = distanceM(fix.lat, fix.lon, lat, lon)
         if (announced == id) {
-            if (distance > REARM_M) announced = null
+            if (estimate?.trip == null && distance > REARM_M) announced = null
             return null
         }
         if (distance > SURFACE_APPROACH_ALERT_M || !distance.isFinite()) return null
+        val here = estimate?.stationId ?: estimate?.trip?.plan?.firstOrNull()?.stationId
+        if (here != null && estimate != null) {
+            val origin = network.stationById[here]
+            if (origin?.lat != null && origin.lon != null &&
+                distanceM(fix.lat, fix.lon, origin.lat, origin.lon) <= DEPARTURE_M + fix.accuracyM
+            ) return null
+            val line = estimate.lineId ?: estimate.trip?.plan?.getOrNull(1)?.lineId
+            if (!network.onCourse(here, id, line, fix)) return null
+        }
         announced = id
         return id
     }

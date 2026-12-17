@@ -575,6 +575,11 @@ class TrackingService : LifecycleService(), RideHost {
                 setOfNotNull(decision.station) else emptySet(),
         )
         val rideUpdate = ride?.onFix(fix, System.currentTimeMillis())
+        rideUpdate?.nearStop?.let { id ->
+            reference?.brt?.let { network ->
+                arrivals.onNear(network, id, settings, SurfaceWatch.getsOffAt(rideUpdate.estimate, id))
+            }
+        }
         if (update.estimate.knownServing > 0) brt.metroHeardAt = now
         gps.afterScan(
             reference?.metro,

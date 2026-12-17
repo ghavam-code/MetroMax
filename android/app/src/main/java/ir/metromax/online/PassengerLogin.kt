@@ -12,6 +12,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.*
 
+private const val HTTP_TOO_MANY = 429
+
 internal enum class LoginAction { SEND, VERIFY, PASSWORD, CHANGE, SET, LOGOUT, CHECK }
 internal enum class LoginReply { WAIT, DAILY, SESSION, MATCH, DIFFERENT, MISSING, OK, OFFLINE, UNAVAILABLE, INVALID, WRONG, EXPIRED, CONFLICT, LIMIT, REAUTH, WEAK, ENDED }
 
@@ -113,7 +115,7 @@ internal class PassengerLogin(private val app: Context, private val container: A
                 return LoginReply.ENDED
             }
             ServerResult.Offline -> return LoginReply.OFFLINE
-            is ServerResult.Failed -> return LoginReply.UNAVAILABLE
+            is ServerResult.Failed -> return if (response.code == HTTP_TOO_MANY) LoginReply.LIMIT else LoginReply.UNAVAILABLE
             is ServerResult.Ok -> response.value.jsonObject
         }
         reply["seconds"]?.jsonPrimitive?.longOrNull?.let(input.onWait)

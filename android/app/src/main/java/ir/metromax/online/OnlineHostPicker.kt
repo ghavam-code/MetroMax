@@ -30,6 +30,15 @@ internal class OnlineHostPicker(
     fun hostsFor(method: String): List<String> =
         if (isRead(method)) hostsInOrder() else hostsInOrder().take(1)
 
+    /** Probe only the gateway. A failed probe selects direct Supabase before any credentials leave. */
+    fun accountHost(healthy: (String) -> Boolean): String {
+        val direct = normalize(secondary)
+        val gateway = normalize(primary) ?: return requireNotNull(direct)
+        if (direct == null || gateway == direct) return gateway
+        if (hostsInOrder().first() == direct) return direct
+        return if (healthy(gateway)) gateway else direct
+    }
+
     fun remember(base: String) {
         normalize(base)?.let {
             sticky = it
