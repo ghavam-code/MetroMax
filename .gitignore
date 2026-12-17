@@ -57,11 +57,13 @@ replay_pid*.log
 
 shahkar.txt
 asanak.txt
+sms.ir.txt
+arvan_s3.txt
 
 # Local Obsidian settings and access requests
 
 /security-vault/
-
+/obsidian-vault/.obsidian/
 
 
 docs/android-security-course
