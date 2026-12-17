@@ -73,9 +73,12 @@ class SiteTest(unittest.TestCase):
         home = Page(SITE / 'index.html')
         names = {'tehran': 'تهران', 'karaj': 'کرج', 'mashhad': 'مشهد',
                  'isfahan': 'اصفهان', 'shiraz': 'شیراز', 'tabriz': 'تبریز'}
+        cards = [a['data-city'] for a in home.select('article') if 'data-city' in a]
+        self.assertEqual(cards, ['تهران و کرج', 'مشهد', 'اصفهان', 'شیراز', 'تبریز'])
+        self.assertEqual(sum(a.get('id') == 'cities' for _, a in home.tags), 1)
         for slug, name in names.items():
             path = slug + '.html'
-            self.assertEqual(len(home.select('a', href='/' + path, **{'data-city': name})), 1)
+            self.assertTrue(home.select('a', href='/' + path))
             page = Page(SITE / path)
             self.assertIn(name, page.content['h1'][0])
             self.assertTrue(page.select('a', href='/#cities'))

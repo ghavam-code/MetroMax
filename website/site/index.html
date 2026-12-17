@@ -27,11 +27,11 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/vazirmatn_bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css?v=7">
-<link rel="stylesheet" href="assets/css/presentation.css?v=4">
+<link rel="stylesheet" href="assets/css/presentation.css?v=5">
 <meta property="og:image" content="https://metromaxiran.ir/assets/img/tehran-day.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "مترومکس", "url": "https://metromaxiran.ir/"}</script>
 <noscript><style>.rv{opacity:1;transform:none}.map-static{width:100%;height:auto}#map{display:none}</style></noscript>
-<script defer src="/assets/js/cities.js"></script>
+<script defer src="/assets/js/cities.js?v=2"></script>
 </head>
 <body>
 
@@ -63,44 +63,23 @@
       <input type="search" aria-label="جست‌وجوی شهر" placeholder="نام شهر را بنویسید">
       <span role="status"></span>
     </div>
-    <nav class="directory" aria-label="انتخاب مترو">
-      <a data-city="تهران" href="/tehran.html">
-        <strong>تهران <span>←</span></strong>
-        <span>تعویض خط در مرکز شهر و مسیر تجریش</span>
-        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
-        <small>مترومکس · مترو و مسیر ترکیبی با اتوبوس تندرو</small>
-      </a>
-      <a data-city="کرج" href="/karaj.html">
-        <strong>کرج <span>←</span></strong>
-        <span>تفکیک مسیر داخل کرج از قطار صادقیه</span>
-        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
-        <small>مترومکس · خط ۲ و اتصال تهران در گزینهٔ «تهران و کرج»</small>
-      </a>
-      <a data-city="مشهد" href="/mashhad.html">
-        <strong>مشهد <span>←</span></strong>
-        <span>از راه آهن به مفتح و بررسی مسیر بازگشت</span>
-        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
-        <small>مترومکس · خطوط ۱، ۲ و ۳</small>
-      </a>
-      <a data-city="اصفهان" href="/isfahan.html">
-        <strong>اصفهان <span>←</span></strong>
-        <span>خط ۱ و بررسی دسترسی به سی‌وسه‌پل</span>
-        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
-        <small>مترومکس · خط ۱</small>
-      </a>
-      <a data-city="شیراز" href="/shiraz.html">
-        <strong>شیراز <span>←</span></strong>
-        <span>مقایسهٔ خطوط ۱ و ۲ برای سفر به بافت تاریخی</span>
-        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
-        <small>مترومکس · خطوط ۱ و ۲</small>
-      </a>
-      <a data-city="تبریز" href="/tabriz.html">
-        <strong>تبریز <span>←</span></strong>
-        <span>بررسی مسیر خط ۱ و پیاده‌روی تا مسجد کبود</span>
-        <small>شبکه · دارای سابقهٔ سرویس مسافری</small>
-        <small>مترومکس · خط ۱</small>
-      </a>
-    </nav>
+    <div class="feature-grid city-grid">
+      <article data-city="تهران و کرج" class="card" id="city-1"><img src="assets/img/tehran_azadi.png" width="480" height="240" loading="lazy" alt=""><h3>تهران و کرج</h3><p>نقشهٔ مترو و اتوبوس تندرو، مسیریابی ترکیبی و زمان حرکت بر پایهٔ جدول رسمی موجود. راهنمای تهران دیدنی‌ها و امکانات ثبت‌شدهٔ ایستگاه‌ها را هم نشان می‌دهد.</p>
+        <div class="city-links"><a href="/tehran.html">راهنمای تهران ←</a><a href="/karaj.html">راهنمای کرج ←</a></div>
+      </article>
+      <article data-city="مشهد" class="card" id="city-2"><img src="assets/img/mashhad_shrine.png" width="480" height="240" loading="lazy" alt=""><h3>مشهد</h3><p>نقشه و مسیریابی خطوط ۱، ۲ و ۳ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
+        <div class="city-links"><a href="/mashhad.html">راهنمای مشهد ←</a></div>
+      </article>
+      <article data-city="اصفهان" class="card" id="city-3"><img src="assets/img/isfahan_siosepol.png" width="480" height="240" loading="lazy" alt=""><h3>اصفهان</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
+        <div class="city-links"><a href="/isfahan.html">راهنمای اصفهان ←</a></div>
+      </article>
+      <article data-city="شیراز" class="card" id="city-4"><img src="assets/img/shiraz_hafezieh.png" width="480" height="240" loading="lazy" alt=""><h3>شیراز</h3><p>نقشه و مسیریابی خطوط ۱ و ۲ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
+        <div class="city-links"><a href="/shiraz.html">راهنمای شیراز ←</a></div>
+      </article>
+      <article data-city="تبریز" class="card" id="city-5"><img src="assets/img/tabriz_kabud.png" width="480" height="240" loading="lazy" alt=""><h3>تبریز</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
+        <div class="city-links"><a href="/tabriz.html">راهنمای تبریز ←</a></div>
+      </article>
+    </div>
     <p class="scope">وضعیت شبکه بر اساس سابقهٔ جابه‌جایی مسافر است. برای حرکت امروز اطلاعیهٔ بهره‌بردار را بررسی کنید. طرح‌های توسعهٔ کرج (خطوط شهری ۳ تا ۶) در پوشش این راهنما نیستند. آغاز سرویس آن‌ها تأیید نشده است.</p>
     <a class="comparison" href="/cities.html">مقایسهٔ امکانات اپ در شهرها ←</a>
     <h2>دانلود مترومکس برای اندروید</h2>
@@ -177,20 +156,8 @@
 <!-- ================= MAP ================= -->
 <section id="map-sec" style="background:var(--ink-2)">
   <div class="wrap">
-    <div class="rv" id="cities">
-      <h2>نقشهٔ متروی <span class="hl">شهر شما</span></h2>
-      <p class="lead">در تنظیمات مترومکس، شهر مترو را انتخاب کنید تا نقشه و مسیرهای همان شهر نمایش داده شوند.</p>
-    </div>
-    <div class="feature-grid city-grid">
-      <article class="card" id="city-1"><img src="assets/img/tehran_azadi.png" width="480" height="240" loading="lazy" alt=""><h3>تهران و کرج</h3><p>نقشهٔ مترو و اتوبوس تندرو، مسیریابی ترکیبی و زمان حرکت بر پایهٔ جدول رسمی موجود. راهنمای تهران دیدنی‌ها و امکانات ثبت‌شدهٔ ایستگاه‌ها را هم نشان می‌دهد.</p></article>
-      <article class="card" id="city-2"><img src="assets/img/mashhad_shrine.png" width="480" height="240" loading="lazy" alt=""><h3>مشهد</h3><p>نقشه و مسیریابی خطوط ۱، ۲ و ۳ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
-      <article class="card" id="city-3"><img src="assets/img/isfahan_siosepol.png" width="480" height="240" loading="lazy" alt=""><h3>اصفهان</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
-      <article class="card" id="city-4"><img src="assets/img/shiraz_hafezieh.png" width="480" height="240" loading="lazy" alt=""><h3>شیراز</h3><p>نقشه و مسیریابی خطوط ۱ و ۲ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
-      <article class="card" id="city-5"><img src="assets/img/tabriz_kabud.png" width="480" height="240" loading="lazy" alt=""><h3>تبریز</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p></article>
-    </div>
-    <p class="map-foot">راهنمای دیدنی‌های مشهد، اصفهان، شیراز و تبریز به‌مرور به برنامه اضافه می‌شود.</p>
     <div class="map-intro" id="network">
-      <h3>نمونهٔ شبکهٔ تهران</h3>
+      <h2>نمونهٔ شبکهٔ تهران</h2>
       <p class="lead">در این نقشه <b class="hl" id="map-count">۱۲۸</b> ایستگاه نمایش داده می‌شود. برای کم‌رنگ کردن هر خط، دکمهٔ آن را بزنید.</p>
     </div>
     <div class="map-card rv rv-s">
