@@ -90,6 +90,10 @@ var themeToggle = $("#theme-toggle");
     var pick = function () {
       ticking = false;
       var mid = window.innerHeight * 0.5, best = 0, bestD = 1e9;
+      // On narrow screens the sticky preview covers the top of the reading area.
+      if (window.innerWidth < 900) {
+        mid += document.querySelector(".story-phone").getBoundingClientRect().bottom / 2;
+      }
       steps.forEach(function (s, i) {
         var r = s.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - mid);
         if (d < bestD) { bestD = d; best = i; }

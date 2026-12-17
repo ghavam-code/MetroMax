@@ -258,7 +258,7 @@ h3 { font-size: clamp(19px, 2.6vw, 23px); font-weight: 700; }
   .story-phone { top: 110px; background: none; padding: 0; }
   .story-phone .phone { --w: 300px; }
   .story-phone .phone .screen { font-size: 13px; }
-  .steps { gap: 36vh; padding-block: 8vh 24vh; }
+  .steps { gap: clamp(32px, 6vh, 68px); padding-block: 4vh 12vh; }
   .step { padding: 32px; }
 }
 

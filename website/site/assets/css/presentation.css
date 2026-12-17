@@ -125,3 +125,40 @@ section {scroll-margin-top:78px}
  .intro {padding-top:84px}
  .intro h1 {font-size:clamp(27px,7vw,35px)}
 }
+
+/* The phone shows selected stops from the same journey as the six cards. */
+.story-phone .notif small {color:#ced9e6}
+.trip-summary {display:none;position:absolute;inset:0;padding:0 6% 3%;background:linear-gradient(#102641 62%,transparent 84%),url(../img/metro-night.webp) 34% bottom/auto 36% no-repeat}
+.screen:has(.on:is([data-scr="1"],[data-scr="2"],[data-scr="3"],[data-scr="4"])) .trip-summary {display:block}
+.trip-summary > b {display:block;margin-top:64%;color:#bad0e6}
+.trip-summary ol {list-style:none;padding:0;margin:.55em 0}
+.trip-summary li {position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 1.8em 0 .4em;height:3em;font-weight:700;color:#cfdeed}
+.trip-summary li::before,.trip-summary li::after {content:"";position:absolute;background:var(--track,#ff7373)}
+.trip-summary li::before {right:.7em;width:.22em;top:50%;height:100%}
+.trip-summary li:last-child::before {display:none}
+.trip-summary li::after {right:.4em;width:.82em;height:.82em;border-radius:50%;box-shadow:0 0 0 2px #102641}
+.trip-summary li:first-child {--track:#48dc96}
+.trip-summary li:nth-child(2) {--track:#63a6ff}
+.trip-summary small {color:var(--track,#ff9797)}
+.screen:has(.on[data-scr="1"]) li:first-child,
+.screen:has(.on[data-scr="2"]) li:nth-child(2),
+.screen:has(.on[data-scr="3"]) li:nth-child(3),
+.screen:has(.on[data-scr="4"]) li:nth-child(4) {background:#244865;color:#ffcf56;border-radius:.65em}
+@media(max-width:899px){
+ .story-phone .notif {padding:6px;gap:5px;border-radius:10px;margin-bottom:5px}
+ .story-phone .notif .logo {width:18px;height:18px}
+ .story-phone .notif b,.story-phone .notif small {font-size:9px}
+ .trip-summary > b {margin-top:83%}
+ .trip-summary li {height:2.6em}
+ .trip-summary {background-size:100% 100%,auto 28%}
+}
+.screen:has(.on[data-scr="1"]) .trip-summary > * {display:none}
+.screen:has(.on[data-scr="4"]) .trip-summary > b {margin-top:85%}
+@media(max-width:899px){
+ .story-phone .board {padding:8px}
+ .story-phone .board .name {font-size:16px}
+ .story-phone .board small,.story-phone .board .next b {font-size:9px}
+ .screen:has(.on[data-scr="4"]) .trip-summary > b {margin-top:100%}
+ .screen:has(.on[data-scr="4"]) .trip-summary li {height:2.25em}
+ .story-phone {background:var(--ink)}
+}
