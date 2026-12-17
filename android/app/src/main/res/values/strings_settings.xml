@@ -98,6 +98,7 @@
     <string name="settings_reference">داده مرجع: %1$s ایستگاه، %2$s آنتن تأییدشده (نسخه %3$s)</string>
     <string name="settings_journal">ثبت‌شده روی گوشی: %1$s جلسه (%2$s ارسال‌نشده)، %3$s نمونه</string>
     <string name="settings_export">خروجی گرفتن و ارسال</string>
+    <string name="settings_export_failed">ذخیرهٔ فایل انجام نشد. فضای خالی دستگاه را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="settings_export_none">داده جدیدی برای خروجی وجود ندارد (جلسه در حال اجرا بعد از توقف خروجی گرفته می‌شود).</string>
     <string name="settings_export_done">فایل ذخیره شد: %1$s</string>
     <string name="settings_delete_exported">پاک کردن داده‌های خروجی‌گرفته‌شده</string>

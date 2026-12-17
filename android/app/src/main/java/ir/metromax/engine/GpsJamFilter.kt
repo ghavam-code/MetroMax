@@ -1,5 +1,6 @@
 package ir.metromax.engine
 
+import ir.metromax.engine.detection.GpsQuality
 import ir.metromax.model.GpsFix
 import ir.metromax.model.distanceM
 
@@ -20,7 +21,7 @@ class GpsJamFilter(private val maxSpeedMps: Double = 200 / 3.6, private val reco
 
     /** [fix] when it is believable, else null. The same fix asked again gets the same answer. */
     fun accept(fix: GpsFix?): GpsFix? {
-        if (fix == null) return null
+        if (fix == null || !GpsQuality.valid(fix) || fix.timeMillis < (newest?.timeMillis ?: Long.MIN_VALUE)) return null
         if (newest?.timeMillis == fix.timeMillis) return if (jammed) null else accepted
         // While jammed the fixes are compared with each other: a receiver that settles again is believed again.
         val from = if (jammed) newest else accepted

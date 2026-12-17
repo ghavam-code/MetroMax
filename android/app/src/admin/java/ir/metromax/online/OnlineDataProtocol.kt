@@ -17,6 +17,7 @@ data class OnlineTable(
     @SerialName("row_count") val rowCount: Long,
     @SerialName("sort_column") val sortColumn: String,
     @SerialName("only_administrators") val onlyAdministrators: Boolean,
+    @SerialName("sort_columns") val sortColumns: List<String>? = null,
 )
 
 /** Database column metadata remains available even when the selected relation has no rows. */
@@ -50,6 +51,7 @@ object OnlineDataProtocol {
     private const val UNAUTHORIZED = 401
     private const val FORBIDDEN = 403
     private val identifier = Regex("[a-z0-9_]+")
+    private val catalogName = Regex("[\\p{L}\\p{N}_][\\p{L}\\p{M}\\p{N}_ -]{0,62}")
     private val range = Regex("(?:(\\d+)-(\\d+)|\\*)/(\\d+)")
     val json = Json { ignoreUnknownKeys = true }
 
@@ -70,13 +72,13 @@ object OnlineDataProtocol {
 
     /** Uses the bounded upload view while retaining the base table's identity in the overview. */
     fun rowsTable(table: String): String {
-        require(identifier.matches(table) && table != "administrators") { "Invalid identifier" }
+        require(catalogName.matches(table) && !table.equals("administrators", true)) { "Invalid identifier" }
         return if (table == "phone_uploads") "phone_uploads_preview" else table
     }
 
     /** Validates RPC arguments before serializing them, including the upload preview view. */
     fun columnsBody(table: String): String {
-        require(identifier.matches(table) && table != "administrators") { "Invalid identifier" }
+        require(catalogName.matches(table) && !table.equals("administrators", true)) { "Invalid identifier" }
         return """{"target_table":"$table"}"""
     }
 
@@ -108,6 +110,17 @@ object OnlineDataProtocol {
                 Charsets.UTF_8.name()
             )
         }"
+    }
+
+    /** Only catalog metadata can supply a multi-column order. No key means one preview page. */
+    fun rowsPath(table: OnlineTable, offset: Long, limit: Int): String {
+        val keys = table.sortColumns ?: listOf(table.sortColumn)
+        require(offset >= 0 && limit in 1..PAGE_SIZE && (offset == 0L || !table.sortColumns.isNullOrEmpty()))
+        require(keys.distinct().size == keys.size && keys.all(catalogName::matches))
+        fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
+        val relation = encode(rowsTable(table.name))
+        val order = if (keys.isEmpty()) "" else "&order=" + keys.joinToString(",") { encode(it) }
+        return "rest/v1/$relation?select=*$order&limit=$limit&offset=$offset"
     }
 
     /** Rejects arbitrary paths and query injection before percent-encoding each identifier. */

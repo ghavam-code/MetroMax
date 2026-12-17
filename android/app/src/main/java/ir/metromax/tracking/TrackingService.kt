@@ -72,6 +72,7 @@ class TrackingService : LifecycleService(), RideHost {
     private lateinit var overlay: OverlayBanner
     private lateinit var warnings: WarningAlerts
     private lateinit var pressure: PressureSensor
+    private val positioning = PositionWarning()
     private lateinit var gps: GpsPolicy
     private lateinit var rideLog: RideLog
     private lateinit var recorder: RideRecorder
@@ -155,7 +156,7 @@ class TrackingService : LifecycleService(), RideHost {
         recorder = RideRecorder(
             dependencies.history,
             dependencies.appScope,
-            closed = dependencies.rideClosed
+            captureClose = dependencies.rideClosed
         )
         events = RideEvents(
             this,
@@ -409,6 +410,7 @@ class TrackingService : LifecycleService(), RideHost {
     /** The trip was set or cleared (by the user, or by the end of it): the engine follows. */
     private fun onTripChanged(trip: Trip?, eng: TrackingEngine, ref: ReferenceData) {
         gps.resetTrip()
+        positioning.reset()
         // A new trip (or another city): the GPS stand-in of a call starts afresh, on the current network.
         callGps = null
         if (trip == null) {
@@ -574,8 +576,10 @@ class TrackingService : LifecycleService(), RideHost {
             cellStations = if (ride == null) null else if (decision.confirmed && decision.mode == TransitMode.METRO)
                 setOfNotNull(decision.station) else emptySet(),
         )
-        val rideUpdate = ride?.onFix(fix, System.currentTimeMillis())
-        rideUpdate?.nearStop?.let { id ->
+        val rideUpdate = ride?.onFix(fix, now)
+        fun preAlarmFor(events: List<EngineEvent>, id: Int) = !onMiddleLeg &&
+            events.any { it is EngineEvent.PreAlarm && it.destinationId == id }
+        rideUpdate?.nearStop?.takeUnless { preAlarmFor(rideUpdate.events, it) }?.let { id ->
             reference?.brt?.let { network ->
                 arrivals.onNear(network, id, settings, SurfaceWatch.getsOffAt(rideUpdate.estimate, id))
             }
@@ -590,7 +594,7 @@ class TrackingService : LifecycleService(), RideHost {
             surveyOnBrtLine,
             brtRide = ride != null,
             callFallback = callFallbackOn(ride)
-        )?.let { id ->
+        )?.takeUnless { preAlarmFor(update.events, it) }?.let { id ->
             reference?.metro?.let {
                 arrivals.onNear(
                     it,
@@ -604,8 +608,8 @@ class TrackingService : LifecycleService(), RideHost {
         // Recorded per scan: the radio's standing/moving (the train), nothing from step sensors.
         val reading = MotionReading(update.estimate.motion, null, 0L)
         checks.expireFeedback()
-        val problem = scans.problem(locationOn, snapshot)
-            ?: TrackingProblem.GPS_POOR.takeIf { ride != null && raw != null && (raw.accuracyM > GPS_POOR_M || fix == null) }
+        val problem = positioning.resolve(scans.problem(locationOn, snapshot), ride != null,
+            decision.quality, now)
         // RideLog opens recording sessions only for the admin edition.
         val recorded = scans.record(
             snapshot,
@@ -840,8 +844,6 @@ class TrackingService : LifecycleService(), RideHost {
     }
 
     companion object {
-        /** Beyond this accuracy (m) the BRT ride says the GPS is disturbed (owner, Dec 2026). */
-        const val GPS_POOR_M = 400f
         private const val TAG = "TrackingService"
         private const val TIMING = "MetroTiming"
         private const val MIN_GAP_MS = 500L

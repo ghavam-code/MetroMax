@@ -278,6 +278,8 @@ def check(cur) -> list[str]:
     nowhere = dict(a_ride(90, 5), id=str(uuid.uuid4()))
     nowhere["visits"][1]["station_id"] = 987654
     res = call("select public.submit_rides(%s, %s::jsonb)", a["token"], json.dumps([broken, bad, old, fast, nowhere]))
+    ok("v2 refusals mirror deterministic rejects only", res.get("version") == 2 and res["retry"] == []
+       and [item["id"] for item in res["rejected"]] == res["refused"])
     ok("out of order, 50 days old and too fast rides are kept; malformed and unknown-station ones refused, the batch goes on",
        set(res["accepted"]) == {bad["id"], old["id"], fast["id"]} and set(res["refused"]) == {"not-a-uuid", nowhere["id"]})
     cur.execute("reset role")

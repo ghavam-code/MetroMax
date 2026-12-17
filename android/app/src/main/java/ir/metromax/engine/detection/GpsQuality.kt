@@ -6,7 +6,17 @@ import ir.metromax.model.GpsFix
 enum class GpsQuality {
     MISSING, REJECTED, STALE, POOR, WEAK, FAIR, GOOD, EXCELLENT;
 
+    val arrival get() = this >= FAIR
+    val approach get() = this >= WEAK
+    val recovery get() = this >= GOOD
+    val warning get() = !approach
+
     companion object {
+        /** Validate before the jam filter so an impossible fix cannot poison its next comparison. */
+        fun valid(fix: GpsFix): Boolean = fix.lat in -90.0..90.0 && fix.lon in -180.0..180.0 &&
+            fix.accuracyM.isFinite() && fix.accuracyM > 0 &&
+            (fix.speedMps == null || fix.speedMps.isFinite() && fix.speedMps >= 0)
+
         private const val BEST_M = 15f
         private const val GOOD_M = 30f
         private const val FAIR_M = 50f
@@ -20,10 +30,11 @@ enum class GpsQuality {
             val radius = fix.accuracyM
             return when {
                 age > DetectionConfig.EXPIRED_MS -> STALE
-                rejected || age < 0 || !radius.isFinite() || radius <= 0 || radius > LIMIT_M ||
+                rejected || !valid(fix) || age < 0 || radius > LIMIT_M ||
                     (fix.speedMps ?: 0f) > DetectionConfig.MAX_SPEED -> REJECTED
                 age > DetectionConfig.AGING_MS || radius > WEAK_M -> POOR
-                age > DetectionConfig.RECENT_MS || radius > FAIR_M -> WEAK
+                age > DetectionConfig.RECENT_MS -> POOR
+                radius > FAIR_M -> WEAK
                 radius > GOOD_M -> FAIR
                 age > DetectionConfig.FRESH_MS || radius > BEST_M -> GOOD
                 else -> EXCELLENT

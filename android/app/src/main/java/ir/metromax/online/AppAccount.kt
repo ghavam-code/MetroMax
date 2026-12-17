@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import ir.metromax.BuildConfig
 import ir.metromax.security.SecretBox
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -15,6 +17,22 @@ import kotlinx.coroutines.sync.withLock
 class AppAccount(context: Context, private val reset: suspend () -> Unit = {}, private val deviceId: suspend () -> String) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val lock = Mutex()
+
+    /** A capture retains the original owner across asynchronous writes and later account switches.
+     * Resolve the initial preferences on a worker or when a switch seals the old snapshot. */
+    @Volatile private var owner = PassengerSnapshot()
+
+    fun captureOwner(): () -> Long? {
+        val snapshot = owner
+        return { snapshot.resolve { userId ?: if (!prefs.contains(FIRST_GUEST)) 0L else null } }
+    }
+
+    private suspend fun persist(editor: android.content.SharedPreferences.Editor) = withContext(Dispatchers.IO) {
+        check(editor.commit())
+        owner = PassengerSnapshot()
+    }
+
+    val firstGuest: Long? get() = prefs.getLong(FIRST_GUEST, 0).takeIf { it > 0 }
 
     val userId: Long? get() = prefs.getLong(KEY_USER, 0).takeIf { it > 0 }
 
@@ -31,7 +49,10 @@ class AppAccount(context: Context, private val reset: suspend () -> Unit = {}, p
         when (val result = ServerApi.register(deviceId(), BuildConfig.VERSION_CODE, BuildConfig.APPLICATION_ID.removeSuffix(".debug"))) {
             is ServerResult.Ok -> {
                 val (id, token) = result.value
-                prefs.edit().putLong(KEY_USER, id).putString(KEY_TOKEN, SecretBox.seal(token)).apply()
+                val editor = prefs.edit().putLong(KEY_USER, id).putString(KEY_TOKEN, SecretBox.seal(token))
+                if (!prefs.contains(FIRST_GUEST)) editor.putLong(FIRST_GUEST, id)
+                captureOwner().invoke()
+                persist(editor)
                 ServerResult.Ok(token)
             }
             is ServerResult.Failed -> result
@@ -49,7 +70,10 @@ class AppAccount(context: Context, private val reset: suspend () -> Unit = {}, p
     private suspend fun sessionEnded() {
         reset()
         Log.w(TAG, "the server ended this phone's session")
-        prefs.edit().remove(KEY_TOKEN).remove(KEY_USER).apply()
+        captureOwner().invoke()
+        val editor = prefs.edit().remove(KEY_TOKEN).remove(KEY_USER)
+        if (!prefs.contains(FIRST_GUEST)) editor.putLong(FIRST_GUEST, -1L)
+        persist(editor)
     }
 
     /** Apply responses only to the token which requested them, including delayed sync replies. */
@@ -63,14 +87,18 @@ class AppAccount(context: Context, private val reset: suspend () -> Unit = {}, p
     suspend fun accept(token: String, id: Long, fresh: String, activate: suspend () -> Unit) =
         current(token) {
             val sealed = SecretBox.seal(fresh)
-            if (id != userId) reset()
-            check(prefs.edit().putLong(KEY_USER, id).putString(KEY_TOKEN, sealed).commit())
+            if (id != userId) {
+                captureOwner().invoke()
+                reset()
+            }
+            persist(prefs.edit().putLong(KEY_USER, id).putString(KEY_TOKEN, sealed))
             activate()
         }
 
     private companion object {
         const val PREFS = "account"
         const val KEY_TOKEN = "token"
+        const val FIRST_GUEST = "first_guest"
         const val KEY_USER = "user_id"
         const val TAG = "AppAccount"
     }

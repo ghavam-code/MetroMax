@@ -4,7 +4,6 @@ import kotlinx.coroutines.flow.first
 
 import android.content.Context
 import android.util.Log
-import ir.metromax.BuildConfig
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -16,15 +15,10 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ir.metromax.AppContainer
 import ir.metromax.MetroApp
-import ir.metromax.data.outbox.OutboxEntity
 import ir.metromax.data.outbox.OutboxType
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.TimeUnit
 
 /**
@@ -35,7 +29,18 @@ import java.util.concurrent.TimeUnit
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = syncLock.withLock {
+        try {
+            synchronize()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Sync interrupted: ${error.javaClass.simpleName}")
+            Result.retry()
+        }
+    }
+
+    private suspend fun synchronize(): Result {
         if (!OnlineDatabase.configured) return Result.success()
         val container = (applicationContext as MetroApp).container
         if (container.profile.profile.first().verified) {
@@ -43,30 +48,36 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         container.rideOutbox.backfill()
         val token = container.serverAccount.token() ?: return Result.retry()
-        // Debug builds must not push test rides or quiz points into the live outbox (owner, Dec 2026).
-        if (!BuildConfig.DEBUG) {
-            // Rides first (the points of missions and quizzes may depend on nothing else, but rides matter most).
-            for ((type, function, param) in KINDS) {
-                when (drain(container, token, type, function, param)) {
-                    ServerResult.SessionEnded -> {
-                        container.serverAccount.forgetRejected(token); return Result.retry()
-                    }
-
-                    ServerResult.Offline -> return Result.retry()
-                    else -> Unit
+        val account = container.serverAccount
+        var owner: Long? = null
+        if (!account.current(token) { owner = account.userId }) return Result.retry()
+        val passenger = owner ?: return Result.retry()
+        account.firstGuest?.let { container.outbox.bindFirstGuest(it) }
+        var pending = false
+        for ((type, function, param) in KINDS) {
+            val drain = OutboxDrain(container.outbox) { items ->
+                if (!account.current(token) {}) ServerResult.SessionEnded
+                else ServerApi.call(function, ServerApi.args(token, param to items))
+            }
+            when (drain.run(passenger, type)) {
+                ServerResult.SessionEnded -> {
+                    account.forgetRejected(token)
+                    return Result.retry()
                 }
+                is ServerResult.Ok -> Unit
+                else -> pending = true
             }
         }
         refreshMe(container, token)
         refreshEntitlement(container, token)
         try {
-            container.referenceUpdates.check()?.let { issue ->
-                Log.w(TAG, "Reference refresh unavailable: $issue")
+            container.referenceUpdates.check()?.let {
+                Log.w(TAG, "Reference refresh unavailable")
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            Log.w(TAG, "reference check failed", error)
+            Log.w(TAG, "reference check failed: ${error.javaClass.simpleName}")
         }
         if (container.baseSettings.settings.value.sendRecentBugs) {
             when (container.recentCrashes.send(token)) {
@@ -78,81 +89,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 else -> return Result.retry()
             }
         }
-        return Result.success()
-    }
-
-    /**
-     * Sends every item of one kind in batches; Ok when the outbox has nothing more of it to send now. A batch the server
-     * refused as a whole goes one by one, so a single bad item cannot hold the others back.
-     */
-    private suspend fun drain(
-        container: AppContainer,
-        token: String,
-        type: String,
-        function: String,
-        param: String
-    ): ServerResult<Unit> {
-        val outbox = container.outbox
-        while (true) {
-            val batch = outbox.next(type, BATCH, MAX_ATTEMPTS)
-            if (batch.isEmpty()) return ServerResult.Ok(Unit)
-            when (val r = send(token, function, param, batch)) {
-                is ServerResult.Ok -> if (r.value.isEmpty()) return ServerResult.Ok(Unit) else outbox.remove(
-                    r.value
-                )
-
-                ServerResult.SessionEnded -> return ServerResult.SessionEnded
-                ServerResult.Offline -> return ServerResult.Offline
-                is ServerResult.Failed -> {
-                    if (batch.size == 1) {
-                        outbox.failed(
-                            batch.map { it.id },
-                            "${r.code} ${r.message}".take(200)
-                        ); continue
-                    }
-                    for (item in batch) when (val one =
-                        send(token, function, param, listOf(item))) {
-                        is ServerResult.Ok -> outbox.remove(one.value.ifEmpty { listOf(item.id) })
-                        is ServerResult.Failed -> outbox.failed(
-                            listOf(item.id),
-                            "${one.code} ${one.message}".take(200)
-                        )
-
-                        ServerResult.SessionEnded -> return ServerResult.SessionEnded
-                        ServerResult.Offline -> return ServerResult.Offline
-                    }
-                }
-            }
-        }
-    }
-
-    /** Sends one batch; the ids the server answered for (taken or refused), which may leave the outbox. */
-    private suspend fun send(
-        token: String,
-        function: String,
-        param: String,
-        batch: List<OutboxEntity>
-    ): ServerResult<List<String>> {
-        val items = JsonArray(batch.map { Json.parseToJsonElement(it.payload) })
-        return when (val r = ServerApi.call(function, ServerApi.args(token, param to items))) {
-            is ServerResult.Ok -> {
-                val answer = r.value.jsonObject
-                answer["refused"]?.jsonArray?.takeIf { it.isNotEmpty() }
-                    ?.let { Log.w(TAG, "$function refused: $it") }
-                ServerResult.Ok(
-                    listOf(
-                        "accepted",
-                        "refused"
-                    ).flatMap { key ->
-                        answer[key]?.jsonArray.orEmpty()
-                            .mapNotNull { it.jsonPrimitive.contentOrNull }
-                    })
-            }
-
-            ServerResult.SessionEnded -> ServerResult.SessionEnded
-            ServerResult.Offline -> ServerResult.Offline
-            is ServerResult.Failed -> r
-        }
+        return if (pending) Result.retry() else Result.success()
     }
 
     /**
@@ -187,9 +124,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         private const val TAG = "SyncWorker"
 
-        /** After this many failures an item stays on the phone but is no longer sent. */
-        private const val MAX_ATTEMPTS = 10
-        private const val BATCH = 50
+        private val syncLock = Mutex()
 
         /** What the outbox sends, in this order: (outbox type, server function, its parameter). */
         private val KINDS = listOf(
@@ -215,7 +150,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         /** Something new waits (a ride ended): sent as soon as there is a network. */
         fun soon(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
-                NOW, ExistingWorkPolicy.REPLACE,
+                NOW, ExistingWorkPolicy.KEEP,
                 OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).build()
             )
         }

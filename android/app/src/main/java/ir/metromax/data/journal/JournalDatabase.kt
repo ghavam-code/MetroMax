@@ -91,10 +91,16 @@ interface JournalDao {
     @Query("SELECT * FROM mark WHERE session_id = :sessionId ORDER BY t")
     suspend fun marksOf(sessionId: String): List<MarkEntity>
 
-    @Query("UPDATE session SET exported_at = :at WHERE id IN (:ids)")
-    suspend fun markExported(ids: List<String>, at: Long)
+    @Query("UPDATE session SET exportFile=:name WHERE id IN (:ids) AND ended_at IS NOT NULL AND exportFile IS NULL")
+    suspend fun claim(ids: List<String>, name: String): Int
 
-    @Query("DELETE FROM session WHERE exported_at IS NOT NULL")
+    @Query("UPDATE session SET exported_at=:at WHERE exportFile=:name AND ended_at IS NOT NULL")
+    suspend fun markExported(name: String, at: Long)
+
+    @Query("UPDATE session SET deliveredAt=:at WHERE exportFile=:name AND exported_at IS NOT NULL")
+    suspend fun delivered(name: String, at: Long)
+
+    @Query("DELETE FROM session WHERE ended_at IS NOT NULL AND exported_at IS NOT NULL AND deliveredAt IS NOT NULL")
     suspend fun deleteExported(): Int
 
     // --- Learned on BRT rides (GPS-placed); never exported nor deleted with the sessions ---
@@ -143,13 +149,13 @@ interface JournalDao {
 @Database(
     entities = [SessionEntity::class, ScanEntity::class, ScanCellEntity::class, MarkEntity::class, EventEntity::class,
         LearnedCellEntity::class, LearnedStationEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
     // The journal holds the user's unsent recordings: always migrate, never wipe.
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(
         from = 2,
         to = 3
-    ), AutoMigration(from = 3, to = 4)],
+    ), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
 )
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun dao(): JournalDao

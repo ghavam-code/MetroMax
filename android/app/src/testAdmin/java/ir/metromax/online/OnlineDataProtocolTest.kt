@@ -10,6 +10,29 @@ import org.junit.Test
 /** Exercises protocol boundaries without Android, a real account, or any network access. */
 class OnlineDataProtocolTest {
     @Test
+    fun catalogUsesEveryKeyInOrderAndLimitsLegacyOrUnkeyedPages() {
+        val table = OnlineTable("مسیر", null, 201, "part", true, listOf("part", "Key", "seq"))
+        val path = OnlineDataProtocol.rowsPath(table, 100, 100)
+        assertTrue(path.contains("order=part,Key,seq&limit=100&offset=100"))
+        assertTrue(OnlineDataProtocol.rowsPath(table.copy(sortColumns=listOf("b","a")),0,100)
+            .contains("order=b,a&"))
+        val legacy = OnlineDataProtocol.json.decodeFromString<OnlineTable>(
+            """{"table_name":"old","row_count":101,"sort_column":"id","only_administrators":true}""")
+        assertTrue(OnlineDataProtocol.rowsPath(legacy,0,100).contains("order=id"))
+        for (item in listOf(legacy,table.copy(sortColumns=emptyList()))) {
+            assertThrows(IllegalArgumentException::class.java) { OnlineDataProtocol.rowsPath(item,100,100) }
+        }
+        for (key in listOf("x,y", "id.desc", "a&select=*", "a/b")) {
+            assertThrows(IllegalArgumentException::class.java) {
+                OnlineDataProtocol.rowsPath(table.copy(sortColumns=listOf(key)),0,100)
+            }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            OnlineDataProtocol.rowsPath(table.copy(name="administrators"),0,100)
+        }
+    }
+
+    @Test
     fun buildsBoundedQueryForValidatedIdentifiers() {
         assertEquals(
             "rest/v1/scan_signals?select=*&order=scan_id&limit=100&offset=100",

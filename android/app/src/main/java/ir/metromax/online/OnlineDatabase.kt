@@ -14,7 +14,7 @@ import java.net.URL
  * local reference for routing. Table names: tools/publish/schema_map.py.
  */
 object OnlineDatabase {
-    /** Debug uses real passenger credentials but cannot submit test rides or other background data. */
+    /** Account calls probe the gateway before submitting sensitive requests in either build. */
     internal val accountFunctions = setOf(
         "app_register", "login_password", "login_manage", "login_change", "app_entitlement", "login_flow"
     )

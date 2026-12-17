@@ -109,7 +109,7 @@ class AppContainer(context: Context) {
     /** Supplies only the repositories and application actions used by the foreground tracking service. */
     internal fun trackingServiceDependencies() = TrackingServiceDependencies(
         tracking, journal, history, settings, reference, scanner, baseSettings, appScope,
-        rideClosed = ::rideClosed, checkRank = { checkRank() },
+        rideClosed = { val owner = serverAccount.captureOwner(); { id -> rideClosed(id, owner) } }, checkRank = { checkRank() },
     )
 
     private fun chatOnline(): Boolean = baseSettings.settings.value.let {
@@ -177,16 +177,17 @@ class AppContainer(context: Context) {
 
     /** Something earned on the phone (mission, quiz answer): into the outbox, sent as soon as there is a network. */
     fun sendLater(item: OutboxEntity) {
+        val owner = serverAccount.captureOwner()
         appScope.launch {
-            outbox.add(item)
+            outbox.add(item.copy(owner = owner()))
             SyncWorker.soon(app)
         }
     }
 
     /** A ride is over: into the outbox, and sent as soon as there is a network. */
-    fun rideClosed(rideId: String) {
+    private fun rideClosed(rideId: String, owner: () -> Long?) {
         appScope.launch {
-            rideOutbox.enqueue(rideId)
+            rideOutbox.enqueue(rideId, owner())
             SyncWorker.soon(app)
         }
     }

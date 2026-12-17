@@ -13,6 +13,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import ir.metromax.R
+import ir.metromax.tracking.contract.TrackingProblem
+import ir.metromax.ui.components.Banner
 import ir.metromax.model.MetroNetwork
 import ir.metromax.planner.Place
 import ir.metromax.schedule.TehranClock
@@ -39,6 +43,10 @@ fun TripScreen(vm: MainViewModel, onOpenLive: () -> Unit = {}) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val tracking by vm.tracking.collectAsStateWithLifecycle()
+        if (tracking.trackingOn && tracking.problem == TrackingProblem.GPS_POOR) {
+            Banner(stringResource(R.string.warn_gps_poor))
+        }
         val active = trip
         when {
             offlineCity == ref.city -> OfflineTrip(vm, ref, route, onOpenLive)

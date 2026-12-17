@@ -1,6 +1,8 @@
 package ir.metromax.online
 
 import android.content.Context
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -19,13 +21,24 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The data the admin edition collects on the phone (finished rides and surveys) goes to the online
- * database (table phone_uploads) and is then removed from the phone. Runs through WorkManager whenever there is
+ * database (table phone_uploads). Sent files remain available for sharing. Runs through WorkManager whenever there is
  * a network: every few hours, and right after a ride ends ([uploadSoon]). The ride being recorded is never sent.
  * The user edition collects nothing, so this never runs there.
  */
 class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = uploadLock.withLock {
+        try {
+            upload()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Recording preparation failed: ${error.javaClass.simpleName}")
+            Result.retry()
+        }
+    }
+
+    private suspend fun upload(): Result {
         if (!BuildConfig.ADMIN_EDITION || !OnlineDatabase.configured) return Result.success()
         val container = (applicationContext as MetroApp).container
         val recordings = RecordingFiles(applicationContext)
@@ -40,19 +53,22 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             null
         }
         // Files left by an earlier run that could not send them go first.
-        container.journal.export(
+        while (container.journal.export(
             dir = dir,
             deviceId = deviceId,
             appVersion = BuildConfig.VERSION_NAME,
             referenceDataVersion = referenceVersion,
             activeSessionId = container.tracking.state.value.sessionId,
-        )
-        val files = dir.listFiles { f -> f.extension == "json" }.orEmpty()
-            .filterNot { recordings.isSent(it.name) }.sortedBy { it.name }
+        ) != null) kotlinx.coroutines.yield()
+        val files = dir.listFiles { f -> f.extension == "json" }?.sortedBy { it.name } ?: return Result.retry()
         // A file the server refuses (too large) must not keep the later ones on the phone: it is passed over and tried
         // again next time. Only a failure of the connection itself stops the run.
         var refused = false
         for (file in files) {
+            if (recordings.isSent(file.name)) {
+                container.journal.delivered(file.name)
+                continue
+            }
             val sent = try {
                 OnlineDatabase.insert(TABLE) { out ->
                     val w = out.writer(Charsets.UTF_8)
@@ -71,14 +87,15 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Log.w(TAG, "Recording upload failed", error)
+                Log.w(TAG, "Recording upload failed: ${error.javaClass.simpleName}")
                 return Result.retry()
             }
             if (!sent) {
                 refused = true
                 continue
             }
-            recordings.markSent(file.name)     // the file stays on the phone for sharing
+            recordings.markSent(file.name)
+            container.journal.delivered(file.name)
         }
         if (refused) return Result.retry()
         // The rows of sent sessions leave the phone's journal; their files stay.
@@ -88,6 +105,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     }
 
     companion object {
+        private val uploadLock = Mutex()
         private const val TAG = "UploadWorker"
         private const val TABLE = "phone_uploads"
         private const val PERIODIC = "upload-collected-data"

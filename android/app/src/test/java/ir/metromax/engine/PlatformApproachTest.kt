@@ -35,7 +35,9 @@ class PlatformApproachTest {
         assertEquals(2, drive(90).nearStop)
         assertNull(drive(120).nearStop)
         assertEquals(1, drive(159).estimate.stationId)
-        assertEquals(2, drive(161).estimate.stationId)
+        // Nearer than the previous stop at 161 m is still 139 m short of the platform.
+        assertEquals(1, drive(161).estimate.stationId)
+        assertEquals(2, drive(260).estimate.stationId)
         assertNull(drive(310).nearStop)
         assertEquals(3, drive(390).nearStop)
         assertEquals(3, drive(600).estimate.stationId)

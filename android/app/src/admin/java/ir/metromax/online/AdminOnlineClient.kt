@@ -45,15 +45,15 @@ class AdminOnlineClient(private val cellLabels: OnlineCellLabels) {
     }
 
     /** Reads the protected overview; a denied RPC clears even an otherwise valid Auth session. */
-    suspend fun overview(): OnlineResult<List<OnlineTable>> =
-        read("POST", "rest/v1/rpc/admin_table_overview", "{}") {
+    suspend fun overview(): OnlineResult<List<OnlineTable>> {
+        val result = overview("admin_table_overview_v2")
+        return if (result == OnlineResult.Server(HTTP_NOT_FOUND)) overview("admin_table_overview") else result
+    }
+
+    private suspend fun overview(rpc: String): OnlineResult<List<OnlineTable>> =
+        read("POST", "rest/v1/rpc/$rpc", "{}") {
             OnlineDataProtocol.json.decodeFromString<List<OnlineTable>>(it.body).onEach { table ->
-                OnlineDataProtocol.rowsPath(
-                    table.name,
-                    table.sortColumn,
-                    0,
-                    OnlineDataProtocol.PAGE_SIZE
-                )
+                OnlineDataProtocol.rowsPath(table, 0, OnlineDataProtocol.PAGE_SIZE)
                 require(table.rowCount >= 0) { "Invalid count" }
             }
         }
@@ -90,14 +90,13 @@ class AdminOnlineClient(private val cellLabels: OnlineCellLabels) {
 
     /** Reads one bounded page, requiring an exact count rather than inventing a total. */
     suspend fun rows(
-        table: String,
-        sortColumn: String,
+        table: OnlineTable,
         offset: Long,
         limit: Int
     ): OnlineResult<OnlinePage> =
         read(
             "GET",
-            OnlineDataProtocol.rowsPath(table, sortColumn, offset, limit),
+            OnlineDataProtocol.rowsPath(table, offset, limit),
             headers = mapOf("Prefer" to "count=exact")
         ) {
             OnlinePage(
@@ -196,6 +195,7 @@ class AdminOnlineClient(private val cellLabels: OnlineCellLabels) {
 
     companion object {
         private const val MILLIS_PER_SECOND = 1_000L
+        private const val HTTP_NOT_FOUND = 404
         private const val HTTP_UNAUTHORIZED = 401
     }
 }

@@ -1,7 +1,8 @@
 package ir.metromax.tracking
 
 import ir.metromax.engine.DEPARTURE_M
-import ir.metromax.engine.onCourse
+import ir.metromax.engine.remaining
+import ir.metromax.engine.detection.GpsQuality
 import ir.metromax.engine.EngineConfig
 import ir.metromax.engine.Estimate
 import ir.metromax.engine.SURFACE_APPROACH_ALERT_M
@@ -12,8 +13,8 @@ import ir.metromax.model.distanceM
 /** Keeps the receiver available and warns once per approach to the next ground-level station. */
 class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
     private var announced: Int? = null
+    private var previousStop: Int? = null
 
-    /** The next station, when it is on the ground (the receiver is worth its battery). */
     /**
      * Whether the passenger gets off at [stationId] on this trip (its destination or a line change): only there does
      * the approach say "get ready to get off" with the alarm's sound; any other ground-level stop is announced like an
@@ -52,10 +53,14 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
         val station = network?.stationById?.get(id) ?: return null
         val lat = station.lat ?: return null
         val lon = station.lon ?: return null
-        if (fix == null || now - fix.timeMillis !in 0..config.gpsMaxAgeMillis ||
+        if (fix == null || !GpsQuality.of(fix, now).arrival || now - fix.timeMillis !in 0..config.gpsMaxAgeMillis ||
             fix.accuracyM !in 0f..config.gpsMaxAccuracyM
         ) return null
         val distance = distanceM(fix.lat, fix.lon, lat, lon)
+        if (estimate?.stationId != previousStop) {
+            previousStop = estimate?.stationId
+            announced = null
+        }
         if (announced == id) {
             if (estimate?.trip == null && distance > REARM_M) announced = null
             return null
@@ -68,7 +73,7 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
                 distanceM(fix.lat, fix.lon, origin.lat, origin.lon) <= DEPARTURE_M + fix.accuracyM
             ) return null
             val line = estimate.lineId ?: estimate.trip?.plan?.getOrNull(1)?.lineId
-            if (!network.onCourse(here, id, line, fix)) return null
+            if (network.remaining(here, id, line, fix, distance) > SURFACE_APPROACH_ALERT_M) return null
         }
         announced = id
         return id
@@ -77,7 +82,6 @@ class SurfaceWatch(private val config: EngineConfig = EngineConfig()) {
     /** A new trip may approach the same station again. */
     fun reset() {
         announced = null
+        previousStop = null
     }
-
-
 }

@@ -77,6 +77,45 @@ class PipelineTest(unittest.TestCase):
         path.write_text(json.dumps(doc), encoding="utf-8")
         return intake.import_file(self.conn, path)
 
+    def test_mixed_identifiers_and_formats(self):
+        valid = session("Legacy", T0, [{"t": T0}])
+        bad = [dict(valid, id=x) for x in (None, "", " ", 1, False, {}, [])] + [{}]
+        for fmt in (intake.FORMAT, "metroyab.export.v1"):
+            sid = "Legacy" if fmt == intake.FORMAT else "legacy"
+            doc = export_doc("device-1", bad + [dict(valid, id=sid)] * 2) | {"format": fmt}
+            result = self.submit(doc)
+            self.assertEqual((1, 1, len(bad)), (result.sessions, result.scans, result.skipped["invalid session id"]))
+            self.assertEqual(self.submit(doc).status, "duplicate")
+            self.assertEqual(self.conn.execute("SELECT format FROM import_batch ORDER BY id DESC").fetchone()[0], fmt)
+        for fmt in (None, "future", [], 2):
+            self.assertEqual("rejected", self.submit(dict(doc, format=fmt)).status)
+        del doc["format"]
+        self.assertEqual("rejected", self.submit(doc).status)
+
+    def test_identity_normalized_before_learning(self):
+        for rat, maximum in intake.CELL_LIMITS.items():
+            raw = dict(cell(42), rat=rat, pci=None, arfcn=None)
+            for value in (None, -1, 2147483647, 9223372036854775807, maximum[0]+1):
+                self.assertIsNone(intake._clean_cell(dict(raw, cid=value)))
+            self.assertEqual(intake._clean_cell(raw)["cid"], 42)
+            for slot in (0, 1):
+                neighbor = dict(raw, slot=slot, cid=-1, pci=0, arfcn=0, reg=False)
+                self.assertEqual(intake._clean_cell(neighbor)["slot"], slot)
+                self.assertIsNone(intake._clean_cell(dict(neighbor, pci=maximum[1]+1)))
+                self.assertIsNone(intake._clean_cell(dict(neighbor, arfcn=-1)))
+        self.assertEqual(intake._clean_cell(dict(cell(42), rat="UMTS"))["rat"], "WCDMA")
+
+    def test_mark_statistics_and_invalid_cell(self):
+        mark = dict(t=T0, station_id=1, kind="arrived")
+        marks = [mark] * 3 + [dict(mark, kind="confirm_yes"), dict(mark, station_id=-1)]
+        scan = dict(t=T0, cells=[dict(cell(42), cid=-1, pci=None), cell(42)])
+        doc = export_doc("device-1", [session("e38ce540-995b-479f-aa0a-c66a7efcd236", T0, [scan], marks)])
+        result = self.submit(doc)
+        self.assertEqual(2, self.conn.execute("SELECT COUNT(*) FROM mark").fetchone()[0])
+        self.assertEqual((2, 2, 1, 1, 1), (result.marks, result.skipped["duplicate mark"],
+                         result.skipped["bad mark"], result.cells, result.skipped["invalid cell identity"]))
+        self.assertEqual(0, self.submit(doc).marks)
+
     def test_survey_street_radio_is_archived_but_not_trained(self):
         start = 1_797_439_581_547
         scans = ride(start, [(1, [cell(42)])])

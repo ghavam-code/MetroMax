@@ -50,7 +50,7 @@ sealed interface TripEvent {
 }
 
 /** Follows the user along the planned journey; replans when they leave it. */
-class TripTracker(private val network: MetroNetwork) {
+class TripTracker(private val network: MetroNetwork, private val selected: List<Int> = emptyList()) {
     var trip: Trip? = null
         private set
     private var plan: List<PlannedStop>? = null
@@ -81,7 +81,7 @@ class TripTracker(private val network: MetroNetwork) {
     fun unexpectedArrival(stationId: Int): Boolean {
         val currentPlan = plan ?: return false
         val pos = position ?: return false
-        return currentPlan.indexOfFirst { it.stationId == stationId } < pos
+        return currentPlan.indices.none { it >= pos && currentPlan[it].stationId == stationId }
     }
 
     private var lastArrivalId: Int? = null
@@ -101,7 +101,10 @@ class TripTracker(private val network: MetroNetwork) {
         val events = mutableListOf<TripEvent>()
         val oldPlan = plan
         val oldPos = position
-        val idx = oldPlan?.indexOfFirst { it.stationId == stationId }?.takeIf { it >= 0 }
+        val idx = oldPlan?.let { stops ->
+            stops.indices.firstOrNull { it >= (oldPos ?: 0) && stops[it].stationId == stationId }
+                ?: stops.indexOfFirst { it.stationId == stationId }.takeIf { it >= 0 }
+        }
         val goingBack = idx != null && oldPos != null && idx < oldPos
         // With an origin chosen the very first station is judged too (alarm-scenarios A2): a station one stop
         // short of the origin cannot be told from the wrong way out of it (A5) - the person answers "no" if meant.
@@ -180,7 +183,18 @@ class TripTracker(private val network: MetroNetwork) {
             position = null
             return
         }
-        plan = network.plan(fromStationId, trip.destinationId)
+        val index = selected.indexOf(fromStationId)
+        val route = if (index >= 0 && selected.lastOrNull() == trip.destinationId) selected.drop(index) else emptyList()
+        plan = if (route.size > 1 && route.all { it in network.stationById }) {
+            route.mapIndexed { i, id ->
+                val from = route.getOrNull(i - 1) ?: id
+                val to = if (i == 0) route[1] else id
+                val line = network.routes.firstOrNull { r ->
+                    r.stopIds.indices.any { r.stopIds[it] == from && r.stopIds.getOrNull(it + 1) == to }
+                }?.lineId
+                PlannedStop(id, line, false)
+            }
+        } else network.plan(fromStationId, trip.destinationId)
         position = if (plan != null) 0 else null
         // A new, longer route (wrong direction, missed transfer) deserves its own warning.
         plan?.let { if (countStops(it, 1) > trip.alarmStopsBefore) preAlarmFired = false }

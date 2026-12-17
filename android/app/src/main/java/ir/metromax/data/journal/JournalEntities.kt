@@ -93,6 +93,8 @@ data class SessionEntity(
     @ColumnInfo(name = "started_at") val startedAt: Long,
     @ColumnInfo(name = "ended_at") val endedAt: Long? = null,
     @ColumnInfo(name = "exported_at") val exportedAt: Long? = null,
+    val exportFile: String? = null,
+    val deliveredAt: Long? = null,
 )
 
 @Entity(

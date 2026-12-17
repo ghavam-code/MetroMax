@@ -109,7 +109,9 @@ class ArrivalAlerts(
                 settings,
                 Notifications.ID_NEAR,
                 sound = settings.alarmSound,
-                volumePercent = settings.alarmVolume
+                volumePercent = settings.alarmVolume,
+                vibrate = settings.alarmVibrate,
+                soundUri = settings.alarmSoundUri
             )
         } else {
             notice(network, stationId, title, "", settings, Notifications.ID_NEAR)
@@ -171,6 +173,8 @@ class ArrivalAlerts(
         id: Int,
         sound: Boolean = settings.arrivalSound,
         volumePercent: Int = settings.arrivalVolume,
+        vibrate: Boolean = settings.arrivalVibrate,
+        soundUri: String? = settings.arrivalSoundUri,
     ) {
         if (settings.arrivalHeadsUp && canNotify()) {
             Notifications.post(
@@ -185,8 +189,8 @@ class ArrivalAlerts(
                 )
             )
         }
-        if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
-        if (sound) chime(settings.arrivalSoundUri, volumePercent)
+        if (vibrate) Haptics.vibrate(context, Haptics.SHORT)
+        if (sound) chime(soundUri, volumePercent)
         if (settings.arrivalHeadsUp) overlay.show(
             title, text, lineColors(network, stationId),
             badge = if (network.isBrtStation(stationId)) BRT_BADGE else null

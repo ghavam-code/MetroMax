@@ -163,6 +163,7 @@ private fun MainUi(vm: MainViewModel) {
                     )
                 }
 
+                UiEvent.ExportFailed -> snackbar.showSnackbar(resources.getString(R.string.settings_export_failed))
                 UiEvent.NothingToExport -> snackbar.showSnackbar(resources.getString(R.string.settings_export_none))
                 is UiEvent.Deleted ->
                     snackbar.showSnackbar(

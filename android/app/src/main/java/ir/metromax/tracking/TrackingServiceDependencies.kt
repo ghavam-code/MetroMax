@@ -18,6 +18,6 @@ internal class TrackingServiceDependencies(
     val scanner: CellScanner,
     val baseSettings: BaseSettingsStore,
     val appScope: CoroutineScope,
-    val rideClosed: (String) -> Unit,
+    val rideClosed: () -> (String) -> Unit,
     val checkRank: suspend () -> Unit,
 )

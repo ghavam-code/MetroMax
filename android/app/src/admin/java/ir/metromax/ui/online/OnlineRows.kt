@@ -156,6 +156,11 @@ private fun OnlineColumns(columns: List<OnlineColumn>, expanded: Boolean, onTogg
 /** Uses exact totals for all four controls, including the one empty page of an empty table. */
 @Composable
 private fun OnlinePages(state: OnlineDataState.Rows, onPage: (Long) -> Unit) {
+    if (state.table.sortColumns.isNullOrEmpty()) {
+        Text(stringResource(R.string.online_data_preview_only))
+        return
+    }
+    Text(stringResource(R.string.online_data_refresh_hint))
     val pages = OnlineDataProtocol.pageCount(state.total)
     val offset = state.page * OnlineDataProtocol.PAGE_SIZE
     val start = if (state.rows.isEmpty()) 0L else offset + 1

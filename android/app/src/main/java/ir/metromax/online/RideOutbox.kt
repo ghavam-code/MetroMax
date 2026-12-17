@@ -23,20 +23,20 @@ class RideOutbox(
 ) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    suspend fun enqueue(rideId: String) {
+    suspend fun enqueue(rideId: String, owner: Long?) {
         history.record(rideId)?.let {
             outbox().add(
                 OutboxEntity(
                     it.id,
                     OutboxType.RIDE,
                     payload(it).toString(),
-                    System.currentTimeMillis()
+                    System.currentTimeMillis(), owner = owner
                 )
             )
         }
     }
 
-    /** The rides recorded before the outbox existed, once. */
+    /** Preserve old history without attributing it to whichever passenger happens to log in. */
     suspend fun backfill() {
         if (prefs.getBoolean(KEY_BACKFILLED, false)) return
         history.records().forEach {

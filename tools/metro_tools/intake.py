@@ -16,12 +16,15 @@ from pathlib import Path
 
 from . import paths
 from .db import transaction
-from .intake_validation import validate_document
+from .intake_validation import validate_document, valid_session_id
 
 FORMAT = "metromax.export.v1"
 # Exports made before the rename (1.1.42 and older) still carry the old format id; they stay importable.
 ACCEPTED_FORMATS = {FORMAT, "metroyab.export.v1"}
-RATS = {"LTE", "NR", "WCDMA", "GSM"}
+# Inclusive CID, physical code (BSIC/PSC/PCI), channel bounds. Android uses WCDMA for UMTS.
+CELL_LIMITS = {"GSM": (65535, 63, 1023), "WCDMA": (268435455, 511, 16383),
+               "LTE": (268435455, 503, 262143), "NR": (68719476735, 1007, 3279165)}
+RATS = frozenset(CELL_LIMITS)
 MOTIONS = {"STILL", "MOVING", "UNKNOWN"}
 MARK_KINDS = {"arrived", "confirm_yes", "confirm_no"}
 
@@ -72,13 +75,19 @@ def _int_or_none(v):
 
 def _clean_cell(c: dict) -> dict | None:
     mcc, mnc, rat = str(c.get("mcc", "")), str(c.get("mnc", "")), c.get("rat")
-    if not (mcc.isdigit() and len(mcc) == 3 and mnc.isdigit() and len(mnc) in (2, 3) and rat in RATS):
+    if rat == "UMTS":
+        rat = "WCDMA"
+    if not (mcc.isascii() and mnc.isascii() and mcc.isdigit() and len(mcc) == 3 and mnc.isdigit() and len(mnc) in (2, 3) and rat in RATS):
         return None
-    cid, pci, arfcn = _int_or_none(c.get("cid")), _int_or_none(c.get("pci")), _int_or_none(c.get("arfcn"))
+    def bounded(key, maximum):
+        value = _int_or_none(c.get(key))
+        if value is None or value in (2147483647, 9223372036854775807):
+            return None
+        return value if 0 <= value <= maximum else None
+
+    cid, pci, arfcn = (bounded(k, limit) for k, limit in zip(("cid", "pci", "arfcn"), CELL_LIMITS[rat]))
     if cid is None and (pci is None or arfcn is None):
-        return None                        # nothing that could identify the cell
-    if cid is not None and cid <= 0:
-        cid = None
+        return None
     rsrp = _int_or_none(c.get("rsrp"))
     if rsrp is not None and not RSRP_RANGE[0] <= rsrp <= RSRP_RANGE[1]:
         rsrp = None
@@ -131,7 +140,7 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
         batch_id = conn.execute(
             "INSERT INTO import_batch (file_name, sha256, imported_at, device_hash, app_version, format) "
             "VALUES (?, ?, ?, ?, ?, ?)",
-            (path.name, sha, now, device_hash, doc.get("app_version"), FORMAT),
+            (path.name, sha, now, device_hash, doc.get("app_version"), doc["format"]),
         ).lastrowid
         if role == "blocked":
             result.status = "imported"
@@ -139,10 +148,13 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
             return result
 
         for s in doc.get("sessions") or []:
-            sid = str(s.get("id", ""))
+            sid = s.get("id")
+            if not valid_session_id(sid):
+                result.skip("invalid session id")
+                continue
             started = _int_or_none(s.get("started_at"))
             ended = _int_or_none(s.get("ended_at"))
-            if not sid or started is None or started < EARLIEST_MS or started > latest:
+            if started is None or started < EARLIEST_MS or started > latest:
                 result.skip("bad session")
                 continue
             if conn.execute("SELECT 1 FROM session WHERE id = ?", (sid,)).fetchone():
@@ -166,7 +178,16 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
                     continue
                 # Scans without any cell are kept: they show where coverage ends (and tell a
                 # dead zone apart from a phone that stopped scanning).
-                cells = [] if t in raw_only else [c for c in map(_clean_cell, scan.get("cells") or []) if c]
+                cells = []
+                for raw_cell in scan.get("cells") or []:
+                    if t in raw_only:
+                        result.skip("diagnostic cell")
+                        continue
+                    clean = _clean_cell(raw_cell)
+                    if clean is None:
+                        result.skip("invalid cell identity")
+                    else:
+                        cells.append(clean)
                 pressure = scan.get("pressure")
                 pressure = float(pressure) if isinstance(pressure, (int, float)) and 300 < pressure < 1100 else None
                 level = scan.get("motion_level")
@@ -217,9 +238,12 @@ def import_file(conn: sqlite3.Connection, path: Path) -> ImportResult:
                     result.skip("bad mark")
                     continue
                 line = mark.get("line_id") if mark.get("line_id") in known_lines else None
-                conn.execute("INSERT OR IGNORE INTO mark (session_id, t, station_id, kind, line_id) VALUES (?, ?, ?, ?, ?)",
+                mark_row = conn.execute("INSERT OR IGNORE INTO mark (session_id, t, station_id, kind, line_id) VALUES (?, ?, ?, ?, ?)",
                              (sid, t, station, mark["kind"], line))
-                result.marks += 1
+                if mark_row.rowcount:
+                    result.marks += 1
+                else:
+                    result.skip("duplicate mark")
 
     result.status = "imported"
     return result

@@ -652,48 +652,6 @@ end $$;
 revoke all on function public.app_me(text) from public;
 grant execute on function public.app_me(text) to anon, authenticated;
 
--- Rides from the phone's outbox. Each is checked, stored once (by its id), then earns its points and medals here:
--- the phone's own count is only a preview. Returns the ids the phone may delete from its outbox.
-create or replace function public.submit_rides(p_token text, p_rides jsonb) returns jsonb
-language plpgsql volatile security definer set search_path = '' as $$
-declare
-    me public.app_user := public.app_caller(p_token);
-    r jsonb; v jsonb; v_id uuid; v_seq integer; v_last timestamptz; v_ok boolean;
-    done uuid[] := '{}'; refused uuid[] := '{}';
-begin
-    if jsonb_typeof(p_rides) <> 'array' or jsonb_array_length(p_rides) > 50 then raise exception 'bad_batch' using errcode = 'P0001'; end if;
-    for r in select * from jsonb_array_elements(p_rides) loop
-        v_id := (r->>'id')::uuid;
-        if exists (select 1 from public.ride x where x.ride_id = v_id) then done := done || v_id; continue; end if;
-        -- Impossible rides are refused: too many stations, out of order, from the future, unknown stations.
-        v_ok := jsonb_typeof(r->'visits') = 'array' and jsonb_array_length(r->'visits') between 1 and 200
-            and (r->>'started_at')::timestamptz < now() + interval '1 day';
-        v_last := null;
-        if v_ok then
-            for v in select * from jsonb_array_elements(r->'visits') loop
-                if not exists (select 1 from public.stations s where s.station_id = (v->>'station_id')::integer)
-                   or (v_last is not null and (v->>'t')::timestamptz < v_last) then v_ok := false; exit; end if;
-                v_last := (v->>'t')::timestamptz;
-            end loop;
-        end if;
-        if not v_ok then refused := refused || v_id; continue; end if;
-        insert into public.ride(ride_id, user_id, device_id, started_at, origin_station_id, destination_station_id, reached, by_bus)
-            values (v_id, me.user_id, me.device_id, (r->>'started_at')::timestamptz, (r->>'origin')::integer,
-                    (r->>'destination')::integer, coalesce((r->>'reached')::boolean, false), coalesce((r->>'by_bus')::boolean, false));
-        v_seq := 0;
-        for v in select * from jsonb_array_elements(r->'visits') loop
-            insert into public.ride_visit(ride_id, seq, station_id, line_id, arrived_at)
-                values (v_id, v_seq, (v->>'station_id')::integer, v->>'line_id', (v->>'t')::timestamptz);
-            v_seq := v_seq + 1;
-        end loop;
-        perform public.award_ride(me.user_id, v_id);
-        done := done || v_id;
-    end loop;
-    return jsonb_build_object('accepted', to_jsonb(done), 'refused', to_jsonb(refused));
-end $$;
-revoke all on function public.submit_rides(text, jsonb) from public;
-grant execute on function public.submit_rides(text, jsonb) to anon, authenticated;
-
 -- Points of one ride (stations, new stations, the trip) under the daily cap, then the medals of the lines it touched.
 create or replace function public.award_ride(p_user bigint, p_ride uuid) returns void
 language plpgsql volatile security definer set search_path = '' as $$
@@ -992,18 +950,43 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare
     me public.app_user := public.app_caller(p_token);
     r jsonb; v jsonb; v_id uuid; v_seq integer; v_key text; v_doubt text;
-    done text[] := '{}'; refused text[] := '{}';
+    done text[] := '{}'; refused text[] := '{}'; seen text[] := '{}';
+    retries jsonb := '[]'; rejected jsonb := '[]'; reason text;
 begin
-    if jsonb_typeof(p_rides) <> 'array' or jsonb_array_length(p_rides) > 50 then raise exception 'bad_batch' using errcode = 'P0001'; end if;
+    perform pg_catalog.pg_advisory_xact_lock(me.user_id);
+    if jsonb_typeof(p_rides) is distinct from 'array' or jsonb_array_length(p_rides) > 50 then raise exception 'bad_batch' using errcode = 'P0001'; end if;
     for r in select * from jsonb_array_elements(p_rides) loop
         v_key := coalesce(r->>'id', '');
+        if v_key = any(seen) then continue; end if;
+        seen := array_append(seen, v_key);
+        reason := 'INVALID_PAYLOAD';
+        if v_key !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+            refused := array_append(refused, v_key);
+            rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
+            continue;
+        end if;
         begin
             v_id := v_key::uuid;
-            if exists (select 1 from public.ride x where x.ride_id = v_id) then done := done || v_key; continue; end if;
-            if jsonb_typeof(r->'visits') <> 'array' or jsonb_array_length(r->'visits') not between 1 and 200
+            if exists (select 1 from public.ride x where x.ride_id = v_id) then
+                if exists (select 1 from public.ride x where x.ride_id = v_id and x.user_id = me.user_id) then
+                    done := done || v_key;
+                else
+                    refused := refused || v_key;
+                    rejected := rejected || jsonb_build_object('id', v_key, 'reason', 'ID_CONFLICT');
+                end if;
+                continue;
+            end if;
+            if jsonb_typeof(r->'visits') is distinct from 'array' or r->>'started_at' is null then
+                refused := refused || v_key;
+                rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
+                continue;
+            end if;
+            if jsonb_array_length(r->'visits') not between 1 and 200
                or exists (select 1 from jsonb_array_elements(r->'visits') x
                           where not exists (select 1 from public.stations s where s.station_id = (x->>'station_id')::integer)) then
-                refused := refused || v_key; continue;
+                refused := refused || v_key;
+                rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
+                continue;
             end if;
             v_doubt := public.ride_doubt(r);
             insert into public.ride(ride_id, user_id, device_id, started_at, origin_station_id, destination_station_id, reached, by_bus, status, doubt)
@@ -1020,10 +1003,11 @@ begin
             if v_doubt is null then perform public.award_ride(me.user_id, v_id); end if;
             done := done || v_key;
         exception when others then
-            refused := refused || v_key;
+            retries := retries || jsonb_build_object('id', v_key, 'reason', 'TEMPORARY_SERVER_ERROR');
         end;
     end loop;
-    return jsonb_build_object('accepted', to_jsonb(done), 'refused', to_jsonb(refused));
+    return jsonb_build_object('version', 2, 'accepted', done, 'refused', refused,
+                              'rejected', rejected, 'retry', retries);
 end $$;
 revoke all on function public.submit_rides(text, jsonb) from public;
 grant execute on function public.submit_rides(text, jsonb) to anon, authenticated;
@@ -1471,21 +1455,51 @@ on conflict (mission_id) do update set kind = excluded.kind, period = excluded.p
 -- an id made on the phone, so sending it twice is harmless. A mission pays mission_def.points once per period (Tehran
 -- day, ISO week, or once), and only to who may do it; a right answer at most quiz_points_each, and a Tehran day's quiz
 -- points never more than daily_quiz_points_max. An event that does not qualify is answered (refused) and earns nothing.
+-- Private receipt survives lost replies, even for capped events without a ledger entry.
+create schema if not exists metromax_sync;
+revoke all on schema metromax_sync from public, anon, authenticated;
+create table if not exists metromax_sync.point_receipt (
+    event_id uuid primary key, passenger bigint not null
+);
+revoke all on metromax_sync.point_receipt from public, anon, authenticated;
+
 create or replace function public.submit_points(p_token text, p_events jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
     me public.app_user := public.app_caller(p_token);
     e jsonb; v_key text; v_at timestamptz; v_day date; m public.mission_def; v_period text; v_amount integer; v_today integer;
     v_each integer := public.setting_int('quiz_points_each', 4); v_cap integer := public.setting_int('daily_quiz_points_max', 200);
-    done text[] := '{}'; refused text[] := '{}';
+    done text[] := '{}'; refused text[] := '{}'; seen text[] := '{}';
+    retries jsonb := '[]'; rejected jsonb := '[]'; reason text;
 begin
-    if jsonb_typeof(p_events) <> 'array' or jsonb_array_length(p_events) > 100 then raise exception 'bad_batch' using errcode = 'P0001'; end if;
+    perform pg_catalog.pg_advisory_xact_lock(me.user_id);
+    if jsonb_typeof(p_events) is distinct from 'array' or jsonb_array_length(p_events) > 100 then raise exception 'bad_batch' using errcode = 'P0001'; end if;
     for e in select * from jsonb_array_elements(p_events) loop
         v_key := coalesce(e->>'id', '');
+        if v_key = any(seen) then continue; end if;
+        seen := array_append(seen, v_key);
+        reason := 'INVALID_PAYLOAD';
+        if v_key !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+            refused := array_append(refused, v_key);
+            rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
+            continue;
+        end if;
         begin
-            perform v_key::uuid;
+            if exists (select 1 from metromax_sync.point_receipt where event_id = v_key::uuid) then
+                if exists (select 1 from metromax_sync.point_receipt where event_id = v_key::uuid and passenger = me.user_id) then
+                    done := done || v_key;
+                else
+                    refused := refused || v_key;
+                    rejected := rejected || jsonb_build_object('id', v_key, 'reason', 'ID_CONFLICT');
+                end if;
+                continue;
+            end if;
             v_at := (e->>'at')::timestamptz;
-            if v_at > now() + interval '10 minutes' or v_at < now() - interval '45 days' then refused := refused || v_key; continue; end if;
+            if v_at is null or v_at > now() + interval '10 minutes' or v_at < now() - interval '45 days' then
+                refused := refused || v_key;
+                rejected := rejected || jsonb_build_object('id', v_key, 'reason', 'INVALID_TIME');
+                continue;
+            end if;
             v_day := (v_at at time zone 'Asia/Tehran')::date;
             if e->>'kind' = 'mission' then
                 select * into m from public.mission_def where mission_id = e->>'mission_id' and active;
@@ -1493,7 +1507,10 @@ begin
                     case m.kind when 'chat_message' then 'MissionChat' when 'game_right' then 'MissionGame'
                         when 'wallet_pay' then 'MissionWalletPay' when 'seller_invite_approved' then 'MissionInviteSeller'
                         when 'shop_report_approved' then 'MissionReportShop' when 'place_report_approved' then 'MissionReportShop' end) then
-                    refused := refused || v_key; continue; end if;
+                    refused := refused || v_key;
+                    rejected := rejected || jsonb_build_object('id', v_key, 'reason', 'POLICY_DENIED');
+                    continue;
+                end if;
                 v_period := case m.period when 'daily' then v_day::text
                                           when 'weekly' then to_char(v_day, 'IYYY') || '-W' || extract(week from v_day)::int
                                           else 'once' end;
@@ -1503,26 +1520,32 @@ begin
                     insert into public.point_entry(user_id, amount, reason, source_id)
                         values (me.user_id, m.points, 'mission', 'mission:' || m.mission_id || ':' || v_period) on conflict do nothing;
                 end if;
-                done := done || v_key;
             elsif e->>'kind' = 'quiz' then
                 v_amount := (e->>'amount')::integer;
                 if v_amount is null or v_amount not between 1 and v_each or not public.feature_allowed(me.user_id, 'Game') or not public.feature_allowed(me.user_id, 'Ranked') then
-                    refused := refused || v_key; continue; end if;
+                    refused := refused || v_key;
+                    rejected := rejected || jsonb_build_object('id', v_key, 'reason', 'POLICY_DENIED');
+                    continue;
+                end if;
                 select coalesce(sum(amount), 0) into v_today from public.point_entry
-                    where user_id = me.user_id and reason = 'quiz' and (created_at at time zone 'Asia/Tehran')::date = v_day;
+                    where user_id = me.user_id and point_entry.reason = 'quiz' and (created_at at time zone 'Asia/Tehran')::date = v_day;
                 if v_today < v_cap then
                     insert into public.point_entry(user_id, amount, reason, source_id, created_at)
                         values (me.user_id, least(v_amount, v_cap - v_today), 'quiz', 'quiz:' || v_key, v_at) on conflict do nothing;
                 end if;
-                done := done || v_key;
             else
                 refused := refused || v_key;
+                rejected := rejected || jsonb_build_object('id', v_key, 'reason', reason);
+                continue;
             end if;
+            insert into metromax_sync.point_receipt values (v_key::uuid, me.user_id);
+            done := done || v_key;
         exception when others then
-            refused := refused || v_key;
+            retries := retries || jsonb_build_object('id', v_key, 'reason', 'TEMPORARY_SERVER_ERROR');
         end;
     end loop;
-    return jsonb_build_object('accepted', to_jsonb(done), 'refused', to_jsonb(refused));
+    return jsonb_build_object('version', 2, 'accepted', done, 'refused', refused,
+                              'rejected', rejected, 'retry', retries);
 end $$;
 revoke all on function public.submit_points(text, jsonb) from public;
 grant execute on function public.submit_points(text, jsonb) to anon, authenticated;

@@ -23,20 +23,22 @@ class RecordingFiles(context: Context) {
     fun isSent(name: String): Boolean = sent().contains(name)
 
     /** Remembers that [name] reached the online database. */
-    fun markSent(name: String) {
-        prefs.edit().putStringSet(KEY_SENT, sent() + name).apply()
+    fun markSent(name: String) = synchronized(sentLock) {
+        check(prefs.edit().putStringSet(KEY_SENT, sent() + name).commit())
     }
 
     /** Deletes [recording] from the phone (the copy in the online database is not touched) and forgets it was sent. */
-    fun delete(recording: Recording): Boolean {
+    fun delete(recording: Recording): Boolean = synchronized(sentLock) {
+        if (!isSent(recording.file.name)) return false
         val deleted = recording.file.delete()
         if (deleted) prefs.edit().putStringSet(KEY_SENT, sent() - recording.file.name).apply()
-        return deleted
+        deleted
     }
 
     private fun sent(): Set<String> = prefs.getStringSet(KEY_SENT, emptySet()).orEmpty()
 
     companion object {
+        private val sentLock = Any()
         const val FOLDER = "recordings"
         private const val PREFS = "recordings"
         private const val KEY_SENT = "sent"

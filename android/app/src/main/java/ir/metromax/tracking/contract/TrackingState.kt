@@ -68,7 +68,7 @@ data class TrackingState(
     val mixedRoute: MixedRoute? = null,
 )
 
-/** [GPS_POOR]: on a BRT ride the receiver is off by more than 400 m or jumping (the bus is followed by GPS alone). */
+/** [GPS_POOR]: on a BRT ride positioning has been unavailable or unreliable beyond the startup grace period (the bus is followed by GPS alone). */
 enum class TrackingProblem { NO_LOCATION_PERMISSION, LOCATION_OFF, AIRPLANE, NO_CELLS, GPS_POOR }
 
 /**

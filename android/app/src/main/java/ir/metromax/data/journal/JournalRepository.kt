@@ -10,6 +10,10 @@ import ir.metromax.model.ServingKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToStream
@@ -23,11 +27,22 @@ class JournalRepository(private val dao: JournalDao) {
 
     val stats: Flow<JournalStats> = dao.stats()
 
-    suspend fun startSession(mode: String, now: Long = System.currentTimeMillis()): String {
+    private val lifecycle = Mutex()
+    private var recovered = false
+
+    /** Only sessions predating this repository can be orphans. Never trust a stale UI snapshot. */
+    private suspend fun recover(active: String?) {
+        if (!recovered) {
+            dao.closeDanglingSessions(active.orEmpty())
+            recovered = true
+        }
+    }
+
+    suspend fun startSession(mode: String, now: Long = System.currentTimeMillis()): String = lifecycle.withLock {
+        recover(null)
         val id = UUID.randomUUID().toString()
-        dao.closeDanglingSessions(exceptId = id)
         dao.insertSession(SessionEntity(id = id, mode = mode, startedAt = now))
-        return id
+        id
     }
 
     suspend fun endSession(id: String, now: Long = System.currentTimeMillis()) =
@@ -126,7 +141,6 @@ class JournalRepository(private val dao: JournalDao) {
      * The session still being recorded ([activeSessionId]) is left for a later export.
      * Returns null when there is nothing to export.
      */
-    @OptIn(ExperimentalSerializationApi::class)
     suspend fun export(
         dir: File,
         deviceId: String,
@@ -137,35 +151,55 @@ class JournalRepository(private val dao: JournalDao) {
         lineName: (String) -> String? = { null },
     ): File? =
         withContext(Dispatchers.IO) {
-            // A survey cut short by a killed process has no end time yet; close it so it is exported.
-            dao.closeDanglingSessions(exceptId = activeSessionId.orEmpty())
-            val sessions = dao.sessionsToExport()
-            if (sessions.isEmpty()) return@withContext null
-            val now = System.currentTimeMillis()
-            val doc = ExportDoc(
-                exportedAt = now,
-                appVersion = appVersion,
-                referenceDataVersion = referenceDataVersion,
-                device = ExportDevice(
-                    deviceId,
-                    "${Build.MANUFACTURER} ${Build.MODEL}",
-                    Build.VERSION.SDK_INT
-                ),
-                sessions = sessions.map { exportSession(it, stationName, lineName) },
-            )
-            dir.mkdirs()
-            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(now))
-            // Files are kept: the person can share any of them later (see RecordingFiles).
-            val file = File(dir, "metromax-${deviceId.take(8)}-$stamp.json")
-            // Written beside the final name and renamed: a kill or a full disk never leaves a half file that looks done,
-            // and the sessions are flagged exported only after the whole file is on disk.
-            val partial = File(dir, file.name + ".part")
-            partial.outputStream().buffered()
-                .use { json.encodeToStream(ExportDoc.serializer(), doc, it) }
-            check(partial.renameTo(file)) { "export file could not be completed" }
-            dao.markExported(sessions.map { it.id }, now)
-            file
+            lifecycle.withLock {
+                recover(activeSessionId)
+                val eligible = dao.sessionsToExport().filterNot { it.id == activeSessionId }
+                if (eligible.isEmpty()) return@withLock null
+                check(dir.isDirectory || dir.mkdirs())
+                dir.listFiles { f -> f.name.startsWith("recording-") && f.extension == "part" }
+                    ?.forEach { java.nio.file.Files.deleteIfExists(it.toPath()) }
+                val now = System.currentTimeMillis()
+                val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(now))
+                val pending = eligible.firstNotNullOfOrNull { it.exportFile }
+                val sessions = eligible.filter { it.exportFile == pending }.take(MAX_SESSIONS)
+                val name = pending ?: RecordingWriter.name(deviceId, stamp)
+                val file = File(dir, name)
+                if (pending == null) {
+                    check(!file.exists())
+                    check(dao.claim(sessions.map { it.id }, name) == sessions.size)
+                }
+                // Crash after publication but before Room acknowledged it: reuse the same artifact.
+                if (!file.exists()) writeExport(file, now, appVersion, referenceDataVersion, deviceId,
+                    sessions, stationName, lineName)
+                dao.markExported(name, now)
+                file
+            }
         }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private suspend fun writeExport(
+        file: File, now: Long, appVersion: String, referenceDataVersion: String?, deviceId: String,
+        sessions: List<SessionEntity>, stationName: (Int) -> String?, lineName: (String) -> String?,
+    ) {
+        val doc = ExportDoc(
+            exportedAt = now,
+            appVersion = appVersion,
+            referenceDataVersion = referenceDataVersion,
+            device = ExportDevice(
+                deviceId,
+                "${Build.MANUFACTURER} ${Build.MODEL}",
+                Build.VERSION.SDK_INT
+            ),
+            sessions = sessions.map { exportSession(it, stationName, lineName) },
+        )
+        val context = currentCoroutineContext()
+        RecordingWriter.write(file) {
+            json.encodeToStream(ExportDoc.serializer(), doc, it)
+            context.ensureActive()
+        }
+    }
+
+    suspend fun delivered(name: String) = dao.delivered(name, System.currentTimeMillis())
 
     suspend fun deleteExported(): Int = dao.deleteExported()
 
@@ -235,8 +269,7 @@ class JournalRepository(private val dao: JournalDao) {
     private companion object {
         val json = Json { explicitNulls = false; encodeDefaults = true }
 
-        /** A shared export file is kept this long (three days), then removed with the next export. */
-        const val EXPORT_KEEP_MS = 3 * 24 * 3600 * 1000L
+        const val MAX_SESSIONS = 100
     }
 
     /** Survey marks recorded on this phone (the competition's "data" points). */

@@ -59,7 +59,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            // Same hosts as release so failover can be tested; SyncWorker still skips submitting Debug rides.
+            // Debug shares the live synchronization policy with Release.
         }
         release {
             isMinifyEnabled = true

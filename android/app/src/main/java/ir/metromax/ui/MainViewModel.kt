@@ -44,6 +44,7 @@ import java.io.File
 sealed interface UiEvent {
     data class Exported(val file: File) : UiEvent
     data object NothingToExport : UiEvent
+    data object ExportFailed : UiEvent
     data class Deleted(val sessions: Int) : UiEvent
 }
 
@@ -337,21 +338,29 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     }
 
     fun export() {
-        viewModelScope.launch {
-            // The app's own storage: other apps cannot browse it; shared only through FileProvider.
-            val dir = RecordingFiles(getApplication()).dir
-            val file = container.journal.export(
-                dir = dir,
-                deviceId = container.settings.deviceId(),
-                appVersion = appVersion,
-                referenceDataVersion = reference.value?.dataVersion,
-                activeSessionId = tracking.value.sessionId,
-                stationName = { id -> reference.value?.network?.stationById?.get(id)?.nameFa },
-                lineName = { id -> reference.value?.network?.lineById?.get(id)?.nameFa },
-            )
-            // Nothing new to write (the automatic export after a stop already did): share the latest recording instead.
-            val toShare = file ?: RecordingFiles(getApplication()).list().firstOrNull()?.file
-            _events.send(if (toShare != null) UiEvent.Exported(toShare) else UiEvent.NothingToExport)
+        if (!BuildConfig.ADMIN_EDITION) return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                // The app's own storage: other apps cannot browse it; shared only through FileProvider.
+                val dir = RecordingFiles(getApplication()).dir
+                val file = container.journal.export(
+                    dir = dir,
+                    deviceId = container.settings.deviceId(),
+                    appVersion = appVersion,
+                    referenceDataVersion = reference.value?.dataVersion,
+                    activeSessionId = tracking.value.sessionId,
+                    stationName = { id -> reference.value?.network?.stationById?.get(id)?.nameFa },
+                    lineName = { id -> reference.value?.network?.lineById?.get(id)?.nameFa },
+                )
+                // Nothing new to write (the automatic export after a stop already did): share the latest recording instead.
+                val toShare = file ?: RecordingFiles(getApplication()).list().firstOrNull()?.file
+                _events.send(if (toShare != null) UiEvent.Exported(toShare) else UiEvent.NothingToExport)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.w("Recordings", "Export failed: ${error.javaClass.simpleName}")
+                _events.send(UiEvent.ExportFailed)
+            }
         }
     }
 

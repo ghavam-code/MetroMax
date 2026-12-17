@@ -59,6 +59,17 @@ def _text(value, path: str) -> None:
         raise ValueError(f"{path}: expected valid Unicode") from exc
 
 
+def valid_session_id(value: object) -> bool:
+    """Keep the original case and bytes of legacy identifiers, including non-UUIDs."""
+    if not isinstance(value, str) or not value.strip() or "\x00" in value:
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def validate_document(value: object) -> dict:
     """Check every record before import while leaving plausibility checks to the importer."""
     doc = _object(value, "export")
@@ -66,7 +77,10 @@ def validate_document(value: object) -> dict:
     _fields(_object(doc.get("device"), "export.device"), "export.device", text=("id", "model"),
             integers=("sdk",))
     for session, path in _records(doc, "sessions", "export"):
-        _fields(session, path, text=("id", "mode"), integers=("started_at", "ended_at"))
+        # Session identity is a per-record rejection, never a document-level conversion.
+        if not valid_session_id(session.get("id")):
+            continue
+        _fields(session, path, text=("mode",), integers=("started_at", "ended_at"))
         for scan, scan_path in _records(session, "scans", path):
             _fields(scan, scan_path, text=("motion", "est_line_id"), integers=("t", "est_station_id"),
                     numbers=("pressure", "motion_level", "est_p"))

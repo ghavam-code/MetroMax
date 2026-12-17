@@ -279,7 +279,7 @@
     <string name="favourite_delete_title">حذف سفر منتخب</string>
     <string name="favourite_delete_text">این سفر از فهرست منتخب‌ها حذف شود؟</string>
     <string name="favourite_delete_yes">حذف شود</string>
-    <string name="warn_gps_poor">GPS با اختلال روبه‌روست؛ منتظر بمانید تا دقیق‌تر شود.</string>
+    <string name="warn_gps_poor">موقعیت فعلی دریافت نمی‌شود یا دقت کافی ندارد. تشخیص ایستگاه و زمان رسیدن ممکن است با تأخیر انجام شود.</string>
     <!-- The bus stop's arrival: "BRT" after the title, so it sits at the left end of the notification. -->
     <string name="arrival_title_brt">"%1$s   BRT"</string>
     <string name="leg_end_title">پیاده شوید: %1$s</string>

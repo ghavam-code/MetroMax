@@ -5,33 +5,53 @@ import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TrackKey
 import ir.metromax.model.distanceM
 
-/** Project onto the real hop when available. A straight chord is unreliable on curved routes. */
-internal fun MetroNetwork.onCourse(from: Int, to: Int, line: String?, fix: GpsFix): Boolean {
-    val key = TrackKey(line ?: return true, minOf(from, to), maxOf(from, to))
-    val bends = geoBends[key]?.takeIf { it.isNotEmpty() } ?: return true
-    val a = stationById[key.stationA] ?: return true
-    val b = stationById[key.stationB] ?: return true
-    var lat = a.lat ?: return true
-    var lon = a.lon ?: return true
-    val endLat = b.lat ?: return true
-    val endLon = b.lon ?: return true
+/** Remaining metres along a directed hop. Missing geometry uses a conservative endpoint check. */
+internal fun MetroNetwork.remaining(
+    from: Int, to: Int, line: String?, fix: GpsFix, direct: Double,
+): Double {
+    val a = stationById[from] ?: return direct
+    val b = stationById[to] ?: return direct
+    val startLat = a.lat ?: return direct
+    val startLon = a.lon ?: return direct
+    val endLat = b.lat ?: return direct
+    val endLon = b.lon ?: return direct
+    val key = TrackKey(line.orEmpty(), minOf(from, to), maxOf(from, to))
+    val bends = geoBends[key].orEmpty()
     val tolerance = CORRIDOR_M + fix.accuracyM
+    if (bends.isEmpty()) {
+        val span = distanceM(startLat, startLon, endLat, endLon)
+        return if (direct > span + tolerance) Double.POSITIVE_INFINITY else direct
+    }
+    // Walk backwards so each projection has an exact remaining polyline length.
+    var lat = endLat
+    var lon = endLon
+    var total = 0.0
+    var closest = Double.POSITIVE_INFINITY
+    var remaining = Double.POSITIVE_INFINITY
     for (i in 0..bends.size) {
-        val nextLat = bends.getOrNull(i)?.first ?: endLat
-        val nextLon = bends.getOrNull(i)?.second ?: endLon
+        val point = if (i == bends.size) null else bends[if (from < to) bends.lastIndex - i else i]
+        val nextLat = point?.first ?: startLat
+        val nextLon = point?.second ?: startLon
         val length = distanceM(lat, lon, nextLat, nextLon)
-        val start = distanceM(lat, lon, fix.lat, fix.lon)
-        val end = distanceM(nextLat, nextLon, fix.lat, fix.lon)
-        if (minOf(start, end) <= tolerance) return true
         if (length > 0) {
-            val along = (start * start + length * length - end * end) / (2 * length)
-            if (along in 0.0..length && start * start - along * along <= tolerance * tolerance) return true
+            val x = distanceM(lat, lon, fix.lat, fix.lon)
+            val y = distanceM(nextLat, nextLon, fix.lat, fix.lon)
+            val along = ((x*x + length*length - y*y) / (2*length)).coerceIn(0.0, length)
+            val error = distanceM(fix.lat, fix.lon, lat + (nextLat-lat)*along/length, lon + (nextLon-lon)*along/length)
+            if (error < closest) {
+                closest = error
+                remaining = total + along
+            }
         }
+        total += length
         lat = nextLat
         lon = nextLon
     }
-    return false
+    return if (closest <= tolerance) maxOf(remaining, direct) else Double.POSITIVE_INFINITY
 }
+
+internal fun MetroNetwork.onCourse(from: Int, to: Int, line: String?, fix: GpsFix): Boolean =
+    remaining(from, to, line, fix, 0.0).isFinite()
 
 private const val CORRIDOR_M = 45.0
 internal const val DEPARTURE_M = 60.0

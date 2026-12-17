@@ -23,8 +23,10 @@ class RideRecorder(
     private val scope: CoroutineScope,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     /** A ride is over (tracking off, a long silence, a new trip): it can go to the server. */
+    private val captureClose: (() -> (String) -> Unit)? = null,
     private val closed: (String) -> Unit = {},
 ) {
+    private var finish = closed
     private var rideId: String? = null
     private var lastStationId: Int? = null
     private var lastAt = 0L
@@ -44,6 +46,7 @@ class RideRecorder(
         val newTrip = reached && planned != null && planned.destinationId != way?.destinationId
         if (rideId != null && (now - lastAt > GAP_MS || newTrip)) end()
         val id = rideId ?: newId().also { new ->
+            finish = captureClose?.invoke() ?: closed
             rideId = new
             way = planned
             write {
@@ -85,7 +88,8 @@ class RideRecorder(
 
     /** Tracking was switched off: the next station starts a new ride. */
     fun end() {
-        rideId?.let { id -> write { closed(id) } }
+        val close = finish
+        rideId?.let { id -> write { close(id) } }
         rideId = null
         lastStationId = null
         way = null

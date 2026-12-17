@@ -41,4 +41,6 @@
     <string name="online_admin_email">ایمیل حساب مدیریت</string>
     <string name="online_admin_password">رمز حساب مدیریت</string>
     <string name="online_admin_sign_in">ورود به حساب مدیریت</string>
+    <string name="online_data_preview_only">ترتیب یکتای ردیف‌ها مشخص نیست. فقط صفحهٔ نخست نمایش داده می‌شود.</string>
+    <string name="online_data_refresh_hint">اگر داده‌ها تغییر کرد، از صفحهٔ اول دوباره بارگیری کنید.</string>
 </resources>

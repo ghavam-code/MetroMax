@@ -140,7 +140,7 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
     /** Loads a requested bounded page only after the owner uses a paging control. */
     fun page(page: Long) {
         val current = mutableState.value as? OnlineDataState.Rows ?: return
-        if (current.loading || page == current.page || page !in 0 until OnlineDataProtocol.pageCount(
+        if (current.table.sortColumns.isNullOrEmpty() || current.loading || page == current.page || page !in 0 until OnlineDataProtocol.pageCount(
                 current.total
             )
         ) return
@@ -267,8 +267,7 @@ class OnlineDataViewModel(application: Application) : MetroViewModel(application
             is OnlineResult.Success -> response.value
         }
         return when (val response = client.rows(
-            target.table.name,
-            target.table.sortColumn,
+            target.table,
             target.page * OnlineDataProtocol.PAGE_SIZE,
             OnlineDataProtocol.PAGE_SIZE
         )) {

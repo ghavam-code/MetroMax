@@ -58,7 +58,7 @@ internal fun RecordingsCard(recordingOn: Boolean) {
             .map { infos -> infos.map { it.state } }
     }.collectAsStateWithLifecycle(emptyList())
     val resumed = rememberResumeTick()
-    LaunchedEffect(recordingOn, workStates, resumed) { files = RecordingFiles(context).list() }
+    LaunchedEffect(recordingOn, workStates, resumed) { files = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { RecordingFiles(context).list() } }
     SectionCard(stringResource(R.string.recordings_title)) {
         if (failed) {
             Text(
@@ -121,7 +121,7 @@ internal fun RecordingsCard(recordingOn: Boolean) {
             },
             confirmButton = {
                 TextButton(
-                    enabled = !deleting && email.isNotBlank() && password.isNotBlank(),
+                    enabled = recording.sent && !deleting && email.isNotBlank() && password.isNotBlank(),
                     onClick = {
                         // The online copy first: when that fails (no network) the file stays on the phone and the person is told.
                         scope.launch {

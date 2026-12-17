@@ -1,5 +1,6 @@
 package ir.metromax.engine
 
+import ir.metromax.engine.detection.GpsQuality
 import ir.metromax.model.GpsFix
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.distanceM
@@ -48,7 +49,7 @@ class SurfaceGps(private val network: MetroNetwork, private val config: EngineCo
     }
 
     fun usable(fix: GpsFix?, now: Long): Boolean =
-        fix != null && now - fix.timeMillis in 0..config.gpsMaxAgeMillis && fix.accuracyM <= config.gpsMaxAccuracyM
+        fix != null && GpsQuality.of(fix, now).arrival && now - fix.timeMillis in 0..config.gpsMaxAgeMillis && fix.accuracyM <= config.gpsMaxAccuracyM
 
     /** The GPS's opinion, or null when the fix is unusable or no ground-level platform of [lineId] is within reach. */
     fun view(fix: GpsFix?, now: Long, lineId: String?): GpsView? {

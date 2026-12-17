@@ -1,9 +1,11 @@
 package ir.metromax.engine
 
+import ir.metromax.engine.detection.GpsQuality
 import ir.metromax.model.GpsFix
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.MotionState
 import ir.metromax.model.Station
+import ir.metromax.model.PlannedStop
 import ir.metromax.model.distanceM
 
 /** Tuning of the BRT ride (owner, Dec 2026). */
@@ -14,6 +16,8 @@ data class BrtConfig(
     /** [approachProbability] at this distance from the next stop, rising to 1 at [arriveM]. */
     val approachM: Double = 400.0,
     val arriveM: Double = 300.0,
+    /** Approach confidence alone cannot prove arrival. */
+    val stopRadiusM: Double = 50.0,
     val approachProbability: Double = 0.8,
     /** The next stop is judged only once the bus is this much nearer to it than to the one it left. */
     val leftMarginM: Double = 20.0,
@@ -26,7 +30,7 @@ data class BrtConfig(
 
 /**
  * Follows a BRT trip by the GPS alone (no cells): of the planned stops only the next one is looked for, once the bus
- * has left the current one; it is 80 % at 400 m and announced within 300 m. Speaks the metro engine's language
+ * has left the current one; it is 80 % at 400 m and announced at the stop. Speaks the metro engine's language
  * ([Estimate], [EngineEvent], [TripTracker]), so alarms, notices and the trip screen need nothing of their own.
  * Stops without a position are passed over (positions are never invented). Pure: no Android.
  */
@@ -36,7 +40,8 @@ class BrtTracker(
     private val config: BrtConfig = BrtConfig(),
     private val plannedStops: List<Int> = emptyList(),
 ) {
-    private val trips = TripTracker(network)
+    private val movement = BusProgress()
+    private val trips = TripTracker(network, plannedStops)
     private var trip: Trip? = null
     private var current: Int? = null
     private var transferFrom: Station? = null
@@ -50,6 +55,7 @@ class BrtTracker(
 
     /** A chosen origin seeds the trip silently. With an automatic origin, the first observed stop is announced. */
     fun startTrip(trip: Trip, transferFrom: Station? = null) {
+        movement.reset()
         this.transferFrom = transferFrom
         firstBusFix = null
         this.trip = trip
@@ -65,20 +71,27 @@ class BrtTracker(
     fun currentEstimate(): Estimate = last
 
     fun onFix(fix: GpsFix?, now: Long): EngineUpdate {
-        val usable = fix != null && now - fix.timeMillis in 0..config.maxAgeMillis &&
+        val quality = GpsQuality.of(fix, now)
+        val usable = fix != null && quality.approach && now - fix.timeMillis in 0..config.maxAgeMillis &&
                 fix.accuracyM in 0f..config.maxAccuracyM
         // A dropout or a jammed receiver: the last stop is held and nothing is announced.
         if (!usable) firstBusFix = null
         if (!usable) return EngineUpdate(estimate(now, null, MotionState.UNKNOWN).also {
             last = it
         }, emptyList())
-        if (awaitingBus && !reachedBus(fix)) return EngineUpdate(last, emptyList())
+        // A stray fix off a mapped hop must not become the baseline for the next legitimate fix.
+        val expected = trips.progress()?.plan?.getOrNull(1)
+        val origin = current
+        val onHop = origin == null || expected == null || awaitingBus ||
+            network.onCourse(origin, expected.stationId, expected.lineId, fix)
+        if (!movement.observe(fix, onHop)) return EngineUpdate(last, emptyList())
+        if (awaitingBus && (!quality.arrival || !reachedBus(fix))) return EngineUpdate(last, emptyList())
         transferFrom = null
         val motion =
             fix.speedMps?.let { if (it < STANDING_MPS) MotionState.STILL else MotionState.MOVING }
                 ?: MotionState.UNKNOWN
         val events = mutableListOf<EngineEvent>()
-        if (current == null) {
+        if (current == null && (quality.arrival || plannedStops.isNotEmpty())) {
             locate(fix)
             current?.let { station ->
                 arrivedAt = now
@@ -97,26 +110,26 @@ class BrtTracker(
         if (here != null && ahead.isNotEmpty()) {
             val next = ahead.first()
             val toNext = distance(fix, next.stationId)
-            // After a gap the bus may be past the next stop already.
-            val passed = ahead.take(config.lookAhead).drop(1)
-                .lastOrNull {
-                    distance(fix, it.stationId) <= config.skipM && distance(
-                        fix,
-                        it.stationId
-                    ) < toNext
-                }
-            val target = passed ?: next
-            val d = distance(fix, target.stationId)
-            // Stops can be nearer each other than 300 m: judged only once the bus is on its way to the next one.
-            val left = here !in positions || d + config.leftMarginM < distance(fix, here)
-            val departed = here !in positions || distance(fix, here) > DEPARTURE_M + fix.accuracyM
-            val aligned = d <= config.approachM && network.onCourse(here, next.stationId, next.lineId, fix)
-            val stopped = passed == null && aligned && left && platform.reached(next.stationId, d, fix)
-            val p = probability(d)
-            if (stopped || left && p >= 1.0 && (passed != null || aligned)) {
-                events += arrive(target.stationId, now)
-            } else if (passed == null && departed && aligned && p > 0.0) {
-                approach = Candidate(next.stationId, p)
+            val from = distance(fix, here)
+            val departed = here !in positions || from > DEPARTURE_M + fix.accuracyM
+            val remaining = network.remaining(here, next.stationId, next.lineId, fix, toNext)
+            val forward = movement.forward(remaining, fix.accuracyM)
+            val left = departed && toNext + config.leftMarginM < from
+            val near = forward && departed && remaining <= config.approachM
+            val corroborated = next.stationId in plannedStops && remaining <= config.stopRadiusM &&
+                ahead.drop(1).take(config.lookAhead).all { distance(fix, it.stationId) > toNext + fix.accuracyM }
+            val passed = movement.passed(fix, positions.getValue(next.stationId), from,
+                quality.recovery && left && remaining <= config.approachM) && warned == next.stationId
+            val stopped = near && left && quality.arrival && platform.reached(next.stationId, toNext, fix)
+            val recovery = if (movement.recovering() && quality.recovery && departed &&
+                toNext > config.stopRadiusM) recoveryTarget(fix, ahead, toNext) else null
+            if (recovery != null) {
+                events += arrive(recovery, now)
+            } else if (passed || near && left && (quality.arrival || corroborated) &&
+                (stopped || remaining <= config.stopRadiusM)) {
+                events += arrive(next.stationId, now)
+            } else if (near) {
+                approach = Candidate(next.stationId, probability(remaining))
                 if (warned != next.stationId) {
                     warning = next.stationId
                     warned = warning
@@ -149,6 +162,25 @@ class BrtTracker(
     }
 
     /** A transfer notice starts the walk. Only fresh fixes closer to the planned bus than the platform end it. */
+    private fun recoveryTarget(fix: GpsFix, ahead: List<PlannedStop>, toNext: Double): Int? {
+        var minimumTravel = 0.0
+        for (i in 1 until minOf(config.lookAhead, ahead.size)) {
+            val from = ahead[i - 1].stationId
+            val target = ahead[i]
+            val a = positions.getValue(from)
+            val b = positions.getValue(target.stationId)
+            val span = distanceM(a.first, a.second, b.first, b.second)
+            minimumTravel += span
+            val direct = distance(fix, target.stationId)
+            if (direct + fix.accuracyM >= toNext || direct > config.skipM) continue
+            val remaining = network.remaining(from, target.stationId, target.lineId, fix, direct)
+            if (remaining > config.skipM || distance(fix, from) > span + fix.accuracyM) continue
+            val confirmed = movement.recover(target.stationId, fix, remaining, minimumTravel - remaining)
+            return target.stationId.takeIf { confirmed && remaining <= config.stopRadiusM }
+        }
+        return null
+    }
+
     private fun reachedBus(fix: GpsFix): Boolean {
         val station = transferFrom ?: return true
         val platform = if (station.lat != null && station.lon != null) {
@@ -181,7 +213,10 @@ class BrtTracker(
         val candidates = plannedStops.ifEmpty { network.stationById.keys.toList() }
         val nearest = candidates.filter { it in positions && it != trip.destinationId }
             .minByOrNull { distance(fix, it) } ?: return
-        if (distance(fix, nearest) > config.originSearchM) return
+        val radius = distance(fix, nearest)
+        if (radius > config.originSearchM || plannedStops.any {
+                it != nearest && distance(fix, it) <= radius + fix.accuracyM
+            }) return
         current = nearest
         trips.start(trip, nearest)
     }
@@ -189,6 +224,7 @@ class BrtTracker(
     private fun arrive(stationId: Int, now: Long): List<EngineEvent> {
         platform.reset()
         warned = null
+        movement.advance()
         previous = current
         current = stationId
         arrivedAt = now
