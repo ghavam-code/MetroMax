@@ -1,5 +1,6 @@
 package ir.metromax.ui.profile
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
@@ -10,15 +11,21 @@ import kotlinx.coroutines.launch
 
 /** Password changes require fresh proof of ownership. Keep secrets out of saved instance state. */
 @Composable
-internal fun AccountActions(submit: Submit) {
-    var unlocked by remember { mutableStateOf(false) }
+internal fun AccountActions(submit: Submit, open: () -> Unit) {
+    SectionCard(stringResource(R.string.profile_security)) {
+        DeviceUnlock(open)
+        SessionActions(submit)
+    }
+}
+
+/** Confirm sign-out before invalidating this device. */
+@Composable
+internal fun SessionActions(submit: Submit) {
     var exiting by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<LoginReply?>(null) }
     val scope = rememberCoroutineScope()
-    SectionCard(stringResource(R.string.profile_security)) {
-        DeviceUnlock { unlocked = true }
-        if (unlocked) PasswordDialog(submit) { unlocked = false }
+    Column {
         LoginMessage(result, false, false)
         if (exiting) {
             Text(stringResource(R.string.profile_exit_confirm))

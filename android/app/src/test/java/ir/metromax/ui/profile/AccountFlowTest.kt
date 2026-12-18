@@ -1,0 +1,81 @@
+package ir.metromax.ui.profile
+
+import ir.metromax.online.LoginAction
+import ir.metromax.online.LoginReply
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import org.junit.Assert.*
+import org.junit.Test
+
+class AccountFlowTest {
+    @Test fun onlyExplicitResendAfterTheDeadlineCanSendAgain() = runBlocking {
+        var now = 100L
+        val flow = AccountFlow(this) { now }
+        flow.choose(Entry.RECOVER)
+        flow.mobile = "۰۹۱۲۱۱۱۱۱۱۱"
+        val calls = mutableListOf<Boolean>()
+        val send: Submit = {
+            calls.add(it.resending)
+            it.ttl = 300
+            it.resend = 60
+            it.anchor = now + 100
+            LoginReply.OK
+        }
+        flow.request(LoginAction.SEND, "", send)
+        flow.request(LoginAction.SEND, "", send)
+        yield()
+        assertEquals("09121111111", flow.mobile)
+        assertEquals(300200L, flow.expires)
+        now = 60199
+        flow.request(LoginAction.SEND, "", send)
+        yield()
+        assertEquals(listOf(false), calls)
+        now++
+        flow.request(LoginAction.SEND, "", send)
+        yield()
+        assertEquals(listOf(false, true), calls)
+        flow.request(LoginAction.VERIFY, "123456") { it.permit = "grant"; LoginReply.OK }
+        yield()
+        assertTrue(flow.setting)
+        assertEquals(0L, flow.expires)
+        flow.request(LoginAction.SET, "new-password") {
+            assertEquals("grant", it.grant)
+            assertEquals("recover", it.purpose)
+            LoginReply.OK
+        }
+        yield()
+        assertTrue(flow.saved)
+        assertTrue(flow.grant.isEmpty())
+        assertNull(flow.entry)
+    }
+
+    @Test fun changingNumberOnlySendsAfterMatchingTheNewNumber() = runBlocking {
+        val flow = AccountFlow(this) { 10L }
+        flow.choose(Entry.CHANGE)
+        flow.mobile = "09121111111"
+        val calls = mutableListOf<String>()
+        flow.request(LoginAction.SEND, "password") {
+            calls.add(it.purpose)
+            LoginReply.MONTH
+        }
+        yield()
+        assertEquals(listOf("match"), calls)
+        flow.request(LoginAction.SEND, "password") {
+            calls.add(it.purpose)
+            if (it.purpose == "match") it.permit = "matched"
+            else {
+                assertEquals("matched", it.grant)
+                assertTrue(it.secret.isEmpty())
+                it.ttl = 300
+                it.resend = 60
+            }
+            LoginReply.OK
+        }
+        yield()
+        assertEquals(listOf("match", "match", "change"), calls)
+        assertFalse(flow.setting)
+        assertFalse(flow.busy)
+        flow.choose(Entry.RECOVER)
+        assertTrue(flow.grant.isEmpty())
+    }
+}

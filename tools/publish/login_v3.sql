@@ -101,10 +101,10 @@ begin
  return jsonb_build_object('ok',true,'token',fresh,'user_id',owner_row.user_id);
 end $$;
 
--- A logged-in change requires both identifiers and the current password, even with a valid token.
+-- Keep the legacy parameter list. The session, device and current password identify the owner.
 create or replace function public.login_change(p_token text,p_device text,p_national text,p_mobile text,p_old text,p_password text)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare me public.app_user; digest text; gate jsonb; h text:=public.kyc_secret('kyc_hmac_key');
+declare me public.app_user; digest text; gate jsonb;
 begin
  select * into me from public.app_user where token_hash=public.app_token_hash(p_token)
  and device_id=p_device and status='active' and kyc_level>=1 for update;
@@ -113,21 +113,21 @@ begin
  if gate is not null then return gate; end if;
  select password_digest into digest from metromax_private.login_secret where uid=me.user_id;
  if digest is null then return jsonb_build_object('reason','reauth'); end if;
- if me.national_code_hash is distinct from extensions.hmac(p_national,h,'sha256')
- or me.mobile_hash is distinct from extensions.hmac(p_mobile,h,'sha256')
- or octet_length(p_old)>72 or extensions.crypt(p_old,digest) is distinct from digest
+ if p_old is null or octet_length(p_old)>72 or extensions.crypt(p_old,digest) is distinct from digest
  then return metromax_private.attempt_gate(me.national_code_hash,'password','fail'); end if;
  if p_password is null or btrim(p_password)='' or length(p_password)<6 or octet_length(p_password)>72
  then return jsonb_build_object('reason','weak'); end if;
  update metromax_private.login_secret set password_digest=extensions.crypt(p_password,extensions.gen_salt('bf',12)),
  otp_verified_at=null where uid=me.user_id;
+ delete from metromax_private.login_grant where identity_hash=me.national_code_hash;
+ delete from metromax_private.challenge where identity_hash=me.national_code_hash;
  perform metromax_private.attempt_gate(me.national_code_hash,'password','success');
  return jsonb_build_object('ok',true);
 end $$;
 revoke all on function public.login_change(text,text,text,text,text,text) from public;
 grant execute on function public.login_change(text,text,text,text,text,text) to anon,authenticated;
 
--- Setting or resetting a password requires a recent OTP and Shahkar on this session.
+-- Never accept the legacy account-wide OTP timestamp as permission to set a password.
 create or replace function public.login_manage(p_token text,p_device text,p_action text,p_password text default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare me public.app_user;
@@ -137,14 +137,7 @@ begin
  if not found then raise exception 'session_ended'; end if;
  if p_action='logout' then
    update public.app_user set token_hash=extensions.gen_random_bytes(32),session_version=session_version+1 where user_id=me.user_id;
- elsif p_action='set' then
-   if exists(select from metromax_private.login_secret where uid=me.user_id and password_digest is not null and reset_day=(now() at time zone 'Asia/Tehran')::date)
-   then return jsonb_build_object('reason','daily'); end if;
-   if p_password is null or btrim(p_password)='' or length(p_password)<6 or octet_length(p_password)>72 then return jsonb_build_object('reason','weak'); end if;
-   update metromax_private.login_secret set password_digest=extensions.crypt(p_password,extensions.gen_salt('bf',12)),
-    reset_day=case when password_digest is null then reset_day else (now() at time zone 'Asia/Tehran')::date end,otp_verified_at=null where uid=me.user_id and otp_verified_at>clock_timestamp()-interval '10 minutes';
-   if not found then return jsonb_build_object('reason','reauth'); end if;
-   perform metromax_private.attempt_gate(me.national_code_hash,'password','success');
+ elsif p_action='set' then return jsonb_build_object('reason','reauth');
  elsif p_action is distinct from 'check' then return jsonb_build_object('reason','invalid'); end if;
  return jsonb_build_object('ok',true,'user_id',me.user_id);
 end $$;

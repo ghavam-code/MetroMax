@@ -15,11 +15,17 @@ import kotlinx.serialization.json.*
 private const val HTTP_TOO_MANY = 429
 
 internal enum class LoginAction { SEND, VERIFY, PASSWORD, CHANGE, SET, LOGOUT, CHECK }
-internal enum class LoginReply { WAIT, DAILY, SESSION, MATCH, DIFFERENT, MISSING, OK, OFFLINE, UNAVAILABLE, INVALID, WRONG, EXPIRED, CONFLICT, LIMIT, REAUTH, WEAK, ENDED }
+internal enum class LoginReply { MONTH, UNKNOWN, WAIT, DAILY, SESSION, MATCH, DIFFERENT, MISSING, OK, OFFLINE, UNAVAILABLE, INVALID, WRONG, EXPIRED, CONFLICT, LIMIT, REAUTH, WEAK, ENDED }
 
 /** Transient inputs only. Neither credentials nor OTP are written to saved state. */
 internal class LoginRequest(val action: LoginAction, val who: String = "", val mobile: String = "", val secret: String = "",
-    val purpose: String = "register", val old: String = "", val onWait: (Long) -> Unit = {}, val onMask: (String) -> Unit = {})
+    val purpose: String = "register", val old: String = "", val onWait: (Long) -> Unit = {}, val grant: String = "", val resending: Boolean = false) {
+    val operation = java.util.UUID.randomUUID().toString()
+    var anchor = 0L
+    var permit = ""
+    var ttl = 0L
+    var resend = 0L
+}
 
 /** Use the installation token for guest requests and rotate it only on a verified server reply. */
 internal class PassengerLogin(private val app: Context, private val container: AppContainer) {
@@ -77,7 +83,7 @@ internal class PassengerLogin(private val app: Context, private val container: A
         }
         val device = container.settings.deviceId()
         val function = when (action) {
-            LoginAction.SEND, LoginAction.VERIFY -> "login_flow"
+            LoginAction.SEND, LoginAction.VERIFY, LoginAction.SET -> "login_flow_v4"
             LoginAction.PASSWORD -> "login_password"
             LoginAction.CHANGE -> "login_change"
             else -> "login_manage"
@@ -85,7 +91,11 @@ internal class PassengerLogin(private val app: Context, private val container: A
         val args = buildJsonObject {
             put("p_token", token)
             when (action) {
-                LoginAction.SEND, LoginAction.VERIFY -> {
+                LoginAction.SEND, LoginAction.VERIFY, LoginAction.SET -> {
+                    put("p_request", input.operation)
+                    put("p_resend", input.resending)
+                    if (input.grant.isNotEmpty()) put("p_grant", input.grant)
+                    if (action == LoginAction.SET || input.purpose == "match") put("p_password", input.secret)
                     put("p_purpose", input.purpose)
                     put("p_national", Validators.normalizeNationalId(input.who))
                     put("p_mobile", Validators.normalizeMobile(input.mobile))
@@ -93,8 +103,9 @@ internal class PassengerLogin(private val app: Context, private val container: A
                 }
                 LoginAction.CHANGE -> {
                     put("p_device", device)
-                    put("p_national", Validators.normalizeNationalId(input.who))
-                    put("p_mobile", Validators.normalizeMobile(input.mobile))
+                    // Retain the old RPC signature without requesting either personal identifier.
+                    put("p_national", "")
+                    put("p_mobile", "")
                     put("p_old", input.old)
                     put("p_password", input.secret)
                 }
@@ -105,11 +116,12 @@ internal class PassengerLogin(private val app: Context, private val container: A
                 else -> {
                     put("p_device", device)
                     put("p_action", action.name.lowercase())
-                    if (action == LoginAction.SET) put("p_password", input.secret)
                 }
             }
         }
-        val reply = when (val response = ServerApi.call(function, args)) {
+        val initial = ServerApi.call(function, args)
+        val reply = when (val response = if (function == "login_flow_v4")
+            awaitReceipt(input, token, initial) else initial) {
             ServerResult.SessionEnded -> {
                 account.forgetRejected(token)
                 return LoginReply.ENDED
@@ -120,14 +132,13 @@ internal class PassengerLogin(private val app: Context, private val container: A
         }
         reply["seconds"]?.jsonPrimitive?.longOrNull?.let(input.onWait)
         if (reply["ok"]?.jsonPrimitive?.booleanOrNull != true) return when (reply["reason"]?.jsonPrimitive?.content) {
+            "unknown" -> LoginReply.UNKNOWN
             "wait" -> LoginReply.WAIT
+            "month" -> LoginReply.MONTH
             "daily" -> LoginReply.DAILY
             "session" -> LoginReply.SESSION
             "password" -> LoginReply.MATCH
-            "different" -> {
-                input.onMask(reply["masked"]?.jsonPrimitive?.content.orEmpty())
-                LoginReply.DIFFERENT
-            }
+            "different" -> LoginReply.CONFLICT
             "missing" -> LoginReply.MISSING
             "invalid" -> LoginReply.INVALID
             "expired" -> LoginReply.EXPIRED
@@ -141,7 +152,24 @@ internal class PassengerLogin(private val app: Context, private val container: A
         }
         when (action) {
             LoginAction.LOGOUT -> account.forgetRejected(token)
-            LoginAction.VERIFY, LoginAction.PASSWORD -> {
+            LoginAction.SEND -> {
+                if (input.purpose == "match") {
+                    input.permit = reply["grant"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        ?: return LoginReply.UNAVAILABLE
+                    return LoginReply.OK
+                }
+                input.ttl = reply["ttl"]?.jsonPrimitive?.longOrNull ?: return LoginReply.UNAVAILABLE
+                input.resend = reply["resend"]?.jsonPrimitive?.longOrNull ?: return LoginReply.UNAVAILABLE
+            }
+            LoginAction.VERIFY -> if (input.purpose != "change") {
+                input.permit = reply["grant"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    ?: return LoginReply.UNAVAILABLE
+            }
+            LoginAction.SET, LoginAction.PASSWORD -> {
+                if (action == LoginAction.SET && input.purpose == "recover") {
+                    if (container.profile.profile.first().verified) account.forgetRejected(token)
+                    return LoginReply.OK
+                }
                 val id = reply.getValue("user_id").jsonPrimitive.long
                 val fresh = reply.getValue("token").jsonPrimitive.content
                 if (id <= 0 || fresh.isBlank()) return LoginReply.UNAVAILABLE
@@ -154,6 +182,30 @@ internal class PassengerLogin(private val app: Context, private val container: A
             else -> Unit
         }
         return LoginReply.OK
+    }
+
+    /** Poll a read-only receipt, never replay a paid operation when the response is lost. */
+    private suspend fun awaitReceipt(
+        input: LoginRequest, token: String, initial: ServerResult<JsonElement>
+    ): ServerResult<JsonElement> {
+        val status = buildJsonObject {
+            put("p_token", token)
+            put("p_job", input.operation)
+        }
+        var response = initial
+        repeat(POLL_LIMIT) {
+            val result = response
+            if (result is ServerResult.Ok && "job" !in result.value.jsonObject) return result
+            if (result is ServerResult.Offline && it > 0) return result
+            if (result is ServerResult.Failed && it > 0) return result
+            if (result is ServerResult.SessionEnded) return result
+            if (result is ServerResult.Failed && result.code < SERVER_ERROR) return result
+            if (input.action == LoginAction.SET && input.purpose == "register") return result
+            delay(POLL_MS)
+            input.anchor = android.os.SystemClock.elapsedRealtime()
+            response = ServerApi.call("account_status", status)
+        }
+        return response
     }
 
     /** The login screen leaves composition on success. Its coroutine must not own the signed entitlement fetch. */
@@ -169,6 +221,9 @@ internal class PassengerLogin(private val app: Context, private val container: A
 
     private companion object {
         const val TAG = "PassengerLogin"
+        const val POLL_LIMIT = 40
+        const val POLL_MS = 1500L
+        const val SERVER_ERROR = 500
         const val RECHECK_MS = 60_000L
     }
 }

@@ -7,6 +7,15 @@ internal object LoginForm {
     private const val MIN_LENGTH = 6
     private const val MAX_BYTES = 72
 
+    private const val MINUTE = 60
+    private const val SECOND_MS = 1000L
+
+    /** Round up while a code is still valid. Callers supply elapsed realtime, never wall time. */
+    fun countdown(deadline: Long, now: Long): String {
+        val seconds = ((deadline - now).coerceAtLeast(0) + SECOND_MS - 1) / SECOND_MS
+        return (seconds / MINUTE).toString().padStart(2, '0') + ":" + (seconds % MINUTE).toString().padStart(2, '0')
+    }
+
     fun identifier(value: String): String? {
         val digits = Validators.latin(value).filterNot { it.isWhitespace() || it == '-' || it.category == CharCategory.FORMAT }
         if (!digits.matches(Regex("[+]?[0-9]+"))) return null

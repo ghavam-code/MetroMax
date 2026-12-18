@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 
 /** The profile, identity, Pro, invites and the competition. */
 class ProfileViewModel(application: Application) : MetroViewModel(application) {
+    internal val accountFlow = AccountFlow(viewModelScope)
     internal val login get() = container.login
 
     val accountOnline: Boolean get() = container.account.online

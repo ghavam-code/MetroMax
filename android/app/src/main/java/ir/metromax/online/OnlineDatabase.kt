@@ -16,7 +16,7 @@ import java.net.URL
 object OnlineDatabase {
     /** Account calls probe the gateway before submitting sensitive requests in either build. */
     internal val accountFunctions = setOf(
-        "app_register", "login_password", "login_manage", "login_change", "app_entitlement", "login_flow"
+        "app_register", "login_password", "login_manage", "login_change", "app_entitlement", "login_flow", "login_flow_v4", "account_status"
     )
     private const val MAX_RESPONSE_BYTES = 4 * 1024 * 1024
     private const val PROBE_MS = 2_000

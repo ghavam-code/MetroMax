@@ -31,6 +31,7 @@ internal fun LoginInput(value: String, label: Int, enabled: Boolean, hidden: Boo
     var visible by remember(label, enabled) { mutableStateOf(false) }
     if (hidden) LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { visible = false }
     OutlinedTextField(value, change, Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+        textStyle = LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
         label = { Text(stringResource(label)) },
         trailingIcon = if (hidden) {
             {
@@ -51,6 +52,8 @@ internal fun LoginInput(value: String, label: Int, enabled: Boolean, hidden: Boo
 internal fun LoginMessage(reply: LoginReply?, password: Boolean, sending: Boolean) {
     val label = when (reply) {
         LoginReply.WAIT, null, LoginReply.OK, LoginReply.DIFFERENT -> return
+        LoginReply.UNKNOWN -> R.string.profile_unknown_delivery
+        LoginReply.MONTH -> R.string.profile_number_month
         LoginReply.DAILY -> R.string.profile_daily
         LoginReply.SESSION -> R.string.profile_session
         LoginReply.MATCH -> R.string.profile_match

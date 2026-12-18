@@ -52,6 +52,6 @@ internal fun DeviceUnlock(open: () -> Unit) {
             android.util.Log.w("DeviceUnlock", "System confirmation unavailable", e)
             error = title
         }
-    }) { Text(stringResource(R.string.profile_set)) }
+    }) { Text(stringResource(R.string.profile_security)) }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }

@@ -21,9 +21,9 @@ create or replace function metromax_private.otp_day() returns integer
 language sql stable set search_path='' as $$
  select to_char(statement_timestamp() at time zone 'Asia/Tehran','YYYYMMDD')::integer $$;
 
--- The caller holds the per-identity lock. A rejected or unavailable delivery rolls back all reservations.
-create or replace function metromax_private.issue_code(
- nh bytea, ph bytea, device text, mobile text, pin text, h text)
+-- The caller holds the per-identity lock. Count uncertain provider outcomes conservatively to prevent blind retries.
+create or replace function metromax_private.reserve_otp(
+ nh bytea, ph bytea, device text, h text, check_only boolean)
 returns text language plpgsql set search_path='' as $$
 declare d integer:=metromax_private.otp_day(); r metromax_private.otp_daily; k bytea; cap bigint; used_now integer;
 begin
@@ -37,19 +37,24 @@ begin
    (ph,public.setting_int('otp_daily_mobile',10)),
    (extensions.hmac('system',h,'sha256'),public.setting_int('otp_daily_budget',200))
  ) as buckets(key,lim) loop
+   if check_only then
+     if cap<=0 or exists(select from metromax_private.otp_budget where bucket=k and day_id>=d and used>=cap)
+     then return 'too_many'; end if;
+     continue;
+   end if;
    insert into metromax_private.otp_budget as b values(k,d,1)
    on conflict(bucket) do update set used=case when b.day_id<d then 1 else b.used+1 end,day_id=greatest(d,b.day_id)
    returning used into used_now;
    if used_now>cap then raise exception 'limit' using errcode='P0141'; end if;
  end loop;
+ if check_only then return 'allowed'; end if;
  insert into metromax_private.otp_daily as t values(nh,d,0,1,1,clock_timestamp())
  on conflict(identity_hash) do update set "lastDayGet"=d,last_sent_at=clock_timestamp(),
  success_count=case when t."lastDayGet"<d then 0 else t.success_count end,
  failed_count=case when t."lastDayGet"<d then 1 else t.failed_count+1 end,
  total_count=case when t."lastDayGet"<d then 1 else t.total_count+1 end;
- if metromax_private.deliver_sms(mobile,pin) is not true then raise exception 'disabled' using errcode='P0142'; end if;
- return 'sent';
+ return 'reserved';
 exception when sqlstate 'P0141' then return 'too_many';
- when sqlstate 'P0142' then return 'unavailable';
+
 end $$;
-revoke all on function metromax_private.issue_code(bytea,bytea,text,text,text,text),metromax_private.otp_day() from public,anon,authenticated;
+revoke all on function metromax_private.reserve_otp(bytea,bytea,text,text,boolean),metromax_private.otp_day() from public,anon,authenticated;

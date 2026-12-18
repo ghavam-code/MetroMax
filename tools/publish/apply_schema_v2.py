@@ -440,6 +440,9 @@ def check(cur) -> list[str]:
     if call("select to_regprocedure('public.login_flow(text,text,text,text,text)') is not null"):
         ok("legacy direct Shahkar cannot bypass OTP",
            not call("select has_function_privilege('anon','public.kyc_shahkar(text,text,text)','execute')"))
+        if "--login-v4" in sys.argv:
+            ok("v4 is callable", call("select has_function_privilege('anon','public.login_flow_v4(text,text,text,text,text,text,text,uuid,boolean)','execute')"))
+            ok("paid worker is private", not call("select has_function_privilege('anon','metromax_private.run_account_job()','execute')"))
         ok("login RPC is present", call("select has_function_privilege('anon','public.login_flow(text,text,text,text,text)','execute')"))
     else:
         kyc = lambda who, code, mobile: call("select public.kyc_shahkar(%s, %s, %s)", who["token"], code, mobile)
@@ -534,7 +537,9 @@ def check(cur) -> list[str]:
 def main() -> None:
     schema = (HERE / "schema_v2.sql").read_text(encoding="utf-8")
     if "--login-v3" in sys.argv:
-        for filename in ("login_v3.sql", "otp_daily.sql", "login_flow.sql", "deliver_sms_smsir.sql"):
+        raise SystemExit("Login v3 is retired. Review docs/LOGIN_V4.md before selecting --login-v4.")
+    if "--login-v4" in sys.argv:
+        for filename in ("login_v3.sql", "otp_daily.sql", "account_jobs.sql", "login_flow.sql", "deliver_sms_smsir.sql"):
             schema += "\n" + (HERE / filename).read_text(encoding="utf-8")
     dry = "--dry-run" in sys.argv
     if "--check" not in sys.argv and "--yes" not in sys.argv and not dry:

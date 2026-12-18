@@ -81,8 +81,19 @@ fun ProfileScreen(
     onMedals: () -> Unit = {},
 ) {
     val profile by vm.profile.collectAsStateWithLifecycle()
+    val flow = vm.accountFlow
+    LaunchedEffect(profile.verified) {
+        if (!profile.verified && flow.security) {
+            flow.security = false
+            flow.choose(null)
+        }
+    }
     if (!profile.verified) {
-        PassengerSignIn(vm.login::submit)
+        PassengerSignIn(flow, vm.login::submit)
+        return
+    }
+    if (flow.security) {
+        AccountSecurity(flow, vm.login::submit)
         return
     }
     val stats by vm.stats.collectAsStateWithLifecycle()
@@ -165,14 +176,14 @@ fun ProfileScreen(
                 )
             }
         }
-        AccountActions(vm.login::submit)
+        PersonalCard(profile, onSave = { f, l ->
+            vm.updateProfile { it.copy(firstName = f, lastName = l) }
+        })
+        AccountActions(vm.login::submit) { flow.security = true }
         WalletRow(onWallet)
         OpenRow(Icons.Default.Insights, R.string.tab_travel, R.string.profile_travel_hint, onTravel)
 
         HealthCard()
-        PersonalCard(
-            profile,
-            onSave = { f, l -> vm.updateProfile { it.copy(firstName = f, lastName = l) } })
         KycCard(vm, profile)
         MyBusinessCard(viewModel(), onOpenShop)
         InviteCard(vm)
@@ -216,7 +227,12 @@ private fun HeaderWho(profile: Profile, pro: Boolean, progress: RankProgress) {
                 profile.displayName.ifEmpty { stringResource(R.string.profile_guest) },
                 style = MaterialTheme.typography.titleLarge, color = OnBoard
             )
-            if (pro) ProBadge()
+            if (pro) ProBadge() else Text(stringResource(R.string.profile_free_access), color = BoardAccent)
+        }
+        Text(stringResource(R.string.kyc1_done), color = OnBoardMuted, style = MaterialTheme.typography.bodySmall)
+        if (profile.isPro()) {
+            val days = ir.metromax.profile.ProDays.left(profile.proEnd(), System.currentTimeMillis())
+            Text(stringResource(R.string.profile_pro_remaining, persianDigits(days)), color = OnBoardMuted)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             RankEmblem(progress.rank, 34.dp)
