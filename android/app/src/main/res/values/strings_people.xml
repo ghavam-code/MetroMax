@@ -416,7 +416,7 @@
     <string name="profile_match">این کد ملی قبلاً ثبت شده است. برای ورود رمز عبور را وارد کنید.</string>
     <string name="profile_masked">شمارهٔ ثبت‌شده برای این کد ملی ‎%1$s‎ است. همان شماره را وارد کنید یا تغییر شماره را بزنید.</string>
     <string name="profile_new_number">شماره موبایل جدید</string>
-    <string name="profile_change_note">پس از گذشت یک ماه از ثبت شماره، کد ملی و شمارهٔ جدید را با شاهکار تطبیق می‌دهیم. فقط در صورت تطابق، کد به شمارهٔ جدید فرستاده می‌شود.</string>
+    <string name="profile_change_note">رمز فعلی و شمارهٔ جدید کافی است. کد ملی ثبت‌شده در حساب با شمارهٔ جدید تطبیق می‌شود و فقط در صورت تطابق، کد به همان شمارهٔ جدید می‌رود. به شمارهٔ قبلی پیامکی فرستاده نمی‌شود.</string>
     <string name="profile_match_send">بررسی مالکیت و ارسال کد</string>
     <string name="profile_recover_note">کد ملی و شمارهٔ ثبت‌شده را وارد کنید تا کد ورود بگیرید.</string>
     <string name="profile_lookup_missing">حساب منطبقی پیدا نشد. اطلاعات را بررسی کنید یا ثبت‌نام کنید.</string>

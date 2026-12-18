@@ -24,11 +24,12 @@ create trigger stamp_mobile before insert or update of mobile_hash on public.app
 revoke all on function metromax_private.stamp_mobile(),metromax_private.mobile_due(timestamptz,timestamptz)
  from public,anon,authenticated;
 
--- Paid operations are disabled until an operator sets conservative upper bounds in rials.
+-- enabled is the optional rial cap. halted is the separate emergency stop.
 create table if not exists metromax_private.account_budget(
  singleton boolean primary key default true check(singleton),
- enabled boolean not null default false, daily bigint not null default 0,
- sms bigint not null default 0, shahkar bigint not null default 0);
+ enabled boolean not null default false, halted boolean not null default true,
+ daily bigint not null default 0, sms bigint not null default 0, shahkar bigint not null default 0);
+alter table metromax_private.account_budget add column if not exists halted boolean not null default true;
 insert into metromax_private.account_budget default values on conflict do nothing;
 create table if not exists metromax_private.account_job(
  id uuid primary key default gen_random_uuid(), created timestamptz not null default clock_timestamp(),
@@ -47,19 +48,24 @@ returns jsonb language plpgsql set search_path='' as $$
 declare b metromax_private.account_budget; cost bigint; required_cost numeric; id_out uuid; d integer:=metromax_private.otp_day();
 begin
  select * into strict b from metromax_private.account_budget for update;
- cost:=case when kind_in='sms' then b.sms else b.shahkar end;
- required_cost:=cost;
+ if b.halted then return jsonb_build_object('reason','busy'); end if;
+ cost:=0; required_cost:=0;
  if nullif(public.kyc_secret('kyc_seal_key'),'') is null then return jsonb_build_object('reason','unavailable'); end if;
- if purpose_in in ('match','register') then
-   if b.shahkar<=0 or nullif(public.kyc_secret('ehrazino_api_key'),'') is null then return jsonb_build_object('reason','busy'); end if;
-   -- Check both legs before the first paid operation, in the order required by this purpose.
-   if b.sms<=0 then return jsonb_build_object('reason','busy'); end if;
-   if kind_in='sms' then required_cost:=required_cost+b.shahkar;
-   elsif purpose_in='match' then required_cost:=required_cost+b.sms;
+ if purpose_in in ('match','register') and nullif(public.kyc_secret('ehrazino_api_key'),'') is null
+ then return jsonb_build_object('reason','unavailable'); end if;
+ if b.enabled then
+   cost:=case when kind_in='sms' then b.sms else b.shahkar end;
+   required_cost:=cost;
+   if purpose_in in ('match','register') then
+     if b.shahkar<=0 or b.sms<=0 then return jsonb_build_object('reason','busy'); end if;
+     -- Count the unpaid next leg before the first call, but reserve only this leg.
+     if kind_in='sms' then required_cost:=required_cost+b.shahkar;
+     elsif purpose_in='match' then required_cost:=required_cost+b.sms;
+     end if;
    end if;
+   if cost<=0 or required_cost+(select coalesce(sum(reserved),0) from metromax_private.account_job where day_id=d)>b.daily
+   then return jsonb_build_object('reason','busy'); end if;
  end if;
- if not b.enabled or cost<=0 or required_cost+(select coalesce(sum(reserved),0) from metromax_private.account_job where day_id=d)>b.daily
- then return jsonb_build_object('reason','busy'); end if;
  if exists(select from metromax_private.account_job where (nh=identity_key or ph=phone_key)
      and state in ('queued','dispatching','unknown')) then return jsonb_build_object('reason','busy'); end if;
  if purpose_in in ('match','register') and (

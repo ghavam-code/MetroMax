@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const db = new PGlite({extensions:{pgcrypto}})
 const schema=fs.readFileSync('tools/publish/schema_v2.sql','utf8')
-const sql=['login_v3','otp_daily','account_jobs','login_flow'].map(n=>fs.readFileSync('tools/publish/'+n+'.sql','utf8')).join('\n')
+const sql=['login_v3','otp_daily','account_jobs','login_flow','provider_balance'].map(n=>fs.readFileSync('tools/publish/'+n+'.sql','utf8')).join('\n')
 function part(start,end) {
  const i=schema.indexOf(start), j=schema.indexOf(end,i)
  assert(i>=0 && j>i)
@@ -34,8 +34,22 @@ create function extensions.http_header(text,text) returns text language sql as $
 create function extensions.http_set_curlopt(text,text) returns boolean language sql as $$ select true $$;
 create table simulated(pin text, matched boolean);
 insert into simulated values(null,true);
-create function extensions.http(extensions.http_request) returns extensions.http_response language sql as $$
- select 200,jsonb_build_object('ok',true,'data',jsonb_build_object('matched',matched))::text from public.simulated $$;
+create table public.probe_fail(kind text primary key);
+create function extensions.http(extensions.http_request) returns extensions.http_response language plpgsql as $$
+declare matched boolean;
+begin
+ if $1.url like '%/v1/credit' then
+   if exists(select from public.probe_fail where kind='sms') then return row(503,'{}'::text); end if;
+   return row(200,'{"status":1,"message":"ok","data":165.3}'::text);
+ end if;
+ if $1.url like '%/v1/balance/' then
+   if exists(select from public.probe_fail where kind='shahkar') then return row(503,'{}'::text); end if;
+   return row(200,'{"ok":true,"data":{"balanceRial":4800000,"availableRial":4700000,"reservedRial":0}}'::text);
+ end if;
+ select simulated.matched into matched from public.simulated;
+ return row(200,jsonb_build_object('ok',true,'requestId','req-test','data',jsonb_build_object('matched',matched),
+   'billing',jsonb_build_object('amountRial',1,'balanceRial',500000))::text);
+end $$;
 ${fn('public.app_token_hash')}
 ${fn('public.valid_national_code')}
 ${fn('public.grant_welcome')}
@@ -72,9 +86,10 @@ const tick=()=>db.exec("update metromax_private.attempt set retry_at=now()-inter
 const advance=()=>db.exec("update metromax_private.otp_daily set last_sent_at=now()-interval '61 seconds';update metromax_private.challenge set issued=now()-interval '61 seconds';update metromax_private.attempt set retry_at=now()-interval '1 second';truncate metromax_private.login_limit")
 const manage=(t,d,x,p=null)=>query('select public.login_manage($1,$2,$3,$4) v',[t,d,x,p])
 const password=(t,u,p)=>query('select public.login_password($1,$2,$3) v',[t,u,p])
+await db.exec('update metromax_private.account_budget set halted=true')
 assert.equal((await otp(a)).reason,'busy')
 assert.equal(await query('select count(*)::int v from metromax_private.otp_daily'),0)
-await db.exec('update metromax_private.account_budget set enabled=true,daily=29,sms=10,shahkar=20')
+await db.exec('update metromax_private.account_budget set halted=false,enabled=true,daily=29,sms=10,shahkar=20')
 await advance()
 assert.equal((await otp(a)).reason,'busy')
 assert.equal(await query('select count(*)::int v from metromax_private.account_job'),0)
@@ -162,8 +177,9 @@ for(let i=1;i<=5;i++){
  await tick()
  const mismatch=await otp(d,null,id,changed,'recover')
  assert.ok(!mismatch.masked && mismatch.reason==='conflict')
- assert.equal(mismatch.seconds,i===5?3600:5)
+ assert.equal(mismatch.seconds,5)
 }
+assert.equal(await query("select coalesce(max(cycle),0)::int v from metromax_private.attempt where kind='lookup'"),0)
 assert.equal((await otp(d,null,'0084575948')).reason,'conflict')
 assert.equal(await query('select total_count v from metromax_private.otp_daily'),3)
 const recover=(t,code=null)=>otp(t,code,id,mobile,'recover')
@@ -217,7 +233,7 @@ await advance()
 await db.query("update app_user set mobile_registered_at=now()-interval '32 days' where user_id=$1",[first.user_id])
 const previous=await stamp()
 await db.exec('update simulated set matched=true')
-const verified=await match()
+const verified=await otp(active,null,'0000000000',changed,'match',null,pass)
 assert.ok(verified.grant)
 assert.equal((await match()).grant,verified.grant)
 assert.equal(await count('kyc'),kycBefore+2)
@@ -273,7 +289,35 @@ assert.equal(await query('select count(*)::int v from subscription'),1)
 assert.equal(await query("select has_function_privilege('anon','metromax_private.run_account_job()','execute') v"),false)
 assert.equal(await query("select has_table_privilege('anon','metromax_private.account_job','select') v"),false)
 assert.equal((await query("select public.login_flow($1,$2,$3,'recover') v",[f,id,changed])).reason,'upgrade')
+assert.equal(await query("select balance_unit v from metromax_private.provider_balance where provider='sms.ir'"),'credit')
+assert.equal(await query("select reported_balance::text v from metromax_private.provider_balance where provider='sms.ir'"),'165.3')
+assert.equal(await query("select balance_unit v from metromax_private.provider_balance where provider='ehrazino'"),'rial')
+const kept=await query("select reported_balance::text v from metromax_private.provider_balance where provider='ehrazino'")
+assert.notEqual(kept,'0')
+const history=await query("select count(*)::int v from metromax_private.provider_balance_history where provider='ehrazino'")
+await db.exec("insert into public.probe_fail values('sms'),('shahkar')")
+await db.exec("update metromax_private.provider_probe set last_attempt='epoch'")
+await db.exec('select metromax_private.probe_provider_balances()')
+assert.equal(await query("select reported_balance::text v from metromax_private.provider_balance where provider='sms.ir'"),'165.3')
+assert.equal(await query("select reported_balance::text v from metromax_private.provider_balance where provider='ehrazino'"),kept)
+assert.equal(await query("select count(*)::int v from metromax_private.provider_balance_history where provider='ehrazino'"),history)
+await db.exec('delete from public.probe_fail')
+await db.exec("update metromax_private.otp_budget set used=0")
+await db.exec("update metromax_private.account_budget set enabled=false,halted=false,daily=0,sms=0,shahkar=0")
+const g='phone-0007'; await guest(g)
+await advance()
+const uncapped=await otp(g,null,'0499370899','09125555555')
+assert.ok(uncapped.ok)
+await db.exec('update metromax_private.account_budget set halted=true')
+await advance()
+const beforeJobs=await query('select count(*)::int v from metromax_private.account_job')
+assert.equal((await otp(g,null,'0499370899','09126666666')).reason,'busy')
+assert.equal(await query('select count(*)::int v from metromax_private.account_job'),beforeJobs)
+await db.exec("create function public.is_administrator() returns boolean language sql as $$ select true $$")
+assert.equal(await query("select has_function_privilege('anon','public.admin_provider_monitor()','execute') v"),false)
+assert.equal(await query("select has_table_privilege('anon','metromax_private.provider_balance','select') v"),false)
 // A worker that died after committing its claim must never re-enter the provider.
+await db.exec("update metromax_private.account_budget set halted=false")
 await db.exec("update metromax_private.otp_budget set used=0;update metromax_private.otp_daily set total_count=0,failed_count=0,success_count=0")
 await advance()
 const claimed=await begin(f,null,id,changed,'recover',null,null,true)
@@ -283,6 +327,10 @@ await db.exec("update simulated set pin=null")
 await dispatch()
 assert.equal((await status(f,claimed.job)).reason,'unknown')
 assert.equal(await pin(),null)
+const closed=await query('select public.admin_reconcile_job($1,$2) v',[claimed.job,'provider receipt checked'])
+assert.equal(closed.ok,true)
+assert.equal(await query('select state v from metromax_private.account_job where id=$1',[claimed.job]),'reconciled')
+assert.equal((await query('select public.admin_reconcile_job($1,$2) v',[claimed.job,'again'])).reason,'invalid')
 await db.exec(sql)
 assert.equal(await query("select count(*)::int v from subscription"),1)
 console.log('PASS monthly mobile policy, Shahkar before SMS for changes, OTP expiry, resend, binding, replay, Shahkar, gift, password, rotation, logout')

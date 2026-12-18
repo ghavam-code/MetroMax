@@ -64,7 +64,7 @@ internal fun PassengerSignIn(flow: AccountFlow, submit: Submit) = with(flow) {
                 else -> {
                     if (replacing) Text(stringResource(R.string.profile_change_note))
                     if (mode == Entry.RECOVER) Text(stringResource(R.string.profile_recover_note))
-                    LoginInput(who, if (password) R.string.profile_username else R.string.profile_national_id, !busy && grant.isEmpty()) { who = it }
+                    if (!replacing) LoginInput(who, if (password) R.string.profile_username else R.string.profile_national_id, !busy && grant.isEmpty()) { who = it }
                     if (password) LoginInput(secret, R.string.profile_password, !busy, true) { secret = it }
                     else LoginInput(mobile, if (replacing) R.string.profile_new_number else R.string.profile_mobile, !busy && grant.isEmpty()) { mobile = it }
                     if (replacing && grant.isEmpty()) LoginInput(secret, R.string.profile_old, !busy, true) { secret = it }
@@ -74,7 +74,8 @@ internal fun PassengerSignIn(flow: AccountFlow, submit: Submit) = with(flow) {
                     }
                     Button({
                         if (password && (LoginForm.identifier(who) == null || secret.isEmpty()) ||
-                            !password && (!Validators.nationalId(who) || !Validators.mobile(mobile))) result = LoginReply.INVALID
+                            replacing && (secret.isBlank() || !Validators.mobile(mobile)) ||
+                            !password && !replacing && (!Validators.nationalId(who) || !Validators.mobile(mobile))) result = LoginReply.INVALID
                         else {
                             request(if (password) LoginAction.PASSWORD else LoginAction.SEND, secret, submit)
                             secret = ""

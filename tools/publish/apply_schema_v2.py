@@ -539,7 +539,7 @@ def main() -> None:
     if "--login-v3" in sys.argv:
         raise SystemExit("Login v3 is retired. Review docs/LOGIN_V4.md before selecting --login-v4.")
     if "--login-v4" in sys.argv:
-        for filename in ("login_v3.sql", "otp_daily.sql", "account_jobs.sql", "login_flow.sql", "deliver_sms_smsir.sql"):
+        for filename in ("login_v3.sql", "otp_daily.sql", "account_jobs.sql", "login_flow.sql", "provider_balance.sql", "deliver_sms_smsir.sql"):
             schema += "\n" + (HERE / filename).read_text(encoding="utf-8")
     dry = "--dry-run" in sys.argv
     if "--check" not in sys.argv and "--yes" not in sys.argv and not dry:

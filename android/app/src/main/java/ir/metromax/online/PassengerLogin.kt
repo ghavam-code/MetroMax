@@ -19,8 +19,9 @@ internal enum class LoginReply { MONTH, UNKNOWN, WAIT, DAILY, SESSION, MATCH, DI
 
 /** Transient inputs only. Neither credentials nor OTP are written to saved state. */
 internal class LoginRequest(val action: LoginAction, val who: String = "", val mobile: String = "", val secret: String = "",
-    val purpose: String = "register", val old: String = "", val onWait: (Long) -> Unit = {}, val grant: String = "", val resending: Boolean = false) {
-    val operation = java.util.UUID.randomUUID().toString()
+    val purpose: String = "register", val old: String = "", val onWait: (Long) -> Unit = {}, val grant: String = "",
+    val resending: Boolean = false, operation: String? = null) {
+    val operation = operation ?: java.util.UUID.randomUUID().toString()
     var anchor = 0L
     var permit = ""
     var ttl = 0L
@@ -97,7 +98,9 @@ internal class PassengerLogin(private val app: Context, private val container: A
                     if (input.grant.isNotEmpty()) put("p_grant", input.grant)
                     if (action == LoginAction.SET || input.purpose == "match") put("p_password", input.secret)
                     put("p_purpose", input.purpose)
-                    put("p_national", Validators.normalizeNationalId(input.who))
+                    // Match and change use the national code sealed on the account, not a value typed again.
+                    put("p_national", if (input.purpose == "match" || input.purpose == "change") ""
+                        else Validators.normalizeNationalId(input.who))
                     put("p_mobile", Validators.normalizeMobile(input.mobile))
                     if (action == LoginAction.VERIFY) put("p_code", Validators.latin(input.secret))
                 }

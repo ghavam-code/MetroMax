@@ -33,6 +33,11 @@ begin
  if p_purpose in ('match','change') then
    if me.kyc_level<1 then return jsonb_build_object('reason','invalid'); end if;
    if not metromax_private.mobile_due(me.mobile_registered_at) then return jsonb_build_object('reason','month'); end if;
+   -- The sealed national code is the account's. A typed value cannot replace it or choose another person.
+   begin
+     p_national:=extensions.pgp_sym_decrypt(me.national_code_encrypted,public.kyc_secret('kyc_seal_key'));
+   exception when others then return jsonb_build_object('reason','unavailable'); end;
+   if p_national is null or not public.valid_national_code(p_national) then return jsonb_build_object('reason','unavailable'); end if;
  end if;
  if (me.kyc_level<>0 and p_purpose='register') or p_mobile is null or p_mobile !~ '^09[0-9]{9}$' or p_national is null
  or not public.valid_national_code(p_national) then return jsonb_build_object('reason','invalid'); end if;
@@ -105,14 +110,14 @@ begin
    end if;
  elsif known <> (p_purpose<>'register') then return jsonb_build_object('reason','expired');
  end if;
+ -- A mismatched pair spaces retries but must not escalate the victim's lock. Password and OTP failures still do.
  if known and owner_row.mobile_hash is distinct from ph and p_purpose not in ('match','change') then
-   if p_purpose='register' then return metromax_private.attempt_gate(nh,'lookup','touch') || jsonb_build_object('reason','conflict'); end if;
-   return metromax_private.attempt_gate(nh,'lookup','fail') || jsonb_build_object('reason','conflict');
+   return metromax_private.attempt_gate(nh,'lookup','touch') || jsonb_build_object('reason','conflict');
  end if;
  if exists(select 1 from public.app_user where mobile_hash=ph and national_code_hash is distinct from nh)
- then return metromax_private.attempt_gate(nh,'lookup','fail') || jsonb_build_object('reason','conflict'); end if;
+ then return metromax_private.attempt_gate(nh,'lookup','touch') || jsonb_build_object('reason','conflict'); end if;
  if p_purpose in ('match','change') and owner_row.mobile_hash=ph then
-   return metromax_private.attempt_gate(nh,'lookup','fail') || jsonb_build_object('reason','invalid');
+   return metromax_private.attempt_gate(nh,'lookup','touch') || jsonb_build_object('reason','invalid');
  end if;
  if p_purpose='recover' and exists(select from metromax_private.login_secret where uid=owner_row.user_id
  and reset_day=(now() at time zone 'Asia/Tehran')::date and password_digest is not null)
@@ -236,9 +241,16 @@ begin
     v_outcome := public.shahkar_outcome(v_response.status, v_body);
     insert into public.kyc_attempt(user_id, outcome, http_status, request_id, charged_rial)
         values (j.uid, v_outcome, v_response.status, v_body->>'requestId', (v_body->'billing'->>'amountRial')::bigint);
+    if to_regprocedure('metromax_private.note_shahkar_billing(jsonb,integer)') is not null then
+      begin
+        perform metromax_private.note_shahkar_billing(v_body, v_response.status);
+      exception when others then null;
+      end;
+    end if;
 
- if (v_body->'billing'->>'amountRial')::bigint>j.reserved then
-   update metromax_private.account_budget set enabled=false;
+ if exists(select from metromax_private.account_budget where enabled) and j.reserved>0
+    and (v_body->'billing'->>'amountRial')::bigint>j.reserved then
+   update metromax_private.account_budget set halted=true;
  end if;
  if v_outcome='error' then return 'unknown'; end if;
  if v_outcome is distinct from 'matched' then return 'mismatch'; end if;
@@ -275,7 +287,7 @@ begin
  update metromax_private.account_job set state='unknown',payload=null where state='dispatching' and created<now()-interval '3 minutes';
  update metromax_private.account_job set state='expired',payload=null where state='queued'
    and (created<now()-interval '1 minute' or day_id<>metromax_private.otp_day());
- if not exists(select from metromax_private.account_budget where enabled) then return; end if;
+ if exists(select from metromax_private.account_budget where halted) then return; end if;
  select * into j from metromax_private.account_job where state='queued' order by created limit 1 for update skip locked;
  if not found then return; end if;
  update metromax_private.account_job set state='dispatching',payload=null where id=j.id;
@@ -285,6 +297,12 @@ begin
  exception when others then outcome:='unknown';
  end;
  update metromax_private.account_job set state=outcome,finished=clock_timestamp() where id=j.id;
+ if to_regprocedure('metromax_private.probe_provider_balances()') is not null then
+   begin
+     perform metromax_private.probe_provider_balances();
+   exception when others then null;
+   end;
+ end if;
 end $$;
 revoke all on procedure metromax_private.run_account_job() from public,anon,authenticated;
 revoke all on function metromax_private.dispatch_account(metromax_private.account_job),

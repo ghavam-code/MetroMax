@@ -78,4 +78,36 @@ class AccountFlowTest {
         flow.choose(Entry.RECOVER)
         assertTrue(flow.grant.isEmpty())
     }
+
+    @Test fun reopeningRestoresTheConfirmedNumberWithoutSending() = runBlocking {
+        var now = 1_000L
+        val memory = object : AccountDraft {
+            var text: String? = null
+            override fun read() = text
+            override fun write(text: String?) { this.text = text }
+        }
+        val calls = mutableListOf<String>()
+        val flow = AccountFlow(this, memory) { now }
+        flow.choose(Entry.CHANGE)
+        flow.mobile = "09120000000"
+        flow.request(LoginAction.SEND, "password") {
+            calls.add(it.purpose)
+            if (it.purpose == "match") {
+                it.permit = "matched"
+                LoginReply.OK
+            } else {
+                it.ttl = 300
+                it.resend = 60
+                it.anchor = now
+                LoginReply.OK
+            }
+        }
+        yield()
+        assertEquals(listOf("match", "change"), calls)
+        val again = AccountFlow(this, memory) { now }
+        assertEquals(Entry.CHANGE, again.entry)
+        assertEquals("09120000000", again.mobile)
+        assertTrue(again.expires > now)
+        assertEquals(listOf("match", "change"), calls)
+    }
 }
