@@ -392,7 +392,7 @@
     <string name="profile_conflict">کد ملی و شماره موبایل با مالکیت شماره یا حساب ثبت‌شده مطابقت ندارند.</string>
     <string name="profile_limit">تعداد درخواست‌ها زیاد است. بعداً دوباره تلاش کنید.</string>
     <string name="profile_reauth">برای تنظیم رمز، با پیامک وارد شوید و تا ۱۰ دقیقه رمز را تعیین کنید.</string>
-    <string name="profile_weak">رمز باید حداقل ۱۲ نویسه و حداکثر ۷۲ بایت باشد و با تکرار آن یکسان باشد.</string>
+    <string name="profile_weak">رمز باید حداقل ۶ نویسه و حداکثر ۷۲ بایت باشد و با تکرار آن یکسان باشد.</string>
     <string name="profile_ended">نشست این گوشی به پایان رسید. دوباره وارد شوید.</string>
     <string name="profile_exit_confirm">از این حساب خارج می‌شوید؟ برای ورود دوباره به رمز یا پیامک نیاز دارید.</string>
     <string name="profile_stay">انصراف از خروج</string>

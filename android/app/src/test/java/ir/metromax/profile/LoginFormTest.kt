@@ -13,7 +13,9 @@ class LoginFormTest {
     }
 
     @Test fun passwordIsNeverSilentlyTruncated() {
-        assertFalse(LoginForm.password("x".repeat(11)))
+        assertFalse(LoginForm.password("x".repeat(5)))
+        assertTrue(LoginForm.password("7".repeat(6)))
+        assertTrue(LoginForm.password("x".repeat(18)))
         assertTrue(LoginForm.password("ش".repeat(36)))
         assertFalse(LoginForm.password("ش".repeat(37)))
     }

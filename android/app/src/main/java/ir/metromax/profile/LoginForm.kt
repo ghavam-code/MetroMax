@@ -4,7 +4,7 @@ package ir.metromax.profile
 internal object LoginForm {
     const val CODE_SECONDS = 300
     const val RESEND_SECONDS = 60
-    private const val MIN_LENGTH = 12
+    private const val MIN_LENGTH = 6
     private const val MAX_BYTES = 72
 
     fun identifier(value: String): String? {

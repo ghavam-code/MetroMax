@@ -117,7 +117,7 @@ begin
  or me.mobile_hash is distinct from extensions.hmac(p_mobile,h,'sha256')
  or octet_length(p_old)>72 or extensions.crypt(p_old,digest) is distinct from digest
  then return metromax_private.attempt_gate(me.national_code_hash,'password','fail'); end if;
- if p_password is null or btrim(p_password)='' or length(p_password)<12 or octet_length(p_password)>72
+ if p_password is null or btrim(p_password)='' or length(p_password)<6 or octet_length(p_password)>72
  then return jsonb_build_object('reason','weak'); end if;
  update metromax_private.login_secret set password_digest=extensions.crypt(p_password,extensions.gen_salt('bf',12)),
  otp_verified_at=null where uid=me.user_id;
@@ -140,7 +140,7 @@ begin
  elsif p_action='set' then
    if exists(select from metromax_private.login_secret where uid=me.user_id and password_digest is not null and reset_day=(now() at time zone 'Asia/Tehran')::date)
    then return jsonb_build_object('reason','daily'); end if;
-   if p_password is null or btrim(p_password)='' or length(p_password)<12 or octet_length(p_password)>72 then return jsonb_build_object('reason','weak'); end if;
+   if p_password is null or btrim(p_password)='' or length(p_password)<6 or octet_length(p_password)>72 then return jsonb_build_object('reason','weak'); end if;
    update metromax_private.login_secret set password_digest=extensions.crypt(p_password,extensions.gen_salt('bf',12)),
     reset_day=case when password_digest is null then reset_day else (now() at time zone 'Asia/Tehran')::date end,otp_verified_at=null where uid=me.user_id and otp_verified_at>clock_timestamp()-interval '10 minutes';
    if not found then return jsonb_build_object('reason','reauth'); end if;
