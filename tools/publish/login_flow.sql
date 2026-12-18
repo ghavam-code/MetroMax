@@ -297,8 +297,9 @@ begin
  delete from metromax_private.account_job where created<now()-interval '31 days' and state not in ('unknown','dispatching','queued');
  update metromax_private.account_job set result=null where result is not null and finished<now()-interval '10 minutes';
  update metromax_private.account_job set state='unknown',payload=null where state='dispatching' and created<now()-interval '3 minutes';
- update metromax_private.account_job set state='expired',payload=null where state='queued'
-   and (created<now()-interval '1 minute' or day_id<>metromax_private.otp_day());
+ update metromax_private.account_job set state='expired',payload=null,
+   hold_state=case when hold_state='held' then 'released' else hold_state end
+   where state='queued' and (created<now()-interval '1 minute' or day_id<>metromax_private.otp_day());
  if exists(select from metromax_private.account_budget where halted) then return; end if;
  select * into j from metromax_private.account_job where state='queued' order by created limit 1 for update skip locked;
  if not found then return; end if;
@@ -308,7 +309,15 @@ begin
    outcome:=metromax_private.dispatch_account(j);
  exception when others then outcome:='unknown';
  end;
- update metromax_private.account_job set state=outcome,finished=clock_timestamp() where id=j.id;
+ update metromax_private.account_job set state=outcome,finished=clock_timestamp(),
+   hold_state=case
+     when outcome='done' and hold_state='held' and reserved < (
+       select case when enabled then sms+shahkar else 9223372036854775807 end
+       from metromax_private.account_budget)
+       then 'consumed'
+     when outcome in ('mismatch','expired','conflict') and hold_state='held' then 'released'
+     else hold_state end
+   where id=j.id;
  commit;
 end $$;
 revoke all on procedure metromax_private.run_account_job() from public,anon,authenticated;

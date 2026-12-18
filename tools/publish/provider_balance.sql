@@ -196,7 +196,8 @@ returns jsonb language sql stable set search_path='' as $$
  select jsonb_build_object(
   'queued',count(*) filter (where state='queued'),
   'dispatching',count(*) filter (where state='dispatching'),
-  'unknown',count(*) filter (where state='unknown'))
+  'unknown',count(*) filter (where state='unknown'),
+  'halted',coalesce((select halted from metromax_private.account_budget), false))
  from metromax_private.account_job; $$;
 
 revoke all on function metromax_private.note_provider_balance(text,numeric,text,text,integer,text,text,numeric),

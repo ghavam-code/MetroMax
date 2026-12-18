@@ -5,7 +5,10 @@ import android.os.SystemClock
 import androidx.compose.runtime.*
 import ir.metromax.online.*
 import ir.metromax.profile.Validators
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -34,6 +37,7 @@ internal class AccountFlow(
     private val bootId: () -> Long = {
         runCatching { (System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 60_000 }.getOrDefault(0L)
     },
+    private val pollMs: Long = POLL,
     private val elapsed: () -> Long = SystemClock::elapsedRealtime,
 ) {
     var security by mutableStateOf(false)
@@ -56,17 +60,20 @@ internal class AccountFlow(
     val replacing get() = entry == Entry.CHANGE
     val setting get() = grant.isNotEmpty() && !replacing
     private var boot = 0L
-    private var reconciled = ""
+    private var watch: Job? = null
 
     init { restore() }
 
     /** Drop a draft that belongs to another account or guest. */
     fun bind(ownerKey: String) {
-        if (owner.isNotEmpty() && owner != ownerKey) discard()
+        if (owner.isNotEmpty() && owner != ownerKey) {
+            stopWatch()
+            discard()
+        }
         owner = ownerKey
     }
 
-    /** Ask the server about the saved operation. This does not send a message or repeat Shahkar. */
+    /** Read account_status until the answer is final. Pending and outages stay open. */
     fun reconcile(receipt: suspend (String) -> ir.metromax.online.StepStatus) {
         val op = when (stage) {
             "match" -> matchOp
@@ -76,51 +83,65 @@ internal class AccountFlow(
             "secret" -> setOp
             else -> null
         } ?: return
-        val key = "$stage:$op:${bootId()}"
-        if (reconciled == key || busy) return
-        reconciled = key
         if (boot != bootId()) {
             expires = 0
             resend = 0
         }
-        scope.launch {
-            busy = true
-            try {
-                val status = receipt(op)
-                if (status.reply == LoginReply.ENDED) {
-                    result = LoginReply.ENDED
-                    discard()
-                    return@launch
+        stopWatch()
+        watch = scope.launch {
+            while (isActive) {
+                val status = try {
+                    receipt(op)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    ir.metromax.online.StepStatus(LoginReply.UNAVAILABLE)
                 }
-                if (status.pending) return@launch
-                if (status.saved || (stage == "number" && status.reply == LoginReply.OK && status.grant.isEmpty())) {
-                    saved = true
-                    discard()
-                    return@launch
-                }
-                if (status.grant.isNotEmpty()) {
-                    grant = status.grant
-                    stage = "password"
-                    remember()
-                }
-                if (status.ttl > 0) {
-                    val start = elapsed()
-                    expires = start + status.ttl * SECOND
-                    resend = start + status.resend * SECOND
-                    boot = bootId()
-                    stage = "code"
-                    remember()
-                }
-                if (status.reply == LoginReply.EXPIRED) {
-                    expires = 0
-                    resend = 0
-                }
-            } finally { busy = false }
+                if (!isActive) return@launch
+                if (settle(status)) return@launch
+                delay(pollMs)
+            }
         }
+    }
+
+    private fun settle(status: ir.metromax.online.StepStatus): Boolean {
+        if (status.reply == LoginReply.ENDED) {
+            result = LoginReply.ENDED
+            discard()
+            return true
+        }
+        if (status.pending || status.reply == LoginReply.OFFLINE || status.reply == LoginReply.UNAVAILABLE) return false
+        if (status.saved || (stage == "number" && status.reply == LoginReply.OK && status.grant.isEmpty())) {
+            saved = true
+            discard()
+            return true
+        }
+        var settled = false
+        if (status.grant.isNotEmpty()) {
+            grant = status.grant
+            stage = "password"
+            settled = true
+        }
+        if (status.ttl > 0) {
+            val start = elapsed()
+            expires = start + status.ttl * SECOND
+            resend = start + status.resend * SECOND
+            boot = bootId()
+            stage = "code"
+            settled = true
+        }
+        if (status.reply == LoginReply.EXPIRED) {
+            expires = 0
+            resend = 0
+            settled = true
+        }
+        if (settled) remember()
+        return settled
     }
 
     /** Discard proofs on explicit cancellation or switching purpose. */
     fun choose(next: Entry?) {
+        stopWatch()
         entry = next
         grant = ""
         expires = 0
@@ -142,6 +163,7 @@ internal class AccountFlow(
 
     /** Logout, a dead session, or a finished step. */
     fun discard() {
+        stopWatch()
         entry = null
         grant = ""
         expires = 0
@@ -262,7 +284,7 @@ internal class AccountFlow(
     /** Restore the open step only. A deadline from another boot is not trusted. */
     private fun restore() {
         val parts = draft?.read()?.split('\t') ?: return
-        if (parts.size != 11 || parts[0] != "2") { forget(); return }
+        if (parts.size !in 11..12 || parts[0] !in setOf("2", "3")) { forget(); return }
         val next = runCatching { Entry.valueOf(parts[1]) }.getOrNull() ?: return
         val number = Validators.normalizeMobile(parts[2]) ?: return
         entry = next
@@ -282,17 +304,26 @@ internal class AccountFlow(
                 resend = again
             }
         }
+        if (parts[0] == "3") who = parts.getOrNull(11).orEmpty()
     }
 
     private fun remember() {
         val current = entry ?: return
         val number = Validators.normalizeMobile(mobile) ?: return
-        draft?.write(listOf("2", current.name, number, stage, owner,
+        draft?.write(listOf("3", current.name, number, stage, owner,
             matchOp.orEmpty(), sendOp.orEmpty(), verifyOp.orEmpty(), setOp.orEmpty(),
-            bootId().toString(), "$expires/$resend").joinToString("\t"))
+            bootId().toString(), "$expires/$resend", who).joinToString("\t"))
+    }
+
+    private fun stopWatch() {
+        watch?.cancel()
+        watch = null
     }
 
     private fun forget() { draft?.write(null) }
 
-    private companion object { const val SECOND = 1000L }
+    private companion object {
+        const val SECOND = 1000L
+        const val POLL = 2_000L
+    }
 }

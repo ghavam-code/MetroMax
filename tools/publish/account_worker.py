@@ -53,6 +53,13 @@ def next_delay(failures: int) -> float:
     return float(min(60, 2 ** min(max(failures, 0), 6)))
 
 
+def should_sleep(health: dict) -> bool:
+    """A halted worker must not spin on a queue it is not allowed to drain."""
+    if health.get("halted"):
+        return True
+    return int(health.get("queued") or 0) == 0
+
+
 def connect(dsn: str):
     import psycopg
     return psycopg.connect(dsn, autocommit=True, connect_timeout=10, **ssl_args(dsn))
@@ -89,7 +96,7 @@ def probe_if_idle(conn) -> None:
 def report(state: str, detail: dict | None = None) -> None:
     body = {"state": state}
     if detail:
-        body.update({key: detail[key] for key in ("queued", "dispatching", "unknown") if key in detail})
+        body.update({key: detail[key] for key in ("queued", "dispatching", "unknown", "halted") if key in detail})
     print(json.dumps(body, ensure_ascii=False), flush=True)
 
 
@@ -100,18 +107,16 @@ def serve(dsn: str, poll: float, stop) -> None:
             with connect(dsn) as conn:
                 failures = 0
                 while not stop():
-                    with conn.cursor() as cur:
-                        waiting = _queued(cur)
-                    if waiting:
-                        run_job(conn)
-                        continue
+                    run_job(conn)
                     with conn.cursor() as cur:
                         health = _health(cur)
-                    report("idle", health)
-                    probe_if_idle(conn)
-                    if stop():
-                        break
-                    time.sleep(poll)
+                    if should_sleep(health):
+                        report("halted" if health.get("halted") else "idle", health)
+                        if not health.get("halted"):
+                            probe_if_idle(conn)
+                        if stop():
+                            break
+                        time.sleep(poll)
         except Exception as exc:
             failures += 1
             print(json.dumps({"state": "reconnect", "error": type(exc).__name__}, ensure_ascii=False), flush=True)

@@ -31,6 +31,11 @@ class AccountWorkerTest(unittest.TestCase):
         self.assertEqual(worker.next_delay(2), 4)
         self.assertEqual(worker.next_delay(8), 60)
 
+    def test_halted_queue_waits_instead_of_spinning(self):
+        self.assertTrue(worker.should_sleep({"halted": True, "queued": 4}))
+        self.assertFalse(worker.should_sleep({"halted": False, "queued": 2}))
+        self.assertTrue(worker.should_sleep({"halted": False, "queued": 0}))
+
 
 if __name__ == "__main__":
     unittest.main()
