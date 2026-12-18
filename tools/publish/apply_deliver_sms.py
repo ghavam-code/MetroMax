@@ -1,4 +1,4 @@
-"""Applies deliver_sms_asanak.sql on the live database (replaces the stub).
+"""Applies deliver_sms_smsir.sql on the live database (replaces the stub).
 
     python tools/publish/with_password.py apply_deliver_sms.py          # dry: prints nothing written
     python tools/publish/with_password.py apply_deliver_sms.py --yes    # applies and commits
@@ -13,12 +13,12 @@ HERE = Path(__file__).resolve().parent
 
 def main() -> None:
     write = "--yes" in sys.argv
-    sql = (HERE / "deliver_sms_asanak.sql").read_text(encoding="utf-8")
+    sql = (HERE / "deliver_sms_smsir.sql").read_text(encoding="utf-8")
     with connect() as conn, conn.cursor() as cur:
         if write:
             cur.execute(sql)
             conn.commit()
-            print("deliver_sms_asanak applied")
+            print("deliver_sms_smsir applied")
         else:
             print("nothing written; add --yes")
 

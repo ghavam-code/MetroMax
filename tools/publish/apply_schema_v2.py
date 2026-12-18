@@ -534,7 +534,7 @@ def check(cur) -> list[str]:
 def main() -> None:
     schema = (HERE / "schema_v2.sql").read_text(encoding="utf-8")
     if "--login-v3" in sys.argv:
-        for filename in ("login_v3.sql", "otp_daily.sql", "login_flow.sql", "deliver_sms_asanak.sql"):
+        for filename in ("login_v3.sql", "otp_daily.sql", "login_flow.sql", "deliver_sms_smsir.sql"):
             schema += "\n" + (HERE / filename).read_text(encoding="utf-8")
     dry = "--dry-run" in sys.argv
     if "--check" not in sys.argv and "--yes" not in sys.argv and not dry:
