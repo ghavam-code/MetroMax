@@ -1,28 +1,161 @@
-"""Poll one private account job. Refuses a hosted database unless the owner passes --allow-remote.
+"""Run private account jobs from a top-level autocommit session.
 
-The procedure commits internally, so it must run at the top of a session with autocommit,
-never inside a public RPC. This file does not start itself and does not read the project password.
+--once handles a single job and returns. --serve keeps polling until the process
+is signalled. Balance probes run only when the queue is empty, after a job result
+has already been committed. The script never reads the project password file and
+does not start unless a DSN is provided.
 """
 import argparse
+import json
 import os
+import re
+import signal
 import sys
+import time
+
+LOCAL_HOSTS = {"", "localhost", "127.0.0.1", "::1"}
+HOSTED = ("supabase.co", "supabase.com", "pooler.supabase")
+PROBE_LOCK = 8142104
 
 
-def main() -> None:
+def endpoint(dsn: str) -> str:
+    matched = re.search(r"(?:^|\s)host=([^\s]+)", dsn)
+    if matched:
+        return matched.group(1)
+    matched = re.search(r"://(?:[^@/\s]+@)?([^/:?\s]+)", dsn)
+    return matched.group(1) if matched else ""
+
+
+def remote(dsn: str) -> bool:
+    return endpoint(dsn) not in LOCAL_HOSTS
+
+
+def refuse_hosted(dsn: str, allow_remote: bool) -> str | None:
+    if not allow_remote and any(host in dsn for host in HOSTED):
+        return "میزبان میزبانی‌شده رد شد. فعال‌سازی روی سرور واقعی مجوز جدا می‌خواهد."
+    return None
+
+
+def ssl_args(dsn: str) -> dict:
+    """Remote sessions verify the server certificate. A local socket may stay unverified."""
+    if "sslmode=" in dsn:
+        return {}
+    if remote(dsn):
+        args = {"sslmode": "verify-full"}
+        root = os.environ.get("METROMAX_WORKER_SSLROOT", "")
+        if root:
+            args["sslrootcert"] = root
+        return args
+    return {"sslmode": "prefer"}
+
+
+def next_delay(failures: int) -> float:
+    return float(min(60, 2 ** min(max(failures, 0), 6)))
+
+
+def connect(dsn: str):
+    import psycopg
+    return psycopg.connect(dsn, autocommit=True, connect_timeout=10, **ssl_args(dsn))
+
+
+def _health(cur) -> dict:
+    cur.execute("select metromax_private.worker_health()")
+    row = cur.fetchone()[0]
+    return row if isinstance(row, dict) else json.loads(row)
+
+
+def _queued(cur) -> int:
+    return int(_health(cur).get("queued", 0))
+
+
+def run_job(conn) -> None:
+    with conn.cursor() as cur:
+        cur.execute("call metromax_private.run_account_job()")
+
+
+def probe_if_idle(conn) -> None:
+    with conn.cursor() as cur:
+        if _queued(cur):
+            return
+        cur.execute("select pg_try_advisory_lock(%s)", (PROBE_LOCK,))
+        if not cur.fetchone()[0]:
+            return
+        try:
+            cur.execute("call metromax_private.probe_account_balances()")
+        finally:
+            cur.execute("select pg_advisory_unlock(%s)", (PROBE_LOCK,))
+
+
+def report(state: str, detail: dict | None = None) -> None:
+    body = {"state": state}
+    if detail:
+        body.update({key: detail[key] for key in ("queued", "dispatching", "unknown") if key in detail})
+    print(json.dumps(body, ensure_ascii=False), flush=True)
+
+
+def serve(dsn: str, poll: float, stop) -> None:
+    failures = 0
+    while not stop():
+        try:
+            with connect(dsn) as conn:
+                failures = 0
+                while not stop():
+                    with conn.cursor() as cur:
+                        waiting = _queued(cur)
+                    if waiting:
+                        run_job(conn)
+                        continue
+                    with conn.cursor() as cur:
+                        health = _health(cur)
+                    report("idle", health)
+                    probe_if_idle(conn)
+                    if stop():
+                        break
+                    time.sleep(poll)
+        except Exception as exc:
+            failures += 1
+            print(json.dumps({"state": "reconnect", "error": type(exc).__name__}, ensure_ascii=False), flush=True)
+            time.sleep(next_delay(failures))
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--serve", action="store_true")
     parser.add_argument("--allow-remote", action="store_true")
-    args = parser.parse_args()
+    parser.add_argument("--poll", type=float, default=float(os.environ.get("METROMAX_WORKER_POLL", "2")))
+    args = parser.parse_args(argv)
     dsn = os.environ.get("METROMAX_WORKER_DSN", "")
-    if not args.once or not dsn:
-        print("عامل اجرا نشد. برای یک دور محلی، METROMAX_WORKER_DSN و --once لازم است.")
-        return
-    if not args.allow_remote and any(host in dsn for host in ("supabase.co", "supabase.com", "pooler.supabase")):
-        raise SystemExit("میزبان میزبانی‌شده رد شد. فعال‌سازی روی سرور واقعی مجوز جدا می‌خواهد.")
-    import psycopg
-    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
-        cur.execute("call metromax_private.run_account_job()")
-    print("یک دور تمام شد.")
+    if not dsn or not (args.once or args.serve):
+        print("عامل اجرا نشد. METROMAX_WORKER_DSN و یکی از --once یا --serve لازم است.")
+        return 0
+    refused = refuse_hosted(dsn, args.allow_remote)
+    if refused:
+        print(refused)
+        return 2
+    if args.once:
+        with connect(dsn) as conn:
+            run_job(conn)
+        print(json.dumps({"state": "once"}, ensure_ascii=False))
+        return 0
+    stopped = False
+
+    def stop() -> bool:
+        return stopped
+
+    def request_stop(signum, _frame) -> None:
+        nonlocal stopped
+        stopped = True
+        print(json.dumps({"state": "stopping", "signal": signum}), flush=True)
+
+    signal.signal(signal.SIGINT, request_stop)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, request_stop)
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, request_stop)
+    serve(dsn, max(args.poll, 0.2), stop)
+    report("stopped")
+    return 0
 
 
 if __name__ == "__main__":

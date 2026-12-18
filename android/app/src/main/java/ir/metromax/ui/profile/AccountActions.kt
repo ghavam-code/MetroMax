@@ -11,16 +11,16 @@ import kotlinx.coroutines.launch
 
 /** Password changes require fresh proof of ownership. Keep secrets out of saved instance state. */
 @Composable
-internal fun AccountActions(submit: Submit, open: () -> Unit) {
+internal fun AccountActions(submit: Submit, open: () -> Unit, onLeft: () -> Unit = {}) {
     SectionCard(stringResource(R.string.profile_security)) {
         DeviceUnlock(open)
-        SessionActions(submit)
+        SessionActions(submit, onLeft)
     }
 }
 
 /** Confirm sign-out before invalidating this device. */
 @Composable
-internal fun SessionActions(submit: Submit) {
+internal fun SessionActions(submit: Submit, onLeft: () -> Unit = {}) {
     var exiting by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<LoginReply?>(null) }
@@ -35,7 +35,10 @@ internal fun SessionActions(submit: Submit) {
             if (!exiting) exiting = true
             else scope.launch {
                 busy = true
-                try { result = submit(LoginRequest(LoginAction.LOGOUT)) }
+                try {
+                    result = submit(LoginRequest(LoginAction.LOGOUT))
+                    if (result == LoginReply.OK || result == LoginReply.ENDED) onLeft()
+                }
                 finally { busy = false }
             }
         }, enabled = !busy) { Text(stringResource(R.string.profile_sign_out)) }

@@ -30,6 +30,7 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
     internal val accountFlow = AccountFlow(viewModelScope, draft = PreferenceDraft(
         getApplication<Application>().getSharedPreferences("account_resume", Application.MODE_PRIVATE)))
     internal val login get() = container.login
+    internal fun accountOwner() = container.serverAccount.userId?.toString() ?: "guest"
 
     val accountOnline: Boolean get() = container.account.online
 

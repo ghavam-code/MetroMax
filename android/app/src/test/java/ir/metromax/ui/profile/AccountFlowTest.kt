@@ -2,6 +2,7 @@ package ir.metromax.ui.profile
 
 import ir.metromax.online.LoginAction
 import ir.metromax.online.LoginReply
+import ir.metromax.online.StepStatus
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.*
@@ -109,5 +110,46 @@ class AccountFlowTest {
         assertEquals("09120000000", again.mobile)
         assertTrue(again.expires > now)
         assertEquals(listOf("match", "change"), calls)
+    }
+
+    @Test fun anotherBootDropsTheOldClockAndDoesNotSend() = runBlocking {
+        var now = 5_000L
+        var boot = 1L
+        val memory = object : AccountDraft {
+            var text: String? = null
+            override fun read() = text
+            override fun write(text: String?) { this.text = text }
+        }
+        val calls = mutableListOf<String>()
+        val flow = AccountFlow(this, memory, { boot }) { now }
+        flow.bind("guest")
+        flow.choose(Entry.REGISTER)
+        flow.mobile = "09120000000"
+        flow.who = "0013542419"
+        flow.request(LoginAction.SEND, "") {
+            calls.add("send")
+            it.ttl = 300
+            it.resend = 60
+            it.anchor = now
+            LoginReply.OK
+        }
+        yield()
+        assertEquals(listOf("send"), calls)
+        boot = 2L
+        now = 50L
+        val receipts = mutableListOf<String>()
+        val again = AccountFlow(this, memory, { boot }) { now }
+        again.reconcile {
+            receipts.add(it)
+            StepStatus(LoginReply.OK, ttl = 120, resend = 0)
+        }
+        yield()
+        assertEquals(listOf("send"), calls)
+        assertEquals(1, receipts.size)
+        assertEquals("09120000000", again.mobile)
+        assertEquals(50L + 120_000L, again.expires)
+        again.bind("42")
+        assertNull(again.entry)
+        assertNull(memory.text)
     }
 }

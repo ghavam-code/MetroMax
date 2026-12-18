@@ -82,6 +82,7 @@ fun ProfileScreen(
 ) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val flow = vm.accountFlow
+    LaunchedEffect(profile.verified, vm.accountOwner()) { flow.bind(vm.accountOwner()) }
     LaunchedEffect(profile.verified) {
         if (!profile.verified && flow.security) {
             flow.security = false
@@ -89,11 +90,11 @@ fun ProfileScreen(
         }
     }
     if (!profile.verified) {
-        PassengerSignIn(flow, vm.login::submit)
+        PassengerSignIn(flow, vm.login::submit, vm.login::receipt)
         return
     }
     if (flow.security) {
-        AccountSecurity(flow, vm.login::submit)
+        AccountSecurity(flow, vm.login::submit, vm.login::receipt)
         return
     }
     val stats by vm.stats.collectAsStateWithLifecycle()
@@ -179,7 +180,7 @@ fun ProfileScreen(
         PersonalCard(profile, onSave = { f, l ->
             vm.updateProfile { it.copy(firstName = f, lastName = l) }
         })
-        AccountActions(vm.login::submit) { flow.security = true }
+        AccountActions(vm.login::submit, { flow.security = true }, flow::discard)
         WalletRow(onWallet)
         OpenRow(Icons.Default.Insights, R.string.tab_travel, R.string.profile_travel_hint, onTravel)
 

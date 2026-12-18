@@ -16,11 +16,13 @@ import kotlinx.coroutines.launch
 
 /** Each security operation has its own screen behind device authentication. */
 @Composable
-internal fun AccountSecurity(flow: AccountFlow, submit: Submit) {
+internal fun AccountSecurity(flow: AccountFlow, submit: Submit, receipt: suspend (String) -> StepStatus = {
+    StepStatus(LoginReply.OFFLINE)
+}) {
     var change by remember { mutableStateOf(false) }
     var session by remember { mutableStateOf(false) }
     if (flow.entry != null) {
-        PassengerSignIn(flow, submit)
+        PassengerSignIn(flow, submit, receipt)
         return
     }
     fun back() {
@@ -35,7 +37,7 @@ internal fun AccountSecurity(flow: AccountFlow, submit: Submit) {
             change -> ChangePassword(submit) { flow.choose(Entry.RECOVER) }
             session -> {
                 Text(stringResource(R.string.profile_single))
-                SessionActions(submit)
+                SessionActions(submit) { flow.discard() }
             }
             else -> {
                 OutlinedButton({ change = true }) { Text(stringResource(R.string.profile_set)) }

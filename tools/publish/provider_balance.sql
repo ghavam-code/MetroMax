@@ -2,7 +2,7 @@
 create table if not exists metromax_private.provider_balance(
  provider text primary key check (provider in ('sms.ir','ehrazino')),
  reported_balance numeric, balance_unit text not null check (balance_unit in ('credit','rial')),
- available_balance numeric, checked_at timestamptz, last_success_at timestamptz,
+ available_balance numeric, available_at timestamptz, checked_at timestamptz, last_success_at timestamptz,
  status text not null default 'unknown', last_http_status integer, last_error_category text);
 create table if not exists metromax_private.provider_balance_history(
  id bigserial primary key, provider text not null, reported_balance numeric not null,
@@ -16,6 +16,7 @@ insert into metromax_private.provider_probe(provider) values ('sms.ir'),('ehrazi
 create table if not exists metromax_private.account_job_decision(
  job_id uuid primary key, decided_at timestamptz not null default clock_timestamp(),
  note text not null check (char_length(note) between 1 and 200));
+alter table metromax_private.provider_balance add column if not exists available_at timestamptz;
 revoke all on metromax_private.provider_balance, metromax_private.provider_balance_history,
  metromax_private.provider_probe, metromax_private.account_job_decision
  from public, anon, authenticated;
@@ -25,6 +26,7 @@ create or replace function metromax_private.note_provider_balance(
  p_provider text, p_balance numeric, p_unit text, p_source text, p_http integer,
  p_error text, p_reference text, p_available numeric)
 returns void language plpgsql set search_path='' as $$
+declare seen timestamptz:=clock_timestamp();
 begin
  if p_provider not in ('sms.ir','ehrazino') or p_unit not in ('credit','rial')
     or p_source not in ('response','probe') then return; end if;
@@ -35,11 +37,12 @@ begin
      last_http_status=excluded.last_http_status,last_error_category=excluded.last_error_category;
    return;
  end if;
- insert into metromax_private.provider_balance(provider,reported_balance,balance_unit,available_balance,
+ insert into metromax_private.provider_balance(provider,reported_balance,balance_unit,available_balance,available_at,
    checked_at,last_success_at,status,last_http_status,last_error_category)
-  values(p_provider,p_balance,p_unit,p_available,clock_timestamp(),clock_timestamp(),'ok',p_http,null)
+  values(p_provider,p_balance,p_unit,p_available,case when p_available is null then null else seen end,
+   seen,seen,'ok',p_http,null)
  on conflict(provider) do update set reported_balance=excluded.reported_balance,balance_unit=excluded.balance_unit,
-   available_balance=coalesce(excluded.available_balance,metromax_private.provider_balance.available_balance),
+   available_balance=excluded.available_balance,available_at=excluded.available_at,
    checked_at=excluded.checked_at,last_success_at=excluded.last_success_at,status='ok',
    last_http_status=excluded.last_http_status,last_error_category=null;
  insert into metromax_private.provider_balance_history(provider,reported_balance,balance_unit,source,request_reference)
@@ -60,7 +63,7 @@ begin
    return;
  end if;
  begin
-   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS','20000');
+   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS','8000');
    r:=extensions.http(('GET','https://api.sms.ir/v1/credit',
      array[extensions.http_header('Accept','application/json'),extensions.http_header('x-api-key',key)],
      null,null)::extensions.http_request);
@@ -89,7 +92,7 @@ begin
    return;
  end if;
  begin
-   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS','20000');
+   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS','8000');
    r:=extensions.http(('GET','https://ehrazino.com/api/v1/balance/',
      array[extensions.http_header('Authorization','Bearer '||key)],null,null)::extensions.http_request);
    body:=r.content::jsonb; data:=body->'data';
@@ -121,9 +124,10 @@ begin
 end $$;
 
 create or replace view metromax_private.provider_monitor as
- select provider, reported_balance, balance_unit, available_balance, checked_at, last_success_at,
-  status, last_http_status, last_error_category,
-  checked_at is null or checked_at<clock_timestamp()-interval '1 day' as stale
+ select provider, reported_balance, balance_unit,
+  case when available_at is not null and available_at=last_success_at then available_balance end as available_balance,
+  checked_at, last_success_at, status, last_http_status, last_error_category,
+  last_success_at is null or last_success_at<clock_timestamp()-interval '1 day' as stale
  from metromax_private.provider_balance;
 create or replace view metromax_private.provider_usage as
  select (created at time zone 'Asia/Tehran')::date as day,
@@ -178,7 +182,26 @@ begin
 end $$;
 revoke all on function public.admin_provider_monitor(), public.admin_reconcile_job(uuid,text) from public, anon;
 grant execute on function public.admin_provider_monitor(), public.admin_reconcile_job(uuid,text) to authenticated;
+-- Balance reads stay outside the OTP transaction. A timeout here cannot roll a delivery back.
+create or replace procedure metromax_private.probe_account_balances()
+language plpgsql as $$
+begin
+ perform set_config('statement_timeout','12000',true);
+ perform metromax_private.probe_provider_balances();
+exception when others then null;
+end $$;
+
+create or replace function metromax_private.worker_health()
+returns jsonb language sql stable set search_path='' as $$
+ select jsonb_build_object(
+  'queued',count(*) filter (where state='queued'),
+  'dispatching',count(*) filter (where state='dispatching'),
+  'unknown',count(*) filter (where state='unknown'))
+ from metromax_private.account_job; $$;
+
 revoke all on function metromax_private.note_provider_balance(text,numeric,text,text,integer,text,text,numeric),
  metromax_private.probe_sms_credit(), metromax_private.probe_shahkar_balance(),
- metromax_private.probe_provider_balances(), metromax_private.note_shahkar_billing(jsonb,integer)
+ metromax_private.probe_provider_balances(), metromax_private.note_shahkar_billing(jsonb,integer),
+ metromax_private.worker_health()
  from public, anon, authenticated;
+revoke all on procedure metromax_private.probe_account_balances() from public, anon, authenticated;

@@ -17,6 +17,16 @@ private const val HTTP_TOO_MANY = 429
 internal enum class LoginAction { SEND, VERIFY, PASSWORD, CHANGE, SET, LOGOUT, CHECK }
 internal enum class LoginReply { MONTH, UNKNOWN, WAIT, DAILY, SESSION, MATCH, DIFFERENT, MISSING, OK, OFFLINE, UNAVAILABLE, INVALID, WRONG, EXPIRED, CONFLICT, LIMIT, REAUTH, WEAK, ENDED }
 
+/** What the server still says about one saved operation. Reading it never sends a message. */
+internal class StepStatus(
+    val reply: LoginReply,
+    val ttl: Long = 0,
+    val resend: Long = 0,
+    val grant: String = "",
+    val saved: Boolean = false,
+    val pending: Boolean = false,
+)
+
 /** Transient inputs only. Neither credentials nor OTP are written to saved state. */
 internal class LoginRequest(val action: LoginAction, val who: String = "", val mobile: String = "", val secret: String = "",
     val purpose: String = "register", val old: String = "", val onWait: (Long) -> Unit = {}, val grant: String = "",
@@ -185,6 +195,38 @@ internal class PassengerLogin(private val app: Context, private val container: A
             else -> Unit
         }
         return LoginReply.OK
+    }
+
+    /** Read one saved operation again. Never starts a send or a Shahkar call. */
+    suspend fun receipt(operation: String): StepStatus = withContext(Dispatchers.IO) {
+        val token = when (val registration = account.tokenResult()) {
+            is ServerResult.Ok -> registration.value
+            ServerResult.Offline -> return@withContext StepStatus(LoginReply.OFFLINE)
+            ServerResult.SessionEnded -> return@withContext StepStatus(LoginReply.ENDED)
+            is ServerResult.Failed -> return@withContext StepStatus(LoginReply.UNAVAILABLE)
+        }
+        when (val response = ServerApi.call("account_status", buildJsonObject {
+            put("p_token", token)
+            put("p_job", operation)
+        })) {
+            ServerResult.Offline -> StepStatus(LoginReply.OFFLINE)
+            ServerResult.SessionEnded -> {
+                account.forgetRejected(token)
+                StepStatus(LoginReply.ENDED)
+            }
+            is ServerResult.Failed -> StepStatus(LoginReply.UNAVAILABLE)
+            is ServerResult.Ok -> {
+                val body = response.value.jsonObject
+                StepStatus(
+                    reply = if (body["ok"]?.jsonPrimitive?.booleanOrNull == true) LoginReply.OK else LoginReply.EXPIRED,
+                    ttl = body["ttl"]?.jsonPrimitive?.longOrNull ?: 0,
+                    resend = body["resend"]?.jsonPrimitive?.longOrNull ?: 0,
+                    grant = body["grant"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                    saved = body["saved"]?.jsonPrimitive?.booleanOrNull == true,
+                    pending = body["job"] != null,
+                )
+            }
+        }
     }
 
     /** Poll a read-only receipt, never replay a paid operation when the response is lost. */

@@ -182,6 +182,9 @@ begin
    delete from metromax_private.login_grant where identity_hash=nh;
    perform metromax_private.attempt_gate(nh,'otp','success');
    perform metromax_private.attempt_gate(nh,'lookup','success');
+   insert into metromax_private.grant_receipt(operation,session_hash,sealed,expires)
+    values(p_request,me.token_hash,null,clock_timestamp()+interval '10 minutes')
+   on conflict(operation) do nothing;
    return jsonb_build_object('ok',true);
  end if;
  if not known then
@@ -193,6 +196,13 @@ begin
  delete from metromax_private.login_grant where identity_hash=nh or expires<=clock_timestamp();
  insert into metromax_private.login_grant values(nh,ph,me.token_hash,coalesce(owner_row.user_id,me.user_id),
    p_purpose,extensions.hmac(nonce,h,'sha256'),clock_timestamp()+interval '10 minutes');
+ begin
+   insert into metromax_private.grant_receipt(operation,session_hash,sealed,expires)
+    values(p_request,me.token_hash,extensions.pgp_sym_encrypt(nonce,public.kyc_secret('kyc_seal_key')),
+     clock_timestamp()+interval '10 minutes')
+   on conflict(operation) do nothing;
+ exception when others then null;
+ end;
  return jsonb_build_object('ok',true,'grant',nonce);
 end $$;
 revoke all on function public.login_flow_v4(text,text,text,text,text,text,text,uuid,boolean) from public;
@@ -213,7 +223,7 @@ returns text language plpgsql set search_path='' as $$
 declare
  seal text:=public.kyc_secret('kyc_seal_key'); body jsonb:=extensions.pgp_sym_decrypt(j.payload,seal)::jsonb;
  v_key text:=public.kyc_secret('ehrazino_api_key'); v_code text:=body->>'national'; v_mobile text:=body->>'mobile';
- v_response extensions.http_response; v_body jsonb; v_outcome text; nonce text;
+ v_response extensions.http_response; v_body jsonb; v_outcome text; nonce text; cap bigint;
 begin
  if not exists(select from public.app_user where user_id=j.uid and token_hash=j.session_hash and status='active')
  then return 'expired'; end if;
@@ -248,8 +258,9 @@ begin
       end;
     end if;
 
- if exists(select from metromax_private.account_budget where enabled) and j.reserved>0
-    and (v_body->'billing'->>'amountRial')::bigint>j.reserved then
+ select case when j.reserved>0 then j.reserved else shahkar end into cap from metromax_private.account_budget;
+ if exists(select from metromax_private.account_budget where enabled) and cap>0
+    and (v_body->'billing'->>'amountRial')::bigint>cap then
    update metromax_private.account_budget set halted=true;
  end if;
  if v_outcome='error' then return 'unknown'; end if;
@@ -282,6 +293,7 @@ declare j metromax_private.account_job; outcome text;
 begin
  delete from metromax_private.login_grant where expires<=now();
  delete from metromax_private.reset_receipt where expires<=now();
+ delete from metromax_private.grant_receipt where expires<=now();
  delete from metromax_private.account_job where created<now()-interval '31 days' and state not in ('unknown','dispatching','queued');
  update metromax_private.account_job set result=null where result is not null and finished<now()-interval '10 minutes';
  update metromax_private.account_job set state='unknown',payload=null where state='dispatching' and created<now()-interval '3 minutes';
@@ -297,12 +309,7 @@ begin
  exception when others then outcome:='unknown';
  end;
  update metromax_private.account_job set state=outcome,finished=clock_timestamp() where id=j.id;
- if to_regprocedure('metromax_private.probe_provider_balances()') is not null then
-   begin
-     perform metromax_private.probe_provider_balances();
-   exception when others then null;
-   end;
- end if;
+ commit;
 end $$;
 revoke all on procedure metromax_private.run_account_job() from public,anon,authenticated;
 revoke all on function metromax_private.dispatch_account(metromax_private.account_job),

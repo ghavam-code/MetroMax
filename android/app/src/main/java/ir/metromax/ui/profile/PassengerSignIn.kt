@@ -23,9 +23,12 @@ private const val TICK = 250L
 
 /** Guest and signed-in recovery use the same staged screens and server proof. */
 @Composable
-internal fun PassengerSignIn(flow: AccountFlow, submit: Submit) = with(flow) {
+internal fun PassengerSignIn(flow: AccountFlow, submit: Submit, receipt: suspend (String) -> StepStatus = {
+    StepStatus(ir.metromax.online.LoginReply.OFFLINE)
+}) = with(flow) {
+    LaunchedEffect(stage, matchOp, sendOp, verifyOp, setOp) { reconcile(receipt) }
     val mode = entry
-    val sent = expires != 0L
+    val sent = expires != 0L || stage == "code"
     val password = mode == Entry.PASSWORD
     var secret by remember(mode, sent, setting, replacing) { mutableStateOf("") }
     var repeated by remember(mode, setting) { mutableStateOf("") }
@@ -117,8 +120,9 @@ private fun CodeStep(flow: AccountFlow, submit: Submit) = with(flow) {
     val ltr = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Ltr)
     Text(stringResource(R.string.profile_code_sent))
     Text(mobile, style = ltr)
-    val expired = now >= expires || result == LoginReply.EXPIRED || result == LoginReply.CONFLICT
-    if (expired) Text(stringResource(R.string.profile_expired), color = MaterialTheme.colorScheme.error)
+    val expired = expires != 0L && (now >= expires || result == LoginReply.EXPIRED || result == LoginReply.CONFLICT)
+    if (expires == 0L) Text(stringResource(R.string.profile_resume))
+    else if (expired) Text(stringResource(R.string.profile_expired), color = MaterialTheme.colorScheme.error)
     else {
         Text(stringResource(R.string.profile_validity))
         Text(LoginForm.countdown(expires, now), style = ltr)
@@ -132,7 +136,7 @@ private fun CodeStep(flow: AccountFlow, submit: Submit) = with(flow) {
     }
     if (result == LoginReply.UNKNOWN) return@with
     val ready = maxOf(resend, retry)
-    TextButton({ request(LoginAction.SEND, "", submit) }, enabled = !busy && now >= ready) {
+    TextButton({ request(LoginAction.SEND, "", submit) }, enabled = !busy && expires != 0L && now >= ready) {
         Text(if (now >= ready) stringResource(R.string.profile_again)
             else stringResource(R.string.profile_resend_in, LoginForm.countdown(ready, now)))
     }

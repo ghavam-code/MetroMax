@@ -16,9 +16,11 @@ internal interface AccountDraft {
 }
 
 internal class PreferenceDraft(private val prefs: SharedPreferences) : AccountDraft {
-    override fun read() = prefs.getString(KEY, null)
+    override fun read() = prefs.getString(KEY, null)?.let(ir.metromax.security.SecretBox::open)
     override fun write(text: String?) {
-        prefs.edit().apply { if (text == null) remove(KEY) else putString(KEY, text) }.apply()
+        prefs.edit().apply {
+            if (text == null) remove(KEY) else putString(KEY, ir.metromax.security.SecretBox.seal(text))
+        }.apply()
     }
     private companion object { const val KEY = "step" }
 }
@@ -29,6 +31,9 @@ internal typealias Submit = suspend (LoginRequest) -> LoginReply
 internal class AccountFlow(
     private val scope: CoroutineScope,
     private val draft: AccountDraft? = null,
+    private val bootId: () -> Long = {
+        runCatching { (System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 60_000 }.getOrDefault(0L)
+    },
     private val elapsed: () -> Long = SystemClock::elapsedRealtime,
 ) {
     var security by mutableStateOf(false)
@@ -42,12 +47,77 @@ internal class AccountFlow(
     var busy by mutableStateOf(false)
     var result by mutableStateOf<LoginReply?>(null)
     var saved by mutableStateOf(false)
+    var stage by mutableStateOf("")
+    var owner by mutableStateOf("")
     var matchOp by mutableStateOf<String?>(null)
     var sendOp by mutableStateOf<String?>(null)
+    var verifyOp by mutableStateOf<String?>(null)
+    var setOp by mutableStateOf<String?>(null)
     val replacing get() = entry == Entry.CHANGE
     val setting get() = grant.isNotEmpty() && !replacing
+    private var boot = 0L
+    private var reconciled = ""
 
     init { restore() }
+
+    /** Drop a draft that belongs to another account or guest. */
+    fun bind(ownerKey: String) {
+        if (owner.isNotEmpty() && owner != ownerKey) discard()
+        owner = ownerKey
+    }
+
+    /** Ask the server about the saved operation. This does not send a message or repeat Shahkar. */
+    fun reconcile(receipt: suspend (String) -> ir.metromax.online.StepStatus) {
+        val op = when (stage) {
+            "match" -> matchOp
+            "code" -> sendOp
+            "password" -> verifyOp
+            "number" -> verifyOp
+            "secret" -> setOp
+            else -> null
+        } ?: return
+        val key = "$stage:$op:${bootId()}"
+        if (reconciled == key || busy) return
+        reconciled = key
+        if (boot != bootId()) {
+            expires = 0
+            resend = 0
+        }
+        scope.launch {
+            busy = true
+            try {
+                val status = receipt(op)
+                if (status.reply == LoginReply.ENDED) {
+                    result = LoginReply.ENDED
+                    discard()
+                    return@launch
+                }
+                if (status.pending) return@launch
+                if (status.saved || (stage == "number" && status.reply == LoginReply.OK && status.grant.isEmpty())) {
+                    saved = true
+                    discard()
+                    return@launch
+                }
+                if (status.grant.isNotEmpty()) {
+                    grant = status.grant
+                    stage = "password"
+                    remember()
+                }
+                if (status.ttl > 0) {
+                    val start = elapsed()
+                    expires = start + status.ttl * SECOND
+                    resend = start + status.resend * SECOND
+                    boot = bootId()
+                    stage = "code"
+                    remember()
+                }
+                if (status.reply == LoginReply.EXPIRED) {
+                    expires = 0
+                    resend = 0
+                }
+            } finally { busy = false }
+        }
+    }
 
     /** Discard proofs on explicit cancellation or switching purpose. */
     fun choose(next: Entry?) {
@@ -60,10 +130,32 @@ internal class AccountFlow(
         result = null
         matchOp = null
         sendOp = null
+        verifyOp = null
+        setOp = null
+        stage = ""
         if (next == null) {
             mobile = ""
             who = ""
         }
+        forget()
+    }
+
+    /** Logout, a dead session, or a finished step. */
+    fun discard() {
+        entry = null
+        grant = ""
+        expires = 0
+        resend = 0
+        retry = 0
+        result = null
+        matchOp = null
+        sendOp = null
+        verifyOp = null
+        setOp = null
+        stage = ""
+        mobile = ""
+        who = ""
+        security = false
         forget()
     }
 
@@ -76,7 +168,22 @@ internal class AccountFlow(
         val resending = expires != 0L && action == LoginAction.SEND
         if (action == LoginAction.SEND && !resending) {
             if (needsMatch && matchOp == null) matchOp = UUID.randomUUID().toString()
-            if (sendOp == null) sendOp = UUID.randomUUID().toString()
+            if (!needsMatch && sendOp == null) sendOp = UUID.randomUUID().toString()
+            stage = if (needsMatch) "match" else "code"
+            remember()
+        }
+        if (action == LoginAction.SEND && resending) {
+            sendOp = UUID.randomUUID().toString()
+            stage = "code"
+            remember()
+        }
+        if (action == LoginAction.VERIFY && verifyOp == null) {
+            verifyOp = UUID.randomUUID().toString()
+            remember()
+        }
+        if (action == LoginAction.SET && setOp == null) {
+            setOp = UUID.randomUUID().toString()
+            stage = "secret"
             remember()
         }
         val wait: (Long) -> Unit = { retry = elapsed() + it * SECOND }
@@ -88,10 +195,18 @@ internal class AccountFlow(
                     result = submit(check)
                     if (result != LoginReply.OK || check.permit.isBlank()) return@launch
                     grant = check.permit
+                    if (sendOp == null) sendOp = UUID.randomUUID().toString()
+                    stage = "code"
+                    remember()
                 }
                 val input = LoginRequest(action, who, mobile, if (needsMatch) "" else secret, purpose,
                     grant = grant, resending = resending, onWait = wait,
-                    operation = if (action == LoginAction.SEND && !resending) sendOp else null)
+                    operation = when (action) {
+                        LoginAction.SEND -> sendOp
+                        LoginAction.VERIFY -> verifyOp
+                        LoginAction.SET -> setOp
+                        else -> null
+                    })
                 result = submit(input)
                 if (replacing && result == LoginReply.EXPIRED) {
                     grant = ""
@@ -113,8 +228,9 @@ internal class AccountFlow(
                         mobile = requireNotNull(Validators.normalizeMobile(input.mobile))
                         expires = maxOf(start, input.anchor) + input.ttl * SECOND
                         resend = maxOf(start, input.anchor) + input.resend * SECOND
+                        boot = bootId()
+                        stage = "code"
                         matchOp = null
-                        sendOp = null
                         remember()
                     }
                     LoginAction.VERIFY -> {
@@ -123,7 +239,13 @@ internal class AccountFlow(
                         grant = input.permit
                         if (purpose == "change") {
                             saved = true
+                            stage = ""
+                            verifyOp = null
+                            sendOp = null
                             forget()
+                        } else {
+                            stage = "password"
+                            remember()
                         }
                     }
                     LoginAction.SET, LoginAction.PASSWORD -> {
@@ -137,29 +259,37 @@ internal class AccountFlow(
         }
     }
 
-    /** Restore the open step only. Nothing here contacts the server. */
+    /** Restore the open step only. A deadline from another boot is not trusted. */
     private fun restore() {
         val parts = draft?.read()?.split('\t') ?: return
-        if (parts.size != 6) { forget(); return }
-        val next = runCatching { Entry.valueOf(parts[0]) }.getOrNull() ?: return
-        val number = Validators.normalizeMobile(parts[1]) ?: return
+        if (parts.size != 11 || parts[0] != "2") { forget(); return }
+        val next = runCatching { Entry.valueOf(parts[1]) }.getOrNull() ?: return
+        val number = Validators.normalizeMobile(parts[2]) ?: return
         entry = next
         mobile = number
-        val exp = parts[2].toLongOrNull() ?: 0L
-        val again = parts[3].toLongOrNull() ?: 0L
-        if (exp > elapsed()) {
-            expires = exp
-            resend = again
+        stage = parts[3]
+        owner = parts[4]
+        matchOp = parts[5].ifBlank { null }
+        sendOp = parts[6].ifBlank { null }
+        verifyOp = parts[7].ifBlank { null }
+        setOp = parts[8].ifBlank { null }
+        boot = parts[9].toLongOrNull() ?: 0L
+        if (boot == bootId()) {
+            val exp = parts[10].substringBefore('/').toLongOrNull() ?: 0L
+            val again = parts[10].substringAfter('/', "0").toLongOrNull() ?: 0L
+            if (exp > elapsed()) {
+                expires = exp
+                resend = again
+            }
         }
-        matchOp = parts[4].ifBlank { null }
-        sendOp = parts[5].ifBlank { null }
     }
 
     private fun remember() {
         val current = entry ?: return
         val number = Validators.normalizeMobile(mobile) ?: return
-        draft?.write(listOf(current.name, number, expires.toString(), resend.toString(),
-            matchOp.orEmpty(), sendOp.orEmpty()).joinToString("\t"))
+        draft?.write(listOf("2", current.name, number, stage, owner,
+            matchOp.orEmpty(), sendOp.orEmpty(), verifyOp.orEmpty(), setOp.orEmpty(),
+            bootId().toString(), "$expires/$resend").joinToString("\t"))
     }
 
     private fun forget() { draft?.write(null) }

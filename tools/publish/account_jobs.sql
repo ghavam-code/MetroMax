@@ -45,7 +45,8 @@ revoke all on metromax_private.account_budget,metromax_private.account_job from 
 create or replace function metromax_private.reserve_account(kind_in text, purpose_in text, actor public.app_user,
  identity_key bytea, phone_key bytea, operation uuid, body jsonb)
 returns jsonb language plpgsql set search_path='' as $$
-declare b metromax_private.account_budget; cost bigint; required_cost numeric; id_out uuid; d integer:=metromax_private.otp_day();
+declare b metromax_private.account_budget; cost bigint; required_cost numeric; id_out uuid;
+ d integer:=metromax_private.otp_day(); covered boolean:=false;
 begin
  select * into strict b from metromax_private.account_budget for update;
  if b.halted then return jsonb_build_object('reason','busy'); end if;
@@ -56,14 +57,19 @@ begin
  if b.enabled then
    cost:=case when kind_in='sms' then b.sms else b.shahkar end;
    required_cost:=cost;
-   if purpose_in in ('match','register') then
-     if b.shahkar<=0 or b.sms<=0 then return jsonb_build_object('reason','busy'); end if;
-     -- Count the unpaid next leg before the first call, but reserve only this leg.
-     if kind_in='sms' then required_cost:=required_cost+b.shahkar;
-     elsif purpose_in='match' then required_cost:=required_cost+b.sms;
-     end if;
+   if purpose_in in ('match','register') and (b.shahkar<=0 or b.sms<=0) then
+     return jsonb_build_object('reason','busy'); end if;
+   -- The first leg of a pair holds both prices, so a parallel request cannot spend the second leg.
+   if (purpose_in='register' and kind_in='kyc' and (select coalesce(sum(reserved),0) from metromax_private.account_job
+        where day_id=d and nh=identity_key and purpose='register' and state<>'expired')>=b.shahkar)
+      or (purpose_in='change' and kind_in='sms' and (select coalesce(sum(reserved),0) from metromax_private.account_job
+        where day_id=d and nh=identity_key and purpose in ('match','change') and state<>'expired')>=b.sms)
+   then cost:=0; covered:=true;
+   elsif (purpose_in='register' and kind_in='sms') or (purpose_in='match' and kind_in='kyc') then
+     cost:=b.sms+b.shahkar;
    end if;
-   if cost<=0 or required_cost+(select coalesce(sum(reserved),0) from metromax_private.account_job where day_id=d)>b.daily
+   if (not covered and cost<=0) or (cost>0 and cost+(select coalesce(sum(reserved),0)
+      from metromax_private.account_job where day_id=d)>b.daily)
    then return jsonb_build_object('reason','busy'); end if;
  end if;
  if exists(select from metromax_private.account_job where (nh=identity_key or ph=phone_key)
@@ -87,16 +93,24 @@ end $$;
 
 create table if not exists metromax_private.reset_receipt(
  operation uuid primary key, session_hash bytea not null, expires timestamptz not null);
-revoke all on metromax_private.reset_receipt from public,anon,authenticated;
+create table if not exists metromax_private.grant_receipt(
+ operation uuid primary key, session_hash bytea not null, sealed bytea, expires timestamptz not null);
+revoke all on metromax_private.reset_receipt, metromax_private.grant_receipt from public,anon,authenticated;
 
 -- Poll by random receipt and current session. Status can never dispatch or resend.
 create or replace function public.account_status(p_token text,p_job uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare j metromax_private.account_job; age integer;
+declare j metromax_private.account_job; g metromax_private.grant_receipt; age integer;
 begin
  if exists(select from metromax_private.reset_receipt where operation=p_job
     and session_hash=public.app_token_hash(p_token) and expires>clock_timestamp()) then
     return jsonb_build_object('ok',true,'saved',true);
+ end if;
+ select * into g from metromax_private.grant_receipt where operation=p_job
+  and session_hash=public.app_token_hash(p_token) and expires>clock_timestamp();
+ if found then
+   if g.sealed is null then return jsonb_build_object('ok',true); end if;
+   return jsonb_build_object('ok',true,'grant',extensions.pgp_sym_decrypt(g.sealed,public.kyc_secret('kyc_seal_key')));
  end if;
  select * into j from metromax_private.account_job where id=p_job and session_hash=public.app_token_hash(p_token);
  if not found or not exists(select from public.app_user where user_id=j.uid and token_hash=j.session_hash and status='active')
