@@ -374,6 +374,8 @@
     <string name="profile_password_mode">ورود با رمز</string>
     <string name="profile_username">کد ملی یا شماره موبایل</string>
     <string name="profile_password">رمز عبور</string>
+    <string name="profile_show_password">نمایش رمز عبور</string>
+    <string name="profile_hide_password">پنهان کردن رمز عبور</string>
     <string name="profile_repeat">تکرار رمز عبور</string>
     <string name="profile_set">تعیین یا تغییر رمز</string>
     <string name="profile_saved">رمز عبور ذخیره شد.</string>

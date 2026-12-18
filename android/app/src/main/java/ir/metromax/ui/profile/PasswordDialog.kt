@@ -84,7 +84,7 @@ internal fun PasswordDialog(submit: Submit, close: () -> Unit) {
                         LoginInput(old, R.string.profile_code, !busy) { old = Validators.latin(it).filter(Char::isDigit).take(PIN_LENGTH) }
                         TextButton({ choose(LoginAction.SEND) }, enabled = !busy) { Text(stringResource(R.string.profile_login_edit)) }
                     }
-                    if (setting) {
+                    if (setting) key(action) {
                         LoginInput(password, R.string.profile_new, !busy, true) { password = it }
                         LoginInput(repeated, R.string.profile_repeat, !busy, true) { repeated = it }
                     }

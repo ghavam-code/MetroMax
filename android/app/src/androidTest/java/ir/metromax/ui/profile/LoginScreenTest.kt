@@ -3,6 +3,8 @@ package ir.metromax.ui.profile
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -17,6 +19,68 @@ import org.junit.Test
 /** Check the profile entry and disclosure without sending any identity or SMS. */
 class LoginScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    /** Exercise the real entry form without sending credentials to the server. */
+    @Test fun loginPasswordHidesOnPauseAndReentry() {
+        val app = rule.activity.application
+        val show = app.getString(R.string.profile_show_password)
+        val hide = app.getString(R.string.profile_hide_password)
+        val masked = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
+        rule.setContent {
+            MetroTheme(ThemeMode.LIGHT) { PassengerSignIn { error("Unexpected submission") } }
+        }
+        fun enter() = rule.onNodeWithText(app.getString(R.string.profile_enter)).performScrollTo().performClick()
+        enter()
+        val password = rule.onAllNodes(hasSetTextAction())[1]
+        password.performTextReplacement(TEST_PASSWORD)
+        password.assert(masked)
+        rule.onNodeWithContentDescription(show).performScrollTo().performClick()
+        password.assert(!masked).assertTextContains(TEST_PASSWORD)
+        rule.onNodeWithContentDescription(hide).performClick()
+        password.assert(masked)
+        rule.onNodeWithContentDescription(show).performClick()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        password.assert(masked)
+        rule.onNodeWithContentDescription(show).performScrollTo().performClick()
+        password.assertTextContains(TEST_PASSWORD)
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        enter()
+        password.assert(masked)
+    }
+
+    /** The current, new and repeated passwords must not share visibility across fields or modes. */
+    @Test fun passwordDialogEyesAreIndependent() {
+        val app = rule.activity.application
+        val show = app.getString(R.string.profile_show_password)
+        val hide = app.getString(R.string.profile_hide_password)
+        val masked = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
+        rule.setContent {
+            MetroTheme(ThemeMode.DARK) { PasswordDialog({ error("Unexpected submission") }) {} }
+        }
+        val fields = rule.onAllNodes(hasSetTextAction())
+        val eyes = rule.onAllNodesWithContentDescription(show)
+        eyes.assertCountEquals(3)
+        for (index in 2..4) {
+            fields[index].performScrollTo().performTextReplacement(TEST_PASSWORD)
+            eyes[index - 2].performScrollTo().performClick()
+            fields[index].assert(!masked).assertTextContains(TEST_PASSWORD)
+            rule.onAllNodes(masked).assertCountEquals(2)
+            rule.onNodeWithContentDescription(hide).performClick()
+        }
+        eyes[1].performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.profile_first_password)).performScrollTo().performClick()
+        eyes.assertCountEquals(2)
+        rule.onAllNodes(masked).assertCountEquals(2)
+        fields[1].performTextReplacement(TEST_PASSWORD)
+        eyes[1].performScrollTo().performClick()
+        fields[1].assert(!masked).assertTextContains(TEST_PASSWORD)
+        fields[0].assert(masked)
+    }
+
+    private companion object {
+        const val TEST_PASSWORD = "example-test-pass"
+    }
 
     @Test fun loginShowsThePurposeAndRejectsEmptyInputs() {
         val app = rule.activity.application

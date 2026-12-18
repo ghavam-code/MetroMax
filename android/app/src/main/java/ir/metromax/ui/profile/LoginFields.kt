@@ -4,6 +4,9 @@ import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import ir.metromax.R
 import ir.metromax.online.*
 import ir.metromax.profile.LoginForm
@@ -20,11 +25,24 @@ import ir.metromax.util.format.persianDigits
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Keep visibility local to each password field so revealing one secret never reveals another. */
 @Composable
 internal fun LoginInput(value: String, label: Int, enabled: Boolean, hidden: Boolean = false, change: (String) -> Unit) {
+    var visible by remember(label, enabled) { mutableStateOf(false) }
+    if (hidden) LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { visible = false }
     OutlinedTextField(value, change, Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
         label = { Text(stringResource(label)) },
-        visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
+        trailingIcon = if (hidden) {
+            {
+                IconButton(onClick = { visible = !visible }, enabled = enabled) {
+                    Icon(
+                        if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        stringResource(if (visible) R.string.profile_hide_password else R.string.profile_show_password)
+                    )
+                }
+            }
+        } else null,
+        visualTransformation = if (hidden && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (hidden) KeyboardType.Password else KeyboardType.Phone))
 }
 

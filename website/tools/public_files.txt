@@ -49,6 +49,7 @@ assets/img/tier_08.webp
 assets/img/tier_09.webp
 assets/img/tier_10.webp
 assets/img/metro-night.webp
+assets/img/trip_night.jpg
 assets/js/cities.js
 assets/js/download.js
 assets/js/main.js
