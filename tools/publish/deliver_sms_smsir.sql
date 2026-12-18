@@ -31,7 +31,20 @@ begin
     )::extensions.http_request);
     if r.status is distinct from 200 then return false; end if;
     body := r.content::jsonb;
-    return coalesce((body->>'status')::integer = 1, false);
+    if coalesce((body->>'status')::integer = 1, false) then
+        if to_regprocedure('metromax_private.note_provider_charge(text,numeric,text,boolean)') is not null then
+            begin
+                if jsonb_typeof(body->'data'->'cost') = 'number' then
+                    perform metromax_private.note_provider_charge('sms.ir', (body->'data'->>'cost')::numeric, 'credit', true);
+                else
+                    perform metromax_private.note_provider_charge('sms.ir', null, 'credit', false);
+                end if;
+            exception when others then null;
+            end;
+        end if;
+        return true;
+    end if;
+    return false;
 exception when others then
     return false;
 end $$;

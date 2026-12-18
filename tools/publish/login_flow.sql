@@ -161,11 +161,13 @@ begin
      if delivery<>'reserved' then return jsonb_build_object('reason',delivery); end if;
      answer:=metromax_private.reserve_account('sms',p_purpose,me,nh,ph,p_request,jsonb_build_object(
       'mobile',p_mobile,'pin',pin,'proof',encode(extensions.hmac(p_token||pin,h,'sha256'),'hex')));
+     if answer->>'reason'='unavailable' then raise exception 'unavailable' using errcode='P0142'; end if;
      if not (answer ? 'job') then raise exception 'limit' using errcode='P0141'; end if;
      delete from metromax_private.challenge where phone=ph or identity_hash=nh or issued<=now()-interval '5 minutes';
      if p_purpose<>'change' then delete from metromax_private.login_grant where identity_hash=nh; end if;
      return answer;
-   exception when sqlstate 'P0141' then return jsonb_build_object('reason','busy'); end;
+   exception when sqlstate 'P0142' then return jsonb_build_object('reason','unavailable');
+             when sqlstate 'P0141' then return jsonb_build_object('reason','busy'); end;
  end if;
  if c.purpose is distinct from p_purpose or c.guest_hash is distinct from me.token_hash or c.identity_hash is distinct from nh
  or c.issued<=clock_timestamp()-interval '5 minutes' or c.tries>=5 then return jsonb_build_object('reason','expired'); end if;
@@ -223,9 +225,12 @@ returns text language plpgsql set search_path='' as $$
 declare
  seal text:=public.kyc_secret('kyc_seal_key'); body jsonb:=extensions.pgp_sym_decrypt(j.payload,seal)::jsonb;
  v_key text:=public.kyc_secret('ehrazino_api_key'); v_code text:=body->>'national'; v_mobile text:=body->>'mobile';
- v_response extensions.http_response; v_body jsonb; v_outcome text; nonce text; cap bigint;
+ v_response extensions.http_response; v_body jsonb; v_outcome text; nonce text;
 begin
  if not exists(select from public.app_user where user_id=j.uid and token_hash=j.session_hash and status='active')
+ then return 'expired'; end if;
+ if exists(select 1 from metromax_private.account_budget
+    where halted or (j.kind='sms' and halt_sms) or (j.kind='kyc' and halt_shahkar))
  then return 'expired'; end if;
  if j.purpose in ('match','change') and (not exists(select from public.app_user where user_id=j.uid
     and national_code_hash=j.nh and metromax_private.mobile_due(mobile_registered_at))
@@ -258,11 +263,6 @@ begin
       end;
     end if;
 
- select case when j.reserved>0 then j.reserved else shahkar end into cap from metromax_private.account_budget;
- if exists(select from metromax_private.account_budget where enabled) and cap>0
-    and (v_body->'billing'->>'amountRial')::bigint>cap then
-   update metromax_private.account_budget set halted=true;
- end if;
  if v_outcome='error' then return 'unknown'; end if;
  if v_outcome is distinct from 'matched' then return 'mismatch'; end if;
  perform 1 from public.app_user where user_id=j.uid and token_hash=j.session_hash and status='active' for update;
@@ -297,8 +297,7 @@ begin
  delete from metromax_private.account_job where created<now()-interval '31 days' and state not in ('unknown','dispatching','queued');
  update metromax_private.account_job set result=null where result is not null and finished<now()-interval '10 minutes';
  update metromax_private.account_job set state='unknown',payload=null where state='dispatching' and created<now()-interval '3 minutes';
- update metromax_private.account_job set state='expired',payload=null,
-   hold_state=case when hold_state='held' then 'released' else hold_state end
+ update metromax_private.account_job set state='expired',payload=null
    where state='queued' and (created<now()-interval '1 minute' or day_id<>metromax_private.otp_day());
  if exists(select from metromax_private.account_budget where halted) then return; end if;
  select * into j from metromax_private.account_job where state='queued' order by created limit 1 for update skip locked;
@@ -309,15 +308,7 @@ begin
    outcome:=metromax_private.dispatch_account(j);
  exception when others then outcome:='unknown';
  end;
- update metromax_private.account_job set state=outcome,finished=clock_timestamp(),
-   hold_state=case
-     when outcome='done' and hold_state='held' and reserved < (
-       select case when enabled then sms+shahkar else 9223372036854775807 end
-       from metromax_private.account_budget)
-       then 'consumed'
-     when outcome in ('mismatch','expired','conflict') and hold_state='held' then 'released'
-     else hold_state end
-   where id=j.id;
+ update metromax_private.account_job set state=outcome,finished=clock_timestamp() where id=j.id;
  commit;
 end $$;
 revoke all on procedure metromax_private.run_account_job() from public,anon,authenticated;

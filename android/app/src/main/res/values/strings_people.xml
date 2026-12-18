@@ -400,7 +400,7 @@
     <string name="profile_again">ارسال مجدد کد</string>
     <string name="profile_expired">کد منقضی یا غیرفعال است. کد جدید بگیرید.</string>
     <string name="profile_network">اتصال به سرور برقرار نشد. اینترنت را بررسی کنید.</string>
-    <string name="profile_service">خدمات حساب هنوز در دسترس نیست.</string>
+    <string name="profile_service">خدمات حساب فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.</string>
     <string name="profile_denied">شناسه یا رمز عبور درست نیست.</string>
     <string name="profile_conflict">کد ملی و شماره موبایل با مالکیت شماره یا حساب ثبت‌شده مطابقت ندارند.</string>
     <string name="profile_limit">تعداد درخواست‌ها زیاد است. بعداً دوباره تلاش کنید.</string>

@@ -17,7 +17,12 @@ create table if not exists metromax_private.account_job_decision(
  job_id uuid primary key, decided_at timestamptz not null default clock_timestamp(),
  note text not null check (char_length(note) between 1 and 200));
 alter table metromax_private.provider_balance add column if not exists available_at timestamptz;
+create table if not exists metromax_private.provider_charge(
+ id bigserial primary key, provider text not null, amount numeric, unit text not null,
+ known boolean not null, recorded_at timestamptz not null default clock_timestamp(),
+ check (unit in ('credit','rial')), check (known or amount is null));
 revoke all on metromax_private.provider_balance, metromax_private.provider_balance_history,
+ metromax_private.provider_charge,
  metromax_private.provider_probe, metromax_private.account_job_decision
  from public, anon, authenticated;
 
@@ -118,7 +123,16 @@ end $$;
 create or replace function metromax_private.note_shahkar_billing(p_body jsonb, p_status integer)
 returns void language plpgsql set search_path='' as $$
 begin
- if p_body is null or jsonb_typeof(p_body->'billing'->'balanceRial') is distinct from 'number' then return; end if;
+ if p_body is null then
+   perform metromax_private.note_provider_charge('ehrazino',null,'rial',false);
+   return;
+ end if;
+ if jsonb_typeof(p_body->'billing'->'amountRial')='number' then
+   perform metromax_private.note_provider_charge('ehrazino',(p_body->'billing'->>'amountRial')::numeric,'rial',true);
+ else
+   perform metromax_private.note_provider_charge('ehrazino',null,'rial',false);
+ end if;
+ if jsonb_typeof(p_body->'billing'->'balanceRial') is distinct from 'number' then return; end if;
  perform metromax_private.note_provider_balance('ehrazino',(p_body->'billing'->>'balanceRial')::numeric,'rial','response',
    p_status,null,p_body->>'requestId',null);
 end $$;
@@ -138,6 +152,20 @@ create or replace view metromax_private.provider_usage as
   count(*) filter (where kind='kyc' and state='mismatch') as shahkar_rejected,
   count(*) filter (where kind='kyc' and state='unknown') as shahkar_unknown
  from metromax_private.account_job group by 1;
+create or replace function metromax_private.note_provider_charge(
+ p_provider text, p_amount numeric, p_unit text, p_known boolean)
+returns void language plpgsql set search_path='' as $$
+begin
+ if p_provider not in ('sms.ir','ehrazino') or p_unit not in ('credit','rial') then return; end if;
+ if not p_known then p_amount:=null; end if;
+ insert into metromax_private.provider_charge(provider,amount,unit,known) values(p_provider,p_amount,p_unit,p_known);
+end $$;
+
+create or replace view metromax_private.provider_spend as
+ select provider, unit, count(*) filter (where known) as known_charges,
+  count(*) filter (where not known) as unknown_charges, sum(amount) filter (where known) as amount
+ from metromax_private.provider_charge group by provider, unit;
+
 create or replace view metromax_private.shahkar_spend as
  select (created_at at time zone 'Asia/Tehran')::date as day,
   count(*) filter (where outcome='matched') as matched,
@@ -146,7 +174,7 @@ create or replace view metromax_private.shahkar_spend as
   coalesce(sum(charged_rial),0) as charged_rial
  from public.kyc_attempt group by 1;
 revoke all on metromax_private.provider_monitor, metromax_private.provider_usage,
- metromax_private.shahkar_spend from public, anon, authenticated;
+ metromax_private.provider_spend, metromax_private.shahkar_spend from public, anon, authenticated;
 
 -- Supabase Auth administrators only. Passengers and anon cannot read balances or close an unknown job.
 create or replace function public.admin_provider_monitor()
@@ -197,10 +225,13 @@ returns jsonb language sql stable set search_path='' as $$
   'queued',count(*) filter (where state='queued'),
   'dispatching',count(*) filter (where state='dispatching'),
   'unknown',count(*) filter (where state='unknown'),
-  'halted',coalesce((select halted from metromax_private.account_budget), false))
+  'halted',coalesce((select halted from metromax_private.account_budget), false),
+  'halt_sms',coalesce((select halt_sms from metromax_private.account_budget), false),
+  'halt_shahkar',coalesce((select halt_shahkar from metromax_private.account_budget), false))
  from metromax_private.account_job; $$;
 
 revoke all on function metromax_private.note_provider_balance(text,numeric,text,text,integer,text,text,numeric),
+ metromax_private.note_provider_charge(text,numeric,text,boolean),
  metromax_private.probe_sms_credit(), metromax_private.probe_shahkar_balance(),
  metromax_private.probe_provider_balances(), metromax_private.note_shahkar_billing(jsonb,integer),
  metromax_private.worker_health()
