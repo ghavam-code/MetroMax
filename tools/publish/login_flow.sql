@@ -249,13 +249,36 @@ begin
         v_response := extensions.http(('POST', 'https://ehrazino.com/api/v1/shahkar/',
             array[extensions.http_header('Authorization', 'Bearer ' || v_key)], 'application/json',
             jsonb_build_object('nationalCode', v_code, 'mobile', v_mobile)::text)::extensions.http_request);
+    exception when others then
+        v_response := null;
+    end;
+    if v_response is null then
+        begin
+            insert into public.kyc_attempt(user_id, outcome, http_status, request_id, charged_rial)
+                values (j.uid, 'error', null, null, null);
+        exception when others then null;
+        end;
+        if to_regprocedure('metromax_private.note_shahkar_billing(jsonb,integer)') is not null then
+            begin
+                perform metromax_private.note_shahkar_billing(null, null);
+            exception when others then null;
+            end;
+        end if;
+        return 'unknown';
+    end if;
+    begin
         v_body := v_response.content::jsonb;
     exception when others then
         v_body := null;
     end;
     v_outcome := public.shahkar_outcome(v_response.status, v_body);
-    insert into public.kyc_attempt(user_id, outcome, http_status, request_id, charged_rial)
-        values (j.uid, v_outcome, v_response.status, v_body->>'requestId', (v_body->'billing'->>'amountRial')::bigint);
+    begin
+        insert into public.kyc_attempt(user_id, outcome, http_status, request_id, charged_rial)
+            values (j.uid, v_outcome, v_response.status, v_body->>'requestId',
+                case when jsonb_typeof(v_body->'billing'->'amountRial') = 'number'
+                     then (v_body->'billing'->>'amountRial')::bigint end);
+    exception when others then null;
+    end;
     if to_regprocedure('metromax_private.note_shahkar_billing(jsonb,integer)') is not null then
       begin
         perform metromax_private.note_shahkar_billing(v_body, v_response.status);

@@ -19,33 +19,36 @@ begin
         return false;
     end if;
     perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '20000');
-    r := extensions.http((
-        'POST', 'https://api.sms.ir/v1/send/verify',
-        array[extensions.http_header('Accept', 'application/json'),
-              extensions.http_header('x-api-key', api_key)],
-        'application/json',
-        jsonb_build_object(
-            'mobile', dest, 'templateId', tid::integer,
-            'parameters', jsonb_build_array(jsonb_build_object('name', 'CODE', 'value', code))
-        )::text
-    )::extensions.http_request);
-    if r.status is distinct from 200 then return false; end if;
-    body := r.content::jsonb;
-    if coalesce((body->>'status')::integer = 1, false) then
-        if to_regprocedure('metromax_private.note_provider_charge(text,numeric,text,boolean)') is not null then
-            begin
-                if jsonb_typeof(body->'data'->'cost') = 'number' then
-                    perform metromax_private.note_provider_charge('sms.ir', (body->'data'->>'cost')::numeric, 'credit', true);
-                else
-                    perform metromax_private.note_provider_charge('sms.ir', null, 'credit', false);
-                end if;
-            exception when others then null;
-            end;
+    begin
+        r := extensions.http((
+            'POST', 'https://api.sms.ir/v1/send/verify',
+            array[extensions.http_header('Accept', 'application/json'),
+                  extensions.http_header('x-api-key', api_key)],
+            'application/json',
+            jsonb_build_object(
+                'mobile', dest, 'templateId', tid::integer,
+                'parameters', jsonb_build_array(jsonb_build_object('name', 'CODE', 'value', code))
+            )::text
+        )::extensions.http_request);
+    exception when others then
+        -- The request was issued. A timeout or a dropped connection has no trustworthy cost.
+        if to_regprocedure('metromax_private.note_sms_contact(jsonb)') is not null then
+            perform metromax_private.note_sms_contact(null);
         end if;
+        return false;
+    end;
+    begin
+        body := r.content::jsonb;
+    exception when others then
+        body := null;
+    end;
+    if to_regprocedure('metromax_private.note_sms_contact(jsonb)') is not null then
+        perform metromax_private.note_sms_contact(case when r.status = 200 then body end);
+    end if;
+    if r.status = 200 and body is not null and jsonb_typeof(body->'status') = 'number'
+       and (body->>'status')::integer = 1 then
         return true;
     end if;
-    return false;
-exception when others then
     return false;
 end $$;
 revoke all on function metromax_private.deliver_sms(text, text) from public, anon, authenticated;

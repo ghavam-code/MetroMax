@@ -1,4 +1,4 @@
--- Provider balances for operators and Grafana. No identity, OTP, password or API key is stored.
+-- Provider balances for the owner and a future read-only tool. No identity, OTP, password or API key is stored.
 create table if not exists metromax_private.provider_balance(
  provider text primary key check (provider in ('sms.ir','ehrazino')),
  reported_balance numeric, balance_unit text not null check (balance_unit in ('credit','rial')),
@@ -152,6 +152,18 @@ create or replace view metromax_private.provider_usage as
   count(*) filter (where kind='kyc' and state='mismatch') as shahkar_rejected,
   count(*) filter (where kind='kyc' and state='unknown') as shahkar_unknown
  from metromax_private.account_job group by 1;
+-- Records one provider contact. A null body means the cost was not reported. Nothing here is an identity or a key.
+create or replace function metromax_private.note_sms_contact(p_body jsonb)
+returns void language plpgsql set search_path='' as $$
+begin
+ if p_body is not null and jsonb_typeof(p_body->'data'->'cost') = 'number' then
+  perform metromax_private.note_provider_charge('sms.ir', (p_body->'data'->>'cost')::numeric, 'credit', true);
+ else
+  perform metromax_private.note_provider_charge('sms.ir', null, 'credit', false);
+ end if;
+exception when others then null;
+end $$;
+
 create or replace function metromax_private.note_provider_charge(
  p_provider text, p_amount numeric, p_unit text, p_known boolean)
 returns void language plpgsql set search_path='' as $$
@@ -171,10 +183,29 @@ create or replace view metromax_private.shahkar_spend as
   count(*) filter (where outcome='matched') as matched,
   count(*) filter (where outcome='not_matched') as not_matched,
   count(*) filter (where outcome='error') as unresolved,
-  coalesce(sum(charged_rial),0) as charged_rial
+  sum(charged_rial) as charged_rial
  from public.kyc_attempt group by 1;
+-- One row per Tehran day, provider and unit. Credit and rial are never added together.
+-- total_known_amount is null when every charge that day is unknown. It is not a manufactured zero.
+create or replace view metromax_private.provider_daily_spend as
+ select (recorded_at at time zone 'Asia/Tehran')::date as day, provider, unit,
+  count(*)::bigint as request_count,
+  count(*) filter (where known)::bigint as known_charge_count,
+  count(*) filter (where not known)::bigint as unknown_charge_count,
+  sum(amount) filter (where known) as total_known_amount
+ from metromax_private.provider_charge group by 1, 2, 3;
 revoke all on metromax_private.provider_monitor, metromax_private.provider_usage,
- metromax_private.provider_spend, metromax_private.shahkar_spend from public, anon, authenticated;
+ metromax_private.provider_spend, metromax_private.provider_daily_spend,
+ metromax_private.shahkar_spend from public, anon, authenticated;
+do $$ begin
+ if not exists (select 1 from pg_roles where rolname = 'metromax_monitor') then
+  create role metromax_monitor nologin;
+ end if;
+end $$;
+grant usage on schema metromax_private to metromax_monitor;
+grant select on metromax_private.provider_monitor, metromax_private.provider_usage,
+ metromax_private.provider_spend, metromax_private.provider_daily_spend,
+ metromax_private.shahkar_spend to metromax_monitor;
 
 -- Supabase Auth administrators only. Passengers and anon cannot read balances or close an unknown job.
 create or replace function public.admin_provider_monitor()
@@ -190,6 +221,8 @@ begin
    'oldest_seconds',coalesce(floor(extract(epoch from clock_timestamp()-min(created)))::bigint,0))
   into jobs from metromax_private.account_job where state in ('queued','dispatching','unknown');
  return jsonb_build_object('balances',(select coalesce(jsonb_agg(to_jsonb(m)),'[]'::jsonb) from metromax_private.provider_monitor m),
+   'spend',(select coalesce(jsonb_agg(to_jsonb(s)),'[]'::jsonb) from metromax_private.provider_spend s),
+   'daily',(select coalesce(jsonb_agg(to_jsonb(d)),'[]'::jsonb) from metromax_private.provider_daily_spend d),
    'jobs',jobs);
 end $$;
 
@@ -231,6 +264,7 @@ returns jsonb language sql stable set search_path='' as $$
  from metromax_private.account_job; $$;
 
 revoke all on function metromax_private.note_provider_balance(text,numeric,text,text,integer,text,text,numeric),
+ metromax_private.note_sms_contact(jsonb),
  metromax_private.note_provider_charge(text,numeric,text,boolean),
  metromax_private.probe_sms_credit(), metromax_private.probe_shahkar_balance(),
  metromax_private.probe_provider_balances(), metromax_private.note_shahkar_billing(jsonb,integer),

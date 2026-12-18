@@ -62,5 +62,43 @@ try {
     assert.equal(await send(),false)
     assert.equal((await db.query('select calls from fixture')).rows[0].calls,0)
   }
+  const balance = fs.readFileSync('tools/publish/provider_balance.sql','utf8')
+  const charge = balance.slice(balance.indexOf('create table if not exists metromax_private.provider_charge'),
+    balance.indexOf('revoke all on metromax_private.provider_balance'))
+  const notes = balance.slice(balance.indexOf('create or replace function metromax_private.note_sms_contact'),
+    balance.indexOf('create or replace view metromax_private.provider_spend'))
+  const daily = balance.slice(balance.indexOf('create or replace view metromax_private.provider_daily_spend'),
+    balance.indexOf('revoke all on metromax_private.provider_monitor'))
+  await db.exec(charge + notes + daily)
+  await db.query("update fixture set k='mock',tid='413196',calls=0")
+  const charges = async () => (await db.query(
+    "select known, amount, unit from metromax_private.provider_charge order by id")).rows
+  await db.query("update fixture set status=200,content=$1",['{"status":1,"data":{"cost":1.5}}'])
+  assert.equal(await send(),true)
+  await db.query("update fixture set status=200,content=$1",['{"status":1,"data":{}}'])
+  assert.equal(await send(),true)
+  await db.query("update fixture set status=200,content=$1",['{"status":0}'])
+  assert.equal(await send(),false)
+  await db.query("update fixture set status=500,content='{}'")
+  assert.equal(await send(),false)
+  await db.query('update fixture set status=-1,content=null')
+  assert.equal(await send(),false)
+  assert.deepEqual(await charges(),[
+    {known:true,amount:'1.5',unit:'credit'},
+    {known:false,amount:null,unit:'credit'},
+    {known:false,amount:null,unit:'credit'},
+    {known:false,amount:null,unit:'credit'},
+    {known:false,amount:null,unit:'credit'}])
+  const before = (await charges()).length
+  await db.query("update fixture set k=null,tid='413196',status=200,content='{\"status\":1,\"data\":{\"cost\":9}}',calls=0")
+  assert.equal(await send(),false)
+  assert.equal((await db.query('select calls from fixture')).rows[0].calls,0)
+  assert.equal((await charges()).length,before)
+  const spent = (await db.query('select request_count,known_charge_count,unknown_charge_count,total_known_amount from metromax_private.provider_daily_spend')).rows
+  assert.equal(spent.length,1)
+  assert.equal(Number(spent[0].request_count),5)
+  assert.equal(Number(spent[0].known_charge_count),1)
+  assert.equal(Number(spent[0].unknown_charge_count),4)
+  assert.equal(Number(spent[0].total_known_amount),1.5)
   console.log('sms.ir SQL and credit probe passed')
 } finally { await db.close() }
