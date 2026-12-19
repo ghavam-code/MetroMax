@@ -245,7 +245,7 @@ revoke all on function public.admin_provider_monitor(), public.admin_reconcile_j
 grant execute on function public.admin_provider_monitor(), public.admin_reconcile_job(uuid,text) to authenticated;
 -- Balance reads stay outside the OTP transaction. A timeout here cannot roll a delivery back.
 create or replace procedure metromax_private.probe_account_balances()
-language plpgsql as $$
+language plpgsql security definer set search_path='' as $$
 begin
  perform set_config('statement_timeout','12000',true);
  perform metromax_private.probe_provider_balances();
@@ -253,7 +253,7 @@ exception when others then null;
 end $$;
 
 create or replace function metromax_private.worker_health()
-returns jsonb language sql stable set search_path='' as $$
+returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object(
   'queued',count(*) filter (where state='queued'),
   'dispatching',count(*) filter (where state='dispatching'),

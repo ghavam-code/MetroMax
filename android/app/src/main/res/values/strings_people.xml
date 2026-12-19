@@ -391,6 +391,7 @@
     <string name="profile_step_code">۲ · تأیید پیامک</string>
     <string name="profile_step_secret">۳ · انتخاب رمز</string>
     <string name="profile_code_sent">کد تأیید به شمارهٔ زیر ارسال شد</string>
+    <string name="profile_code_destination">شمارهٔ درخواست تأیید</string>
     <string name="profile_resume">وضعیت همین درخواست از سرور خوانده می‌شود. تا آن پاسخ، پیامک تازه‌ای فرستاده نمی‌شود.</string>
     <string name="profile_validity">اعتبار کد</string>
     <string name="profile_resend_in">ارسال مجدد تا ⁦%1$s⁩ دیگر</string>

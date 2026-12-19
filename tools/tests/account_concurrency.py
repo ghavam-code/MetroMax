@@ -47,7 +47,7 @@ def function(schema, name):
 def build_sql():
     schema = (PUBLISH / "schema_v2.sql").read_text(encoding="utf-8")
     files = ["login_v3.sql", "otp_daily.sql", "account_jobs.sql", "login_flow.sql",
-             "provider_balance.sql", "deliver_sms_smsir.sql"]
+             "provider_balance.sql", "deliver_sms_smsir.sql", "account_worker_role.sql"]
     loaded = "\n".join((PUBLISH / name).read_text(encoding="utf-8") for name in files)
     sql = """
 create table public.base_setting(setting_id int primary key,name text unique,description text,int_value bigint);
@@ -71,6 +71,7 @@ create function public.pro_until(bigint) returns timestamptz language sql as $$ 
 create function public.setting_int(text,integer) returns integer language sql as $$ select $2 $$;
 create function public.kyc_secret(text) returns text language sql as $$
  select case $1 when 'smsir_template_id' then '413196' when 'smsir_api_key' then 'mock' else md5($1) end $$;
+revoke all on function public.kyc_secret(text) from public,anon,authenticated;
 create function public.kyc_shahkar(text,text,text) returns void language sql as $$ select $$;
 create type extensions.http_response as (status int,content text);
 create type extensions.http_request as (method text,url text,headers text[],mime text,body text);
@@ -171,7 +172,7 @@ class Harness:
                 truncate metromax_private.account_job, metromax_private.otp_daily, metromax_private.otp_budget,
                   metromax_private.challenge, metromax_private.attempt, metromax_private.login_grant,
                   metromax_private.login_limit, metromax_private.provider_charge, metromax_private.provider_balance,
-                  metromax_private.provider_balance_history, public.kyc_attempt, public.provider_calls
+                  metromax_private.provider_balance_history, metromax_private.account_dispatch_claim, public.kyc_attempt, public.provider_calls
             """)
             conn.execute("update public.http_mode set mode='go'")
             conn.execute("select setval('public.sms_issued',1,false), setval('public.kyc_issued',1,false)")
@@ -202,7 +203,7 @@ class Harness:
 
     def run_job(self):
         with self.connect() as conn:
-            conn.execute("call metromax_private.run_account_job()")
+            conn.execute("call metromax_private.run_scheduled_account_job()")
 
     def seed_budget(self, key_sql, used):
         self.one(
@@ -247,7 +248,7 @@ def start_worker(dsn):
         try:
             with psycopg.connect(dsn, autocommit=True) as conn:
                 conn.execute("set application_name='metromax-worker'")
-                conn.execute("call metromax_private.run_account_job()")
+                conn.execute("call metromax_private.run_scheduled_account_job()")
             box["done"] = True
         except Exception as exc:
             box["error"] = exc.__class__.__name__

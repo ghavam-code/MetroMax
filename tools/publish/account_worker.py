@@ -8,39 +8,43 @@ does not start unless a DSN is provided.
 import argparse
 import json
 import os
-import re
 import signal
 import sys
 import time
 
 LOCAL_HOSTS = {"", "localhost", "127.0.0.1", "::1"}
-HOSTED = ("supabase.co", "supabase.com", "pooler.supabase")
 PROBE_LOCK = 8142104
 
 
 def endpoint(dsn: str) -> str:
-    matched = re.search(r"(?:^|\s)host=([^\s]+)", dsn)
-    if matched:
-        return matched.group(1)
-    matched = re.search(r"://(?:[^@/\s]+@)?([^/:?\s]+)", dsn)
-    return matched.group(1) if matched else ""
+    """Use libpq's parser for URIs, quoted keywords and IPv6."""
+    from psycopg.conninfo import conninfo_to_dict
+    fields = conninfo_to_dict(dsn)
+    return fields.get("host") or fields.get("hostaddr") or os.environ.get(
+        "PGHOST") or os.environ.get("PGHOSTADDR") or ""
 
 
 def remote(dsn: str) -> bool:
-    return endpoint(dsn) not in LOCAL_HOSTS
+    from psycopg.conninfo import conninfo_to_dict
+    fields = conninfo_to_dict(dsn)
+    hosts = [endpoint(dsn), fields.get("hostaddr", ""), os.environ.get("PGHOSTADDR", "")]
+    return any(host not in LOCAL_HOSTS for value in hosts for host in value.split(",")) or bool(
+        fields.get("service") or os.environ.get("PGSERVICE"))
 
 
 def refuse_hosted(dsn: str, allow_remote: bool) -> str | None:
-    if not allow_remote and any(host in dsn for host in HOSTED):
+    if not allow_remote and remote(dsn):
         return "میزبان میزبانی‌شده رد شد. فعال‌سازی روی سرور واقعی مجوز جدا می‌خواهد."
     return None
 
 
 def ssl_args(dsn: str) -> dict:
     """Remote sessions verify the server certificate. A local socket may stay unverified."""
-    if "sslmode=" in dsn:
-        return {}
     if remote(dsn):
+        from psycopg.conninfo import conninfo_to_dict
+        fields = conninfo_to_dict(dsn)
+        if fields.get("sslmode", "verify-full") != "verify-full":
+            raise ValueError("remote connection requires verify-full")
         args = {"sslmode": "verify-full"}
         root = os.environ.get("METROMAX_WORKER_SSLROOT", "")
         if root:
@@ -131,16 +135,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--poll", type=float, default=float(os.environ.get("METROMAX_WORKER_POLL", "2")))
     args = parser.parse_args(argv)
     dsn = os.environ.get("METROMAX_WORKER_DSN", "")
-    if not dsn or not (args.once or args.serve):
+    if not dsn or args.once == args.serve:
         print("عامل اجرا نشد. METROMAX_WORKER_DSN و یکی از --once یا --serve لازم است.")
-        return 0
-    refused = refuse_hosted(dsn, args.allow_remote)
+        return 2
+    try:
+        refused = refuse_hosted(dsn, args.allow_remote)
+        ssl_args(dsn)
+    except Exception as exc:
+        report("invalid_connection")
+        return 2
     if refused:
         print(refused)
         return 2
     if args.once:
-        with connect(dsn) as conn:
-            run_job(conn)
+        try:
+            with connect(dsn) as conn:
+                run_job(conn)
+        except Exception as exc:
+            print(json.dumps({"state": "failed", "error": type(exc).__name__}), flush=True)
+            return 1
         print(json.dumps({"state": "once"}, ensure_ascii=False))
         return 0
     stopped = False

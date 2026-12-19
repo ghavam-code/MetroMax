@@ -118,7 +118,7 @@ private fun CodeStep(flow: AccountFlow, submit: Submit) = with(flow) {
         }
     }
     val ltr = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Ltr)
-    Text(stringResource(R.string.profile_code_sent))
+    Text(stringResource(if (expires != 0L) R.string.profile_code_sent else R.string.profile_code_destination))
     Text(mobile, style = ltr)
     val expired = expires != 0L && (now >= expires || result == LoginReply.EXPIRED || result == LoginReply.CONFLICT)
     if (expires == 0L) Text(stringResource(R.string.profile_resume))

@@ -152,6 +152,8 @@ flowchart TD
 
 ## پایگاه داده و صف
 
+برای وضعیت Supabase در ۱۹ دسامبر ۲۰۲۶، مهاجرت محدود حساب V4، سازگاری نسخه‌ها، عامل پردازش و برنامه بازگشت، [راهنمای استقرار حساب](../docs/ACCOUNT_V4_DEPLOYMENT.md) را بخوانید. V4 و زمان‌بندی عامل فعال شده‌اند و یک بازیابی واقعی و ورود دوباره موفق بوده‌اند.
+
 ### ماندگاری محلی
 
 [`android/app/src/main/java/ir/metromax/data/crypto/EncryptedDatabases.kt`](../android/app/src/main/java/ir/metromax/data/crypto/EncryptedDatabases.kt) به کمک SQLCipher و کلید تصادفی ۳۲ بایتی محافظت‌شده با Keystore و `SecretBox` پایگاه‌های متصل به `encrypted` را باز می‌کند. مسیر تبدیل نسخه‌های قدیمی را از مهاجرت جدول‌ها جدا بررسی کنید. حکم رمزگذاری پایگاه به همهٔ JSONها، تنظیمات یا فایل ساخت تعمیم ندارد.

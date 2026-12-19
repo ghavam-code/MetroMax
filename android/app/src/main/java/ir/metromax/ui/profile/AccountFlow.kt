@@ -131,10 +131,16 @@ internal class AccountFlow(
             stage = "code"
             settled = true
         }
-        if (status.reply == LoginReply.EXPIRED) {
-            expires = 0
-            resend = 0
-            settled = true
+        if (status.reply == LoginReply.UNKNOWN) {
+            result = LoginReply.UNKNOWN
+            return true
+        }
+        if (status.reply != LoginReply.OK) {
+            // A terminal receipt must allow a fresh, explicit action with the entered identity.
+            val reply = status.reply
+            choose(entry)
+            result = reply
+            return true
         }
         if (settled) remember()
         return settled

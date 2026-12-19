@@ -235,6 +235,23 @@ class AccountFlowTest {
         assertNull(memory.text)
     }
 
+    @Test fun expiredRequestReturnsToEditableIdentityWithoutSending() = runBlocking {
+        val flow = AccountFlow(this, pollMs = 5L) { 1L }
+        flow.choose(Entry.RECOVER)
+        flow.who = "0013542419"
+        flow.mobile = "09120000000"
+        flow.stage = "code"
+        flow.sendOp = "missing-request"
+        flow.reconcile { StepStatus(LoginReply.EXPIRED) }
+        yield()
+        assertEquals(Entry.RECOVER, flow.entry)
+        assertEquals("", flow.stage)
+        assertEquals("0013542419", flow.who)
+        assertEquals("09120000000", flow.mobile)
+        assertNull(flow.sendOp)
+        assertEquals(LoginReply.EXPIRED, flow.result)
+    }
+
     @Test fun aSessionChangeCancelsTheOpenStatusRead() = runBlocking {
         val flow = AccountFlow(this, pollMs = 30_000L) { 1L }
         flow.bind("first")

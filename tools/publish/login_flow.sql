@@ -309,10 +309,17 @@ begin
  return 'done';
 end $$;
 
--- CALL at top level only. A crash after COMMIT leaves dispatching, never eligible for a second call.
-create or replace procedure metromax_private.run_account_job()
-language plpgsql as $$
-declare j metromax_private.account_job; outcome text;
+-- The encrypted claim stays private and belongs to the backend that committed it.
+create table if not exists metromax_private.account_dispatch_claim(
+ job_id uuid primary key references metromax_private.account_job(id) on delete cascade,
+ job metromax_private.account_job not null, backend_pid integer not null,
+ backend_started timestamptz not null);
+revoke all on metromax_private.account_dispatch_claim from public,anon,authenticated;
+
+-- A definer helper can access the queue without granting its caller access to account data.
+create or replace function metromax_private.claim_account_job()
+returns uuid language plpgsql security definer set search_path='' as $$
+declare j metromax_private.account_job;
 begin
  delete from metromax_private.login_grant where expires<=now();
  delete from metromax_private.reset_receipt where expires<=now();
@@ -320,20 +327,58 @@ begin
  delete from metromax_private.account_job where created<now()-interval '31 days' and state not in ('unknown','dispatching','queued');
  update metromax_private.account_job set result=null where result is not null and finished<now()-interval '10 minutes';
  update metromax_private.account_job set state='unknown',payload=null where state='dispatching' and created<now()-interval '3 minutes';
+ delete from metromax_private.account_dispatch_claim c using metromax_private.account_job q
+   where q.id=c.job_id and q.state<>'dispatching';
  update metromax_private.account_job set state='expired',payload=null
    where state='queued' and (created<now()-interval '1 minute' or day_id<>metromax_private.otp_day());
- if exists(select from metromax_private.account_budget where halted) then return; end if;
+ if exists(select from metromax_private.account_budget where halted) then return null; end if;
  select * into j from metromax_private.account_job where state='queued' order by created limit 1 for update skip locked;
- if not found then return; end if;
+ if not found then return null; end if;
  update metromax_private.account_job set state='dispatching',payload=null where id=j.id;
- commit;
+ insert into metromax_private.account_dispatch_claim values
+   (j.id,j,pg_backend_pid(),(select backend_start from pg_stat_activity where pid=pg_backend_pid()));
+ return j.id;
+end $$;
+
+-- Consume only an already committed claim owned by this backend. No caller-supplied payload.
+create or replace function metromax_private.finish_account_job(p_job uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare j metromax_private.account_job; outcome text; lock_key integer:=hashtext(p_job::text);
+begin
+ perform 1 from metromax_private.account_job where id=p_job and state='dispatching' for update;
+ if not found then return false; end if;
+ -- A session lock survives an aborted transaction. Never repeat an ambiguous dispatch in this backend.
+ if exists(select from pg_locks where locktype='advisory' and pid=pg_backend_pid()
+     and classid=8142105::oid and objid=(lock_key::bigint & 4294967295)::oid and objsubid=2 and granted)
+ then return false; end if;
+ delete from metromax_private.account_dispatch_claim
+   where job_id=p_job and backend_pid=pg_backend_pid()
+     and backend_started=(select backend_start from pg_stat_activity where pid=pg_backend_pid())
+   returning (job).* into j;
+ if not found then return false; end if;
+ perform pg_advisory_lock(8142105,lock_key);
  begin
    outcome:=metromax_private.dispatch_account(j);
  exception when others then outcome:='unknown';
  end;
  update metromax_private.account_job set state=outcome,finished=clock_timestamp() where id=j.id;
+ return true;
+end $$;
+
+-- Only the invoker procedure controls transactions. A lost backend cannot resume a claim.
+create or replace procedure metromax_private.run_account_job()
+language plpgsql as $$
+declare job_id uuid; finished boolean;
+begin
+ job_id:=metromax_private.claim_account_job();
  commit;
+ if job_id is null then return; end if;
+ finished:=metromax_private.finish_account_job(job_id);
+ commit;
+ if finished then perform pg_advisory_unlock(8142105,hashtext(job_id::text)); end if;
 end $$;
 revoke all on procedure metromax_private.run_account_job() from public,anon,authenticated;
 revoke all on function metromax_private.dispatch_account(metromax_private.account_job),
- metromax_private.reserve_account(text,text,public.app_user,bytea,bytea,uuid,jsonb) from public,anon,authenticated;
+ metromax_private.reserve_account(text,text,public.app_user,bytea,bytea,uuid,jsonb),
+ metromax_private.claim_account_job(),metromax_private.finish_account_job(uuid)
+ from public,anon,authenticated;

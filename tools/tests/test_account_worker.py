@@ -2,6 +2,7 @@
 import importlib.util
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 _path = Path(__file__).resolve().parents[1] / "publish" / "account_worker.py"
 _spec = importlib.util.spec_from_file_location("account_worker", _path)
@@ -19,12 +20,15 @@ class AccountWorkerTest(unittest.TestCase):
             worker.ssl_args("postgresql://db.example.com/metromax"),
             {"sslmode": "verify-full"},
         )
-        self.assertEqual(worker.ssl_args("postgresql://db.example.com/metromax?sslmode=require"), {})
+        with self.assertRaises(ValueError):
+            worker.ssl_args("postgresql://db.example.com/metromax?sslmode=require")
 
     def test_hosted_database_stays_closed_without_permission(self):
         dsn = "postgresql://db.supabase.co/postgres"
         self.assertIsNotNone(worker.refuse_hosted(dsn, False))
         self.assertIsNone(worker.refuse_hosted(dsn, True))
+        self.assertIsNotNone(worker.refuse_hosted("host='db.example.com' dbname=test", False))
+        self.assertIsNotNone(worker.refuse_hosted("host=localhost hostaddr=192.0.2.1", False))
 
     def test_retry_delay_grows_and_then_stops(self):
         self.assertEqual(worker.next_delay(1), 2)
@@ -35,6 +39,13 @@ class AccountWorkerTest(unittest.TestCase):
         self.assertTrue(worker.should_sleep({"halted": True, "queued": 4}))
         self.assertFalse(worker.should_sleep({"halted": False, "queued": 2}))
         self.assertTrue(worker.should_sleep({"halted": False, "queued": 0}))
+
+    def test_refused_connection_never_opens_database(self):
+        with patch.dict(worker.os.environ, {
+            "METROMAX_WORKER_DSN": "postgresql://db.example.com/metromax?sslmode=require"
+        }), patch.object(worker, "connect") as connect:
+            self.assertEqual(worker.main(["--once", "--allow-remote"]), 2)
+        connect.assert_not_called()
 
 
 if __name__ == "__main__":
