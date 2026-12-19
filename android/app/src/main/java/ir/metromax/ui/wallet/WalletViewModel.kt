@@ -9,7 +9,9 @@ import ir.metromax.wallet.WalletResult
 import ir.metromax.wallet.WalletService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The wallet: balance, payments by user code, metro / BRT cards and phone credit. */
 class WalletViewModel(application: Application) : MetroViewModel(application) {
@@ -30,6 +32,11 @@ class WalletViewModel(application: Application) : MetroViewModel(application) {
     /** Counts the operations that went through: the balance shown is fetched again after each. */
     private val _balanceVersion = MutableStateFlow(0)
     val balanceVersion: StateFlow<Int> = _balanceVersion
+
+    /** A read must not invalidate its own result or outlive the unlocked view. */
+    suspend fun readBalance(): WalletResult<Long> = withContext(Dispatchers.IO) {
+        container.wallet.balance()
+    }
 
     fun <T> wallet(
         step: suspend WalletService.() -> WalletResult<T>,

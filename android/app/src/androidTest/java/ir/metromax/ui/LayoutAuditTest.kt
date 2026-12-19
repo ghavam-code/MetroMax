@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +66,10 @@ import ir.metromax.planner.SavedPlace
 import ir.metromax.profile.Access
 import ir.metromax.profile.Need
 import ir.metromax.profile.Profile
+import ir.metromax.profile.Ranks
+import ir.metromax.ui.profile.ProfileDashboard
+import ir.metromax.ui.profile.ProfileHeader
+import ir.metromax.ui.wallet.WalletShortcut
 import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.ui.components.LocalReducedMotion
@@ -140,6 +145,7 @@ class LayoutAuditTest {
         val runCases = cases.filterIndexed { i, _ -> caseFilter == null || i in caseFilter }
         val screens = allScreens().filter { only == null || it.key in only }
         val shots = args.getString("shots") != "false"
+        val theme = if (args.getString("theme") == "light") ThemeMode.LIGHT else ThemeMode.DARK
         var case by mutableStateOf(runCases.first())
         var current by mutableStateOf(screens.first())
         rule.setContent {
@@ -153,7 +159,7 @@ class LayoutAuditTest {
                                 )
                             ),
                 ) {
-                    MetroTheme(ThemeMode.DARK) {
+                    MetroTheme(theme) {
                         CompositionLocalProvider(LocalReducedMotion provides true) {
                             Surface(
                                 Modifier.fillMaxSize(),
@@ -349,6 +355,20 @@ class LayoutAuditTest {
                 Riding();
                 val nav =
                     remember { AppNav(SectionKeys.TRIP) }; sectionOf(SectionKeys.TRIP).content(nav)
+            },
+            // A clean emulator opens sign-in. Exercise the dashboard without changing the account.
+            Screen("profile_dashboard", true) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ProfileHeader(
+                        Profile(firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد").withServerKyc(1),
+                        Ranks.progress(0)
+                    ) {}
+                    WalletShortcut(onOpen = {})
+                    ProfileDashboard({}, {}, {}, {}) {}
+                }
             },
             Screen("_menu", false) {
                 MenuSheet(

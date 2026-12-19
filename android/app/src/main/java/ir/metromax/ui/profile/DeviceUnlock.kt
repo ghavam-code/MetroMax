@@ -8,6 +8,8 @@ import android.os.Build
 import android.os.CancellationSignal
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -27,7 +29,7 @@ internal fun DeviceUnlock(open: () -> Unit) {
     val legacy = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) open()
     }
-    OutlinedButton(onClick = {
+    ProfileRow(Icons.Default.Lock, R.string.profile_security) {
         error = null
         try {
             if (system?.isDeviceSecure != true) error = context.getString(R.string.profile_lock_required)
@@ -52,6 +54,6 @@ internal fun DeviceUnlock(open: () -> Unit) {
             android.util.Log.w("DeviceUnlock", "System confirmation unavailable", e)
             error = title
         }
-    }) { Text(stringResource(R.string.profile_security)) }
+    }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }

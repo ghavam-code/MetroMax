@@ -19,6 +19,10 @@
     <string name="chat_report_action">گزارش</string>
     <string name="chat_report_label">گزارش این پیام</string>
     <string name="profile_guest">مسافر مترو</string>
+    <string name="profile_quick">دسترسی سریع</string>
+    <string name="profile_account">حساب کاربری</string>
+    <string name="profile_services">خدمات و امکانات</string>
+    <string name="profile_support_hint">اشتراک و امکانات پرو</string>
     <string name="profile_personal">اطلاعات شخصی</string>
     <string name="profile_first">نام</string>
     <string name="profile_last">نام خانوادگی</string>

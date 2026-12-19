@@ -1,6 +1,16 @@
 package ir.metromax.ui.wallet
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,16 +25,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -34,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,15 +50,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
-import ir.metromax.profile.access
+import ir.metromax.profile.Feature
+import ir.metromax.profile.can
 import ir.metromax.ui.components.ActionRow
 import ir.metromax.ui.components.Banner
 import ir.metromax.ui.components.SectionTitle
-import ir.metromax.ui.components.rememberDeviceAuth
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardInk
 import ir.metromax.ui.theme.LocalBoard
@@ -62,9 +64,31 @@ import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.util.format.persianDigits
-import ir.metromax.util.format.toman
 import ir.metromax.wallet.UserCode
-import ir.metromax.wallet.WalletResult
+
+/** Give each service a full-width touch target so its Persian label can wrap independently. */
+@Composable
+private fun WalletServiceRow(
+    @DrawableRes image: Int,
+    @StringRes label: Int,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 68.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(painterResource(image), null, Modifier.size(36.dp).alpha(if (enabled) 1f else 0.5f))
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+        if (enabled) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
 
 /** What the wallet screen is showing on top of itself. */
 private enum class Sheet { TOP_UP, PAY, RECEIVE, TRANSIT, HISTORY }
@@ -91,22 +115,7 @@ fun WalletScreen(
             payCode = payTo; sheet = Sheet.PAY; onPayToUsed()
         }
     }
-    var balanceText by remember { mutableStateOf<String?>(null) }
-    // Shown only until the user looks away: another section (this screen leaves composition), another app
-    // or the phone locked (ON_PAUSE, before the recent-apps thumbnail is taken) hides it again.
-    var hidden by remember { mutableStateOf(true) }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { hidden = true }
-    val authorize = rememberDeviceAuth()
-    val showTitle = stringResource(R.string.wallet_show_balance)
     val needsServer = stringResource(R.string.wallet_needs_server)
-    // The balance is fetched only while it is shown, and again after every operation that went through.
-    val version by vm.balanceVersion.collectAsStateWithLifecycle()
-    LaunchedEffect(hidden, version) {
-        if (hidden) balanceText = null
-        else vm.wallet({ balance() }) { r ->
-            balanceText = (r as? WalletResult.Ok)?.let { toman(it.value) }
-        }
-    }
 
     Column(
         Modifier
@@ -141,34 +150,7 @@ fun WalletScreen(
                 Image(painterResource(R.drawable.wl_money_bag), null, Modifier.size(40.dp))
             }
             Spacer(Modifier.height(6.dp))
-            // Hidden by default; hiding is free, showing asks for the phone's lock.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    when {
-                        hidden -> stringResource(R.string.wallet_balance_hidden)
-                        else -> balanceText?.let {
-                            stringResource(
-                                R.string.wallet_balance_value,
-                                persianDigits(it)
-                            )
-                        } ?: stringResource(R.string.wallet_balance_unknown)
-                    },
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = OnBoard,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = {
-                    if (hidden) authorize(showTitle) {
-                        hidden = false
-                    } else hidden = true
-                }) {
-                    Icon(
-                        if (hidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                        stringResource(if (hidden) R.string.wallet_show_balance else R.string.wallet_hide_balance),
-                        tint = OnBoardMuted
-                    )
-                }
-            }
+            WalletBalance(vm)
             Spacer(Modifier.height(14.dp))
             Text(
                 stringResource(R.string.wallet_your_code),
@@ -258,41 +240,23 @@ fun WalletScreen(
         else if (!vm.walletOnline) Banner(stringResource(R.string.wallet_offline))
 
         SectionTitle(stringResource(R.string.wallet_services))
-        listOf(
-            listOf(
-                Triple(Sheet.PAY, R.drawable.wl_vendor, R.string.wallet_svc_pay),
-                Triple(Sheet.TRANSIT, R.drawable.wl_metro, R.string.wallet_svc_transit),
-                Triple(Sheet.HISTORY, R.drawable.wl_receipt, R.string.wallet_svc_history)
-            ),
-        ).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { (target, icon, label) ->
-                    Card(
-                        onClick = { if (target == Sheet.PAY) payCode = ""; sheet = target },
-                        enabled = (ir.metromax.profile.AccessPolicy.allows(
-                            profile.access(),
-                            ir.metromax.profile.Feature.WALLET_PAY
-                        )) || target == Sheet.HISTORY,
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Image(painterResource(icon), null, Modifier.size(46.dp))
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                stringResource(label),
-                                style = MaterialTheme.typography.labelLarge,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
+        val canPay = profile.can(Feature.WALLET_PAY)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            WalletServiceRow(R.drawable.wl_vendor, R.string.wallet_svc_pay, canPay) {
+                payCode = ""
+                sheet = Sheet.PAY
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            WalletServiceRow(R.drawable.wl_metro, R.string.wallet_svc_transit, canPay) {
+                sheet = Sheet.TRANSIT
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            WalletServiceRow(R.drawable.wl_receipt, R.string.wallet_svc_history, true) {
+                sheet = Sheet.HISTORY
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

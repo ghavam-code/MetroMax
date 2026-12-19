@@ -67,6 +67,7 @@ import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
+import ir.metromax.ui.wallet.WalletShortcut
 import ir.metromax.util.format.persianDigits
 
 @Composable
@@ -79,6 +80,7 @@ internal fun MenuSheet(
     access: Access,
     theme: ThemeMode = ThemeMode.SYSTEM,
     onTheme: (ThemeMode, androidx.compose.ui.geometry.Offset) -> Unit = { _, _ -> },
+    drawerOpen: Boolean = true,
     onSelect: (Section) -> Unit,
 ) {
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -145,6 +147,12 @@ internal fun MenuSheet(
                     style = MaterialTheme.typography.bodySmall, color = OnBoardMuted,
                 )
             }
+            WalletShortcut(
+                onOpen = { onSelect(sectionOf(SectionKeys.WALLET)) },
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                compact = true,
+                active = drawerOpen && profile.verified
+            )
             ThemeSwitch(theme, onTheme)
             AppSections.filter { it.inMenu && (!it.adminOnly || admin) }.groupBy { it.group }
                 .forEach { (group, sections) ->

@@ -1,5 +1,6 @@
 package ir.metromax.ui.profile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,24 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,13 +28,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,17 +48,16 @@ import ir.metromax.profile.Ranks
 import ir.metromax.profile.access
 import ir.metromax.profile.realAccess
 import ir.metromax.ui.components.SectionCard
+import ir.metromax.ui.wallet.WalletShortcut
 import ir.metromax.ui.components.withFont
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.BoardTrack
-import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.util.format.persianDigits
 
 /** Profile: who I am, identity checks, the Pro subscription, my avatar and my rank. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     vm: ProfileViewModel,
@@ -100,7 +87,6 @@ fun ProfileScreen(
     val stats by vm.stats.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshStats() }
     val progress = Ranks.progress(Points.of(stats))
-    val pro = profile.access().pro
     var choosingAvatar by rememberSaveable { mutableStateOf(false) }
     if (choosingAvatar) AvatarDialog(
         profile.avatar,
@@ -113,107 +99,98 @@ fun ProfileScreen(
         choosingAvatar = false
     }
 
+    val scroll = rememberScrollState()
+    val invite by vm.pendingInvite.collectAsStateWithLifecycle()
+    var detail by rememberSaveable(vm.accountOwner(), invite) {
+        mutableStateOf(if (invite != null) ProfileDetail.INVITE else null)
+    }
+    val page = detail
+    if (page != null) {
+        BackHandler { detail = null }
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TextButton(onClick = { detail = null }) { Text(stringResource(R.string.profile_login_back)) }
+            when (page) {
+                ProfileDetail.PERSONAL -> PersonalCard(profile, onSave = { first, last ->
+                    vm.updateProfile { it.copy(firstName = first, lastName = last) }
+                })
+                ProfileDetail.IDENTITY -> KycCard(vm, profile)
+                ProfileDetail.BUSINESS -> MyBusinessCard(viewModel(), onOpenShop)
+                ProfileDetail.HEALTH -> HealthCard()
+                ProfileDetail.INVITE -> InviteCard(vm)
+                ProfileDetail.SUPPORT -> ProCard(vm, profile)
+            }
+        }
+        return
+    }
     Column(
         Modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header: avatar, name, Pro, rank.
-        BoxWithConstraints(
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.large)
-                .background(BoardBg)
-                .padding(18.dp)
-        ) {
-            // Beside the picture and the competition the name and rank have room only on a wide screen or with a small font.
-            val beside = maxWidth >= HEADER_ROOM.withFont()
-            Column {
-                Row(verticalAlignment = Alignment.Top) {
-                    // The picture, and under it the button that changes it.
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AvatarView(
-                            Avatars.get(profile.avatar),
-                            88.dp,
-                            Modifier.clickable { choosingAvatar = true })
-                        TextButton(onClick = { choosingAvatar = true }) {
-                            Text(
-                                stringResource(R.string.profile_change_avatar),
-                                color = BoardAccent,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        if (beside) HeaderWho(profile, pro, progress)
-                    }
-                    // The competition, on the far side of the header (its own section; back returns here).
-                    // Icon with its name under it (owner, Nov 2026); the name may wrap at a large font.
-                    // Under it the line medals, a section of their own.
-                    Column(
-                        Modifier.widthIn(max = 76.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        HeaderLink(
-                            Icons.Default.EmojiEvents,
-                            R.string.profile_competitions_label,
-                            onCompetition
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        HeaderLink(Icons.Default.WorkspacePremium, R.string.tab_medals, onMedals)
-                    }
-                }
-                if (!beside) HeaderWho(profile, pro, progress)
-                Spacer(Modifier.height(12.dp))
-                LinearProgressIndicator(
-                    progress = { progress.fraction }, color = BoardAccent, trackColor = BoardTrack,
-                    gapSize = 0.dp, drawStopIndicator = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(CircleShape)
-                )
-            }
-        }
-        PersonalCard(profile, onSave = { f, l ->
-            vm.updateProfile { it.copy(firstName = f, lastName = l) }
-        })
-        AccountActions(vm.login::submit, { flow.security = true }, flow::discard)
-        WalletRow(onWallet)
-        OpenRow(Icons.Default.Insights, R.string.tab_travel, R.string.profile_travel_hint, onTravel)
-
-        HealthCard()
-        KycCard(vm, profile)
-        MyBusinessCard(viewModel(), onOpenShop)
-        InviteCard(vm)
-        ProCard(vm, profile)
+        ProfileHeader(profile, progress) { choosingAvatar = true }
+        WalletShortcut(onWallet)
+        ProfileDashboard(
+            onCompetition, onMedals, onTravel,
+            onSecurity = { flow.security = true },
+            onDetail = { detail = it }
+        )
+        SessionActions(vm.login::submit, flow::discard)
     }
 }
 
-/** An icon with its name under it, in the profile's header. */
+/** Keep the passenger's rank and avatar together above the shortcuts. */
 @Composable
-private fun HeaderLink(icon: ImageVector, label: Int, onClick: () -> Unit) {
-    Column(
+internal fun ProfileHeader(profile: Profile, progress: RankProgress, chooseAvatar: () -> Unit) {
+    val pro = profile.access().pro
+    BoxWithConstraints(
         Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(BoardBg)
+            .padding(18.dp)
     ) {
-        Icon(icon, null, tint = MetroYellow, modifier = Modifier.size(34.dp))
-        Text(
-            stringResource(label),
-            style = MaterialTheme.typography.labelSmall,
-            color = MetroYellow,
-            textAlign = TextAlign.Center
-        )
+        val beside = maxWidth >= HEADER_ROOM.withFont()
+        Column {
+            Row(verticalAlignment = Alignment.Top) {
+                // The picture, and under it the button that changes it.
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    AvatarView(
+                        Avatars.get(profile.avatar),
+                        88.dp,
+                        Modifier.clickable(onClick = chooseAvatar))
+                    TextButton(onClick = chooseAvatar) {
+                        Text(
+                            stringResource(R.string.profile_change_avatar),
+                            color = BoardAccent,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    if (beside) HeaderWho(profile, pro, progress)
+                }
+            }
+            if (!beside) HeaderWho(profile, pro, progress)
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(
+                progress = { progress.fraction }, color = BoardAccent, trackColor = BoardTrack,
+                gapSize = 0.dp, drawStopIndicator = {},
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(CircleShape)
+            )
+        }
     }
 }
 
 /** The width the header needs, at the normal font, to hold them beside the picture. */
-private val HEADER_ROOM = 270.dp
+private val HEADER_ROOM = 238.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -252,46 +229,6 @@ private fun HeaderWho(profile: Profile, pro: Boolean, progress: RankProgress) {
             ),
             style = MaterialTheme.typography.bodySmall, color = OnBoardMuted
         )
-    }
-}
-
-/** The wallet, opened from the profile (its own section; back returns here). */
-@Composable
-private fun WalletRow(onClick: () -> Unit) {
-    OpenRow(
-        Icons.Default.AccountBalanceWallet,
-        R.string.tab_wallet,
-        R.string.profile_wallet_hint,
-        onClick
-    )
-}
-
-/** A row that opens a section of its own from the profile. */
-@Composable
-private fun OpenRow(icon: ImageVector, title: Int, hint: Int, onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(hint), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 
