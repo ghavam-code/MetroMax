@@ -108,27 +108,28 @@ def publish(client, bucket, site=SITE, include=()):
     if site.is_symlink() or site.is_junction():
         raise ValueError("پوشهٔ سایت نباید میان‌بر باشد.")
     files = {key: public_path(site, key) for key in PUBLIC_FILES}
-    links = []
+    links = {}
     for key, path in files.items():
         if path.suffix.lower() in {".apk", ".zip"} or key.startswith("download/"):
             raise ValueError("فایل نصب نباید در فهرست ثابت باشد.")
         if path.suffix == ".html":
             found = DownloadLinks(path.read_text(encoding="utf8")).links
-            if found and key != "index.html":
+            if found and key not in release.HOME_PAGES:
                 raise ValueError("لینک مستقیم فقط در صفحهٔ اصلی مجاز است.")
-            links.extend(found)
+            if found:
+                links[key] = found
     if links:
-        name = links[0].removeprefix("/download/")
+        name = next(iter(links.values()))[0].removeprefix("/download/")
         key = "download/" + name
-        if links != ["/" + key] or not release.GENERATED.fullmatch(name):
+        if links != {page: ["/" + key] for page in release.HOME_PAGES} or not release.GENERATED.fullmatch(name):
             raise ValueError("لینک دانلود غیرمجاز است.")
         path = public_path(site, key)
         # Rebuild from the approved input to recheck every APK, including ZIP members.
         with tempfile.TemporaryDirectory() as tmp:
             verified, detail = release.bundle(site.parent / "download", Path(tmp), include)
-            html = files["index.html"].read_text(encoding="utf8")
+            homes = [files[page].read_text(encoding="utf8") for page in release.HOME_PAGES]
             if (not verified or verified.name != name or not filecmp.cmp(verified, path, shallow=False)
-                    or release.render(html, name, detail) != html):
+                    or any(release.render(html, name, detail) != html for html in homes)):
                 raise ValueError("بسته و اطلاعات دانلود با ورودی تأییدشده یکسان نیستند.")
             upload(client, bucket, verified, key, ContentDisposition="attachment")
             try:

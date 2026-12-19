@@ -60,6 +60,15 @@ class PublishTest(unittest.TestCase):
         self.run_publish()
         self.assertFalse(self.downloads())
 
+    def test_missing_english_download_stops_publish(self):
+        home = self.site / "en/index.html"
+        original = home.read_bytes()
+        self.package()
+        home.write_bytes(original)
+        with self.assertRaises(ValueError):
+            self.run_publish()
+        self.assertFalse(self.s3.keys)
+
     def test_single(self):
         key = "download/" + self.package()
         self.run_publish()

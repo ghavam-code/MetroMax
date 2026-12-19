@@ -32,14 +32,24 @@ class Page(HTMLParser):
 
 class SiteTest(unittest.TestCase):
     def test_routes(self):
-        pages = {ROOT + ('' if f.name == 'index.html' else f.name): Page(f)
-                 for f in SITE.glob('*.html')}
+        pages = {ROOT + ('' if f == SITE / 'index.html' else f.relative_to(SITE).as_posix()): Page(f)
+                 for f in SITE.rglob('*.html')}
         urls = [n.text for n in ET.parse(SITE / 'sitemap.xml').findall('.//{*}loc')]
-        self.assertCountEqual(urls, set(pages) - {ROOT + '404.html'})
+        self.assertCountEqual(urls, set(pages) - {ROOT + '404.html', ROOT + 'en/404.html'})
         self.assertIn('Sitemap: ' + ROOT + 'sitemap.xml', (SITE / 'robots.txt').read_text())
         seen = set()
         for url, page in pages.items():
-            self.assertTrue(page.select('html', lang='fa', dir='rtl'))
+            english = url.startswith(ROOT + 'en/')
+            name = url.rsplit('/', 1)[-1] or 'index.html'
+            fa = ROOT if name == 'index.html' else ROOT + name
+            en = ROOT + 'en/' + name
+            self.assertTrue(page.select('html', lang='en' if english else 'fa',
+                                        dir='ltr' if english else 'rtl'))
+            self.assertTrue(page.select('a', href=urlsplit(fa if english else en).path,
+                                        hreflang='fa' if english else 'en'))
+            alternates = [(a['hreflang'], a['href']) for a in page.select('link', rel='alternate')]
+            self.assertCountEqual(alternates, [('en', en), ('fa', fa), ('x-default', fa)]
+                                  if url in urls else [])
             self.assertEqual(len(page.select('h1')), 1)
             for _, attrs in page.tags:
                 ref = attrs.get('href') or attrs.get('src')
@@ -65,7 +75,7 @@ class SiteTest(unittest.TestCase):
                 self.assertNotIn(value, seen)
                 seen.add(value)
             schema = json.loads(page.content['script'][0])
-            self.assertEqual(schema['@type'], 'WebSite' if url == ROOT else 'BreadcrumbList')
+            self.assertEqual(schema['@type'], 'WebSite' if name == 'index.html' else 'BreadcrumbList')
             for item in schema.get('itemListElement', []):
                 self.assertIn(item['item'], urls)
 

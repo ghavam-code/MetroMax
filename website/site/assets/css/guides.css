@@ -27,10 +27,10 @@ figure img,.cities img {display:block;width:100%;height:auto;border-radius:16px}
 figcaption {font-size:14px}
 ul,ol {list-style:none;padding:0;margin:0}
 ul li {display:flex;gap:10px;padding:10px 0;border-top:1px solid #cfdeea}
-b {flex:none;width:84px;border-right:7px solid var(--line);padding-right:9px}
-ol li {position:relative;padding:0 24px 32px 0;margin-right:10px}
-ol li:not(:last-child)::before {content:"";position:absolute;right:-3px;top:15px;height:100%;width:7px;background:var(--line)}
-ol li::after {content:"";position:absolute;right:-10px;top:7px;border-radius:50%;border:4px solid;width:13px;height:13px;background:white}
+b {flex:none;width:84px;border-inline-start:7px solid var(--line);padding-inline-start:9px}
+ol li {position:relative;padding:0 0 32px;padding-inline-start:24px;margin-inline-start:10px}
+ol li:not(:last-child)::before {content:"";position:absolute;inset-inline-start:-3px;top:15px;height:100%;width:7px;background:var(--line)}
+ol li::after {content:"";position:absolute;inset-inline-start:-10px;top:7px;border-radius:50%;border:4px solid;width:13px;height:13px;background:white}
 ol li:last-child {padding-bottom:0}
 .more {gap:4px 24px;border-block:1px solid #c8dbe8;margin-top:30px}
 @media(max-width:760px){

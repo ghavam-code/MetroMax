@@ -6,7 +6,8 @@
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var fa = function (n) { return String(n).replace(/\d/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹"[d]; }); };
+  var english = document.documentElement.lang === "en";
+  var fa = function (n) { return english ? String(n) : String(n).replace(/\d/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹"[d]; }); };
 
 const menuKey = $(".menu-key");
 const navigation = $("#sections");
@@ -115,7 +116,7 @@ var themeToggle = $("#theme-toggle");
       for (var k in attrs) el.setAttribute(k, attrs[k]);
       if (parent) parent.appendChild(el); return el;
     };
-    var svg = mk("svg", { viewBox: "0 0 " + data.w + " " + data.h, "class": "map-svg", role: "img", "aria-label": "نقشهٔ مترو تهران" }, host);
+    var svg = mk("svg", { viewBox: "0 0 " + data.w + " " + data.h, "class": "map-svg", role: "img", "aria-label": english ? "Tehran metro map" : "نقشهٔ مترو تهران" }, host);
     var gLines = mk("g", {}, svg), gSt = mk("g", {}, svg), gLbl = mk("g", {}, svg), gTr = mk("g", {}, svg);
     var paths = {};
     data.lines.forEach(function (l) {
@@ -126,10 +127,18 @@ var themeToggle = $("#theme-toggle");
       paths[l.id] = p;
     });
     data.dots.forEach(function (d) { mk("circle", { cx: d[0], cy: d[1], r: d[2] ? 8 : 5.5, "class": "st" + (d[2] ? " hub" : "") }, gSt); });
+    var stations = {
+      "میدان محمدیه": "Mohammadiyeh", "امام خمینی": "Imam Khomeini",
+      "دروازه دولت": "Darvazeh Dowlat", "دکتر شریعتی": "Dr Shariati",
+      "تجریش": "Tajrish", "صادقیه": "Sadeghieh", "شهید نواب صفوی": "Navvab Safavi",
+      "فرهنگسرا": "Farhangsara", "شهید قدوسی": "Ghodousi", "راه آهن": "Rah Ahan",
+      "علامه جعفری": "Allameh Jafari", "ارم سبز": "Eram-e Sabz",
+      "میدان آزادی": "Meydan-e Azadi", "ورزشگاه آزادی": "Azadi Stadium", "بسیج": "Basij"
+    };
     var you = null;
     data.names.forEach(function (n) {
-      var t = mk("text", { x: n.x + (n.p === "t" ? -14 : -14), y: n.y + (n.p === "t" ? -14 : 30), "class": "lbl", "text-anchor": "start" }, gLbl);
-      t.textContent = n.n;
+      var t = mk("text", { x: n.x + (n.p === "t" ? -14 : -14), y: n.y + (n.p === "t" ? -14 : 30), "class": "lbl", "text-anchor": english ? "end" : "start" }, gLbl);
+      t.textContent = english ? stations[n.n] || n.n : n.n;
       if (n.n === "میدان محمدیه") you = n;
     });
     if (you) {
@@ -141,7 +150,7 @@ var themeToggle = $("#theme-toggle");
     data.lines.forEach(function (l) {
       var b = document.createElement("button");
       b.className = "f"; b.setAttribute("aria-pressed", "true"); b.style.setProperty("--c", l.color);
-      b.innerHTML = "<i></i>" + (l.ref.length === 1 ? "خط " + fa(l.ref) : l.ref === "4M" ? "خط ۴ فرعی" : l.ref);
+      b.innerHTML = "<i></i>" + (english ? (l.ref === "4M" ? "Line 4 branch" : "Line " + l.ref) : l.ref.length === 1 ? "خط " + fa(l.ref) : l.ref === "4M" ? "خط ۴ فرعی" : l.ref);
       b.onclick = function () {
         var on = b.getAttribute("aria-pressed") !== "true";
         b.setAttribute("aria-pressed", on); paths[l.id].classList.toggle("dim", !on);

@@ -24,6 +24,7 @@ assets/img/isfahan_siosepol.png
 assets/img/mashhad_shrine.png
 assets/img/medal_011.webp
 assets/img/network.svg
+assets/img/network-en.svg
 assets/img/poi_bazaar.webp
 assets/img/poi_historic_house.webp
 assets/img/poi_hospital.webp
@@ -55,6 +56,16 @@ assets/js/download.js
 assets/js/main.js
 assets/js/mapdata.js
 assets/js/preview.js
+assets/css/languages.css
+en/404.html
+en/cities.html
+en/index.html
+en/isfahan.html
+en/karaj.html
+en/mashhad.html
+en/shiraz.html
+en/tabriz.html
+en/tehran.html
 404.html
 cities.html
 tehran.html

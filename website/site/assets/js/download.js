@@ -2,15 +2,16 @@
 (async () => {
   const file = document.querySelector('#get a[download]');
   if (!file) return;
+  const english = document.documentElement.lang === 'en';
   const shortcuts = document.querySelectorAll('[data-download]');
   const info = document.querySelector('.release-info');
   function unavailable() {
     for (const link of [file, ...shortcuts]) {
       link.removeAttribute('href');
       link.setAttribute('aria-disabled', 'true');
-      link.textContent = 'فعلاً در دسترس نیست';
+      link.textContent = english ? 'Currently unavailable' : 'فعلاً در دسترس نیست';
     }
-    info.textContent = 'فایل دانلود پیدا نشد. کمی بعد دوباره تلاش کنید.';
+    info.textContent = english ? 'Download not found. Please try again later.' : 'فایل دانلود پیدا نشد. کمی بعد دوباره تلاش کنید.';
   }
   if (!/^\/download\/MetroMax-\d+(?:\.\d+)*-[a-f0-9]{16}\.(apk|zip)$/.test(file.getAttribute('href'))) {
     return unavailable();
@@ -27,6 +28,6 @@
     }
   } catch {
     // A blocked HEAD request does not establish that GET is unavailable.
-    info.append(' امکان بررسی دسترسی به فایل نبود.');
+    info.append(english ? ' Could not verify download availability.' : ' امکان بررسی دسترسی به فایل نبود.');
   }
 })();

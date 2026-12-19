@@ -23,7 +23,8 @@ class DownloadTest(unittest.TestCase):
         self.site.mkdir()
         self.folder = self.root / "download"
         self.folder.mkdir()
-        for page in ("index.html", "404.html"):
+        (self.site / "en").mkdir()
+        for page in (*release.HOME_PAGES, "404.html"):
             (self.site / page).write_bytes((release.ROOT / "site" / page).read_bytes())
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(self.site))
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -37,14 +38,17 @@ class DownloadTest(unittest.TestCase):
             return response.read()
 
     def check_pages(self, name):
-        for page in ("/", "/404.html"):
+        for page in ("/", "/en/index.html", "/404.html"):
             html = self.fetch(page).decode()
             links = re.findall(r'href="(/download/[^"]+)" download', html)
-            self.assertEqual(links, ["/download/" + name] if name and page == "/" else [])
+            self.assertEqual(links, ["/download/" + name] if name and page != "/404.html" else [])
             if page == "/404.html":
                 self.assertIn('href="/#get"', html)
             elif not name:
-                self.assertIn("به‌زودی", html)
+                self.assertIn("به‌زودی" if page == "/" else "Coming soon", html)
+            elif page.startswith("/en/"):
+                self.assertIn(" MB · ", html)
+                self.assertEqual("Extract the ZIP" in html, name.endswith(".zip"))
 
     @patch.object(release, "version", return_value="1.1.145")
     def test_static_download_and_replacement(self, verify):

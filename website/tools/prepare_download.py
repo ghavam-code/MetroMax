@@ -75,18 +75,35 @@ def bundle(folder, output, include=()):
         digest = hashlib.file_digest(stream, "sha256").hexdigest()[:16]
     name = f"MetroMax-{latest}-{digest}{artifact.suffix}"
     size = artifact.stat().st_size / 1_000_000
-    label = "جدیدترین نسخه" if len(versions) > 1 else "نسخهٔ"
-    detail = f'{label} <bdi>{latest}</bdi> · {size:.1f} مگابایت · {artifact.suffix[1:].upper()}'
-    if len(files) > 1:
-        detail += " · پس از دانلود، فایل ZIP را باز کنید و APK را نصب کنید."
-    return artifact.rename(output / name), detail
+    return artifact.rename(output / name), (latest, size, len(versions) > 1)
+
+
+HOME_PAGES = ("index.html", "en/index.html")
+
+
+def release_info(name, detail, english):
+    if not name:
+        return "The Android download will be available soon." if english else "دانلود نسخهٔ اندروید به‌زودی فعال می‌شود."
+    latest, size, multiple = detail
+    label = "جدیدترین نسخه" if multiple else "نسخهٔ"
+    if english:
+        label = "Latest version" if multiple else "Version"
+    unit = "MB" if english else "مگابایت"
+    kind = Path(name).suffix[1:].upper()
+    text = f'{label} <bdi>{latest}</bdi> · {size:.1f} {unit} · {kind}'
+    if kind == "ZIP":
+        text += " · Extract the ZIP and install the APK." if english else " · پس از دانلود، فایل ZIP را باز کنید و APK را نصب کنید."
+    return text
 
 
 def render(html, name, detail):
     """Keep real links in the HTML so downloads work without scripts or bucket listing."""
+    english = 'lang="en"' in html.partition("<html")[2].split(">", 1)[0]
     for slot, classes, title in (("nav", "primary cta", "دانلود اپ"),
                                  ("hero", "primary", "دانلود اپلیکیشن"),
                                  ("footer", "primary", "دانلود برای اندروید")):
+        if english:
+            title = "Get app" if slot == "nav" else "Download for Android"
         if name and slot != "hero":
             body = f'<a class="btn {classes}" href="#get" data-download>{title}</a>'
         elif slot == "nav":
@@ -95,9 +112,10 @@ def render(html, name, detail):
             icon = ICON
             body = f'<a class="btn {classes}" href="/download/{name}" download>{icon}{title}</a>'
         else:
-            body = f'<span class="btn {classes}" aria-disabled="true">به‌زودی</span>'
+            soon = "Coming soon" if english else "به‌زودی"
+            body = f'<span class="btn {classes}" aria-disabled="true">{soon}</span>'
         html = replace_slot(html, slot, body)
-    return replace_slot(html, "info", detail or "دانلود نسخهٔ اندروید به‌زودی فعال می‌شود.")
+    return replace_slot(html, "info", release_info(name, detail, english))
 
 
 def replace_slot(html, slot, body):
@@ -124,14 +142,15 @@ def prepare(root, include=()):
         stage = Path(tmp)
         artifact, detail = bundle(folder, stage, include)
         name = artifact.name if artifact else None
-        pages = [site / "index.html"]
+        pages = {site / key: stage / key for key in HOME_PAGES}
         for page in pages:
             html = render(page.read_text(encoding="utf8"), name, detail)
-            (stage / page.name).write_text(html, encoding="utf8", newline="\n")
+            pages[page].parent.mkdir(exist_ok=True)
+            pages[page].write_text(html, encoding="utf8", newline="\n")
         if artifact:
             artifact.replace(public / name)
         for page in pages:
-            (stage / page.name).replace(page)
+            pages[page].replace(page)
         for path in old:
             if path.name != name:
                 path.unlink()

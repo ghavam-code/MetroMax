@@ -1,10 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://metromaxiran.ir/</loc></url>
+  <url><loc>https://metromaxiran.ir/en/index.html</loc></url>
   <url><loc>https://metromaxiran.ir/cities.html</loc></url>
+  <url><loc>https://metromaxiran.ir/en/cities.html</loc></url>
   <url><loc>https://metromaxiran.ir/tehran.html</loc></url>
+  <url><loc>https://metromaxiran.ir/en/tehran.html</loc></url>
   <url><loc>https://metromaxiran.ir/karaj.html</loc></url>
+  <url><loc>https://metromaxiran.ir/en/karaj.html</loc></url>
   <url><loc>https://metromaxiran.ir/mashhad.html</loc></url>
+  <url><loc>https://metromaxiran.ir/en/mashhad.html</loc></url>
   <url><loc>https://metromaxiran.ir/isfahan.html</loc></url>
+  <url><loc>https://metromaxiran.ir/en/isfahan.html</loc></url>
   <url><loc>https://metromaxiran.ir/shiraz.html</loc></url>
+  <url><loc>https://metromaxiran.ir/en/shiraz.html</loc></url>
   <url><loc>https://metromaxiran.ir/tabriz.html</loc></url>
+  <url><loc>https://metromaxiran.ir/en/tabriz.html</loc></url>
 </urlset>
