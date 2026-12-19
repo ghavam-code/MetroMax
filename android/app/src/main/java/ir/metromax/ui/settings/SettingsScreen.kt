@@ -92,6 +92,7 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
         }
 
         AlarmSettings(settings, vm)
+        WatchSettings()
 
         DeviceLockCard(settings.deviceLock) { on -> vm.updateSettings { it.copy(deviceLock = on) } }
 

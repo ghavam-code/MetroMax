@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
@@ -15,6 +16,9 @@ import ir.metromax.R
 import ir.metromax.util.Permissions
 
 object Notifications {
+    const val CHANNEL_APPROACH = "approach"
+    const val ID_WATCH_TEST = 9
+    private const val TEST_TIMEOUT_MS = 30_000L
     const val CHANNEL_LIVE = "live"
     const val CHANNEL_ARRIVAL = "arrival"
     const val CHANNEL_ALARM = "alarm"
@@ -63,8 +67,44 @@ object Notifications {
     fun post(context: Context, id: Int, builder: NotificationCompat.Builder): Boolean {
         if (!Permissions.canPostNotifications(context)) return false
         @Suppress("MissingPermission")
-        runCatching { NotificationManagerCompat.from(context).notify(id, builder.build()) }
-        return true
+        return try {
+            NotificationManagerCompat.from(context).notify(id, builder.build())
+            true
+        } catch (error: RuntimeException) {
+            Log.w("Notifications", "Failed to post $id", error)
+            false
+        }
+    }
+
+    /** A blocked channel must not displace the ordinary arrival notice. */
+    fun alarmEnabled(context: Context): Boolean {
+        val manager = NotificationManagerCompat.from(context)
+        val channel = manager.getNotificationChannel(CHANNEL_ALARM) ?: return false
+        return Permissions.canPostNotifications(context) && manager.areNotificationsEnabled() &&
+            channel.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Use the same mirrorable alarm for the trip and the watch test. */
+    fun alarmBuilder(context: Context, title: String, text: String) =
+        builder(context, CHANNEL_ALARM, title, text, NotificationCompat.PRIORITY_MAX,
+            NotificationCompat.CATEGORY_ALARM).setOngoing(false)
+
+    /** The sample expires independently and cannot answer a real alarm. */
+    fun testWatch(context: Context): Boolean = alarmEnabled(context) && post(
+        context, ID_WATCH_TEST,
+        alarmBuilder(context, context.getString(R.string.watch_sample),
+            context.getString(R.string.watch_sample_text)).setTimeoutAfter(TEST_TIMEOUT_MS)
+    )
+
+    /** Keep proximity independently selectable while the app handles sound and vibration. */
+    private fun createApproachChannel(context: Context, manager: NotificationManager) {
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_APPROACH, context.getString(R.string.watch_approach),
+                NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null)
+                enableVibration(false)
+            }
+        )
     }
 
     fun createChannels(context: Context) {
@@ -107,6 +147,7 @@ object Notifications {
                     setBypassDnd(true)
                 },
         )
+        createApproachChannel(context, nm)
         createWarningChannel(context, nm)
         nm.createNotificationChannel(
             NotificationChannel(

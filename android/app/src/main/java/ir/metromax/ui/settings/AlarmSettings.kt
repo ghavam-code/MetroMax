@@ -39,8 +39,7 @@ internal fun AlarmSettings(settings: AppSettings, vm: MainViewModel) {
     val speaker = remember { Speaker(context.applicationContext) }
     val resources = LocalResources.current
     // Leaving the screen ends a test sound or voice that is still playing.
-    DisposableEffect(Unit) { onDispose { alarm.stop(); speaker.release() } }
-    DisposableEffect(Unit) { onDispose { alarm.stop(); speaker.release() } }
+    DisposableEffect(Unit) { onDispose { alarm.stopPreview(); speaker.release() } }
     val ringtonePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult

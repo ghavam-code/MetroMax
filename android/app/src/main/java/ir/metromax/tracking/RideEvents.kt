@@ -8,6 +8,8 @@ import ir.metromax.engine.TransferGuide
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
 import ir.metromax.notify.ArrivalAlerts
+import ir.metromax.notify.Notifications
+import ir.metromax.notify.RideNotices
 import ir.metromax.notify.DestinationAlarm
 import ir.metromax.notify.WarningAlerts
 import ir.metromax.tracking.alarm.AlarmSession
@@ -94,7 +96,10 @@ class RideEvents(
 
                         AlarmSession.Arrival.NOT_RINGING -> Unit
                     }
-                    onArrived(event, network)
+                    val covered = RideNotices.hasDestination(events, event.stationId) &&
+                        (host.settings.alarmNotify || host.settings.alarmFullScreen) &&
+                        Notifications.alarmEnabled(host.context)
+                    onArrived(event, network, covered)
                 }
 
                 is EngineEvent.OffRoute -> {
@@ -170,7 +175,8 @@ class RideEvents(
         )
     }
 
-    private fun onArrived(event: EngineEvent.Arrived, network: MetroNetwork) {
+    /** Keep recording and measuring even when the destination alarm replaces the arrival. */
+    private fun onArrived(event: EngineEvent.Arrived, network: MetroNetwork, covered: Boolean) {
         val estimate = host.currentEstimate()
         val line = estimate?.lineId
         rideLog.log(
@@ -217,7 +223,7 @@ class RideEvents(
                     TransferGuide.next(network, plan)
                 )
             )
-        } else if (transfer == null) {
+        } else if (transfer == null && !covered) {
             arrivals.onArrived(network, event.stationId, host.settings, false, line, null)
         }
     }

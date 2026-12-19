@@ -88,6 +88,7 @@ class LiveNotification(private val context: Context) {
             .setContentText(parts.joinToString(" • "))
             .setStyle(NotificationCompat.BigTextStyle().bigText(parts.joinToString("\n")))
             .setOngoing(true)
+            .setLocalOnly(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setShowWhen(false)

@@ -151,6 +151,13 @@ class DestinationAlarm(
         handler.postDelayed(endPreview, PREVIEW_MS)
     }
 
+    /** Leaving settings must not cancel the service's alarm or vibration. */
+    fun stopPreview() {
+        handler.removeCallbacks(endPreview)
+        endPreview.run()
+        volume.restore()
+    }
+
     private val endPreview = Runnable {
         if (!isRinging) {
             runCatching { ringtone?.stop() }; ringtone = null
@@ -180,10 +187,7 @@ class DestinationAlarm(
         fullScreen: Boolean,
         ringing: Boolean = fullScreen
     ) {
-        val builder = Notifications.builder(
-            context, Notifications.CHANNEL_ALARM, title, text,
-            priority = NotificationCompat.PRIORITY_MAX, category = NotificationCompat.CATEGORY_ALARM
-        ).setAutoCancel(!fullScreen)
+        val builder = Notifications.alarmBuilder(context, title, text)
         if (ringing) {
             val activity = PendingIntent.getActivity(
                 context, 10,
@@ -195,7 +199,7 @@ class DestinationAlarm(
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             if (fullScreen) builder.setFullScreenIntent(activity, true)
-            builder.setContentIntent(activity).setOngoing(true).setAutoCancel(false)
+            builder.setContentIntent(activity).setAutoCancel(false)
                 .addAction(
                     0, context.getString(R.string.action_stop_alarm),
                     // With the sum on, even this button must go through it: it opens the alarm screen.
