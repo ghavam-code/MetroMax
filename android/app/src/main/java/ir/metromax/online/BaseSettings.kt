@@ -12,36 +12,42 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
+/** One row of `all_section_isactive_subscription_account`, as `app_settings_snapshot` sends it. */
+data class SectionPolicy(
+    val active: Boolean,
+    val subscription: String,
+    val account: String,
+)
+
 /**
  * The server's settings (table base_setting: one row per setting, owner Dec 2026). A name the app does not know is
  * ignored and a row that is missing falls back to the app's own default, so the server can never break the app.
+ * Section access comes from the snapshot's `sections`, which the server reads from the policy table.
  */
 data class BaseSettings(
     private val ints: Map<String, Long> = emptyMap(),
     private val texts: Map<String, String> = emptyMap(),
-    val subscriptionPlans: List<ProPlan> = ir.metromax.profile.ProPlans.all
+    val subscriptionPlans: List<ProPlan> = ir.metromax.profile.ProPlans.all,
+    private val sections: Map<String, SectionPolicy> = emptyMap(),
 ) {
-    private val hasPolicy = (ints.keys + texts.keys).any {
-        it.startsWith("IsActive_") || it.startsWith("Subscription_") || it.startsWith("Account_")
-    }
+    private val hasPolicy = sections.isNotEmpty()
 
     /** Missing fields in a partially downloaded policy and unknown values keep that capability closed. */
     val rules: Map<Feature, Need?> = Feature.entries.associateWith { feature ->
-        val suffix = feature.setting
-        val sub = texts["Subscription_$suffix"]
-        val account = texts["Account_$suffix"]
-        val active = ints["IsActive_$suffix"]
+        val policy = sections[feature.setting]
         if (!hasPolicy) {
             if (feature == Feature.WALLET_PAY && !walletEnabled) null else feature.need
+        } else if (policy == null) {
+            null
         } else {
-            val level = when (account) {
+            val level = when (policy.account) {
                 "NotVerify" -> 0; "Verify_1" -> 1; "Verify_2" -> 2; "Verify_3" -> 3; else -> -1
             }
             Need.entries.firstOrNull {
-                active == 1L && sub in setOf(
+                policy.active && policy.subscription in setOf(
                     "free",
                     "pro"
-                ) && it.pro == (sub == "pro") && it.kyc == level
+                ) && it.pro == (policy.subscription == "pro") && it.kyc == level
             }
         }
     }
@@ -50,13 +56,14 @@ data class BaseSettings(
     internal fun completeSnapshot(): Boolean =
         PRO_FOR_ALL in ints && VersionReminder.valid(texts["min_version_Mandatory"]) &&
                 VersionReminder.valid(texts["min_version_Optional"]) &&
-                Feature.entries.all { f ->
-                    "Subscription_${f.setting}" in texts && "Account_${f.setting}" in texts && "IsActive_${f.setting}" in ints
-                }
+                Feature.entries.all { it.setting in sections }
 
     val companionCount: Int
-        get() = if (int("IsActive_Companions", int("local_companions_enabled", 1)) == 1L)
-            int("local_companions_count", 2).coerceIn(2, 3).toInt() else 0
+        get() {
+            val on = sections["Companions"]?.active
+                ?: if (sections.isEmpty()) int("local_companions_enabled", 1) == 1L else false
+            return if (on) int("local_companions_count", 2).coerceIn(2, 3).toInt() else 0
+        }
     val minVersion: Int get() = int(MIN_VERSION, 0).toInt()
     val minimumRunnableVersion: String?
         get() = texts["min_version_Optional"] ?: texts["min_version_runable_app"]
@@ -70,9 +77,15 @@ data class BaseSettings(
         VersionReminder.below(version, texts["min_version_Mandatory"])
 
     val sendRecentBugs: Boolean get() = int("Send_100_Recently_BugApp_to_Server", 0) == 1L
-    val chatEnabled: Boolean get() = int("IsActive_ChatGame", int(CHAT_ENABLED, 1)) == 1L
-    val gamesEnabled: Boolean get() = int("IsActive_Game", int(GAMES_ENABLED, 1)) == 1L
-    val walletEnabled: Boolean get() = int("IsActive_WalletPay", int(WALLET_ENABLED, 0)) == 1L
+    val chatEnabled: Boolean
+        get() = sections["ChatGame"]?.active
+            ?: if (sections.isEmpty()) int(CHAT_ENABLED, 1) == 1L else false
+    val gamesEnabled: Boolean
+        get() = sections["Game"]?.active
+            ?: if (sections.isEmpty()) int(GAMES_ENABLED, 1) == 1L else false
+    val walletEnabled: Boolean
+        get() = sections["WalletPay"]?.active
+            ?: if (sections.isEmpty()) int(WALLET_ENABLED, 0) == 1L else false
     val maintenance: Boolean get() = int(MAINTENANCE, 0) != 0L
     val maintenanceText: String get() = texts[MAINTENANCE].orEmpty()
 
@@ -111,25 +124,19 @@ data class BaseSettings(
                 o["text_value"]?.jsonPrimitive?.contentOrNull?.let { texts[name] = it }
             }
             if (snapshot == null) return@runCatching BaseSettings(ints, texts)
-            val seen = mutableSetOf<String>()
+            val sections = LinkedHashMap<String, SectionPolicy>()
             for (row in snapshot.getValue("sections") as JsonArray) {
                 val section = row.jsonObject
                 val key = section.getValue("section_key").jsonPrimitive.content
-                require(seen.add(key))
-                ints["IsActive_$key"] =
-                    if (requireNotNull(section.getValue("is_active").jsonPrimitive.booleanOrNull)) 1 else 0
-                texts["Subscription_$key"] =
-                    section.getValue("subscription").jsonPrimitive.content.also {
-                        require(
-                            it in setOf(
-                                "free",
-                                "pro"
-                            )
-                        )
-                    }
-                texts["Account_$key"] = section.getValue("account").jsonPrimitive.content.also {
-                    require(it in setOf("NotVerify", "Verify_1", "Verify_2", "Verify_3"))
-                }
+                require(sections.put(key, SectionPolicy(
+                    active = requireNotNull(section.getValue("is_active").jsonPrimitive.booleanOrNull),
+                    subscription = section.getValue("subscription").jsonPrimitive.content.also {
+                        require(it in setOf("free", "pro"))
+                    },
+                    account = section.getValue("account").jsonPrimitive.content.also {
+                        require(it in setOf("NotVerify", "Verify_1", "Verify_2", "Verify_3"))
+                    },
+                )) == null)
             }
             val ids = mutableSetOf<String>()
             val plans = (snapshot.getValue("plans") as JsonArray).mapNotNull { row ->
@@ -147,7 +154,7 @@ data class BaseSettings(
                 ProPlan(id, months.toInt(), price, purchase.toInt(), renew.toInt())
             }
             require(ids.isNotEmpty())
-            BaseSettings(ints, texts, plans)
+            BaseSettings(ints, texts, plans, sections)
         }.getOrNull()
     }
 }

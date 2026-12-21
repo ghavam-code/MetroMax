@@ -1,0 +1,1 @@
+CREATE TRIGGER mirror_legacy_section_policy AFTER INSERT OR UPDATE ON public.all_section_isactive_subscription_account FOR EACH ROW EXECUTE FUNCTION mirror_legacy_section_policy()

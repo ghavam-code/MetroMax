@@ -115,7 +115,8 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
 - Access (owner, Dec 2026): Pro and verification are **independent** (`profile/Access.kt` `Need`, `AccessPolicy.kt`;
   `AccessTest` spells out the whole table). The app talks to the server with its own guest token (`online/AppAccount`,
   sealed by `security/SecretBox` in the Keystore), reads `base_setting` (`online/BaseSettingsStore`: min version,
-  maintenance, chat/games/wallet switches) and sends finished rides through `outbox.db` (`online/SyncWorker` →
+  maintenance, `chat_online`/`shops_online`) and section access from the snapshot's `sections`
+  (`all_section_isactive_subscription_account`), and sends finished rides through `outbox.db` (`online/SyncWorker` →
   `submit_rides`; the server computes points and medals). Optional app lock (`ui/components/DeviceLock`, Settings).
 - Online DB = Supabase (readable names: `docs/ONLINE_DATABASE.md`, `tools/publish/schema_map.py`). The APK holds only the publishable key; RLS: metro tables read-only, `phone_uploads` insert-only. The DB password lives only in `database-connection.txt` (gitignored). The admin edition uploads finished rides via WorkManager (`online/UploadWorker`) then deletes them. `ACCOUNT_API_URL`/`UPDATE_MANIFEST_URL` still blank.
 - Phone encryption and signatures (Dec 2026): `journal`, `history`, `outbox`, `shops` DBs are SQLCipher with the **raw** key

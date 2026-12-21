@@ -197,17 +197,14 @@ def check(cur) -> list[str]:
                 end loop;
             end loop;
         end $matrix$""")
-    # A stale legacy value must not grant access when the canonical parent is disabled.
+    # A disabled parent still denies Game even if another switch looks open.
     cur.execute("""update public.all_section_isactive_subscription_account
                    set is_active=false where section_key='GamesView'""")
-    cur.execute("update public.base_setting set int_value=1 where name='IsActive_GamesView'")
-    ok("a disabled parent overrides stale legacy flags", not call("select public.feature_allowed(%s,'Game')", lone["user_id"]))
+    ok("a disabled parent overrides Game", not call("select public.feature_allowed(%s,'Game')", lone["user_id"]))
     ok("a missing policy denies access", not call("select public.feature_allowed(%s,'MissingPolicy')", lone["user_id"]))
     cur.execute("""update public.all_section_isactive_subscription_account
                    set is_active=true, subscription='free', account='NotVerify' where section_key='Trip'""")
-    cur.execute("""update public.base_setting set name='test_hidden_' || name
-                   where name in ('IsActive_Trip','Subscription_Trip','Account_Trip')""")
-    ok("Trip works without any legacy policy rows", call("select public.feature_allowed(%s,'Trip')", lone["user_id"]))
+    ok("Trip follows the policy table", call("select public.feature_allowed(%s,'Trip')", lone["user_id"]))
     cur.execute("rollback to savepoint game_policy")
     ok("all 128 combinations of Game activity, subscription, promotion and verification", True)
     cur.execute("delete from public.pro_freeze_day where day = (now() at time zone 'Asia/Tehran')::date")

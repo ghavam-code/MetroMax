@@ -1,5 +1,6 @@
 -- MetroMax online database, design v2 (docs/DATABASE_DESIGN.md). Additive: it creates new tables and functions only and
--- never drops or empties an existing one; running it again changes nothing. One approved rename (Dec 2026) turns
+-- never drops or empties an existing one; running it again changes nothing. Leftover copies of section policy in
+-- base_setting (`IsActive_*` / `Subscription_*` / `Account_*`) are deleted after the policy table is filled. One approved rename (Dec 2026) turns
 -- "ALL_Section_IsActive_Subscription_Account" into all_section_isactive_subscription_account and keeps every row. Apply:
 --     python tools/publish/with_password.py apply_schema_v2.py --yes
 -- The existing tables keep their names (stations, metro_lines, line_directions, direction_stops, timetable_*,
@@ -371,7 +372,7 @@ update public.base_setting set name = 'IsActive_ChatGame' where name = 'chat_ena
 update public.base_setting set name = 'IsActive_Game' where name = 'games_enabled';
 update public.base_setting set name = 'IsActive_WalletPay' where name = 'wallet_enabled';
 update public.base_setting set name = 'IsActive_Companions' where name = 'local_companions_enabled';
--- Settings are published as one snapshot; legacy policy rows remain for old installations.
+-- Settings are published as one snapshot; section access lives only in the policy table.
 -- Owner, Dec 2026: the mixed-case name needed quotes; rename in place so every row stays and queries need none.
 do $$
 begin
@@ -387,140 +388,58 @@ create table if not exists public.all_section_isactive_subscription_account (
     subscription text not null check (subscription in ('free','pro')),
     account text not null check (account in ('NotVerify','Verify_1','Verify_2','Verify_3'))
 );
--- Bootstrap new sections only. Retiring compatibility rows must not recreate them on a later deploy.
-insert into public.base_setting(setting_id,name,int_value,text_value,description)
-select id,key,flag,value,key from (values
-(1000, 'Subscription_Live', null, 'pro'),
-(1001, 'Account_Live', null, 'NotVerify'),
-(1002, 'IsActive_Live', 1, null),
-(1003, 'Subscription_Trip', null, 'free'),
-(1004, 'Account_Trip', null, 'NotVerify'),
-(1005, 'IsActive_Trip', 1, null),
-(1006, 'Subscription_TripTracking', null, 'pro'),
-(1007, 'Account_TripTracking', null, 'NotVerify'),
-(1008, 'IsActive_TripTracking', 1, null),
-(1009, 'Subscription_LiveTrains', null, 'pro'),
-(1010, 'Account_LiveTrains', null, 'NotVerify'),
-(1011, 'IsActive_LiveTrains', 1, null),
-(1012, 'Subscription_FavouriteTrips', null, 'pro'),
-(1013, 'Account_FavouriteTrips', null, 'NotVerify'),
-(1014, 'IsActive_FavouriteTrips', 1, null),
-(1015, 'Subscription_TravelAnalysis', null, 'pro'),
-(1016, 'Account_TravelAnalysis', null, 'NotVerify'),
-(1017, 'IsActive_TravelAnalysis', 1, null),
-(1018, 'Subscription_Guide', null, 'free'),
-(1019, 'Account_Guide', null, 'NotVerify'),
-(1020, 'IsActive_Guide', 1, null),
-(1021, 'Subscription_Shops', null, 'free'),
-(1022, 'Account_Shops', null, 'NotVerify'),
-(1023, 'IsActive_Shops', 1, null),
-(1024, 'Subscription_ShopDiscountBadge', null, 'free'),
-(1025, 'Account_ShopDiscountBadge', null, 'NotVerify'),
-(1026, 'IsActive_ShopDiscountBadge', 1, null),
-(1027, 'Subscription_Profile', null, 'free'),
-(1028, 'Account_Profile', null, 'NotVerify'),
-(1029, 'IsActive_Profile', 1, null),
-(1030, 'Subscription_Competition', null, 'free'),
-(1031, 'Account_Competition', null, 'NotVerify'),
-(1032, 'IsActive_Competition', 1, null),
-(1033, 'Subscription_Ranked', null, 'free'),
-(1034, 'Account_Ranked', null, 'Verify_1'),
-(1035, 'IsActive_Ranked', 1, null),
-(1036, 'Subscription_Inbox', null, 'free'),
-(1037, 'Account_Inbox', null, 'NotVerify'),
-(1038, 'IsActive_Inbox', 1, null),
-(1039, 'Subscription_ChatGame', null, 'free'),
-(1040, 'Account_ChatGame', null, 'NotVerify'),
-(1041, 'IsActive_ChatGame', 1, null),
-(1042, 'Subscription_ChatSend', null, 'pro'),
-(1043, 'Account_ChatSend', null, 'Verify_1'),
-(1044, 'IsActive_ChatSend', 1, null),
-(1045, 'Subscription_GamesView', null, 'free'),
-(1046, 'Account_GamesView', null, 'NotVerify'),
-(1047, 'IsActive_GamesView', 1, null),
-(1048, 'Subscription_Game', null, 'free'),
-(1049, 'Account_Game', null, 'NotVerify'),
-(1050, 'IsActive_Game', 1, null),
-(1051, 'Subscription_ProAvatars', null, 'pro'),
-(1052, 'Account_ProAvatars', null, 'NotVerify'),
-(1053, 'IsActive_ProAvatars', 1, null),
-(1054, 'Subscription_Wallet', null, 'free'),
-(1055, 'Account_Wallet', null, 'Verify_1'),
-(1056, 'IsActive_Wallet', 1, null),
-(1057, 'Subscription_WalletPay', null, 'free'),
-(1058, 'Account_WalletPay', null, 'Verify_1'),
-(1059, 'IsActive_WalletPay', 0, null),
-(1060, 'Subscription_InviteFriends', null, 'free'),
-(1061, 'Account_InviteFriends', null, 'Verify_1'),
-(1062, 'IsActive_InviteFriends', 1, null),
-(1063, 'Subscription_VerifyIdentity', null, 'pro'),
-(1064, 'Account_VerifyIdentity', null, 'NotVerify'),
-(1065, 'IsActive_VerifyIdentity', 1, null),
-(1066, 'Subscription_Missions', null, 'free'),
-(1067, 'Account_Missions', null, 'NotVerify'),
-(1068, 'IsActive_Missions', 1, null),
-(1069, 'Subscription_MissionChat', null, 'pro'),
-(1070, 'Account_MissionChat', null, 'Verify_1'),
-(1071, 'IsActive_MissionChat', 1, null),
-(1072, 'Subscription_MissionGame', null, 'pro'),
-(1073, 'Account_MissionGame', null, 'Verify_1'),
-(1074, 'IsActive_MissionGame', 1, null),
-(1075, 'Subscription_MissionWalletPay', null, 'free'),
-(1076, 'Account_MissionWalletPay', null, 'Verify_1'),
-(1077, 'IsActive_MissionWalletPay', 1, null),
-(1078, 'Subscription_MissionInviteSeller', null, 'free'),
-(1079, 'Account_MissionInviteSeller', null, 'Verify_1'),
-(1080, 'IsActive_MissionInviteSeller', 1, null),
-(1081, 'Subscription_MissionReportShop', null, 'free'),
-(1082, 'Account_MissionReportShop', null, 'Verify_1'),
-(1083, 'IsActive_MissionReportShop', 1, null),
-(1084, 'Subscription_RegisterVendor', null, 'free'),
-(1085, 'Account_RegisterVendor', null, 'Verify_2'),
-(1086, 'IsActive_RegisterVendor', 1, null),
-(1087, 'Subscription_VendorDiscount', null, 'free'),
-(1088, 'Account_VendorDiscount', null, 'Verify_2'),
-(1089, 'IsActive_VendorDiscount', 1, null),
-(1090, 'Subscription_RegisterShop', null, 'free'),
-(1091, 'Account_RegisterShop', null, 'Verify_3'),
-(1092, 'IsActive_RegisterShop', 1, null),
-(1093, 'Subscription_ShopDiscount', null, 'free'),
-(1094, 'Account_ShopDiscount', null, 'Verify_3'),
-(1095, 'IsActive_ShopDiscount', 1, null),
-(1096, 'Subscription_Survey', null, 'free'),
-(1097, 'Account_Survey', null, 'NotVerify'),
-(1098, 'IsActive_Survey', 1, null),
-(1099, 'Subscription_Feedback', null, 'free'),
-(1100, 'Account_Feedback', null, 'NotVerify'),
-(1101, 'IsActive_Feedback', 1, null),
-(1102, 'Subscription_Settings', null, 'free'),
-(1103, 'Account_Settings', null, 'NotVerify'),
-(1104, 'IsActive_Settings', 1, null),
-(1105, 'Subscription_Companions', null, 'free'),
-(1106, 'Account_Companions', null, 'NotVerify'),
-(1107, 'IsActive_Companions', 1, null),
-(1108, 'Subscription_LocalChat', null, 'pro'),
-(1109, 'Account_LocalChat', null, 'Verify_1'),
-(1110, 'IsActive_LocalChat', 1, null),
-(1111, 'Subscription_WhyMetromax', null, 'free'),
-(1112, 'Account_WhyMetromax', null, 'NotVerify'),
-(1113, 'IsActive_WhyMetromax', 1, null),
-(1114, 'Subscription_About', null, 'free'),
-(1115, 'Account_About', null, 'NotVerify'),
-(1116, 'IsActive_About', 1, null),
-(1117, 'Subscription_Admin', null, 'free'),
-(1118, 'Account_Admin', null, 'NotVerify'),
-(1119, 'IsActive_Admin', 1, null),
-(1120, 'Subscription_OnlineData', null, 'free'),
-(1121, 'Account_OnlineData', null, 'NotVerify'),
-(1122, 'IsActive_OnlineData', 1, null),
-(1123, 'Subscription_Medals', null, 'free'),
-(1124, 'Account_Medals', null, 'NotVerify'),
-(1125, 'IsActive_Medals', 1, null)) as defaults(id,key,flag,value)
-where not exists (
-    select 1 from public.all_section_isactive_subscription_account policy
-    where policy.section_key = substring(defaults.key from position('_' in defaults.key) + 1)
-)
-on conflict (name) do nothing;
+comment on table public.all_section_isactive_subscription_account is
+    'فعال بودن، اشتراک و احراز هر بخش';
+comment on column public.all_section_isactive_subscription_account.section_key is 'کلید بخش';
+comment on column public.all_section_isactive_subscription_account.is_active is 'فعال است';
+comment on column public.all_section_isactive_subscription_account.subscription is 'اشتراک لازم (رایگان یا پرو)';
+comment on column public.all_section_isactive_subscription_account.account is 'سطح احراز لازم';
+-- Bootstrap new sections only. Existing operator values stay; later deploys never recreate base_setting copies.
+insert into public.all_section_isactive_subscription_account(section_key,is_active,subscription,account) values
+('Live',true,'pro','NotVerify'),
+('Trip',true,'free','NotVerify'),
+('TripTracking',true,'pro','NotVerify'),
+('LiveTrains',true,'pro','NotVerify'),
+('FavouriteTrips',true,'pro','NotVerify'),
+('TravelAnalysis',true,'pro','NotVerify'),
+('Guide',true,'free','NotVerify'),
+('Shops',true,'free','NotVerify'),
+('ShopDiscountBadge',true,'free','NotVerify'),
+('Profile',true,'free','NotVerify'),
+('Competition',true,'free','NotVerify'),
+('Ranked',true,'free','Verify_1'),
+('Inbox',true,'free','NotVerify'),
+('ChatGame',true,'free','NotVerify'),
+('ChatSend',true,'pro','Verify_1'),
+('GamesView',true,'free','NotVerify'),
+('Game',true,'free','NotVerify'),
+('ProAvatars',true,'pro','NotVerify'),
+('Wallet',true,'free','Verify_1'),
+('WalletPay',false,'free','Verify_1'),
+('InviteFriends',true,'free','Verify_1'),
+('VerifyIdentity',true,'pro','NotVerify'),
+('Missions',true,'free','NotVerify'),
+('MissionChat',true,'pro','Verify_1'),
+('MissionGame',true,'pro','Verify_1'),
+('MissionWalletPay',true,'free','Verify_1'),
+('MissionInviteSeller',true,'free','Verify_1'),
+('MissionReportShop',true,'free','Verify_1'),
+('RegisterVendor',true,'free','Verify_2'),
+('VendorDiscount',true,'free','Verify_2'),
+('RegisterShop',true,'free','Verify_3'),
+('ShopDiscount',true,'free','Verify_3'),
+('Survey',true,'free','NotVerify'),
+('Feedback',true,'free','NotVerify'),
+('Settings',true,'free','NotVerify'),
+('Companions',true,'free','NotVerify'),
+('LocalChat',true,'pro','Verify_1'),
+('WhyMetromax',true,'free','NotVerify'),
+('About',true,'free','NotVerify'),
+('Admin',true,'free','NotVerify'),
+('OnlineData',true,'free','NotVerify'),
+('Medals',true,'free','NotVerify')
+on conflict (section_key) do nothing;
+delete from public.base_setting where name ~ '^(IsActive|Subscription|Account)_';
 -- End feature settings migration
 create table if not exists public.app_release (
     version_code integer primary key, version_name text not null, url text, checksum_sha256 text, notes text,
@@ -1181,13 +1100,6 @@ language sql stable security definer set search_path = '' as $$
     ) $$;
 revoke all on function public.is_pro(bigint) from public, anon, authenticated;
 
-insert into public.all_section_isactive_subscription_account
-select substring(a.name from 10), a.int_value=1, s.text_value, k.text_value
-from public.base_setting a
-join public.base_setting s on s.name='Subscription_'||substring(a.name from 10)
-join public.base_setting k on k.name='Account_'||substring(a.name from 10)
-where left(a.name,9)='IsActive_'
-on conflict do nothing;
 
 create table if not exists public."Detail_Subscription_Section_Info" (
     plan_id text primary key,
@@ -1217,16 +1129,8 @@ alter table public.all_section_isactive_subscription_account enable row level se
 alter table public."Detail_Subscription_Section_Info" enable row level security;
 revoke all on public.all_section_isactive_subscription_account, public."Detail_Subscription_Section_Info" from public, anon, authenticated;
 
-create or replace function public.mirror_legacy_section_policy() returns trigger
-language plpgsql set search_path='' as $$
-begin
-    update public.base_setting set int_value=new.is_active::integer where name='IsActive_'||new.section_key;
-    update public.base_setting set text_value=new.subscription where name='Subscription_'||new.section_key;
-    update public.base_setting set text_value=new.account where name='Account_'||new.section_key;
-    return new;
-end $$;
-create or replace trigger mirror_legacy_section_policy after insert or update
-on public.all_section_isactive_subscription_account for each row execute function public.mirror_legacy_section_policy();
+drop trigger if exists mirror_legacy_section_policy on public.all_section_isactive_subscription_account;
+drop function if exists public.mirror_legacy_section_policy();
 
 create or replace function public.app_settings_snapshot() returns jsonb
 language sql stable security definer set search_path='' as $$

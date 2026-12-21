@@ -64,6 +64,8 @@ underground; offline more than `entitlement_recheck_days` (30) days → ask the 
 |---|---|---|---|
 | simple routing, station guide and stories, shops view, profile, inbox, missions view, chat/game viewing, duel games, feedback, settings | live map and station detection, tracking and alarm, live trains, my-trips analysis, Pro avatars, favourite trips | wallet and pay (1), invites (1, both sides), points/competition/medals ranking (1), report a new shop (1), vendor (2), shop (3) | chat send, online game/quiz, chat and game missions |
 
+Each section's live switch, Pro need and verification level is the row in `all_section_isactive_subscription_account`.
+
 Admin = its own edition (as today); each admin to sign in personally with a role (roles/permissions tables ready).
 
 ## 5. Invites (`redeem_invite`)
@@ -118,9 +120,13 @@ Existing tables stay (design name → table): Line → `metro_lines`, Station �
 RouteStop → `direction_stops`, TrackShape → `track_points` / `map_track_bends`, timetable → `timetable_patterns` /
 `timetable_pattern_stops` / `timetable_trips` / `line_timings`, cells → `signal_station_map` /
 `neighbour_signal_station_map`, survey uploads → `phone_uploads`. New: `city`, `station_facility`, `place`,
-`station_story`, `holiday`, `service_notice`, `base_setting`, `app_release`, `announcement`, `data_version`.
+`station_story`, `holiday`, `service_notice`, `base_setting`, `all_section_isactive_subscription_account`,
+`app_release`, `announcement`, `data_version`.
 - `base_setting`: one row per setting (`setting_id`, `name`, `description`, `int_value`, `text_value`, `updated_at`);
   the app ignores unknown names and uses its own default for a missing row.
+- Section access lives only in `all_section_isactive_subscription_account` (`section_key`, `is_active`, `subscription`,
+  `account`). `app_settings_snapshot` sends those rows as `sections`; `feature_allowed` reads the same table.
+  Copies named `IsActive_*` / `Subscription_*` / `Account_*` are not kept in `base_setting`.
 - Datasets `network`, `timetable`, `cells`, `content`, `settings`; each replaced whole, only when its version changed,
   signed bundle checked before swapping (bundle download **deferred**); all cities ship inside the app; updates on
   mobile data without asking.
@@ -139,14 +145,14 @@ Not on the phone: wallet, transactions, documents, full mobile/national code, se
 > **وضعیت تاریخی نسخهٔ ۱.۱.۹۰** · توقف پس از ده شکست مربوط به [صف قدیمی](REVIEW_legacy_queue.md) بود. برای نسخهٔ ۱.۱.۱۴۸ [قرارداد v2](REVIEW_13_FIXES.md) و [تفاوت مرجع Debug و Release](../obsidian-vault/MetroMax.md) را ببینید. بررسی پیشین سرور تأیید نصب مهاجرت‌های بعدی نیست.
 
 Done: server v2 applied and self-checked (`apply_schema_v2.py --check`, 55 checks); access model of §4
-(`profile/AccessPolicy.kt`); wallet top-up merged; `base_setting` client (min version, maintenance, chat/games/wallet
-switches, `chat_online`/`shops_online`); outbox with rides sent to `submit_rides` (each ride on its own: a bad one is
+(`profile/AccessPolicy.kt`); wallet top-up merged; `base_setting` client (min version, maintenance,
+`chat_online`/`shops_online`) and section switches from the snapshot's `sections`; outbox with rides sent to `submit_rides` (each ride on its own: a bad one is
 refused alone, an item failing 10 times is parked); app lock (reuses rememberDeviceAuth).
 - **Server:** one guest per phone and edition (§3), idle guests removed nightly (pg_cron `remove-idle-guests`), odd rides
   kept with their doubt (§9), points exchanged on the server (`points_to_pro`). The first design's 20 functions and
   its 2 cron jobs were removed (`drop_old_objects.py`, Dec 2026); its metro-data tables stay (pipeline, admin uploads).
 - **Kept in sync without the person doing anything:** every sync (start, app to the front, after a ride, every 6 h)
-  fetches `base_setting`, sends the outbox, reads `app_me` (points, medals, rank, verification level, raised into the
+  fetches `app_settings_snapshot` (`base_setting` and `sections` from `all_section_isactive_subscription_account`), sends the outbox, reads `app_me` (points, medals, rank, verification level, raised into the
   profile) and the signed subscription, and stages newer metro data, which takes effect at the next start.
 - **Phone encryption:** `journal`, `history` (= the design's `user.db`), `outbox` and `shops` databases are SQLCipher
   (`data/crypto/EncryptedDatabases.kt`, key sealed by `SecretBox`); an existing plain file is converted at first open,

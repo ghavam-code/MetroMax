@@ -36,10 +36,10 @@ class OnlineTest {
     fun featureRowsAreIndependentAndIncompletePoliciesStayClosed() {
         val game = ir.metromax.profile.Feature.GAMES_PLAY
         val rows = BaseSettings.parse(
-            """[{"name":"Subscription_Game","text_value":"pro"},
-            {"name":"Account_Game","text_value":"Verify_3"},{"name":"IsActive_Game","int_value":1},
-            {"name":"Account_ChatGame","text_value":"NotVerify"},
-            {"name":"pro_for_all","int_value":1},{"name":"Skipping_pro_and_enable_pro_for_all","int_value":0}]"""
+            """{"settings":[{"name":"pro_for_all","int_value":1},{"name":"Skipping_pro_and_enable_pro_for_all","int_value":0}],
+            "sections":[{"section_key":"Game","is_active":true,"subscription":"pro","account":"Verify_3"}],
+            "plans":[{"plan_id":"one","duration_months":1,"price_toman":50000,"purchase_discount_percent":0,
+                     "renewal_discount_percent":0,"is_active":true}]}"""
         )
         assertEquals(ir.metromax.profile.Need.PRO_KYC3, rows.rules[game])
         assertNull(rows.rules[ir.metromax.profile.Feature.CHAT_VIEW])

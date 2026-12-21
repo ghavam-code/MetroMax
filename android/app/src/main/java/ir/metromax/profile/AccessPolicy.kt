@@ -73,7 +73,7 @@ enum class Feature(val group: String, val need: Need) {
     ONLINE_DATA("APP", NONE),
     MEDALS("PEOPLE", NONE);
 
-    /** Stable suffix shared with the public settings table. */
+    /** Stable suffix shared with `all_section_isactive_subscription_account.section_key`. */
     val setting: String
         get() = when (this) {
             GAMES_PLAY -> "Game"
