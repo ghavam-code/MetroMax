@@ -1,271 +1,153 @@
 package ir.metromax.ui.live
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Route
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.model.MetroNetwork
-import ir.metromax.model.MotionState
 import ir.metromax.tracking.contract.TrackingState
-import ir.metromax.ui.components.LineBadges
 import ir.metromax.ui.components.withFont
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.BoardInk
-import ir.metromax.ui.theme.BoardInkSoft
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
-import ir.metromax.util.format.percent
 import ir.metromax.util.format.persianDigits
 
-/**
- * The station sign: where you are, in large type on a dark board (as in the stations),
- * with the line's colour as a stripe, the previous and next stops, and the live status.
- * The trip action opens the trip page, where the passenger can review or cancel it.
- */
-@OptIn(ExperimentalLayoutApi::class)
+private val DRAG_DISTANCE = 16.dp
+private val PAIR_WIDTH = 260.dp
+
+/** Keep the next stop visible even when the passenger makes room for the map. */
 @Composable
-fun StationBoard(
-    state: TrackingState, network: MetroNetwork, onStart: () -> Unit,
-    /** Over the full-screen map: smaller type, no status pills, a little see-through. */
-    compact: Boolean = false,
-    onCollapse: () -> Unit,
+internal fun StationBoard(
+    state: TrackingState,
+    network: MetroNetwork,
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    onManage: () -> Unit,
 ) {
     val estimate = state.estimate
     val station = estimate.stationId?.let { network.stationById[it] }
+    val current = station?.nameFa ?: stringResource(R.string.live_searching)
+    val next = estimate.nextStationId?.let { network.stationById[it]?.nameFa }
+    val previous = estimate.previousStationId?.let { network.stationById[it]?.nameFa }
     val lines = station?.let { network.linesOf(it.id) }.orEmpty()
-    // At an interchange the colour of the line we are on (its platform), not just the first line.
     val line = lines.firstOrNull { it.id == estimate.lineId } ?: lines.firstOrNull()
     val stripe = line?.let { lineColor(it.color) } ?: MetroYellow
-
+    val action = stringResource(if (open) R.string.live_fold else R.string.live_unfold)
+    val threshold = with(LocalDensity.current) { DRAG_DISTANCE.toPx() }
+    var distance by remember { mutableFloatStateOf(0f) }
+    val drag = Modifier.draggable(
+        state = rememberDraggableState { distance += it },
+        orientation = Orientation.Vertical,
+        onDragStarted = { distance = 0f },
+        onDragStopped = {
+            if (distance > threshold) onOpenChange(true)
+            if (distance < -threshold) onOpenChange(false)
+        }
+    )
     Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(if (compact) BoardBg.copy(alpha = 0.94f) else BoardBg),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+            .background(BoardBg.copy(alpha = 0.98f))
+            .then(if (open) Modifier else drag)
+            .clickable(onClickLabel = action) { onOpenChange(!open) }
     ) {
-        Box(Modifier
-            .fillMaxWidth()
-            .height(if (compact) 5.dp else 8.dp)
-            .background(stripe))
-        Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 8.dp else 14.dp)) {
-            // Wraps to a second row when the font is large or the screen narrow, instead of squeezing the label.
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
+        Box(Modifier.fillMaxWidth().height(3.dp).background(stripe))
+        if (!open) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    stringResource(R.string.current_station),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = OnBoardMuted,
-                    modifier = Modifier.weight(1f)
-                )
-                FoldButton(onCollapse)
-                if (lines.isNotEmpty()) LineBadges(lines, 26)
-                Button(
-                    onClick = onStart,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = TripButtonGreen,
-                        contentColor = BoardInk
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.heightIn(min = 36.dp),
-                ) {
-                    Text(stringResource(R.string.tab_trip))
+                Text(current, Modifier.weight(1f), color = OnBoard, style = MaterialTheme.typography.titleSmall)
+                if (next != null) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = BoardAccent)
+                    Text(next, Modifier.weight(1f), color = OnBoard, style = MaterialTheme.typography.titleSmall)
                 }
+                Icon(Icons.Default.ExpandMore, null, tint = OnBoardMuted)
             }
-            BrtStopLine(state, network)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = station?.nameFa ?: stringResource(R.string.live_searching),
-                style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
-                color = if (station != null) OnBoard else OnBoardMuted,
-                // A station's name is never cut short: long ones wrap as far as they need.
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Start,
-            )
-            station?.nameEn?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnBoardMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+        } else {
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp)) {
+                StationHeading(current, onManage)
+                BrtStopLine(state, network)
+                if (previous != null || next != null) Neighbours(previous, next)
             }
-
-            val previous = estimate.previousStationId?.let { network.stationById[it] }
-            val next = estimate.nextStationId?.let { network.stationById[it] }
-            if (previous != null || next != null) {
-                Spacer(Modifier.height(12.dp))
-                BoxWithConstraints {
-                    // Side by side with an arrow while each half has room; else one under the other, full names.
-                    if (maxWidth / 2 >= 150.dp.withFont()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            StopLabel(
-                                stringResource(R.string.previous_station),
-                                previous?.nameFa,
-                                Modifier.weight(1f),
-                                TextAlign.Start
-                            )
-                            // Points the way of travel (mirrored for right-to-left).
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowForward,
-                                null,
-                                tint = stripe,
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                            )
-                            StopLabel(
-                                stringResource(R.string.next_station),
-                                next?.nameFa,
-                                Modifier.weight(1f),
-                                TextAlign.End
-                            )
-                        }
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StopLabel(
-                                stringResource(R.string.previous_station),
-                                previous?.nameFa,
-                                Modifier.fillMaxWidth(),
-                                TextAlign.Start
-                            )
-                            StopLabel(
-                                stringResource(R.string.next_station),
-                                next?.nameFa,
-                                Modifier.fillMaxWidth(),
-                                TextAlign.Start
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (compact) return@Column
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(BoardInkSoft)) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(estimate.probability.toFloat().coerceIn(0f, 1f))
-                        .height(4.dp)
-                        .background(MetroYellow)
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                val (trainText, trainColor) = when (estimate.motion) {
-                    MotionState.STILL -> R.string.motion_train_still to Color(0xFF66BB6A)
-                    MotionState.MOVING -> R.string.motion_train_moving to MetroYellow
-                    MotionState.UNKNOWN -> R.string.motion_train_unknown to OnBoardMuted
-                }
-                // Standing/moving means the train: only once a station is known (not on the street).
-                if (station != null) {
-                    StatusPill(stringResource(trainText), dot = trainColor)
-                    StatusPill(stringResource(R.string.confidence, percent(estimate.probability)))
-                }
-            }
-
-            if (station == null && estimate.candidates.isNotEmpty() && estimate.candidates[0].probability > 0.05) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    stringResource(R.string.candidates) + " " + estimate.candidates.mapNotNull { c ->
-                        network.stationById[c.stationId]?.let { "${it.nameFa} ${percent(c.probability)}" }
-                    }.joinToString(" • "),
-                    style = MaterialTheme.typography.bodySmall, color = OnBoardMuted,
-                )
+            // Limit drag capture to the grip so long station names and trip details can still scroll.
+            Box(Modifier.align(Alignment.CenterHorizontally).width(104.dp).height(20.dp).then(drag),
+                contentAlignment = Alignment.Center) {
+                Box(Modifier.size(36.dp, 4.dp).background(OnBoardMuted.copy(alpha = 0.55f), CircleShape))
             }
         }
     }
 }
 
-private val TripButtonGreen = Color(0xFF86EFAC)
-
+/** Move the action to its own row before it can crowd out a long station name. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StopLabel(label: String, name: String?, modifier: Modifier, align: TextAlign) {
+private fun StationHeading(current: String, onManage: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked = maxWidth < PAIR_WIDTH.withFont()
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(current, if (stacked) Modifier.fillMaxWidth() else Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge, color = OnBoard)
+            Button(
+                onClick = onManage,
+                colors = ButtonDefaults.buttonColors(containerColor = MetroYellow, contentColor = BoardInk),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Icon(Icons.Default.Route, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.live_manage))
+            }
+        }
+    }
+}
+
+/** Show only known neighbours and give each the full width at large font sizes. */
+@Composable
+private fun Neighbours(previous: String?, next: String?) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (previous != null && next != null && maxWidth >= PAIR_WIDTH.withFont()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StopLabel(previous, false, Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null,
+                    Modifier.padding(horizontal = 8.dp).size(18.dp), tint = BoardAccent)
+                StopLabel(next, true, Modifier.weight(1f))
+            }
+        } else Column {
+            previous?.let { StopLabel(it, false) }
+            next?.let { StopLabel(it, true) }
+        }
+    }
+}
+
+/** The upcoming station has stronger contrast than the one left behind. */
+@Composable
+private fun StopLabel(name: String, next: Boolean, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = OnBoardMuted,
-            textAlign = align,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Text(
-            name ?: "—",
-            style = MaterialTheme.typography.titleMedium,
-            color = OnBoard,
-            textAlign = align,
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Composable
-private fun StatusPill(text: String, dot: Color? = null, icon: ImageVector? = null) {
-    Row(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(BoardInkSoft)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (dot != null) {
-            Box(Modifier
-                .size(8.dp)
-                .background(dot, CircleShape))
-            Spacer(Modifier.width(6.dp))
-        }
-        if (icon != null) {
-            Icon(icon, null, tint = OnBoard, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(4.dp))
-        }
-        Text(text, style = MaterialTheme.typography.labelMedium, color = OnBoard)
+        Text(stringResource(if (next) R.string.next_station else R.string.previous_station),
+            style = MaterialTheme.typography.labelSmall, color = OnBoardMuted)
+        Text(name, style = MaterialTheme.typography.titleSmall, color = if (next) OnBoard else OnBoardMuted)
     }
 }
 
@@ -281,18 +163,6 @@ private fun BrtStopLine(state: TrackingState, network: MetroNetwork) {
             style = MaterialTheme.typography.labelMedium,
             color = OnBoardMuted,
             modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-/** The arrow that folds the board away (it opens again from the small button left in its place). */
-@Composable
-private fun FoldButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(
-            Icons.Default.ExpandLess,
-            stringResource(R.string.live_toggle_info),
-            tint = OnBoardMuted
         )
     }
 }

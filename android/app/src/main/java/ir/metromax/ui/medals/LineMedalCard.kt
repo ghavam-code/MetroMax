@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,15 +39,11 @@ import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.history.LineCollection
 import ir.metromax.model.Station
-import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.ui.theme.lineInk
 import ir.metromax.util.format.persianDigits
 
-/**
- * One line's medal, large: lit once earned, with a bar in the line's colour that fills station by station. Opened, it
- * shows every station of the line in running order: those ridden to filled, those left outlined.
- */
+/** Keep the artwork beside the line name so progress and station details have the full row. */
 @Composable
 internal fun LineMedalCard(
     line: LineCollection,
@@ -58,51 +53,49 @@ internal fun LineMedalCard(
 ) {
     var open by rememberSaveable(line.line.id) { mutableStateOf(initiallyOpen) }
     val color = lineColor(line.line.color)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        MedalImage(line, earned, MEDAL_SIZE, Modifier.clickable { open = !open })
-        Text(
-            line.line.nameFa,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center
-        )
-        if (earned) {
-            Text(
-                stringResource(R.string.collection_badge_earned),
-                style = MaterialTheme.typography.titleSmall,
-                color = MetroYellow
+    val action = stringResource(if (open) R.string.medal_hide_stations else R.string.medal_show_stations)
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().clickable(onClickLabel = action) { open = !open }
+                .padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MedalImage(line, earned, MEDAL_SIZE)
+                Column(Modifier.weight(1f)) {
+                    Text(line.line.nameFa, style = MaterialTheme.typography.titleMedium)
+                    if (earned) Text(
+                        stringResource(R.string.collection_badge_earned),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(action, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            LinearProgressIndicator(
+                progress = { line.percent / 100f },
+                color = color,
+                trackColor = MaterialTheme.colorScheme.outlineVariant,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
             )
-        }
-        Spacer(Modifier.height(8.dp))
-        LinearProgressIndicator(
-            progress = { line.percent / 100f },
-            color = color,
-            trackColor = MaterialTheme.colorScheme.outlineVariant,
-            gapSize = 0.dp,
-            drawStopIndicator = {},
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(10.dp)
-                .clip(CircleShape),
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            stringResource(
-                R.string.medal_progress,
-                persianDigits(line.stamped.size),
-                persianDigits(line.stationIds.size - line.stamped.size),
-                persianDigits(line.percent)
-            ),
-            style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
-        )
-        TextButton(onClick = { open = !open }) {
-            Text(stringResource(if (open) R.string.medal_hide_stations else R.string.medal_show_stations))
-            Spacer(Modifier.width(4.dp))
-            Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+            Text(
+                stringResource(
+                    R.string.medal_progress,
+                    persianDigits(line.stamped.size),
+                    persianDigits(line.stationIds.size - line.stamped.size),
+                    persianDigits(line.percent)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         if (open) Stamps(line, stations)
     }
@@ -156,5 +149,5 @@ private fun Stamps(c: LineCollection, stations: Map<Int, Station>) {
     }
 }
 
-/** The art is 288 px, a little less than this on a dense screen: much larger and it would blur. */
-private val MEDAL_SIZE = 180.dp
+/** Leave room beside the artwork for the line name on narrow screens. */
+private val MEDAL_SIZE = 64.dp

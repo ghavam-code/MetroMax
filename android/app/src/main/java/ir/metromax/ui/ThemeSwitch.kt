@@ -55,7 +55,7 @@ internal fun ThemeSwitch(current: ThemeMode, onChoose: (ThemeMode, Offset) -> Un
             .padding(4.dp)
             .selectableGroup()
     ) {
-        listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM).forEach { mode ->
+        listOf(ThemeMode.LIGHT, ThemeMode.SYSTEM, ThemeMode.DARK).forEach { mode ->
             val selected = mode == current
             var center by remember { mutableStateOf(Offset.Zero) }
             val emphasis by animateFloatAsState(

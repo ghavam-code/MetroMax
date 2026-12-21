@@ -53,9 +53,17 @@ class GuestRouteTest {
                     Box(Modifier.height(320.dp)) { LiveScreen(vm) }
                 }
             }
-            val toggle = app.getString(R.string.live_toggle_info)
-            rule.waitUntil(20_000) { rule.onAllNodesWithContentDescription(toggle).fetchSemanticsNodes().isNotEmpty() }
-            rule.onAllNodesWithContentDescription(toggle).onLast().performClick()
+            val toggle = app.getString(R.string.live_trip_details)
+            rule.waitUntil(20_000) { rule.onAllNodesWithText(toggle).fetchSemanticsNodes().isNotEmpty() }
+            val manage = app.getString(R.string.live_manage)
+            rule.onNodeWithText(manage).assertIsDisplayed()
+            rule.onNodeWithText(start.nameFa).performTouchInput {
+                swipe(bottomCenter, topCenter)
+            }
+            rule.onNodeWithText(manage).assertDoesNotExist()
+            rule.onNodeWithText(start.nameFa).performTouchInput { swipeDown() }
+            rule.onNodeWithText(manage).assertIsDisplayed()
+            rule.onNodeWithText(toggle).performClick()
             rule.onNodeWithText(app.getString(R.string.trip_cancel)).performScrollTo().assertIsDisplayed()
             rule.onNodeWithText("صادقیه", substring = true).performScrollTo().assertIsDisplayed()
             rule.onAllNodesWithText("علم و صنعت", substring = true).onLast().assertIsDisplayed()

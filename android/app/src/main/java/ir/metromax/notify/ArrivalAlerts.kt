@@ -108,6 +108,7 @@ class ArrivalAlerts(
                 context.getString(R.string.near_text),
                 settings,
                 Notifications.ID_NEAR,
+                important = true,
                 sound = settings.alarmSound,
                 volumePercent = settings.alarmVolume,
                 vibrate = settings.alarmVibrate,
@@ -171,17 +172,20 @@ class ArrivalAlerts(
         text: String,
         settings: AppSettings,
         id: Int,
+        important: Boolean = false,
         sound: Boolean = settings.arrivalSound,
         volumePercent: Int = settings.arrivalVolume,
         vibrate: Boolean = settings.arrivalVibrate,
         soundUri: String? = settings.arrivalSoundUri,
     ) {
-        if (settings.arrivalHeadsUp && canNotify()) {
+        val show = RideNotices.showNear(important, settings.arrivalHeadsUp,
+            settings.alarmNotify, settings.alarmFullScreen)
+        if (show && canNotify()) {
             Notifications.post(
                 context, id,
                 Notifications.builder(
                     context,
-                    Notifications.CHANNEL_ARRIVAL,
+                    if (important) Notifications.CHANNEL_APPROACH else Notifications.CHANNEL_ARRIVAL,
                     title,
                     text,
                     timeoutMs = HEADS_UP_TIMEOUT_MS,
@@ -191,7 +195,7 @@ class ArrivalAlerts(
         }
         if (vibrate) Haptics.vibrate(context, Haptics.SHORT)
         if (sound) chime(soundUri, volumePercent)
-        if (settings.arrivalHeadsUp) overlay.show(
+        if (show) overlay.show(
             title, text, lineColors(network, stationId),
             badge = if (network.isBrtStation(stationId)) BRT_BADGE else null
         )

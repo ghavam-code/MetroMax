@@ -6,17 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import ir.metromax.R
 import ir.metromax.online.*
-import ir.metromax.ui.components.SectionCard
 import kotlinx.coroutines.launch
-
-/** Password changes require fresh proof of ownership. Keep secrets out of saved instance state. */
-@Composable
-internal fun AccountActions(submit: Submit, open: () -> Unit, onLeft: () -> Unit = {}) {
-    SectionCard(stringResource(R.string.profile_security)) {
-        DeviceUnlock(open)
-        SessionActions(submit, onLeft)
-    }
-}
 
 /** Confirm sign-out before invalidating this device. */
 @Composable
@@ -41,6 +31,8 @@ internal fun SessionActions(submit: Submit, onLeft: () -> Unit = {}) {
                 }
                 finally { busy = false }
             }
-        }, enabled = !busy) { Text(stringResource(R.string.profile_sign_out)) }
+        }, enabled = !busy, colors = ButtonDefaults.textButtonColors(
+            contentColor = MaterialTheme.colorScheme.error
+        )) { Text(stringResource(R.string.profile_sign_out)) }
     }
 }

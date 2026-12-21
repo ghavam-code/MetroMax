@@ -225,7 +225,8 @@ private fun MainUi(vm: MainViewModel) {
                 inboxUnread,
                 access,
                 theme,
-                themeReveal.choose
+                themeReveal.choose,
+                drawerOpen = drawer.isOpen
             ) { s ->
                 if (s.key == SectionKeys.SHOPS) {
                     nav.openShopId = null

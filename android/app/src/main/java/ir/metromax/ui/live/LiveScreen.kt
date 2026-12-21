@@ -12,18 +12,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AlarmOff
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -181,21 +181,11 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                         }
                     }
                 }
-                // Folded: only a small button to open the board again (open, its fold arrow is on the board itself).
-                if (state.trackingOn && network != null && !infoOpen) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        SmallFloatingActionButton(onClick = { infoOpen = true }) {
-                            Icon(Icons.Default.ExpandMore, stringResource(R.string.live_toggle_info))
-                        }
-                    }
-                }
-                if (state.trackingOn && network != null && infoOpen) {
-                    StationBoard(
-                        state, network, onStart = onOpenTrip, compact = true,
-                        onCollapse = { infoOpen = false })
+                if (state.trackingOn && network != null) {
+                    StationBoard(state, network, infoOpen, { infoOpen = it }, onOpenTrip)
                     // No questions while tracking: the station is shown here and notified, never asked.
-                    state.estimate.trip?.takeIf { state.trackingOn }?.let { trip ->
-                        ir.metromax.ui.trip.BoardingHint(network, trip)?.let { route ->
+                    state.estimate.trip?.let { trip ->
+                        if (infoOpen) ir.metromax.ui.trip.BoardingHint(network, trip)?.let { route ->
                             val originId = trip.plan.first().stationId
                             val now by ir.metromax.ui.components.rememberNow(15_000)
                             val days = ir.metromax.schedule.ServiceDays.at(now)
@@ -227,7 +217,10 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                                     trip.plan.subList(1, i + 1)
                                         .count { network.isStop(it.lineId, it.stationId) }
                                 }
-                            TransferCard(t, network, here, until, walking = state.walk.walking)
+                            TransferCard(
+                                t, network, here, until, walking = state.walk.walking,
+                                summary = !infoOpen && !here
+                            )
                         }
                     }
                 }
@@ -284,11 +277,21 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
             }
         }
         if (hasPanel) {
-            // After the sheet, so it is drawn above it: the same button opens and closes it.
-            SmallFloatingActionButton(
+            Surface(
                 onClick = { expanded = !sheetOpen },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
-            ) { Icon(if (sheetOpen) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp, stringResource(R.string.live_toggle_info)) }
+                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).widthIn(max = 200.dp),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 3.dp
+            ) {
+                Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (sheetOpen) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp, null)
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(if (sheetOpen) R.string.live_close_details else R.string.live_trip_details),
+                        style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }

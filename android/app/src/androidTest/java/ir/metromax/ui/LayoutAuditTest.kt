@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +66,11 @@ import ir.metromax.planner.SavedPlace
 import ir.metromax.profile.Access
 import ir.metromax.profile.Need
 import ir.metromax.profile.Profile
+import ir.metromax.profile.Ranks
+import ir.metromax.profile.access
+import ir.metromax.ui.profile.ProfileDashboard
+import ir.metromax.ui.profile.ProfileHeader
+import ir.metromax.ui.wallet.WalletShortcut
 import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.ui.components.LocalReducedMotion
@@ -140,6 +146,7 @@ class LayoutAuditTest {
         val runCases = cases.filterIndexed { i, _ -> caseFilter == null || i in caseFilter }
         val screens = allScreens().filter { only == null || it.key in only }
         val shots = args.getString("shots") != "false"
+        val theme = if (args.getString("theme") == "light") ThemeMode.LIGHT else ThemeMode.DARK
         var case by mutableStateOf(runCases.first())
         var current by mutableStateOf(screens.first())
         rule.setContent {
@@ -153,7 +160,7 @@ class LayoutAuditTest {
                                 )
                             ),
                 ) {
-                    MetroTheme(ThemeMode.DARK) {
+                    MetroTheme(theme) {
                         CompositionLocalProvider(LocalReducedMotion provides true) {
                             Surface(
                                 Modifier.fillMaxSize(),
@@ -332,6 +339,11 @@ class LayoutAuditTest {
     }
 
     private fun allScreens(): List<Screen> {
+        // Use the same long name and two-digit subscription on both surfaces, without changing the account.
+        val passenger = Profile(
+            firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد",
+            proUntil = System.currentTimeMillis() + java.util.concurrent.TimeUnit.DAYS.toMillis(31)
+        ).withServerKyc(1)
         val longText =
             "مترومکس برای این کار باید در پس‌زمینه کار کند؛ اگر گوشی آن را ببندد، رسیدن به ایستگاه مقصد را خبر نمی‌دهد."
         return AppSections.map { s ->
@@ -350,14 +362,28 @@ class LayoutAuditTest {
                 val nav =
                     remember { AppNav(SectionKeys.TRIP) }; sectionOf(SectionKeys.TRIP).content(nav)
             },
+            // A clean emulator opens sign-in. Exercise the dashboard without changing the account.
+            Screen("profile_dashboard", true) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ProfileHeader(
+                        passenger,
+                        Ranks.progress(0)
+                    ) {}
+                    WalletShortcut(onOpen = {})
+                    ProfileDashboard({}, {}, {}, {}) {}
+                }
+            },
             Screen("_menu", false) {
                 MenuSheet(
                     AppSections.first(),
-                    Profile(firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد"),
+                    passenger,
                     admin = true,
                     unread = 12,
                     inboxUnread = 3,
-                    access = Access.NONE
+                    access = passenger.access()
                 ) {}
             },
             Screen("_locked", true) { LockedSection(Need.PRO_KYC1, Access.NONE) {} },
