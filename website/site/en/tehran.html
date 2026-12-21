@@ -1,8 +1,51 @@
 <!DOCTYPE html>
-
 <html dir="ltr" lang="en">
 <head>
 <meta charset="utf-8"/>
+<!-- asset-boot -->
+<script>
+(function () {
+  var version = "20261221-1";
+  window.METROMAX_ASSET_VERSION = version;
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  var worker = navigator.serviceWorker.controller;
+  var stale = worker && worker.scriptURL.indexOf("v=" + version) === -1;
+  function register() {
+    navigator.serviceWorker.register("/sw.js?v=" + version, {updateViaCache: "none"})
+      .catch(function () { console.warn("MetroMax offline registration failed"); });
+  }
+  if (!stale) { register(); return; }
+  var flag = "metromax-asset-reload";
+  try {
+    if (sessionStorage.getItem(flag) === version) { register(); return; }
+    sessionStorage.setItem(flag, version);
+  } catch (error) { console.warn("MetroMax asset reload flag:", error); }
+  Promise.all([
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+    }),
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key.indexOf("metromax-site-") === 0;
+      }).map(function (key) { return caches.delete(key); }));
+    })
+  ]).then(function () { location.reload(); }).catch(function () { register(); });
+})();
+</script>
+<!-- /asset-boot -->
+<meta name="theme-color" content="#102641">
+<script>
+  (function () {
+    var theme;
+    try { theme = localStorage.getItem("metromax-theme"); } catch (error) { console.warn("MetroMax theme preference:", error); }
+    if (theme !== "light" && theme !== "dark") {
+      theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f4faff" : "#102641";
+  })();
+</script>
+
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Tehran Metro Map, Lines and Interchanges | MetroMax</title>
 <meta content="Explore Tehran metro lines and selected stations. Follow the route from Azadi Stadium to Tajrish via Sadeghieh and Imam Khomeini." name="description"/>
@@ -14,43 +57,96 @@
 <meta content="en_US" property="og:locale"/>
 <meta content="https://metromaxiran.ir/assets/img/tehran-day.jpg" property="og:image"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "MetroMax", "item": "https://metromaxiran.ir/en/index.html"}, {"@type": "ListItem", "position": 2, "name": "Cities", "item": "https://metromaxiran.ir/en/cities.html"}, {"@type": "ListItem", "position": 3, "name": "Tehran", "item": "https://metromaxiran.ir/en/tehran.html"}]}</script>
-<link href="/assets/img/favicon.svg" rel="icon"/>
-<link href="/assets/css/guides.css" rel="stylesheet"/>
-<link rel="stylesheet" href="/assets/css/languages.css">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=20261221-1">
+<link href="/assets/img/favicon.svg?v=20261221-1" rel="icon"/>
+<link rel="stylesheet" href="/assets/css/style.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/presentation.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/city.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/languages.css?v=20261221-1">
 <link rel="alternate" hreflang="fa" href="https://metromaxiran.ir/tehran.html">
 <link rel="alternate" hreflang="en" href="https://metromaxiran.ir/en/tehran.html">
 <link rel="alternate" hreflang="x-default" href="https://metromaxiran.ir/tehran.html">
+<link rel="manifest" href="/manifest.webmanifest?v=20261221-1">
+<script defer src="/assets/js/offline.js?v=20261221-1"></script>
 </head>
-<body>
-<header><div><a class="brand" href="/en/index.html"><img alt="" height="38" src="/assets/img/favicon.svg" width="38"/>MetroMax</a>
-<a class="language" lang="fa" hreflang="fa" href="/tehran.html">فارسی</a>
-    <a class="cta" href="/en/index.html#get">Get Android app ↓</a></div></header>
+<body class="city-page" data-city="tehran">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="train" viewBox="0 0 24 24"><path d="M12,2C8,2 4,2.5 4,6v9.5C4,17.43 5.57,19 7.5,19L6,20.5v0.5h2l2,-2h4l2,2h2v-0.5L16.5,19c1.93,0 3.5,-1.57 3.5,-3.5V6C20,2.5 16,2 12,2zM7.5,17C6.67,17 6,16.33 6,15.5S6.67,14 7.5,14 9,14.67 9,15.5 8.33,17 7.5,17zM11,10H6V6h5V10zM16.5,17c-0.83,0 -1.5,-0.67 -1.5,-1.5s0.67,-1.5 1.5,-1.5 1.5,0.67 1.5,1.5S17.33,17 16.5,17zM18,10h-5V6h5V10z"/></symbol></svg>
+<header class="bar solid">
+  <div class="wrap">
+    <a class="brand" href="/en/index.html" aria-label="MetroMax"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>MetroMax</a>
+    <a class="language" lang="fa" hreflang="fa" href="/tehran.html">فارسی</a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden aria-label="Light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
+    <a class="btn primary cta" href="/en/index.html#get">Get app</a>
+  </div>
+</header>
+<section class="city-hero">
+<div class="city-hero-copy">
+<h1>Tehran metro map and directions</h1>
+<p class="city-hero-call"><span class="gold">MetroMax</span> in Tehran</p>
+<div class="ways">
+<a class="btn primary" href="/en/index.html#get">Download</a>
+<a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>Tehran map</a>
+<a class="btn ghost" href="#route">Offline directions</a>
+</div>
+</div>
+</section>
+
 <main>
 <nav aria-label="Breadcrumb"><a href="/en/index.html">MetroMax</a> / <a href="/en/cities.html">Cities</a> / Tehran</nav>
-<h1>Tehran metro map</h1>
-<p>Find both stations and their line numbers. Shared stations are transfer points. At Darvazeh Dowlat you can switch between Lines 1 and 4.</p>
-<div class="grid">
-<figure class="panel"><a href="/assets/img/network-en.svg"><img alt="Tehran metro lines and interchanges" height="1196" src="/assets/img/network-en.svg" width="1309"/></a>
-<figcaption>Large circles mark interchanges. <a href="/en/index.html#network">Interactive map with station names</a> · <a dir="ltr" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></figcaption></figure>
+<p>The Tehran network has several urban lines, Line 5 between Tehran and Karaj, the Parand branch and the Mehrabad branch. First see which line serves the origin and the destination. A station named on two lines is an interchange. The map below follows the real course of the lines across the city.</p>
+<section class="route-box" id="route">
+<h2>Directions by city, origin and destination</h2>
+<p>The Tehran and Karaj network is already selected. Enter the station names. If the trip uses more than one line, the result names the interchange and the direction of each train. Station names appear as registered in the network.</p>
+<form id="route-form">
+<label>City
+<select id="route-city">
+<option value="tehran" selected>Tehran and Karaj</option>
+<option value="mashhad">Mashhad</option>
+<option value="isfahan">Isfahan</option>
+<option value="shiraz">Shiraz</option>
+<option value="tabriz">Tabriz</option>
+</select>
+</label>
+<label>Origin<input id="route-from" list="station-list" autocomplete="off" required></label>
+<label>Destination<input id="route-to" list="station-list" autocomplete="off" required></label>
+<div class="route-actions">
+<button id="route-swap" type="button">Swap origin and destination</button>
+<button type="submit">Find the route</button>
+</div>
+<datalist id="station-list"></datalist>
+</form>
+<div id="route-result" hidden aria-live="polite"></div>
+</section>
+<div class="map-card" id="network"><div id="map" data-live data-label="Tehran geographic metro map"></div><noscript><img src="/assets/img/map-tehran.svg?v=20261221-1" alt="Tehran geographic metro map"></noscript></div>
+<div class="filters" id="filters" aria-label="Show lines"></div>
+<p class="map-foot">Select a line to hide it. Zoom in to see more station names. Moving arrows are illustrative.</p>
 <section><h2>Tehran metro lines</h2>
-<p>Selected stops only. Some branches and stations are omitted.</p>
-<ul><li><b style="--line:#FF0F04">Line 1</b><span>Tajrish, Dr Shariati, Darvazeh Dowlat, Imam Khomeini, Meydan-e Mohammadiyeh</span></li>
-<li><b style="--line:#003380">Line 2</b><span>Sadeghieh, Shahid Navvab Safavi, Imam Khomeini, Farhangsara</span></li>
-<li><b style="--line:#00AAD4">Line 3</b><span>Rah Ahan, Shahid Ghodousi</span></li>
-<li><b style="--line:#F8C300">Line 4</b><span>Allameh Jafari, Eram-e Sabz, Meydan-e Azadi, Darvazeh Dowlat</span></li>
-<li><b style="--line:#008033">Line 5</b><span>Azadi Stadium, Eram-e Sabz, Sadeghieh</span></li>
-<li><b style="--line:#FF5599">Line 6</b><span>Dowlat Abad · Check the destination board before boarding</span></li>
-<li><b style="--line:#6A00FF">Line 7</b><span>Basij, Meydan-e Mohammadiyeh, Shahid Navvab Safavi</span></li>
-<li><b style="--line:#F8C300">Line 4 branch</b><span>Mehrabad Airport terminals</span></li>
-</ul></section></div>
+<p>Each line has two named ends. Before boarding, compare the terminal on the platform sign with the direction of your destination.</p>
+<ul><li><b style="--line:#FF0F04">Line 1</b><span>Tajrish to Kahrizak, with interchanges at Darvazeh Dowlat, Imam Khomeini and Meydan-e Mohammadiyeh</span></li>
+<li><b style="--line:#003380">Line 2</b><span>Tehran (Sadeghieh) to Farhangsara, with changes at Imam Khomeini and Shahid Navvab Safavi</span></li>
+<li><b style="--line:#00AAD4">Line 3</b><span>Qaem to Azadegan, passing Rah Ahan and Shahid Beheshti</span></li>
+<li><b style="--line:#F8C300">Line 4</b><span>Shahid Kolahdooz to Allameh Jafari, with changes at Darvazeh Dowlat and Teatr-e Shahr</span></li>
+<li><b style="--line:#008033">Line 5</b><span>Tehran (Sadeghieh) to Golshahr, the rail link between Tehran and Karaj</span></li>
+<li><b style="--line:#FF5599">Line 6</b><span>Shohadaye Dowlat Abad to Shahid Arman Ali Vardi</span></li>
+<li><b style="--line:#6A00FF">Line 7</b><span>Meydan-e Ketab to Takhti Stadium, with changes at Meydan-e Mohammadiyeh and Shahid Navvab Safavi</span></li>
+<li><b style="--line:#FF8A00">Parand branch</b><span>From Shahed - Baghershahr to Imam Khomeini Airport and Parand</span></li>
+<li><b style="--line:#C6D52B">Mehrabad branch</b><span>From Bimeh to the Mehrabad Airport terminals</span></li>
+</ul></section>
 <h2>Where to change trains</h2>
-<p>From Farhangsara, take Line 2 to Imam Khomeini and change to Line 1 for Tajrish.</p>
+<p>Darvazeh Dowlat links Lines 1 and 4. Imam Khomeini links Lines 1 and 2. Meydan-e Mohammadiyeh links Lines 1 and 7. Shahid Navvab Safavi is shared by Lines 2 and 7. Shahid Beheshti links Lines 1 and 3. Sadeghieh links Lines 2 and 5 and is the usual change for a trip from Karaj into central Tehran.</p>
 <h2>Azadi Stadium to Tajrish</h2>
-<p>Take Line 5 from Azadi Stadium towards Sadeghieh. Switch to Line 2 towards Farhangsara, then Line 1 towards Tajrish at Imam Khomeini. See the <a href="/en/karaj.html">Karaj connection guide</a> for details.</p>
+<p>At Azadi Stadium, take Line 5 toward Sadeghieh. At Tehran (Sadeghieh), change to Line 2, then at Imam Khomeini change to Line 1 toward Tajrish. If you are coming from Karaj, the <a href="/en/karaj.html">Karaj guide</a> explains the change between local Line 2 and Line 5.</p>
+<h2>Airports and the railway station</h2>
+<p>Mehrabad Airport is reached by the Line 4 branch from Bimeh. Imam Khomeini Airport is on the Parand branch. Rah Ahan is on Line 3. For the rest of a city trip, set the destination in the directions form on this page to see the line and any required change.</p>
 <section class="coverage"><h2>Network and app coverage</h2>
-<p>Tehran has carried metro passengers. MetroMax supports metro and BRT routing. Full coverage and current service at every station are unconfirmed.</p></section>
-<nav aria-label="Related guides" class="more"><a href="/en/index.html#cities">Choose a city</a><a href="/en/cities.html">Compare features</a><a href="/en/karaj.html">Karaj Metro</a><a href="/en/index.html#get">Download MetroMax</a></nav>
+<p>MetroMax provides the Tehran and Karaj map and directions, and can combine a trip with Tehran BRT. Confirm departure times from the station timetable or the ticket office.</p></section>
+<nav aria-label="Related guides" class="more"><a href="/en/index.html#route">Directions on the home page</a><a href="/en/index.html#cities">Choose a city</a><a href="/en/cities.html">Compare features</a><a href="/en/karaj.html">Karaj Metro</a><a href="/en/index.html#get">Download MetroMax</a></nav>
 </main>
-<footer>Sources and review date · <a href="/en/index.html#city-1">MetroMax coverage, 17 December 2026</a>. Compare routes on <a href="https://www.openstreetmap.org/search?query=مترو%20تهران">OpenStreetMap</a>. Confirm stops, times and fares at the station or with the local operator.</footer>
+<footer>The map is drawn from the registered station positions and line courses. Confirm hours, fares and service changes at the station.</footer>
+<script src="/assets/js/map-tehran.js?v=20261221-1"></script>
+<script src="/assets/js/mapdraw.js?v=20261221-1"></script>
+<script src="/assets/js/main.js?v=20261221-1"></script>
+<script src="/assets/js/route.js?v=20261221-1"></script>
+<script src="/assets/js/app.js?v=20261221-1"></script>
 </body>
 </html>

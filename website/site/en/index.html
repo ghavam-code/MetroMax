@@ -3,6 +3,37 @@
 <html dir="ltr" lang="en">
 <head>
 <meta charset="utf-8"/>
+<!-- asset-boot -->
+<script>
+(function () {
+  var version = "20261221-1";
+  window.METROMAX_ASSET_VERSION = version;
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  var worker = navigator.serviceWorker.controller;
+  var stale = worker && worker.scriptURL.indexOf("v=" + version) === -1;
+  function register() {
+    navigator.serviceWorker.register("/sw.js?v=" + version, {updateViaCache: "none"})
+      .catch(function () { console.warn("MetroMax offline registration failed"); });
+  }
+  if (!stale) { register(); return; }
+  var flag = "metromax-asset-reload";
+  try {
+    if (sessionStorage.getItem(flag) === version) { register(); return; }
+    sessionStorage.setItem(flag, version);
+  } catch (error) { console.warn("MetroMax asset reload flag:", error); }
+  Promise.all([
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+    }),
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key.indexOf("metromax-site-") === 0;
+      }).map(function (key) { return caches.delete(key); }));
+    })
+  ]).then(function () { location.reload(); }).catch(function () { register(); });
+})();
+</script>
+<!-- /asset-boot -->
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <title>Iran Metro Guide – Maps, Routes and MetroMax for Android</title>
 <meta content="Plan metro trips in Tehran, Karaj, Mashhad, Isfahan, Shiraz and Tabriz. Explore the Tehran map, transfer examples and MetroMax for Android." name="description"/>
@@ -24,18 +55,21 @@
 <meta content="en_US" property="og:locale"/>
 <link href="https://metromaxiran.ir/en/index.html" rel="canonical"/>
 <meta content="https://metromaxiran.ir/en/index.html" property="og:url"/>
-<link href="/assets/img/favicon.svg" rel="icon" type="image/svg+xml"/>
-<link as="font" crossorigin="" href="/assets/fonts/vazirmatn_bold.woff2" rel="preload" type="font/woff2"/>
-<link href="/assets/css/style.css?v=8" rel="stylesheet"/>
-<link href="/assets/css/presentation.css?v=9" rel="stylesheet"/>
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=20261221-1">
+<link href="/assets/img/favicon.svg?v=20261221-1" rel="icon" type="image/svg+xml"/>
+<link as="font" crossorigin="" href="/assets/fonts/vazirmatn_bold.woff2?v=20261221-1" rel="preload" type="font/woff2"/>
+<link href="/assets/css/style.css?v=20261221-1" rel="stylesheet"/>
+<link href="/assets/css/presentation.css?v=20261221-1" rel="stylesheet"/>
 <meta content="https://metromaxiran.ir/assets/img/tehran-day.jpg" property="og:image"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "MetroMax", "url": "https://metromaxiran.ir/en/index.html", "inLanguage": "en"}</script>
 <noscript><style>.rv{opacity:1;transform:none}.map-static{width:100%;height:auto}#map{display:none}</style></noscript>
-<script defer="" src="/assets/js/cities.js?v=3"></script>
-<link rel="stylesheet" href="/assets/css/languages.css">
+<script defer="" src="/assets/js/cities.js?v=20261221-1"></script>
+<link rel="stylesheet" href="/assets/css/languages.css?v=20261221-1">
 <link rel="alternate" hreflang="fa" href="https://metromaxiran.ir/">
 <link rel="alternate" hreflang="en" href="https://metromaxiran.ir/en/index.html">
 <link rel="alternate" hreflang="x-default" href="https://metromaxiran.ir/">
+<link rel="manifest" href="/manifest.webmanifest?v=20261221-1">
+<script defer src="/assets/js/offline.js?v=20261221-1"></script>
 </head>
 <body>
 <svg aria-hidden="true" height="0" style="position:absolute;left:0;top:0" width="0">
@@ -47,7 +81,7 @@
 <a aria-label="MetroMax" class="brand" href="#top"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"></use></svg></span>MetroMax</a>
 <button aria-controls="sections" aria-expanded="false" aria-label="Section menu" class="menu-key" hidden="" type="button"><svg height="22" stroke="currentColor" stroke-linecap="round" stroke-width="2" viewBox="0 0 24 24" width="22"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button>
 <nav aria-label="Sections" class="nav" id="sections">
-<a href="#story">Trip guide</a><a href="#map-sec">Map</a><a href="#cities">Cities</a><a href="#demos">Demos</a><a href="#champions">Champions</a>
+<a href="#story">Trip guide</a><a href="#map-sec">Map</a><a href="#route">Directions</a><a href="#cities">Cities</a><a href="#demos">Demos</a><a href="#champions">Champions</a>
 </nav>
 <a class="language" lang="fa" hreflang="fa" href="/">فارسی</a>
     <button aria-label="Light theme" aria-pressed="false" class="theme-toggle" hidden="" id="theme-toggle" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"></path><g class="sun"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"></path></g></svg></button>
@@ -59,12 +93,12 @@
 <section class="panorama">
 <div class="wrap intro">
 <h1>Iran Metro Guide <em>by MetroMax</em></h1>
+<p class="hero-call">Enter the underground city with <span class="gold">MetroMax</span></p>
 <a class="city-jump" href="#cities">Choose a city and explore its metro ↓</a>
-<h2>Download MetroMax for Android</h2>
-<p>Set your start and destination to see where to change trains before you travel.</p>
 <div class="ways" id="get">
 <!-- download:hero --><span class="btn primary" aria-disabled="true">Coming soon</span><!-- /download -->
-<a class="btn ghost" href="#network"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"></path></svg>Tehran map</a>
+<a class="btn ghost" href="#network"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"></path></svg>Tehran and Karaj map</a>
+<a class="btn ghost" href="#route">Offline directions</a>
 </div>
 <div class="release-info"><!-- download:info -->The Android download will be available soon.<!-- /download --></div>
 </div>
@@ -132,34 +166,61 @@
 <span role="status"></span>
 </div>
 <div class="feature-grid city-grid">
-<article class="card" data-city="Tehran and Karaj تهران و کرج" id="city-1"><img alt="" height="240" loading="lazy" src="/assets/img/tehran_azadi.png" width="480"/><h3>Tehran and Karaj</h3><p>Metro and BRT maps, combined routes and departures based on the published timetable. Explore sights and station facilities in Tehran.</p>
+<article class="card" data-city="Tehran and Karaj تهران و کرج" id="city-1"><img alt="Azadi Tower in Tehran" height="240" loading="lazy" src="/assets/img/tehran_azadi.png?v=20261221-1" width="480"/><h3>Tehran and Karaj</h3><p>Metro and BRT maps, combined routes and departures based on the published timetable. Explore sights and station facilities in Tehran.</p>
 <div class="city-links"><a href="/en/tehran.html">Tehran guide →</a><a href="/en/karaj.html">Karaj guide →</a></div>
 </article>
-<article class="card" data-city="Mashhad مشهد" id="city-2"><img alt="" height="240" loading="lazy" src="/assets/img/mashhad_shrine.png" width="480"/><h3>Mashhad</h3><p>Maps and routes for Lines 1, 2 and 3 with estimated times.</p>
+<article class="card" data-city="Mashhad مشهد" id="city-2"><img alt="Imam Reza shrine in Mashhad" height="240" loading="lazy" src="/assets/img/mashhad_shrine.png?v=20261221-1" width="480"/><h3>Mashhad</h3><p>Maps and routes for Lines 1, 2 and 3 with estimated times.</p>
 <div class="city-links"><a href="/en/mashhad.html">Mashhad guide →</a></div>
 </article>
-<article class="card" data-city="Isfahan Esfahan اصفهان" id="city-3"><img alt="" height="240" loading="lazy" src="/assets/img/isfahan_siosepol.png" width="480"/><h3>Isfahan</h3><p>Maps and directions for Line 1 with estimated times.</p>
+<article class="card" data-city="Isfahan Esfahan اصفهان" id="city-3"><img alt="Si-o-se-pol bridge in Isfahan" height="240" loading="lazy" src="/assets/img/isfahan_siosepol.png?v=20261221-1" width="480"/><h3>Isfahan</h3><p>Maps and directions for Line 1 with estimated times.</p>
 <div class="city-links"><a href="/en/isfahan.html">Isfahan guide →</a></div>
 </article>
-<article class="card" data-city="Shiraz شیراز" id="city-4"><img alt="" height="240" loading="lazy" src="/assets/img/shiraz_hafezieh.png" width="480"/><h3>Shiraz</h3><p>Maps and directions for Lines 1 and 2 with estimated times.</p>
+<article class="card" data-city="Shiraz شیراز" id="city-4"><img alt="Tomb of Hafez in Shiraz" height="240" loading="lazy" src="/assets/img/shiraz_hafezieh.png?v=20261221-1" width="480"/><h3>Shiraz</h3><p>Maps and directions for Lines 1 and 2 with estimated times.</p>
 <div class="city-links"><a href="/en/shiraz.html">Shiraz guide →</a></div>
 </article>
-<article class="card" data-city="Tabriz تبریز" id="city-5"><img alt="" height="240" loading="lazy" src="/assets/img/tabriz_kabud.png" width="480"/><h3>Tabriz</h3><p>Maps and directions for Line 1 with estimated times.</p>
+<article class="card" data-city="Tabriz تبریز" id="city-5"><img alt="Blue Mosque in Tabriz" height="240" loading="lazy" src="/assets/img/tabriz_kabud.png?v=20261221-1" width="480"/><h3>Tabriz</h3><p>Maps and directions for Line 1 with estimated times.</p>
 <div class="city-links"><a href="/en/tabriz.html">Tabriz guide →</a></div>
 </article>
 </div>
 <a class="comparison" href="/en/cities.html">Compare app features by city →</a>
 </div>
 <div class="map-intro" id="network">
-<h2>Tehran metro map preview</h2>
-<p class="lead">This map shows <b class="hl" id="map-count">128</b> stations. Select a line to dim it.</p>
+<h2>Tehran and Karaj map</h2>
+<p class="lead">This map shows <b class="hl" id="map-count">148</b> stations, including the Karaj, Hashtgerd and Parand lines. Select a line to hide it. Zoom in to see more station names.</p>
 </div>
 <div class="map-card rv rv-s">
-<div data-live="" id="map"></div>
-<noscript><a href="/en/tehran.html"><img alt="Tehran metro lines and interchanges" class="map-static" src="/assets/img/network-en.svg"/></a></noscript>
+<div data-live="" data-label="Tehran and Karaj metro map" id="map"></div>
+<noscript><a href="/en/tehran.html"><img alt="Tehran and Karaj metro lines" class="map-static" src="/assets/img/network-en.svg?v=20261221-1"/></a></noscript>
 </div>
 <div aria-label="Show lines" class="filters" id="filters"></div>
-<p class="map-foot">The yellow dot and moving trains are illustrative. <a class="map-credit" dir="ltr" href="https://www.openstreetmap.org/copyright" lang="en">© OpenStreetMap</a></p>
+<p class="map-foot">The yellow dot and moving arrows are illustrative.</p>
+<div class="route-panel" id="route">
+<h2>Offline <span class="hl">directions</span></h2>
+<p class="lead">Choose the city, the origin station and the destination station. The page calculates the route, the stops and any line change.</p>
+<form id="route-form">
+<label>City
+<select id="route-city">
+<option value="tehran">Tehran and Karaj</option>
+<option value="mashhad">Mashhad</option>
+<option value="isfahan">Isfahan</option>
+<option value="shiraz">Shiraz</option>
+<option value="tabriz">Tabriz</option>
+</select>
+</label>
+<label>Origin
+<input id="route-from" list="station-list" autocomplete="off" required>
+</label>
+<label>Destination
+<input id="route-to" list="station-list" autocomplete="off" required>
+</label>
+<div class="route-actions">
+<button class="ghost" id="route-swap" type="button">Swap origin and destination</button>
+<button type="submit">Find the route</button>
+</div>
+<datalist id="station-list"></datalist>
+</form>
+<div id="route-result" hidden aria-live="polite"></div>
+</div>
 </div>
 </section>
 <!-- ================= WHY ================= -->
@@ -235,16 +296,16 @@
 <article class="card feature-card">
 <h3>Explore by category</h3>
 <ul class="icon-grid">
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_bazaar.webp" width="40"/><span>Markets</span></li>
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_museum.webp" width="40"/><span>Museums</span></li>
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_park.webp" width="40"/><span>Parks</span></li>
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_historic_house.webp" width="40"/><span>Historic sites</span></li>
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_palace.webp" width="40"/><span>Palaces</span></li>
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_religious.webp" width="40"/><span>Religious sites</span></li>
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_theater.webp" width="40"/><span>Theatres and cinemas</span></li>
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_hospital.webp" width="40"/><span>Healthcare</span></li>
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_sport.webp" width="40"/><span>Sports</span></li>
-<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_nature.webp" width="40"/><span>Nature</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_bazaar.webp?v=20261221-1" width="40"/><span>Markets</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_museum.webp?v=20261221-1" width="40"/><span>Museums</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_park.webp?v=20261221-1" width="40"/><span>Parks</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_historic_house.webp?v=20261221-1" width="40"/><span>Historic sites</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_palace.webp?v=20261221-1" width="40"/><span>Palaces</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_religious.webp?v=20261221-1" width="40"/><span>Religious sites</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_theater.webp?v=20261221-1" width="40"/><span>Theatres and cinemas</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_hospital.webp?v=20261221-1" width="40"/><span>Healthcare</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_sport.webp?v=20261221-1" width="40"/><span>Sports</span></li>
+<li><img alt="" height="40" loading="lazy" src="/assets/img/poi_nature.webp?v=20261221-1" width="40"/><span>Nature</span></li>
 </ul>
 <p>Also find cultural and educational sites, shopping, leisure, public services and accommodation.</p>
 </article>
@@ -252,9 +313,9 @@
 <h3>Imam Khomeini station</h3>
 <p>Example from MetroMax · Lines 1 and 2</p>
 <ul class="guide-list">
-<li><img alt="" height="32" loading="lazy" src="/assets/img/poi_park.webp" width="32"/><span>City Park</span></li>
-<li><img alt="" height="32" loading="lazy" src="/assets/img/poi_museum.webp" width="32"/><span>Communications Museum</span></li>
-<li><img alt="" height="32" loading="lazy" src="/assets/img/poi_historic_house.webp" width="32"/><span>National Garden Gate</span></li>
+<li><img alt="" height="32" loading="lazy" src="/assets/img/poi_park.webp?v=20261221-1" width="32"/><span>City Park</span></li>
+<li><img alt="" height="32" loading="lazy" src="/assets/img/poi_museum.webp?v=20261221-1" width="32"/><span>Communications Museum</span></li>
+<li><img alt="" height="32" loading="lazy" src="/assets/img/poi_historic_house.webp?v=20261221-1" width="32"/><span>National Garden Gate</span></li>
 <li><span aria-hidden="true" class="facility-mark">WC</span><span><b>Restrooms</b><small>Listed at Atashneshan Park and Bab Homayoun Street.</small></span></li>
 <li><span aria-hidden="true" class="facility-mark">🚲</span><span><b>Bicycle parking</b><small>Inside and outside the station</small></span></li>
 </ul>
@@ -275,21 +336,21 @@
 </div>
 <div class="wrap">
 <div class="tiers rv" role="list">
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_01.webp" width="92"/><b>Bronze</b><small>Ranks 1–10</small></div>
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_02.webp" width="92"/><b>Silver</b><small>Ranks 11–20</small></div>
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_03.webp" width="92"/><b>Gold</b><small>Ranks 21–30</small></div>
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_04.webp" width="92"/><b>Platinum</b><small>Ranks 31–40</small></div>
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_05.webp" width="92"/><b>Honour</b><small>Ranks 41–50</small></div>
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_06.webp" width="92"/><b>Champion</b><small>Ranks 51–60</small></div>
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_07.webp" width="92"/><b>Diamond</b><small>Ranks 61–70</small></div>
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_08.webp" width="92"/><b>Royal</b><small>Ranks 71–80</small></div>
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_09.webp" width="92"/><b>Cosmic</b><small>Ranks 81–90</small></div>
-<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_10.webp" width="92"/><b>Eternal</b><small>Ranks 91–100</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_01.webp?v=20261221-1" width="92"/><b>Bronze</b><small>Ranks 1–10</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_02.webp?v=20261221-1" width="92"/><b>Silver</b><small>Ranks 11–20</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_03.webp?v=20261221-1" width="92"/><b>Gold</b><small>Ranks 21–30</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_04.webp?v=20261221-1" width="92"/><b>Platinum</b><small>Ranks 31–40</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_05.webp?v=20261221-1" width="92"/><b>Honour</b><small>Ranks 41–50</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_06.webp?v=20261221-1" width="92"/><b>Champion</b><small>Ranks 51–60</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_07.webp?v=20261221-1" width="92"/><b>Diamond</b><small>Ranks 61–70</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_08.webp?v=20261221-1" width="92"/><b>Royal</b><small>Ranks 71–80</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_09.webp?v=20261221-1" width="92"/><b>Cosmic</b><small>Ranks 81–90</small></div>
+<div class="tier" role="listitem"><img alt="" height="92" loading="lazy" src="/assets/img/tier_10.webp?v=20261221-1" width="92"/><b>Eternal</b><small>Ranks 91–100</small></div>
 </div>
 <div class="split" style="margin-top:34px;align-items:start">
 <div class="rv">
 <div class="rank-example">
-<img alt="" height="70" loading="lazy" src="/assets/img/medal_011.webp" width="64"/>
+<img alt="" height="70" loading="lazy" src="/assets/img/medal_011.webp?v=20261221-1" width="64"/>
 <div><b>Metro Messenger</b><small>Example promotion to rank 11 in the Silver tier</small></div>
 </div>
 <p class="lead" style="margin-top:8px">The Metro Messenger medal appears in Champions at rank 11.</p>
@@ -298,7 +359,7 @@
 <h3>100 avatars</h3>
 <p class="lead" style="margin-top:8px">Two are free. Pro unlocks the rest.</p>
 <div class="avatars">
-<img alt="" height="64" loading="lazy" src="/assets/img/avc_001.webp" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_010.webp" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_025.webp" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_040.webp" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_055.webp" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_060.webp" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_070.webp" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_090.webp" width="64"/>
+<img alt="" height="64" loading="lazy" src="/assets/img/avc_001.webp?v=20261221-1" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_010.webp?v=20261221-1" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_025.webp?v=20261221-1" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_040.webp?v=20261221-1" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_055.webp?v=20261221-1" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_060.webp?v=20261221-1" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_070.webp?v=20261221-1" width="64"/><img alt="" height="64" loading="lazy" src="/assets/img/avc_090.webp?v=20261221-1" width="64"/>
 </div>
 </div>
 </div>
@@ -334,16 +395,16 @@
 <div class="sim-room"><span class="chip" style="--c:#008033">Line 5</span><span>Towards Sadeghieh</span></div>
 <ol class="sim-chat">
 <li class="sim-message" data-at="0">
-<img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_010.webp" width="32"/><p><b>Arian</b>Where do we change for Tajrish?</p>
+<img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_010.webp?v=20261221-1" width="32"/><p><b>Arian</b>Where do we change for Tajrish?</p>
 </li>
 <li class="sim-message sim-message-reply" data-at="2000">
-<img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_040.webp" width="32"/><p><b>Niloufar</b>Sadeghieh! Line 2 towards Farhangsara.</p>
+<img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_040.webp?v=20261221-1" width="32"/><p><b>Niloufar</b>Sadeghieh! Line 2 towards Farhangsara.</p>
 </li>
 <li class="sim-message" data-at="4100">
-<img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_055.webp" width="32"/><p><b>Bahar</b>Then Line 1 at Imam Khomeini towards Tajrish.</p>
+<img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_055.webp?v=20261221-1" width="32"/><p><b>Bahar</b>Then Line 1 at Imam Khomeini towards Tajrish.</p>
 </li>
 <li class="sim-message" data-at="6300">
-<img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_010.webp" width="32"/><p><b>Arian</b>Thanks, everyone! 🚇</p>
+<img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_010.webp?v=20261221-1" width="32"/><p><b>Arian</b>Thanks, everyone! 🚇</p>
 </li>
 </ol>
 <div class="sim-status">
@@ -379,17 +440,17 @@
 <li>Tajrish</li>
 </ul>
 <ul class="sim-players">
-<li><img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_010.webp" width="32"/><b>Arian</b><span class="sim-player-status">
+<li><img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_010.webp?v=20261221-1" width="32"/><b>Arian</b><span class="sim-player-status">
 <span data-at="0" data-until="1850">Thinking</span>
 <span data-at="1850" data-until="5700">Answer submitted</span>
 <span class="sim-wrong" data-at="5700">Atmosfer</span>
 </span></li>
-<li><img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_040.webp" width="32"/><b>Niloufar</b><span class="sim-player-status">
+<li><img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_040.webp?v=20261221-1" width="32"/><b>Niloufar</b><span class="sim-player-status">
 <span data-at="0" data-until="3100">Thinking</span>
 <span data-at="3100" data-until="5700">Answer submitted</span>
 <span class="sim-right" data-at="5700">Sadeghieh</span>
 </span></li>
-<li><img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_055.webp" width="32"/><b>Bahar</b><span class="sim-player-status">
+<li><img alt="" class="sim-avatar" height="32" loading="lazy" src="/assets/img/avc_055.webp?v=20261221-1" width="32"/><b>Bahar</b><span class="sim-player-status">
 <span data-at="0" data-until="4350">Thinking</span>
 <span data-at="4350" data-until="5700">Answer submitted</span>
 <span class="sim-wrong" data-at="5700">Tajrish</span>
@@ -454,9 +515,12 @@
 <p class="contact">Contact MetroMax <a dir="ltr" href="mailto:mrghavamipur@gmail.com">mrghavamipur@gmail.com</a></p>
 </div>
 </footer>
-<script src="/assets/js/mapdata.js"></script>
-<script src="/assets/js/main.js?v=8"></script>
-<script defer="" src="/assets/js/download.js?v=2"></script>
-<script src="/assets/js/preview.js"></script>
+<script src="/assets/js/mapdata.js?v=20261221-1"></script>
+<script src="/assets/js/mapdraw.js?v=20261221-1"></script>
+<script src="/assets/js/main.js?v=20261221-1"></script>
+<script src="/assets/js/route.js?v=20261221-1"></script>
+<script src="/assets/js/app.js?v=20261221-1"></script>
+<script defer="" src="/assets/js/download.js?v=20261221-1"></script>
+<script src="/assets/js/preview.js?v=20261221-1"></script>
 </body>
 </html>

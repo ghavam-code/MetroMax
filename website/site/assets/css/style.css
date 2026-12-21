@@ -1,7 +1,7 @@
 /* MetroMax - introduction site. Static, no external requests. RTL, mobile first. */
-@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_black.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_regular.woff2?v=20261221-1") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_bold.woff2?v=20261221-1") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_black.woff2?v=20261221-1") format("woff2"); font-weight: 900; font-display: swap; }
 
 :root {
   color-scheme: dark;
@@ -264,15 +264,31 @@ h3 { font-size: clamp(19px, 2.6vw, 23px); font-weight: 700; }
 
 /* ---------- map ---------- */
 .map-card { background: radial-gradient(120% 90% at 70% 0%, var(--map-glow), var(--map-surface)); border: 1px solid var(--line); border-radius: 30px; padding: clamp(10px, 2vw, 22px); margin-top: 40px; position: relative; overflow: hidden; }
-.map-svg { width: 100%; height: auto; max-height: 76vh; }
-.map-svg .ln { fill: none; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; transition: opacity .35s; }
-.map-svg .ln.dim { opacity: .1; }
-.map-svg .st { fill: var(--map-surface); stroke: var(--map-station); stroke-width: 3.5; }
+.map-svg { display: block; width: 100%; height: auto; }
+.geo-map { margin: 22px 0 8px; overflow: auto; }
+.geo-map img { display: block; width: max(100%, 760px); height: auto; border-radius: 22px; border: 1px solid var(--line); background: #f4f8fb; }
+.geo-map figcaption { margin-top: 8px; color: var(--muted); font-size: 14px; }
+.map-svg .ln { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; transition: opacity .35s; }
+.map-svg .ln.dim { opacity: 0; }
+.map-svg .st { fill: var(--map-surface); stroke: var(--map-station); stroke-width: 3.5; transition: opacity .35s; }
 .map-svg .st.hub { stroke-width: 5; }
-.map-svg .lbl { fill: var(--map-label); font-size: 22px; font-weight: 700; paint-order: stroke; stroke: var(--map-surface); stroke-width: 6px; stroke-linejoin: round; font-family: "Vazirmatn", sans-serif; }
-.map-svg .lbl { opacity: 0; transition: opacity 1s; }
+.map-svg .st.dim { opacity: 0; }
+.map-card { touch-action: none; cursor: grab; }
+.map-card.dragging { cursor: grabbing; }
+.map-tools { position: absolute; inset-inline-end: 14px; bottom: 14px; display: grid; gap: 8px; z-index: 2; }
+.map-tools button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 22px; font-weight: 700; }
+.map-svg .lbl { fill: var(--map-label); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--map-surface); stroke-width: 4px; stroke-linejoin: round; font-family: "Vazirmatn", sans-serif; pointer-events: none; }
+.map-svg .lbl { opacity: 0; transition: opacity .35s; }
 .map-svg.ready .lbl { opacity: 1; }
-.map-svg .tr { stroke: #fff; stroke-width: 3; }
+.map-svg.ready .lbl.dim, .map-svg.ready .lbl.crowded { opacity: 0; }
+.map-svg .rd { fill: none; stroke: #243848; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.map-svg .rd1, .map-svg .rd2 { opacity: .45; }
+.map-svg .pl { fill: #7f9bb0; font-weight: 600; pointer-events: none; opacity: 0; }
+.map-svg .pl.show { opacity: .75; }
+.map-style { display: flex; gap: 8px; margin-top: 12px; }
+.map-style button { border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 16px; font-weight: 700; background: transparent; color: var(--text); }
+.map-style button[aria-pressed="true"] { border-color: var(--yellow); }
+.map-svg .tr { stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
 [data-theme="light"] .map-svg [data-line="tehran-4"] { stroke: #8A6900; }
 [data-theme="light"] .map-svg [data-line="tehran-3"] { stroke: #007798; }
 [data-theme="light"] .map-svg .tr, [data-theme="light"] .map-svg .you { stroke: var(--map-station); }
@@ -372,6 +388,7 @@ footer b { color: var(--text); }
   .tl .fill { height: calc(100% - 16px); }
   .meter .bar-bg i { width: var(--p); }
   .map-svg .lbl { opacity: 1; }
+  .map-svg .lbl.dim, .map-svg .lbl.crowded { opacity: 0; }
 }
 
 /* ---------- city guide and feature examples ---------- */

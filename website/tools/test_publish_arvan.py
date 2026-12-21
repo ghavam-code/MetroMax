@@ -43,7 +43,7 @@ class PublishTest(unittest.TestCase):
     def run_publish(self):
         publisher.publish(self.s3, "test", self.site)
         keys = list(self.s3.keys)
-        self.assertEqual(keys[-3:], ["index.html", "robots.txt", "sitemap.xml"])
+        self.assertEqual(keys[-4:], ["index.html", "sw.js", "robots.txt", "sitemap.xml"])
         self.assertEqual(set(keys), set(publisher.PUBLIC_FILES) | set(self.downloads()))
 
     def downloads(self):

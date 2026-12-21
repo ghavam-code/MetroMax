@@ -1,0 +1,185 @@
+body.city-page { background: var(--ink); color: var(--text); }
+.city-page main, .city-page footer { width: min(92%, 1080px); margin: auto; }
+.city-page main { padding: 108px 0 40px; }
+.city-page:has(.city-hero) main { padding-top: 28px; }
+.city-hero {
+  --hero-fade: linear-gradient(to bottom, transparent 0%, #000 11%, #000 86%, transparent 100%);
+  position: relative;
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  width: 100%;
+  min-height: min(56.25vw, 720px);
+  margin-top: 76px;
+  padding: clamp(22px, 3.4vw, 40px) 16px clamp(52px, 8vw, 92px);
+  background-color: var(--ink);
+  text-align: center;
+  isolation: isolate;
+  overflow: hidden;
+}
+.city-hero::before,
+.city-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.city-hero::before {
+  background-color: var(--ink);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  -webkit-mask-image: var(--hero-fade);
+  mask-image: var(--hero-fade);
+}
+.city-hero::after {
+  inset: 0 0 auto;
+  height: 58%;
+  background: linear-gradient(to bottom, #ffffffb8 0%, #ffffff52 46%, transparent 100%);
+}
+.city-hero-copy { position: relative; z-index: 1; width: min(100%, 760px); }
+.city-hero-copy::before {
+  content: "";
+  position: absolute;
+  inset: -16px -22px -10px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #ffffffc9, transparent);
+}
+[data-theme="dark"] .city-hero-copy::before {
+  background: radial-gradient(closest-side, #102641c4, transparent);
+}
+.city-page .city-hero h1 {
+  margin: 0;
+  font-size: clamp(26px, 4.2vw, 52px);
+  line-height: 1.45;
+  color: #102e50;
+  text-shadow: 0 0 14px #fff, 0 1px 2px #fff;
+}
+.city-page .city-hero-call {
+  margin: 8px 0 18px;
+  font-size: clamp(18px, 2.6vw, 30px);
+  font-weight: 900;
+  color: #102e50;
+  text-shadow: 0 0 14px #fff, 0 1px 2px #fff;
+}
+.city-hero .gold {
+  color: #ffc43d;
+  text-shadow: 0 0 10px #102641cc, 0 1px 2px #102641;
+}
+[data-theme="dark"] .city-hero::after {
+  background: linear-gradient(to bottom, #102641c7 0%, #10264166 48%, transparent 100%);
+}
+[data-theme="dark"] .city-page .city-hero h1,
+[data-theme="dark"] .city-page .city-hero-call {
+  color: #f6faff;
+  text-shadow: 0 1px 16px #102641, 0 0 18px #102641;
+}
+[data-theme="dark"] .city-hero .gold {
+  color: var(--yellow);
+  text-shadow: 0 1px 12px #102641, 0 0 16px #102641;
+}
+.city-hero .ways { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.city-hero .ways .btn { padding: 11px 22px; color: #102641; border: 0; }
+.city-hero .ways .ghost { background: #fff; box-shadow: 0 3px 20px #143f6b13; }
+.city-hero .ways svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+[data-city="karaj"] .city-hero::before { background-image: url("../img/karaj-day.webp?v=20261221-1"); }
+[data-city="mashhad"] .city-hero::before { background-image: url("../img/mashhad-day.webp?v=20261221-1"); }
+[data-city="isfahan"] .city-hero::before { background-image: url("../img/isfahan-day.webp?v=20261221-1"); }
+[data-city="shiraz"] .city-hero::before { background-image: url("../img/shiraz-day.webp?v=20261221-1"); }
+[data-city="tabriz"] .city-hero::before { background-image: url("../img/tabriz-day.webp?v=20261221-1"); }
+[data-theme="dark"] [data-city="tehran"] .city-hero::before { background-image: url("../img/tehran-night.webp?v=20261221-1"); }
+[data-theme="dark"] [data-city="karaj"] .city-hero::before { background-image: url("../img/karaj-night.webp?v=20261221-1"); }
+[data-theme="dark"] [data-city="mashhad"] .city-hero::before { background-image: url("../img/mashhad-night.webp?v=20261221-1"); }
+[data-theme="dark"] [data-city="isfahan"] .city-hero::before { background-image: url("../img/isfahan-night.webp?v=20261221-1"); }
+[data-theme="dark"] [data-city="shiraz"] .city-hero::before { background-image: url("../img/shiraz-night.webp?v=20261221-1"); }
+[data-theme="dark"] [data-city="tabriz"] .city-hero::before { background-image: url("../img/tabriz-night.webp?v=20261221-1"); }
+[data-theme="light"] [data-city="tehran"] .city-hero {
+  min-height: calc(100vw * 778 / 2021);
+}
+[data-city="tehran"] .city-hero::before {
+  background-image: url("../img/day.webp?v=20261221-1");
+  background-size: cover;
+  background-position: center;
+  filter: none;
+  transform: none;
+}
+[data-theme="dark"] [data-city="tehran"] .city-hero::before {
+  background-image: url("../img/tehran-night.webp?v=20261221-1");
+  background-size: cover;
+  filter: none;
+  transform: none;
+}
+[data-theme="dark"] [data-city="tehran"] .city-hero::after {
+  inset: 0 0 auto;
+  height: 58%;
+  background: linear-gradient(to bottom, #102641c7 0%, #10264166 48%, transparent 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.city-page h1 { font-size: clamp(32px, 5vw, 52px); margin: 12px 0 16px; }
+.city-page h2 { font-size: clamp(22px, 3vw, 30px); margin-top: 28px; }
+.city-page h3 { margin-top: 18px; }
+.city-page p, .city-page li { color: var(--muted); }
+.city-page a { color: var(--accent-text); font-weight: 700; }
+.city-page nav { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); }
+.city-page .panel, .city-page .route-box, .city-page figure.panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: clamp(18px, 3vw, 28px); margin: 24px 0;
+}
+.city-page .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.city-page .route-box form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.city-page .route-box label { display: grid; gap: 6px; font-weight: 700; color: var(--text); }
+.city-page .route-box input, .city-page .route-box select, .city-page .route-box button {
+  min-height: 48px; border-radius: 14px; border: 1px solid var(--line); padding: 8px 12px;
+  font: inherit; background: var(--ink-2); color: var(--text);
+}
+.city-page .route-box button { background: var(--yellow); color: #102641; font-weight: 700; cursor: pointer; border: 0; }
+.city-page .route-actions { display: flex; gap: 10px; flex-wrap: wrap; grid-column: 1 / -1; }
+.city-page .route-actions button { flex: 1 1 12rem; }
+.city-page .map-card { margin-top: 8px; width: 100%; }
+.city-page .map-card img { width: 100%; height: auto; }
+.city-page .station-list { columns: 2; gap: 28px; padding: 0; list-style: none; }
+.city-page .station-list li { break-inside: avoid; padding: 4px 0; }
+.city-page ul, .city-page ol { padding: 0; list-style: none; }
+.city-page .more { border-block: 1px solid var(--line); padding: 18px 0; margin-top: 28px; }
+.city-page footer { padding: 20px 0 40px; color: var(--muted); }
+.city-page aside img, .city-page figure img { width: 100%; height: auto; border-radius: 16px; }
+.city-page .coverage { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 24px; }
+@media (max-width: 899px) {
+  .city-hero { margin-top: 66px; }
+}
+@media (max-width: 760px) {
+  .city-page .grid, .city-page .route-box form, .city-page .station-list { grid-template-columns: 1fr; columns: 1; }
+  .city-hero { min-height: max(68vw, 420px); padding-block: 20px 44px; }
+  .city-page .city-hero h1 { font-size: clamp(22px, 6.6vw, 32px); }
+  .city-page .city-hero-call { font-size: clamp(16px, 4.6vw, 22px); margin-bottom: 14px; }
+  .city-hero .ways .btn { font-size: 14px; padding: 10px 13px; }
+  [data-theme="light"] [data-city="tehran"] .city-hero {
+    min-height: max(calc(100vw * 778 / 2021), 188px);
+    padding: 12px 10px 16px;
+  }
+  [data-theme="light"] [data-city="tehran"] .city-hero::before {
+    background-size: cover;
+    background-position: center;
+  }
+  [data-theme="dark"] [data-city="tehran"] .city-hero {
+    min-height: max(56.25vw, 220px);
+    padding: 12px 10px 16px;
+  }
+  [data-theme="dark"] [data-city="tehran"] .city-hero::before {
+    background-size: cover;
+    background-position: center;
+    filter: none;
+  }
+  [data-theme="dark"] [data-city="tehran"] .city-hero::after {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+@media (max-width: 360px) {
+  .city-hero .ways { gap: 6px; }
+  .city-hero .ways .btn { font-size: 12px; padding: 8px 8px; }
+  .city-hero .ways svg { width: 16px; height: 16px; }
+}

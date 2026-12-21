@@ -28,6 +28,9 @@ h3 {font-size:20px}
 .intro h1 {font-size:clamp(40px,4.7vw,78px);line-height:1.5;letter-spacing:-1.6px}
 .intro em {font-style:normal;color:var(--accent-text)}
 .intro p {max-width:515px;margin:12px auto 23px;font-size:18px;color:var(--muted);text-wrap:balance}
+.intro .hero-call {margin:8px auto 4px;font-size:clamp(22px,3vw,34px);font-weight:900;color:var(--text);line-height:1.5}
+.intro .gold {color:#c99700}
+[data-theme=dark] .intro .gold {color:var(--yellow)}
 .ways {display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
 .ways .btn {padding:11px 23px;color:#102641;border:0}
 .ways .ghost {background:#fff;box-shadow:0 3px 20px #143f6b13}
@@ -35,15 +38,49 @@ h3 {font-size:20px}
 .story-link {display:inline-block;padding:6px;color:var(--accent-text);font-weight:700}
 .story-link:hover {text-decoration:underline}
 .btn[aria-disabled=true] {opacity:.72;pointer-events:none}
-.skyline {height:clamp(330px,38.5vw,870px);margin-top:clamp(-168px,-9vw,-40px);background:linear-gradient(var(--sky),transparent 36%),url(../img/day.webp) center bottom/cover}
-[data-theme=dark] .skyline {margin-top:-22px;background-image:linear-gradient(var(--sky),transparent 37%),url(../img/metro-night.webp)}
+.skyline {height:clamp(330px,38.5vw,870px);margin-top:clamp(-168px,-9vw,-40px);background:linear-gradient(var(--sky),transparent 36%),url(../img/day.webp?v=20261221-1) center bottom/cover}
+[data-theme=dark] .skyline {margin-top:-22px;background-image:linear-gradient(var(--sky),transparent 37%),url(../img/tehran-night.webp?v=20261221-1)}
+/* Night photo sits behind the title so the peak, Milad tip and moon stay in view. */
+@media (min-width:768px) {
+ [data-theme=dark] .panorama {
+  display:flex;flex-direction:column;min-height:calc(76px + 56.25vw);
+  background-color:var(--sky);
+  background-image:linear-gradient(180deg,rgba(16,38,65,.42) 0%,transparent 14%),url(../img/tehran-night.webp?v=20261221-1);
+  background-repeat:no-repeat;
+  background-position:0 0,center 76px;
+  background-size:auto,auto max(56.25vw, calc(100% - 76px));
+ }
+ [data-theme=dark] .intro h1,[data-theme=dark] .intro .hero-call {text-shadow:0 1px 14px #102641d9}
+ [data-theme=dark] .skyline {flex:1 1 auto;height:auto;min-height:0;margin-top:0;background:none}
+}
+@media (min-width:601px) and (max-width:767px) {
+ [data-theme=dark] .skyline {
+  height:clamp(280px,56.25vw,432px);margin-top:-8px;
+  background-image:linear-gradient(var(--sky),transparent 14%),url(../img/tehran-night.webp?v=20261221-1);
+  background-position:0 0,center top;background-size:auto,cover;
+ }
+}
 .rail {display:flex;justify-content:space-between;padding-block:32px 38px;border-bottom:1px solid var(--line)}
 .rail a {position:relative;text-align:center;flex:1;padding-top:24px;font-weight:700;color:var(--muted);font-size:16px}
 .rail a:before,.rail a:after {content:"";position:absolute;top:8px;right:50%;height:3px;width:100%;background:var(--line)}
 .rail a:last-child:before {display:none}
 .rail a:after {height:12px;width:12px;border:4px solid var(--route);background:var(--ink);border-radius:100%;transform:translate(50%,-42%);transition:.22s}
 .rail a:hover:after,.rail a:focus-visible:after {background:var(--yellow);transform:translate(50%,-42%) scale(1.25)}
-#network,.city-grid article {scroll-margin-top:96px}
+#network,#route,.city-grid article {scroll-margin-top:96px}
+.route-panel {margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,3vw,28px)}
+.route-panel form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
+.route-panel label {display:grid;gap:6px;font-weight:700;color:var(--text)}
+.route-panel input,.route-panel select,.route-panel button {min-height:48px;border-radius:14px;border:1px solid var(--line);padding:8px 12px;font:inherit;background:var(--ink-2);color:var(--text)}
+.route-panel button {background:var(--yellow);color:#102641;font-weight:700;cursor:pointer;border:0}
+.route-panel .route-actions {display:flex;gap:10px;flex-wrap:wrap;grid-column:1/-1}
+.route-panel .route-actions button {flex:1 1 12rem;line-height:1.4;padding:10px 14px}
+.route-panel .route-actions .ghost {background:transparent;color:var(--text);border:1px solid var(--line)}
+#route-result {margin-top:18px;color:var(--text)}
+#route-result h3 {margin-top:16px}
+.route-leg {border-inline-start:7px solid var(--line);padding-inline-start:14px;margin-top:16px}
+.route-leg ol {margin:8px 0 0;padding:0;list-style:none}
+.route-leg li {padding:4px 0;color:var(--muted)}
+@media(max-width:760px){.route-panel form {grid-template-columns:1fr}}
 .city-grid img {width:calc(100% + 56px);max-width:none;height:auto;margin:-28px -28px 20px;background:linear-gradient(var(--card-2),var(--card));object-fit:cover}
 .city-grid .card:target {outline:3px solid var(--route)}
 .card,.step,.map-card {box-shadow:0 14px 44px #082b4f0a}
@@ -71,7 +108,8 @@ footer {background:var(--ink)}
  .intro p {font-size:16px;max-width:345px}
  .ways {gap:8px}
  .ways .btn {font-size:14px;padding:10px 13px;gap:6px}
- .skyline {background-image:linear-gradient(var(--sky),transparent 36%),url(../img/day-mobile.webp);height:clamp(266px,72vw,344px);background-position:0 0,29% bottom;margin-top:-22px}
+ .skyline {background-image:linear-gradient(var(--sky),transparent 36%),url(../img/day-mobile.webp?v=20261221-1);height:clamp(266px,72vw,344px);background-position:0 0,29% bottom;margin-top:-22px}
+ [data-theme=dark] .skyline {background-image:linear-gradient(var(--sky),transparent 16%),url(../img/tehran-night.webp?v=20261221-1)}
  .rail {padding:25px 6px}
  .rail a {font-size:12px;white-space:nowrap}
  .rail a:after {width:9px;height:9px;border-width:3px}

@@ -2,42 +2,159 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- asset-boot -->
+<script>
+(function () {
+  var version = "20261221-1";
+  window.METROMAX_ASSET_VERSION = version;
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  var worker = navigator.serviceWorker.controller;
+  var stale = worker && worker.scriptURL.indexOf("v=" + version) === -1;
+  function register() {
+    navigator.serviceWorker.register("/sw.js?v=" + version, {updateViaCache: "none"})
+      .catch(function () { console.warn("MetroMax offline registration failed"); });
+  }
+  if (!stale) { register(); return; }
+  var flag = "metromax-asset-reload";
+  try {
+    if (sessionStorage.getItem(flag) === version) { register(); return; }
+    sessionStorage.setItem(flag, version);
+  } catch (error) { console.warn("MetroMax asset reload flag:", error); }
+  Promise.all([
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+    }),
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key.indexOf("metromax-site-") === 0;
+      }).map(function (key) { return caches.delete(key); }));
+    })
+  ]).then(function () { location.reload(); }).catch(function () { register(); });
+})();
+</script>
+<!-- /asset-boot -->
+<meta name="theme-color" content="#102641">
+<script>
+  (function () {
+    var theme;
+    try { theme = localStorage.getItem("metromax-theme"); } catch (error) { console.warn("MetroMax theme preference:", error); }
+    if (theme !== "light" && theme !== "dark") {
+      theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f4faff" : "#102641";
+  })();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مترو مشهد | خطوط و مسیریابی با مترومکس</title>
-<meta name="description" content="راهنمای مترو مشهد، از راه آهن به مفتح و بررسی مسیر بازگشت و پوشش خطوط ۱، ۲ و ۳ در اپ مترومکس.">
+<title>نقشه جغرافیایی مترو مشهد و راهنمای خطوط ۱، ۲ و ۳</title>
+<meta name="description" content="مسیر خطوط مترو مشهد را روی نقشهٔ جغرافیایی ببینید، ایستگاه‌های تعویض شریعتی و شهدا را بشناسید و مبدأ و مقصد را در همین صفحه مسیریابی کنید.">
 <link rel="canonical" href="https://metromaxiran.ir/mashhad.html">
 <meta property="og:url" content="https://metromaxiran.ir/mashhad.html">
-<meta property="og:title" content="مترو مشهد | خطوط و مسیریابی با مترومکس">
-<meta property="og:description" content="راهنمای مترو مشهد، از راه آهن به مفتح و بررسی مسیر بازگشت و پوشش خطوط ۱، ۲ و ۳ در اپ مترومکس.">
+<meta property="og:title" content="نقشه جغرافیایی مترو مشهد و راهنمای خطوط ۱، ۲ و ۳">
+<meta property="og:description" content="مسیر خطوط مترو مشهد را روی نقشهٔ جغرافیایی ببینید، ایستگاه‌های تعویض شریعتی و شهدا را بشناسید و مبدأ و مقصد را در همین صفحه مسیریابی کنید.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:image" content="https://metromaxiran.ir/assets/img/mashhad_shrine.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "مترومکس", "item": "https://metromaxiran.ir/"}, {"@type": "ListItem", "position": 2, "name": "شهرها", "item": "https://metromaxiran.ir/cities.html"}, {"@type": "ListItem", "position": 3, "name": "مشهد", "item": "https://metromaxiran.ir/mashhad.html"}]}</script>
-<link rel="icon" href="/assets/img/favicon.svg">
-<link rel="stylesheet" href="/assets/css/guides.css">
-<link rel="stylesheet" href="/assets/css/languages.css">
+<link rel="icon" href="/assets/img/favicon.svg?v=20261221-1">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/style.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/presentation.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/city.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/languages.css?v=20261221-1">
 <link rel="alternate" hreflang="fa" href="https://metromaxiran.ir/mashhad.html">
 <link rel="alternate" hreflang="en" href="https://metromaxiran.ir/en/mashhad.html">
 <link rel="alternate" hreflang="x-default" href="https://metromaxiran.ir/mashhad.html">
+<link rel="manifest" href="/manifest.webmanifest?v=20261221-1">
+<script defer src="/assets/js/offline.js?v=20261221-1"></script>
 </head>
-<body>
-<header><div><a class="brand" href="/"><img src="/assets/img/favicon.svg" width="38" height="38" alt="">مترومکس</a>
-<a class="language" lang="en" hreflang="en" href="/en/mashhad.html">English</a>
-    <a class="cta" href="/#get">دانلود اندروید ↓</a></div></header>
+<body class="city-page" data-city="mashhad">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="train" viewBox="0 0 24 24"><path d="M12,2C8,2 4,2.5 4,6v9.5C4,17.43 5.57,19 7.5,19L6,20.5v0.5h2l2,-2h4l2,2h2v-0.5L16.5,19c1.93,0 3.5,-1.57 3.5,-3.5V6C20,2.5 16,2 12,2zM7.5,17C6.67,17 6,16.33 6,15.5S6.67,14 7.5,14 9,14.67 9,15.5 8.33,17 7.5,17zM11,10H6V6h5V10zM16.5,17c-0.83,0 -1.5,-0.67 -1.5,-1.5s0.67,-1.5 1.5,-1.5 1.5,0.67 1.5,1.5S17.33,17 16.5,17zM18,10h-5V6h5V10z"/></symbol></svg>
+<header class="bar solid">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="مترومکس"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>مترومکس</a>
+    <a class="language" lang="en" hreflang="en" href="/en/mashhad.html">English</a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden aria-label="حالت روشن"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
+    <a class="btn primary cta" href="/#get">دانلود اپ</a>
+  </div>
+</header>
+<section class="city-hero">
+<div class="city-hero-copy">
+<h1>نقشه و مسیریابی مترو مشهد</h1>
+<p class="city-hero-call"><span class="gold">مترومکس</span> در شهر مشهد</p>
+<div class="ways">
+<a class="btn primary" href="/#get">دانلود</a>
+<a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>نقشه مشهد</a>
+<a class="btn ghost" href="#route">مسیریابی آفلاین</a>
+</div>
+</div>
+</section>
+
 <main>
 <nav aria-label="مسیر صفحه"><a href="/">مترومکس</a> / <a href="/cities.html">شهرها</a> / مشهد</nav>
-<h1>مترو مشهد</h1>
-<div class="grid"><section><h2>از راه آهن به مفتح</h2>
-<p>در نقشهٔ مشهد، «راه آهن» را مبدأ و «مفتح» را مقصد بگذارید. این دو ایستگاه در مسیر خط ۲ قرار دارند. برای سفر برگشت جای دو ایستگاه را عوض کنید و جهت قطار را از تابلوی سکو بخوانید.</p>
-<h2>انتخاب بین سه خط</h2>
-<p>برای سفر با خط ۱ یا ۳، نام مقصد را جست‌وجو کنید و نتیجه را با مسیر خط ۲ مقایسه کنید. ثبت خط ۳ در اپ به معنی فعال بودن تمام امتداد آن نیست. برای ادامهٔ مسیر از ایستگاه راه آهن، پیش از خروج از سالن، دسترسی به مترو را از راهنمای ایستگاه بررسی کنید.</p></section>
-<aside class="panel"><img width="480" height="240" alt="" src="/assets/img/mashhad_shrine.png">
-<h2>خطوط ثبت‌شده در مشهد</h2><ul><li>خط ۱</li><li>خط ۲</li><li>خط ۳</li></ul>
-<p>زمان مسیر در برنامه برآوردی است. برای انتخاب قطار آخر از تابلو یا باجهٔ ایستگاه کمک بگیرید.</p></aside></div>
+<p>شبکهٔ مسافری مشهد سه خط دارد. خط ۱ شهر را از غرب به شرق می‌پیماید، خط ۲ از شمال شرقی به جنوب غربی می‌رود و خط ۳ بخش کوتاهی میان شهدا و پایانهٔ مسافربری امام رضا است. نقشهٔ زیر جای واقعی ایستگاه‌ها و خمیدگی مسیر را نشان می‌دهد.</p>
+<section class="route-box" id="route">
+<h2>مسیریابی با انتخاب شهر، مبدأ و مقصد</h2>
+<p>شهر مشهد از پیش انتخاب شده است. نام ایستگاه مبدأ و مقصد را بنویسید یا از فهرست انتخاب کنید. اگر سفر به خط دیگری نیاز داشته باشد، ایستگاه تعویض در نتیجه می‌آید.</p>
+<form id="route-form">
+<label>شهر
+<select id="route-city">
+<option value="tehran">تهران و کرج</option>
+<option value="mashhad" selected>مشهد</option>
+<option value="isfahan">اصفهان</option>
+<option value="shiraz">شیراز</option>
+<option value="tabriz">تبریز</option>
+</select>
+</label>
+<label>مبدأ<input id="route-from" list="station-list" autocomplete="off" required></label>
+<label>مقصد<input id="route-to" list="station-list" autocomplete="off" required></label>
+<div class="route-actions">
+<button id="route-swap" type="button">جابه‌جایی مبدأ و مقصد</button>
+<button type="submit">پیدا کردن مسیر</button>
+</div>
+<datalist id="station-list"></datalist>
+</form>
+<div id="route-result" hidden aria-live="polite"></div>
+</section>
+<div class="map-card" id="network"><div id="map" data-live data-label="نقشه مترو مشهد"></div><noscript><img src="/assets/img/map-mashhad.svg?v=20261221-1" alt="نقشه جغرافیایی مترو مشهد"></noscript></div>
+<div class="filters" id="filters" aria-label="نمایش خط‌ها"></div>
+<p class="map-foot">برای محو کردن هر خط، دکمهٔ آن را بزنید. با بزرگ‌نمایی نام ایستگاه‌های بیشتری دیده می‌شود. فلش‌های متحرک بخشی از نمایش نمونه‌اند.</p>
+<div class="grid">
+<section>
+<h2>خط ۱ از وکیل آباد تا فرودگاه</h2>
+<p>خط ۱ طولانی‌ترین خط مشهد است و ۲۴ ایستگاه دارد. سر غربی آن وکیل آباد و سر شرقی آن فرودگاه است. در مسیر از ایستگاه‌هایی مانند نمایشگاه، آزادی، شریعتی، بسیج و غدیر می‌گذرد. برای رسیدن به فرودگاه، قطاری را سوار شوید که تابلوی سکو مقصدش فرودگاه باشد.</p>
+<h2>خط ۲ از طبرسی تا فکوری</h2>
+<p>خط ۲ سیزده ایستگاه دارد. ایستگاه راه آهن روی همین خط است و مفتح ایستگاه بعدی آن به سمت طبرسی است. سوی دیگر خط به کوهسنگی و فکوری می‌رسد. جهت قطار را پیش از سوار شدن از تابلوی سکو بخوانید، چون هر دو سر خط نام جداگانه‌ای دارند.</p>
+<h2>خط ۳ و محدودهٔ حرم</h2>
+<p>در شبکهٔ ثبت‌شده، خط ۳ سه ایستگاه دارد: شهدا، باب الجواد و پایانه مسافربری امام رضا. این خط ادامهٔ خط ۲ نیست. برای رفتن از خط ۲ به محدودهٔ باب الجواد، در شهدا خط را عوض کنید.</p>
+</section>
+<aside class="panel"><img width="480" height="240" alt="حرم امام رضا در مشهد" src="/assets/img/mashhad_shrine.png?v=20261221-1">
+<h2>ایستگاه‌های تعویض</h2>
+<ul>
+<li>شریعتی: محل برخورد خط ۱ و خط ۲</li>
+<li>شهدا: محل برخورد خط ۲ و خط ۳</li>
+</ul>
+<p>ساعت ثبت‌شده برای هر سه خط، شنبه تا پنجشنبه از ۶ تا ۲۲ و جمعه از ۷ تا ۲۲ است. فاصلهٔ حرکت قطارها و آخرین سرویس را روز سفر از ایستگاه بپرسید.</p>
+</aside>
+</div>
+<h2>فهرست ایستگاه‌های هر خط</h2>
+<p>نام‌ها همان نام‌هایی است که در مسیریابی این صفحه و در شبکهٔ ثبت‌شده به کار می‌رود.</p>
+<h3>خط ۱</h3>
+<ul class="station-list"><li>فرودگاه</li><li>بوستان ریحانه</li><li>غدیر</li><li>پروین اعتصامی</li><li>هفده شهریور</li><li>بسیج</li><li>امام خمینی</li><li>شریعتی</li><li>قائم</li><li>طالقانی</li><li>فلسطین</li><li>خیام</li><li>آزادی</li><li>پارک ملت</li><li>کوثر</li><li>سید رضی</li><li>دانش آموز</li><li>هفت تیر</li><li>صدف</li><li>صیاد شیرازی</li><li>اقبال لاهوری</li><li>نمایشگاه</li><li>کوهستان پارک</li><li>وکیل آباد</li></ul>
+<h3>خط ۲</h3>
+<ul class="station-list"><li>طبرسی</li><li>ولایت</li><li>فجر</li><li>نبوت</li><li>مفتح</li><li>راه آهن</li><li>شهدا</li><li>سعدی</li><li>شریعتی</li><li>الندشت</li><li>کوهسنگی</li><li>شهید کاوه</li><li>فکوری</li></ul>
+<h3>خط ۳</h3>
+<ul class="station-list"><li>شهدا</li><li>باب الجواد</li><li>پایانه مسافربری امام رضا</li></ul>
 <section class="coverage"><h2>وضعیت شبکه و پوشش مترومکس</h2>
-<p>شبکهٔ مشهد سابقهٔ بهره‌برداری مسافری دارد. پوشش ثبت‌شده در مترومکس شامل خطوط ۱، ۲ و ۳ است. وضعیت روز همهٔ ایستگاه‌ها و پوشش کامل شبکه تأیید نشده است.</p></section>
-<nav class="more" aria-label="راهنماهای مرتبط"><a href="/#cities">انتخاب شهر</a><a href="/cities.html">مقایسهٔ امکانات</a><a href="/isfahan.html">مترو اصفهان</a><a href="/#get">دانلود مترومکس</a></nav>
+<p>مترومکس نقشه و مسیریابی خطوط ۱، ۲ و ۳ مشهد را دارد. زمان حرکت در این شهر برآوردی است و جای تابلوی ایستگاه را نمی‌گیرد. پیش از سفر، توقف و ساعت را از بهره‌بردار بپرسید.</p></section>
+<nav class="more" aria-label="راهنماهای مرتبط"><a href="/#route">مسیریابی صفحهٔ اصلی</a><a href="/#cities">انتخاب شهر</a><a href="/cities.html">مقایسهٔ امکانات</a><a href="/isfahan.html">مترو اصفهان</a><a href="/#get">دانلود مترومکس</a></nav>
 </main>
-<footer>منبع پوشش اپ و تاریخ بازبینی <a href="/#city-2">اطلاعات مترومکس در ۲۰۲۶/۱۲/۱۷</a>. برای تطبیق مسیر <a href="https://www.openstreetmap.org/search?query=مترو%20مشهد">نقشهٔ عمومی OpenStreetMap</a> را ببینید. پیش از سفر، توقف‌ها، ساعت و کرایه را از باجه یا اطلاعیهٔ رسمی بهره‌بردار متروی مشهد بررسی کنید.</footer>
+<footer>منبع نقشه و فهرست ایستگاه‌ها، شبکهٔ ثبت‌شده در مترومکس است. ساعت خطوط از معرفی بهره‌بردار مشهد نقل شده است. کرایه و تغییر خدمات را روز سفر از باجه یا اطلاعیهٔ رسمی بررسی کنید.</footer>
+<script src="/assets/js/map-mashhad.js?v=20261221-1"></script>
+<script src="/assets/js/mapdraw.js?v=20261221-1"></script>
+<script src="/assets/js/main.js?v=20261221-1"></script>
+<script src="/assets/js/route.js?v=20261221-1"></script>
+<script src="/assets/js/app.js?v=20261221-1"></script>
 </body>
 </html>

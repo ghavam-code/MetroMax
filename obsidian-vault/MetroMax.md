@@ -41,7 +41,7 @@ git diff --stat
 |ضبط و آموزش|[[#ضبط و پردازش]]|[`tools/metro_tools/intake.py`](../tools/metro_tools/intake.py)|آزمون محدود محلی|
 |قرارداد صف|[`docs/REVIEW_legacy_queue.md`](../docs/REVIEW_legacy_queue.md)|[`tools/publish/sync_v2_migration.sql`](../tools/publish/sync_v2_migration.sql)|نیازمند تأیید استقرار|
 |تاریخچهٔ نتایج|[`docs/REVIEW_13_FIXES.md`](../docs/REVIEW_13_FIXES.md)|[`tools/publish/test_sync_isolated.py`](../tools/publish/test_sync_isolated.py)|اجرای قبلی روی محیط ایزوله|
-|وب|[`website/README.md`](../website/README.md)|[`website/tools/prepare_download.py`](../website/tools/prepare_download.py)|انتشار فعلی نامشخص|
+|وب|[`website/README.md`](../website/README.md)|[`website/scripts/build.py`](../website/scripts/build.py)|ساخت محلی انجام شده؛ انتشار روی آروان در این نوبت انجام نشد|
 
 ## نقشه مخزن
 

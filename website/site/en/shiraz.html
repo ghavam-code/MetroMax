@@ -1,44 +1,153 @@
 <!DOCTYPE html>
-
 <html dir="ltr" lang="en">
 <head>
 <meta charset="utf-8"/>
+<!-- asset-boot -->
+<script>
+(function () {
+  var version = "20261221-1";
+  window.METROMAX_ASSET_VERSION = version;
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  var worker = navigator.serviceWorker.controller;
+  var stale = worker && worker.scriptURL.indexOf("v=" + version) === -1;
+  function register() {
+    navigator.serviceWorker.register("/sw.js?v=" + version, {updateViaCache: "none"})
+      .catch(function () { console.warn("MetroMax offline registration failed"); });
+  }
+  if (!stale) { register(); return; }
+  var flag = "metromax-asset-reload";
+  try {
+    if (sessionStorage.getItem(flag) === version) { register(); return; }
+    sessionStorage.setItem(flag, version);
+  } catch (error) { console.warn("MetroMax asset reload flag:", error); }
+  Promise.all([
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+    }),
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key.indexOf("metromax-site-") === 0;
+      }).map(function (key) { return caches.delete(key); }));
+    })
+  ]).then(function () { location.reload(); }).catch(function () { register(); });
+})();
+</script>
+<!-- /asset-boot -->
+<meta name="theme-color" content="#102641">
+<script>
+  (function () {
+    var theme;
+    try { theme = localStorage.getItem("metromax-theme"); } catch (error) { console.warn("MetroMax theme preference:", error); }
+    if (theme !== "light" && theme !== "dark") {
+      theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f4faff" : "#102641";
+  })();
+</script>
+
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Shiraz Metro Lines 1 and 2 – Visiting Vakil Bazaar | MetroMax</title>
-<meta content="Compare walking routes from Shiraz metro stations to Vakil Bazaar and check where to transfer between Lines 1 and 2." name="description"/>
+<title>Shiraz Metro Geographic Map and Imam Hossein Interchange | MetroMax</title>
+<meta content="See Shiraz metro Lines 1 and 2 on a geographic map, use Imam Hossein to change lines, and calculate a route by origin and destination." name="description"/>
 <link href="https://metromaxiran.ir/en/shiraz.html" rel="canonical"/>
 <meta content="https://metromaxiran.ir/en/shiraz.html" property="og:url"/>
-<meta content="Shiraz Metro Lines 1 and 2 – Visiting Vakil Bazaar | MetroMax" property="og:title"/>
-<meta content="Compare walking routes from Shiraz metro stations to Vakil Bazaar and check where to transfer between Lines 1 and 2." property="og:description"/>
+<meta content="Shiraz Metro Geographic Map and Imam Hossein Interchange | MetroMax" property="og:title"/>
+<meta content="See Shiraz metro Lines 1 and 2 on a geographic map, use Imam Hossein to change lines, and calculate a route by origin and destination." property="og:description"/>
 <meta content="website" property="og:type"/>
 <meta content="en_US" property="og:locale"/>
 <meta content="https://metromaxiran.ir/assets/img/shiraz_hafezieh.png" property="og:image"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "MetroMax", "item": "https://metromaxiran.ir/en/index.html"}, {"@type": "ListItem", "position": 2, "name": "Cities", "item": "https://metromaxiran.ir/en/cities.html"}, {"@type": "ListItem", "position": 3, "name": "Shiraz", "item": "https://metromaxiran.ir/en/shiraz.html"}]}</script>
-<link href="/assets/img/favicon.svg" rel="icon"/>
-<link href="/assets/css/guides.css" rel="stylesheet"/>
-<link rel="stylesheet" href="/assets/css/languages.css">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=20261221-1">
+<link href="/assets/img/favicon.svg?v=20261221-1" rel="icon"/>
+<link rel="stylesheet" href="/assets/css/style.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/presentation.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/city.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/languages.css?v=20261221-1">
 <link rel="alternate" hreflang="fa" href="https://metromaxiran.ir/shiraz.html">
 <link rel="alternate" hreflang="en" href="https://metromaxiran.ir/en/shiraz.html">
 <link rel="alternate" hreflang="x-default" href="https://metromaxiran.ir/shiraz.html">
+<link rel="manifest" href="/manifest.webmanifest?v=20261221-1">
+<script defer src="/assets/js/offline.js?v=20261221-1"></script>
 </head>
-<body>
-<header><div><a class="brand" href="/en/index.html"><img alt="" height="38" src="/assets/img/favicon.svg" width="38"/>MetroMax</a>
-<a class="language" lang="fa" hreflang="fa" href="/shiraz.html">فارسی</a>
-    <a class="cta" href="/en/index.html#get">Get Android app ↓</a></div></header>
+<body class="city-page" data-city="shiraz">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="train" viewBox="0 0 24 24"><path d="M12,2C8,2 4,2.5 4,6v9.5C4,17.43 5.57,19 7.5,19L6,20.5v0.5h2l2,-2h4l2,2h2v-0.5L16.5,19c1.93,0 3.5,-1.57 3.5,-3.5V6C20,2.5 16,2 12,2zM7.5,17C6.67,17 6,16.33 6,15.5S6.67,14 7.5,14 9,14.67 9,15.5 8.33,17 7.5,17zM11,10H6V6h5V10zM16.5,17c-0.83,0 -1.5,-0.67 -1.5,-1.5s0.67,-1.5 1.5,-1.5 1.5,0.67 1.5,1.5S17.33,17 16.5,17zM18,10h-5V6h5V10z"/></symbol></svg>
+<header class="bar solid">
+  <div class="wrap">
+    <a class="brand" href="/en/index.html" aria-label="MetroMax"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>MetroMax</a>
+    <a class="language" lang="fa" hreflang="fa" href="/shiraz.html">فارسی</a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden aria-label="Light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
+    <a class="btn primary cta" href="/en/index.html#get">Get app</a>
+  </div>
+</header>
+<section class="city-hero">
+<div class="city-hero-copy">
+<h1>Shiraz metro map and directions</h1>
+<p class="city-hero-call"><span class="gold">MetroMax</span> in Shiraz</p>
+<div class="ways">
+<a class="btn primary" href="/en/index.html#get">Download</a>
+<a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>Shiraz map</a>
+<a class="btn ghost" href="#route">Offline directions</a>
+</div>
+</div>
+</section>
+
 <main>
 <nav aria-label="Breadcrumb"><a href="/en/index.html">MetroMax</a> / <a href="/en/cities.html">Cities</a> / Shiraz</nav>
-<h1>Shiraz Metro</h1>
-<div class="grid"><section><h2>Which line for Vakil Bazaar?</h2>
-<p>Find your entrance on the <a href="https://www.openstreetmap.org/search?query=بازار%20وکیل%20شیراز">Vakil Bazaar map</a> and compare the walk from stations on both lines.</p>
-<h2>Using two lines</h2>
-<p>When changing from Line 2 to Line 1, check the transfer suggested in the app against station signs.</p></section>
-<aside class="panel"><img alt="" height="240" src="/assets/img/shiraz_hafezieh.png" width="480"/>
-<h2>Shiraz metro lines</h2><ul><li>Line 1</li><li>Line 2</li></ul>
-<p>Times are estimates. Check the last train locally.</p></aside></div>
+<p>The registered Shiraz network has two lines. Line 1 runs from احسان in the north-west to شهید دستغیب in the south-east. Line 2 runs south from امام حسین to قهرمانان. امام حسین is the only shared station.</p>
+<section class="route-box" id="route">
+<h2>Directions by city, origin and destination</h2>
+<p>If the origin and destination are on different lines, the result shows the change at امام حسین. Enter station names as they appear in the list.</p>
+<form id="route-form">
+<label>City
+<select id="route-city">
+<option value="tehran">Tehran and Karaj</option>
+<option value="mashhad">Mashhad</option>
+<option value="isfahan">Isfahan</option>
+<option value="shiraz" selected>Shiraz</option>
+<option value="tabriz">Tabriz</option>
+</select>
+</label>
+<label>Origin<input id="route-from" list="station-list" autocomplete="off" required></label>
+<label>Destination<input id="route-to" list="station-list" autocomplete="off" required></label>
+<div class="route-actions">
+<button id="route-swap" type="button">Swap origin and destination</button>
+<button type="submit">Find the route</button>
+</div>
+<datalist id="station-list"></datalist>
+</form>
+<div id="route-result" hidden aria-live="polite"></div>
+</section>
+<div class="map-card" id="network"><div id="map" data-live data-label="Shiraz metro map"></div><noscript><img src="/assets/img/map-shiraz.svg?v=20261221-1" alt="Shiraz geographic metro map"></noscript></div>
+<div class="filters" id="filters" aria-label="Show lines"></div>
+<p class="map-foot">Select a line to hide it. Zoom in to see more station names. Moving arrows are illustrative.</p>
+<div class="grid">
+<section>
+<h2>Line 1 and the city centre</h2>
+<p>Line 1 has 20 stations. Through the centre it passes نمازی, امام حسین, زندیه, وکیل الرعایا and ولیعصر. وکیل الرعایا is the station near the bazaar district, but the walk to a chosen entrance should be checked on a city map. For Hafezieh or Saadieh, compare the monument’s position with nearby stations and allow for the walk.</p>
+<h2>Line 2</h2>
+<p>Line 2 has six stations: امام حسین, امیرکبیر, رحمت, دولت, عدالت and قهرمانان. It meets Line 1 only at امام حسین. The recorded timetable shows no Friday service on Line 2. Confirm that day’s service before a Friday trip.</p>
+<h2>A trip on both lines</h2>
+<p>From قهرمانان to احسان, take Line 2 to امام حسین and change to Line 1 toward احسان. On the way back, read the direction of both trains again on the platform signs.</p>
+</section>
+<aside class="panel"><img alt="Tomb of Hafez in Shiraz" height="240" src="/assets/img/shiraz_hafezieh.png?v=20261221-1" width="480"/>
+<h2>Interchange</h2>
+<ul><li>امام حسین: Lines 1 and 2</li></ul>
+<p>The two lines do not keep the same hours. Take the day’s timetable from the station.</p>
+</aside>
+</div>
+<h2>Line 1 stations</h2>
+<ul class="station-list"><li>احسان</li><li>دکتر شریعتی</li><li>میرزای شیرازی</li><li>شاهد</li><li>قصردشت</li><li>شهید مطهری</li><li>شهید آوینی</li><li>نمازی</li><li>امام حسین</li><li>زندیه</li><li>وکیل الرعایا</li><li>ولیعصر</li><li>کاوه</li><li>فضیلت</li><li>رازی</li><li>غدیر</li><li>جانبازان</li><li>فرصت شیرازی</li><li>شهید دوران</li><li>شهید دستغیب</li></ul>
+<h2>Line 2 stations</h2>
+<ul class="station-list"><li>امام حسین</li><li>امیرکبیر</li><li>رحمت</li><li>دولت</li><li>عدالت</li><li>قهرمانان</li></ul>
 <section class="coverage"><h2>Network and app coverage</h2>
-<p>Shiraz has carried metro passengers. MetroMax covers Lines 1 and 2. Full network coverage is unconfirmed. Check service locally.</p></section>
-<nav aria-label="Related guides" class="more"><a href="/en/index.html#cities">Choose a city</a><a href="/en/cities.html">Compare features</a><a href="/en/tabriz.html">Tabriz Metro</a><a href="/en/index.html#get">Download MetroMax</a></nav>
+<p>MetroMax provides the Shiraz map and directions for Lines 1 and 2. Times are estimates and do not replace the station notice.</p></section>
+<nav aria-label="Related guides" class="more"><a href="/en/index.html#route">Directions on the home page</a><a href="/en/index.html#cities">Choose a city</a><a href="/en/cities.html">Compare features</a><a href="/en/tabriz.html">Tabriz Metro</a><a href="/en/index.html#get">Download MetroMax</a></nav>
 </main>
-<footer>Sources and review date · <a href="/en/index.html#city-4">MetroMax coverage, 17 December 2026</a>. Compare routes on <a href="https://www.openstreetmap.org/search?query=مترو%20شیراز">OpenStreetMap</a>. Confirm stops, times and fares at the station or with the local operator.</footer>
+<footer>Station names and positions follow the network registered in MetroMax. Confirm hours, fares and service changes at the station.</footer>
+<script src="/assets/js/map-shiraz.js?v=20261221-1"></script>
+<script src="/assets/js/mapdraw.js?v=20261221-1"></script>
+<script src="/assets/js/main.js?v=20261221-1"></script>
+<script src="/assets/js/route.js?v=20261221-1"></script>
+<script src="/assets/js/app.js?v=20261221-1"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@
 
 const menuKey = $(".menu-key");
 const navigation = $("#sections");
+if (menuKey && navigation) {
 menuKey.hidden = false;
 function showMenu(open) {
   menuKey.setAttribute("aria-expanded", String(open));
@@ -26,6 +27,7 @@ document.addEventListener("keydown", event => {
     menuKey.focus();
   }
 });
+}
 
 var themeToggle = $("#theme-toggle");
   if (themeToggle) {
@@ -72,7 +74,7 @@ var themeToggle = $("#theme-toggle");
 
   /* ---- top bar turns solid after the hero ---- */
   var bar = $(".bar");
-  function onScroll() { bar.classList.toggle("solid", window.scrollY > 40); }
+  function onScroll() { if (bar) bar.classList.toggle("solid", window.scrollY > 40); }
   window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
   /* ---- story: the sticky phone follows the step in view ---- */
@@ -105,90 +107,6 @@ var themeToggle = $("#theme-toggle");
       if (storyVisible && !ticking) { ticking = true; requestAnimationFrame(pick); }
     }, { passive: true });
     watch(storyEl, function (vis) { storyVisible = vis; if (vis) pick(); });
-  }
-
-  /* ---- the real metro map: drawn from the data in mapdata.js ---- */
-  var data = window.METRO_MAP, host = $("#map");
-  if (data && host) {
-    var NS = "http://www.w3.org/2000/svg";
-    var mk = function (tag, attrs, parent) {
-      var el = document.createElementNS(NS, tag);
-      for (var k in attrs) el.setAttribute(k, attrs[k]);
-      if (parent) parent.appendChild(el); return el;
-    };
-    var svg = mk("svg", { viewBox: "0 0 " + data.w + " " + data.h, "class": "map-svg", role: "img", "aria-label": english ? "Tehran metro map" : "نقشهٔ مترو تهران" }, host);
-    var gLines = mk("g", {}, svg), gSt = mk("g", {}, svg), gLbl = mk("g", {}, svg), gTr = mk("g", {}, svg);
-    var paths = {};
-    data.lines.forEach(function (l) {
-      var p = mk("path", { d: l.d, "class": "ln", stroke: l.color, "data-line": l.id }, gLines);
-      var len = p.getTotalLength(); p._len = len;
-      p.style.strokeDasharray = len; p.style.strokeDashoffset = reduce ? 0 : len;
-      p.style.transition = reduce ? "none" : "stroke-dashoffset 2.2s cubic-bezier(.4,.1,.2,1) " + (data.lines.indexOf(l) * 0.18) + "s, opacity .35s";
-      paths[l.id] = p;
-    });
-    data.dots.forEach(function (d) { mk("circle", { cx: d[0], cy: d[1], r: d[2] ? 8 : 5.5, "class": "st" + (d[2] ? " hub" : "") }, gSt); });
-    var stations = {
-      "میدان محمدیه": "Mohammadiyeh", "امام خمینی": "Imam Khomeini",
-      "دروازه دولت": "Darvazeh Dowlat", "دکتر شریعتی": "Dr Shariati",
-      "تجریش": "Tajrish", "صادقیه": "Sadeghieh", "شهید نواب صفوی": "Navvab Safavi",
-      "فرهنگسرا": "Farhangsara", "شهید قدوسی": "Ghodousi", "راه آهن": "Rah Ahan",
-      "علامه جعفری": "Allameh Jafari", "ارم سبز": "Eram-e Sabz",
-      "میدان آزادی": "Meydan-e Azadi", "ورزشگاه آزادی": "Azadi Stadium", "بسیج": "Basij"
-    };
-    var you = null;
-    data.names.forEach(function (n) {
-      var t = mk("text", { x: n.x + (n.p === "t" ? -14 : -14), y: n.y + (n.p === "t" ? -14 : 30), "class": "lbl", "text-anchor": english ? "end" : "start" }, gLbl);
-      t.textContent = english ? stations[n.n] || n.n : n.n;
-      if (n.n === "میدان محمدیه") you = n;
-    });
-    if (you) {
-      mk("circle", { cx: you.x, cy: you.y, r: 11, "class": "halo" }, gSt);
-      mk("circle", { cx: you.x, cy: you.y, r: 11, "class": "you", stroke: "#fff", "stroke-width": 3 }, gSt);
-    }
-    // filters
-    var filters = $("#filters");
-    data.lines.forEach(function (l) {
-      var b = document.createElement("button");
-      b.className = "f"; b.setAttribute("aria-pressed", "true"); b.style.setProperty("--c", l.color);
-      b.innerHTML = "<i></i>" + (english ? (l.ref === "4M" ? "Line 4 branch" : "Line " + l.ref) : l.ref.length === 1 ? "خط " + fa(l.ref) : l.ref === "4M" ? "خط ۴ فرعی" : l.ref);
-      b.onclick = function () {
-        var on = b.getAttribute("aria-pressed") !== "true";
-        b.setAttribute("aria-pressed", on); paths[l.id].classList.toggle("dim", !on);
-        trains.forEach(function (t) { if (t.line === l.id) t.el.style.display = on ? "" : "none"; });
-      };
-      filters.appendChild(b);
-    });
-    // trains: two per line, only while the map is on screen
-    var trains = [];
-    data.lines.forEach(function (l) {
-      var p = paths[l.id]; if (reduce || !p._len) return;
-      for (var k = 0; k < 2; k++) {
-        var el = mk("circle", { r: 7, fill: l.color, "class": "tr" }, gTr); el.style.display = "none";
-        trains.push({ line: l.id, el: el, p: p, t: (k * .5 + Math.random() * .2) % 1, v: (0.016 + Math.random() * .01) * (k ? -1 : 1) });
-      }
-    });
-    var raf = 0, last = 0, elapsed = 0;
-    var frame = function (now) {
-      var dt = Math.min(0.05, (now - last) / 1000); last = now;
-      trains.forEach(function (t) {
-        t.t += t.v * dt * 3; if (t.t > 1) t.t -= 1; if (t.t < 0) t.t += 1;
-        var pt = t.p.getPointAtLength(t.t * t.p._len); t.el.setAttribute("cx", pt.x); t.el.setAttribute("cy", pt.y);
-      });
-      elapsed += dt;
-      if (elapsed < 22) raf = requestAnimationFrame(frame);
-    };
-    var drawn = false;
-    watch(host, function (vis) {
-      if (vis && !drawn) {
-        drawn = true;
-        $$(".ln", svg).forEach(function (p) { p.style.strokeDashoffset = 0; });
-        svg.classList.add("ready");
-        setTimeout(function () { trains.forEach(function (t) { if (!t.p.classList.contains("dim")) t.el.style.display = ""; }); }, reduce ? 0 : 1800);
-      }
-      cancelAnimationFrame(raf);
-      if (vis && !reduce && elapsed < 22) { last = performance.now(); raf = requestAnimationFrame(frame); }
-    });
-    $("#map-count").textContent = fa(data.stationsShown);
   }
 
 })();

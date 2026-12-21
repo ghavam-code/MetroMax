@@ -13,7 +13,7 @@ header .language {
 .bar .language {color: var(--text)}
 .language:focus-visible {outline: 2px solid currentColor; outline-offset: 2px}
 :lang(en) .legs {direction: ltr}
-html[lang=en] .map-svg .lbl {font-size: 17px}
+html[lang=en] .map-svg .lbl {font-size: 11px}
 @media (max-width: 480px) {
   .bar .wrap {gap: 4px; padding-inline: 6px}
   .bar .cta {padding-inline: 8px}

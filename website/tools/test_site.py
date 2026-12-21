@@ -1,5 +1,6 @@
 """Static checks for the object-storage release, without a browser or network."""
 import json
+import re
 import unittest
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
@@ -99,3 +100,27 @@ class SiteTest(unittest.TestCase):
             self.assertTrue(page.select('a', href='/#get'))
             self.assertTrue(page.select('meta', property='og:title', content=page.content['title'][0]))
             self.assertEqual(json.loads(page.content['script'][0])['itemListElement'][-1]['item'], ROOT + path)
+
+    def test_asset_version(self):
+        version = (SITE.parent / 'ASSET_VERSION').read_text(encoding='utf8').strip()
+        self.assertRegex(version, r'^[0-9]{8}-[0-9]+$')
+        stamp = 'v=' + version
+        for path in SITE.rglob('*.html'):
+            text = path.read_text(encoding='utf8')
+            self.assertIn('<!-- asset-boot -->', text, path.name)
+            self.assertIn('var version = "' + version + '"', text, path.name)
+            self.assertIn('window.METROMAX_ASSET_VERSION = version', text, path.name)
+            page = Page(path)
+            for tag, attrs in page.tags:
+                ref = attrs.get('href') or attrs.get('src')
+                if not ref or ref.startswith(('http://', 'https://', 'mailto:', '#')):
+                    continue
+                local = urlsplit(ref)
+                if local.path.lower().endswith(('.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.woff2', '.webmanifest')):
+                    self.assertIn(stamp, local.query, ref)
+        for path in (SITE / 'assets' / 'css').glob('*.css'):
+            for match in re.finditer(r'url\((["\']?)(?!data:)([^"\')]+)\1\)', path.read_text(encoding='utf8')):
+                self.assertIn(stamp, match.group(2), path.name)
+        worker = (SITE / 'sw.js').read_text(encoding='utf8')
+        self.assertIn('ASSET_VERSION = "' + version + '"', worker)
+        self.assertIn('skipWaiting', worker)

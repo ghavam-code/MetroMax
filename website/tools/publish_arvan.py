@@ -41,6 +41,8 @@ def load_creds() -> dict[str, str]:
 def content_type(path: Path) -> str:
     if path.suffix.lower() == ".html":
         return "text/html; charset=utf-8"
+    if path.suffix.lower() == ".webmanifest":
+        return "application/manifest+json"
     if path.suffix.lower() == ".js":
         return "text/javascript; charset=utf-8"
     if path.suffix.lower() == ".css":
@@ -60,7 +62,7 @@ def content_type(path: Path) -> str:
 
 
 def cache_control(path: Path) -> str:
-    if path.suffix.lower() in {".html", ".txt", ".xml", ".css", ".js"}:
+    if path.suffix.lower() in {".html", ".txt", ".xml", ".css", ".js", ".webmanifest", ".json", ".svg"}:
         return "public, max-age=60, must-revalidate"
     return "public, max-age=31536000, immutable"
 

@@ -1,0 +1,397 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1556 1358" role="img" aria-label="نقشه جغرافیایی مترو تهران و کرج">
+<title>نقشه جغرافیایی مترو تهران و کرج</title>
+<rect width="100%" height="100%" fill="#f4f8fb"/>
+<rect x="16" y="12" width="18" height="8" rx="4" fill="#FF0F04"/><text x="40" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۱</text>
+<rect x="80" y="12" width="18" height="8" rx="4" fill="#FF8A00"/><text x="104" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۱ فرعی</text>
+<rect x="189" y="12" width="18" height="8" rx="4" fill="#003380"/><text x="213" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۲</text>
+<rect x="253" y="12" width="18" height="8" rx="4" fill="#00AAD4"/><text x="277" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۳</text>
+<rect x="317" y="12" width="18" height="8" rx="4" fill="#F8C300"/><text x="341" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۴</text>
+<rect x="381" y="12" width="18" height="8" rx="4" fill="#C6D52B"/><text x="405" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۴ فرعی</text>
+<rect x="490" y="12" width="18" height="8" rx="4" fill="#008033"/><text x="514" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۵</text>
+<rect x="554" y="12" width="18" height="8" rx="4" fill="#A93A33"/><text x="578" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۵G</text>
+<rect x="627" y="12" width="18" height="8" rx="4" fill="#FF5599"/><text x="651" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۶</text>
+<rect x="691" y="12" width="18" height="8" rx="4" fill="#6A00FF"/><text x="715" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۷</text>
+<rect x="755" y="12" width="18" height="8" rx="4" fill="#8E24AA"/><text x="779" y="22" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">خط ۲ کرج</text>
+<path d="M1177.5 1017.1 L1175.9 1014.4 L1172.7 1010.8 L1172.0 1009.8 L1171.3 1008.6 L1171.1 1007.8 L1170.9 1007.0 L1170.8 1006.1 L1170.8 1004.9 L1171.5 987.3 L1171.7 986.3 L1171.8 985.5 L1172.1 984.2 L1172.5 983.2 L1173.1 982.3 L1178.1 975.7 L1184.2 968.3" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1184.2 968.3 L1186.8 965.1 L1187.4 964.3 L1188.2 963.5 L1188.9 963.0 L1189.7 962.4 L1190.6 962.0 L1191.5 961.6 L1192.4 961.4 L1193.3 961.3 L1194.4 961.3 L1195.5 961.4 L1196.5 961.7 L1197.3 962.0 L1200.5 963.3" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1200.5 963.3 L1205.9 965.5 L1207.1 965.8 L1208.6 966.0 L1209.5 965.9 L1210.2 965.9 L1211.0 965.7 L1211.9 965.4 L1212.7 965.1 L1213.6 964.6 L1214.3 964.1 L1215.0 963.5 L1215.6 962.9 L1216.2 962.2 L1217.5 960.2 L1218.1 959.3 L1227.9 939.4 L1228.8 937.4" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1228.8 937.4 L1243.1 903.8 L1244.5 901.0 L1245.3 899.5 L1246.2 898.1 L1247.8 896.1 L1249.3 894.3 L1250.9 892.7 L1252.8 891.1 L1254.8 889.6 L1256.9 888.2 L1258.5 887.4 L1264.2 884.5 L1265.3 883.8 L1266.2 883.1 L1267.1 882.2 L1267.7 881.4 L1268.3 880.4 L1268.8 879.3 L1269.2 878.2 L1269.4 876.9 L1269.4 875.6 L1269.3 874.4 L1267.7 864.2" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1267.7 864.2 L1265.4 849.8 L1264.9 845.6 L1262.8 832.6" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1262.8 832.6 L1261.5 824.4 L1260.9 820.2 L1256.5 792.2" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1256.5 792.2 L1256.0 788.8 L1255.3 785.9 L1255.0 784.6 L1254.3 779.9 L1254.1 778.3 L1254.0 776.8 L1254.1 775.4 L1254.9 768.8" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1254.9 768.8 L1257.5 747.3" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1257.5 747.3 L1257.7 745.8 L1257.8 745.0 L1257.8 744.1 L1257.6 743.3 L1257.2 742.0 L1255.5 738.9 L1255.0 737.8 L1254.6 736.3 L1254.4 734.7" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1254.4 734.7 L1254.4 733.8 L1254.5 732.7 L1256.6 712.7" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1256.6 712.7 L1258.0 700.9" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1258.0 700.9 L1258.1 700.6 L1259.1 691.1" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1259.1 691.1 L1260.9 675.4 L1261.0 675.1 L1261.2 674.9 L1261.4 674.9 L1264.6 674.8" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1264.6 674.8 L1265.0 674.8 L1267.3 674.4 L1268.2 674.0 L1269.5 672.9 L1270.0 672.2 L1270.4 670.3 L1271.5 659.2 L1271.6 658.2" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1271.6 658.2 L1272.6 652.7 L1274.0 645.2 L1274.1 644.0 L1274.0 641.9" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1274.0 641.9 L1273.4 630.0" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1273.4 630.0 L1273.0 623.3 L1273.0 621.6 L1273.5 615.7 L1273.6 614.7 L1273.9 613.7" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1273.9 613.7 L1275.2 609.8 L1275.9 608.4 L1277.0 606.1 L1277.3 605.5 L1277.5 604.7 L1277.5 604.0 L1277.5 603.4 L1277.0 595.3" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1277.0 595.3 L1276.8 592.8 L1276.4 590.1 L1276.2 588.2 L1275.9 582.1" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1275.9 582.1 L1275.3 562.7" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1275.3 562.7 L1275.4 560.6 L1274.6 545.7" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1274.6 545.7 L1273.9 527.8" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1273.9 527.8 L1273.9 527.1 L1274.1 525.6 L1274.8 524.0 L1276.3 522.4 L1278.9 520.9 L1281.5 520.2 L1284.9 520.4 L1287.0 520.8" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1287.0 520.8 L1290.0 520.8 L1293.9 520.3 L1297.9 519.0 L1301.0 517.6 L1303.7 515.6 L1304.4 514.8 L1304.7 513.9 L1304.6 513.7" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1304.6 513.7 L1299.9 503.4 L1294.3 493.4" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1294.3 493.4 L1292.6 490.3 L1292.0 489.1 L1291.5 487.6 L1291.2 486.1 L1291.1 484.4 L1290.9 467.8" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1290.9 467.8 L1290.8 465.0 L1290.6 462.4 L1288.8 451.3" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1288.8 451.3 L1286.9 439.4 L1286.9 437.8 L1287.3 431.1 L1287.4 429.9 L1287.3 429.1 L1287.1 428.4 L1286.5 427.2" fill="none" stroke="#FF0F04" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1200.5 963.3 L1197.6 962.1 L1192.9 959.3 L1192.2 958.8 L1187.8 954.8 L1185.4 952.8 L1181.2 949.7 L1176.9 947.0 L1171.7 944.5 L1169.5 943.7 L1168.7 943.6 L1167.9 943.6 L1166.9 943.9 L1166.2 944.2 L1165.6 944.9 L1165.2 945.5 L1164.8 946.4 L1164.8 947.2 L1164.8 948.1 L1164.8 949.6 L1164.4 950.9 L1163.5 952.0 L1158.5 959.0 L1156.6 961.1 L1144.7 975.7 L1144.0 976.3 L1142.7 977.9" fill="none" stroke="#FF8A00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1142.7 977.9 L1139.0 982.7 L1137.8 984.1 L1136.5 985.3 L1132.7 988.1 L1127.9 991.2 L1125.5 992.6 L1123.0 994.1 L1119.7 995.8 L1094.4 1007.2 L1088.7 1010.2 L1086.3 1011.6 L1083.0 1013.7 L1080.6 1015.3 L1074.8 1019.7 L1072.7 1021.5 L1067.9 1026.0 L1061.4 1031.8 L1059.1 1033.8 L1057.1 1035.4 L1054.3 1037.5 L1048.3 1041.7 L1043.7 1044.4 L1040.8 1046.0 L1038.5 1047.2 L1033.5 1049.5 L1031.2 1050.5 L1028.4 1051.6 L1022.6 1053.6 L1018.7 1054.8 L1014.5 1056.3 L1010.5 1057.9 L1006.9 1059.5 L1003.6 1061.2 L1000.4 1063.0 L997.9 1064.5 L994.3 1066.8 L991.4 1068.9 L986.8 1072.5 L985.5 1073.8 L981.1 1077.8 L978.5 1080.6 L974.4 1085.4 L971.9 1088.6 L969.9 1091.6 L965.4 1098.4 L959.7 1108.3 L958.0 1111.0 L955.3 1114.9 L952.5 1118.4 L950.6 1120.6 L948.4 1123.0 L944.5 1127.0 L940.1 1130.8 L930.8 1138.2 L929.0 1139.8 L925.4 1143.0 L920.7 1147.9 L917.8 1151.2 L916.0 1153.4 L913.0 1157.4 L911.2 1160.0 L909.4 1162.6 L908.0 1165.0 L905.4 1169.6 L904.3 1171.9 L902.5 1175.5 L900.3 1180.5 L899.2 1183.0 L896.6 1191.3 L896.1 1193.3 L894.8 1200.8 L894.1 1206.0 L893.6 1210.3 L893.5 1213.3 L893.3 1219.3 L893.5 1224.5 L893.6 1226.9 L894.9 1241.7 L895.2 1248.8 L895.2 1250.3 L895.2 1251.3 L894.9 1253.4 L894.7 1254.5 L894.3 1255.7 L893.7 1257.2 L893.2 1258.2 L892.3 1259.6 L890.9 1261.4 L889.6 1262.7 L886.1 1265.6 L883.9 1267.3 L882.4 1268.2 L880.4 1269.2 L879.2 1269.7 L877.9 1270.0 L872.7 1271.4 L869.9 1271.7 L868.4 1271.7 L867.4 1271.7 L864.5 1271.3 L863.6 1271.0 L854.4 1268.1 L852.3 1267.4 L838.0 1262.0 L827.0 1258.2 L824.1 1257.3 L818.0 1255.5 L814.9 1254.4" fill="none" stroke="#FF8A00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M814.9 1254.4 L812.4 1253.5 L809.6 1252.4 L807.6 1251.6 L806.7 1251.5 L805.1 1251.4 L803.5 1251.5 L802.7 1251.6 L801.5 1251.9 L798.9 1253.2 L792.6 1256.2 L782.5 1261.1 L780.5 1262.2 L778.8 1262.9 L777.1 1263.3 L776.2 1263.3 L774.3 1263.3 L773.1 1263.0 L771.5 1262.5 L758.4 1258.0 L752.1 1255.9 L717.5 1244.2 L712.0 1242.2 L708.7 1240.7 L707.0 1239.8 L705.4 1238.9 L703.7 1237.8 L689.8 1228.0 L688.7 1227.2 L687.6 1226.2 L686.2 1224.8 L684.3 1222.6 L682.6 1220.2 L681.8 1218.8 L680.6 1216.5 L680.0 1214.9 L679.5 1213.6 L678.9 1211.8 L677.0 1204.2 L676.5 1202.9 L676.0 1201.6 L675.2 1199.9 L674.4 1198.6 L673.8 1197.6 L672.0 1195.0 L670.7 1193.6 L669.6 1192.6 L667.6 1190.8 L664.0 1187.7 L645.6 1172.1 L611.9 1144.0 L604.5 1138.4 L593.7 1130.4 L588.9 1127.1 L587.6 1126.3 L584.9 1124.8 L583.1 1124.1 L581.4 1123.5 L578.7 1122.7 L575.0 1122.0 L572.7 1121.8 L571.2 1121.7 L568.9 1121.8 L565.6 1122.1 L563.5 1122.6 L561.4 1123.1 L556.5 1124.6 L539.5 1130.3 L531.8 1132.3 L524.3 1134.3 L519.4 1135.8 L518.6 1136.1 L515.6 1137.2 L512.8 1138.0" fill="none" stroke="#FF8A00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1113.1 608.6 L1117.7 608.0 L1118.9 607.9 L1120.0 608.0 L1122.4 608.4 L1123.7 608.6 L1130.5 609.1 L1131.6 609.3 L1132.5 609.8 L1133.3 610.4 L1134.4 611.7" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1134.4 611.7 L1152.4 633.3 L1152.3 633.4" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1152.3 633.4 L1154.5 634.6 L1155.3 635.1 L1156.0 635.7 L1158.1 637.4 L1159.4 638.4 L1164.4 641.2 L1170.3 644.6" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1170.3 644.6 L1172.6 646.0 L1177.6 648.5 L1193.4 655.7" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1193.4 655.7 L1202.8 659.9 L1204.2 660.7 L1206.2 662.3 L1207.1 662.9 L1208.0 663.3 L1210.5 664.4" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1210.5 664.4 L1217.0 667.6 L1217.2 667.8 L1218.1 669.6 L1218.3 669.9 L1218.5 670.0 L1228.5 671.6" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1228.5 671.6 L1247.1 674.3" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1247.1 674.3 L1250.2 674.8 L1252.1 674.9 L1256.3 674.9 L1262.3 675.0 L1264.6 674.8" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1264.6 674.8 L1265.4 674.7 L1266.9 674.4 L1267.7 674.0 L1268.8 673.3 L1269.7 672.3 L1270.7 671.6 L1275.1 669.6" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1275.1 669.6 L1275.7 669.2 L1276.1 668.7 L1276.9 667.0 L1277.3 666.4 L1277.8 666.0 L1280.8 664.6 L1281.7 664.5 L1283.8 664.8 L1284.5 664.9 L1284.7 664.9 L1285.0 664.7 L1285.3 664.4 L1285.5 664.0 L1286.0 662.2" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1286.0 662.2 L1287.4 658.6 L1288.8 655.6 L1290.5 651.7 L1291.1 650.7 L1293.3 647.6" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1293.3 647.6 L1294.0 647.0 L1297.8 642.1 L1298.3 641.7 L1298.8 641.5 L1305.3 641.2 L1306.0 641.1 L1306.5 640.8 L1307.2 640.2 L1307.5 639.9" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1307.5 639.9 L1311.7 634.6 L1315.3 631.0 L1320.2 625.7" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1320.2 625.7 L1323.0 622.9 L1333.0 615.0 L1335.7 610.8 L1339.2 606.3" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1339.2 606.3 L1342.8 602.9 L1358.8 589.1" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1358.8 589.1 L1363.8 584.8 L1365.2 583.6 L1373.1 575.4" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1373.1 575.4 L1376.3 572.0 L1377.1 571.3 L1377.8 570.8 L1378.6 570.4 L1379.4 570.0 L1380.1 569.8 L1381.3 569.7 L1382.6 569.7 L1391.3 571.1" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1391.3 571.1 L1408.6 574.0" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1408.6 574.0 L1427.2 576.8" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1427.2 576.8 L1453.9 581.1" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1453.9 581.1 L1458.6 581.8 L1460.6 582.3 L1463.1 582.6 L1463.9 582.5 L1464.5 582.3 L1466.4 580.6 L1469.1 578.6 L1471.9 576.8 L1472.9 576.4 L1473.4 576.4 L1474.2 576.8 L1474.9 577.3 L1476.4 579.1 L1478.0 581.5" fill="none" stroke="#003380" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1435.2 439.0 L1434.3 440.2 L1431.9 443.7 L1431.2 444.5 L1430.5 445.1 L1429.8 445.5 L1428.9 445.8 L1428.1 446.0 L1427.6 446.0 L1426.8 446.0 L1425.2 445.6 L1412.9 441.6" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1412.9 441.6 L1402.1 438.8 L1400.4 438.2 L1399.3 437.8 L1381.1 433.5 L1379.6 433.4 L1378.9 433.5 L1378.1 433.7 L1377.0 434.0 L1374.0 435.2 L1372.4 435.6" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1372.4 435.6 L1368.6 436.3 L1367.7 436.5 L1367.0 436.8 L1366.3 437.2 L1365.8 437.5 L1365.3 438.1 L1364.7 438.9 L1364.2 439.7 L1360.7 448.5 L1360.3 449.8 L1360.3 451.0 L1360.4 452.1 L1360.9 453.2 L1361.4 454.0 L1362.2 454.9 L1362.8 455.4 L1364.6 456.5" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1364.6 456.5 L1366.3 457.7 L1367.8 460.2 L1369.0 464.5 L1369.2 467.1 L1368.2 471.1 L1365.4 476.3 L1364.0 477.7 L1362.5 479.1 L1362.4 480.4" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1362.4 480.4 L1362.4 480.8 L1360.5 481.8 L1359.7 485.2 L1359.0 489.0 L1358.2 491.0 L1356.9 492.5 L1355.5 493.7 L1354.8 494.4 L1354.0 495.3 L1353.7 495.7" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1353.7 495.7 L1352.4 497.5 L1351.7 498.3 L1350.9 499.0 L1348.6 500.5 L1347.9 501.1 L1347.0 502.0 L1346.3 503.1 L1343.3 510.1 L1342.9 511.4 L1340.9 520.6" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1340.9 520.6 L1340.6 522.0 L1340.5 523.9 L1340.1 538.1 L1339.7 542.5 L1338.8 546.0 L1338.2 549.2 L1337.9 550.3 L1337.3 551.6 L1335.2 554.9" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1335.2 554.9 L1334.3 556.4 L1333.7 557.3 L1330.8 563.9 L1328.6 568.4 L1328.4 569.3 L1328.3 570.3 L1328.6 573.6" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1328.6 573.6 L1328.9 578.3 L1328.8 579.5 L1328.4 580.5 L1328.1 581.3 L1327.7 581.8 L1327.2 582.5 L1326.7 582.9 L1325.7 583.7 L1325.1 584.0 L1324.3 584.3 L1323.4 584.5 L1322.8 584.5 L1321.9 584.5 L1321.1 584.3 L1315.0 582.6 L1308.2 580.5 L1306.5 580.1" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1306.5 580.1 L1305.3 579.9 L1303.8 579.9 L1292.1 580.5" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1292.1 580.5 L1281.4 581.1 L1280.2 581.3 L1275.9 582.1" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1275.9 582.1 L1271.8 582.7 L1270.2 583.0 L1258.6 586.8" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1258.6 586.8 L1254.3 588.4 L1253.4 588.9 L1252.5 589.6 L1252.1 590.2 L1250.5 592.5 L1247.0 596.3 L1246.3 597.2 L1245.7 598.2 L1245.3 599.2 L1245.0 600.2 L1244.6 601.7" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1244.6 601.7 L1244.2 603.8 L1241.7 621.2" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1241.7 621.2 L1238.7 642.8" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1238.7 642.8 L1238.7 642.9 L1237.2 653.5 L1234.5 672.8 L1232.7 684.7 L1232.6 684.9" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1232.6 684.9 L1231.3 694.0 L1230.4 701.4 L1228.8 713.9" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1228.8 713.9 L1227.6 723.1 L1227.4 726.9 L1227.2 727.7 L1227.0 728.5 L1226.2 730.3" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1226.2 730.3 L1226.0 730.7 L1225.5 731.1 L1224.8 731.3 L1224.0 731.4 L1221.8 731.3 L1216.8 731.0 L1209.3 730.1" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1209.3 730.1 L1206.3 729.7 L1205.6 729.7 L1204.8 729.8 L1199.2 731.4 L1198.3 731.7 L1197.6 732.1 L1196.5 732.8 L1194.4 734.6 L1190.3 738.9 L1187.2 741.3 L1186.5 742.1 L1185.2 743.9" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1185.2 743.9 L1183.2 746.9 L1182.6 748.1 L1182.3 749.0 L1179.6 756.9 L1179.1 758.0 L1178.4 759.3 L1176.5 761.6" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1176.5 761.6 L1173.9 764.8 L1171.3 767.5 L1170.4 768.3 L1169.0 769.4 L1166.6 771.0 L1164.6 772.5 L1161.9 774.0" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1161.9 774.0 L1158.9 775.7 L1157.7 776.3 L1156.6 776.6 L1151.9 777.7 L1151.2 777.9 L1150.3 778.3 L1139.9 784.4" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1139.9 784.4 L1137.7 785.6 L1130.5 790.4 L1121.9 795.7" fill="none" stroke="#00AAD4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1072.4 581.0 L1063.8 603.1 L1063.6 604.8 L1063.6 605.9 L1063.9 608.0" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1063.9 608.0 L1067.7 613.1 L1068.2 613.9 L1072.6 629.4 L1073.2 630.9" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1073.2 630.9 L1074.0 638.8 L1075.4 642.7 L1076.2 644.2 L1077.2 645.4 L1078.5 646.2 L1079.9 646.6 L1081.8 646.9 L1087.3 646.9 L1094.6 646.7" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1094.6 646.7 L1111.0 646.2 L1112.7 646.0 L1116.0 645.9" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1116.0 645.9 L1136.8 645.6" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1136.8 645.6 L1155.2 645.1" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1155.2 645.1 L1155.6 644.7 L1170.3 644.5 L1170.3 644.6" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1170.3 644.6 L1192.8 644.0" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1192.8 644.0 L1209.7 643.5 L1214.2 643.5 L1215.0 643.4" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1215.0 643.4 L1238.7 642.8" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1238.7 642.8 L1262.9 642.2" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1262.9 642.2 L1274.0 641.9" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1274.0 641.9 L1278.3 642.5 L1286.8 644.6 L1290.3 645.8 L1292.5 647.0 L1293.3 647.6" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1293.3 647.6 L1294.9 649.2 L1296.7 651.4 L1304.2 659.6 L1306.8 662.9 L1307.5 663.5 L1308.1 664.0 L1310.2 665.1" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1310.2 665.1 L1310.1 666.0 L1310.3 666.4 L1310.9 666.9 L1311.1 666.9 L1322.4 666.0 L1326.0 665.2 L1326.9 665.8" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1326.9 665.8 L1331.2 665.5 L1344.3 663.9" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1344.3 663.9 L1349.7 663.4 L1355.8 662.8 L1361.1 662.3" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1361.1 662.3 L1361.3 662.9 L1379.0 660.4 L1379.3 660.9" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1379.3 660.9 L1386.9 659.2 L1390.4 656.6 L1393.4 654.2 L1395.6 652.0 L1398.8 648.4 L1399.3 648.7" fill="none" stroke="#F8C300" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1094.6 646.7 L1094.7 648.0 L1094.8 648.7 L1095.7 650.7 L1099.4 658.5 L1099.5 659.4 L1099.5 660.0 L1099.3 661.5 L1099.4 662.1" fill="none" stroke="#C6D52B" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1099.4 662.1 L1108.1 666.8 L1110.5 667.9 L1114.2 670.0" fill="none" stroke="#C6D52B" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M439.4 385.2 L444.2 388.7 L447.2 390.9 L452.0 394.5 L453.1 395.4 L456.8 398.7 L459.5 401.2 L470.1 411.9 L473.2 415.0 L476.2 417.8 L482.6 423.4 L486.4 426.8 L493.5 432.3" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M493.5 432.3 L501.1 437.6 L505.7 440.6 L509.2 442.8 L518.9 448.3 L524.0 450.9 L532.3 455.0 L537.9 457.5 L547.2 461.1 L554.1 463.5 L557.4 464.8" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M557.4 464.8 L568.1 469.0 L570.6 470.1 L578.5 474.1 L580.8 475.3 L583.3 476.7 L587.0 478.8 L605.4 490.0 L614.2 495.4 L621.9 500.0 L623.1 500.6 L626.0 502.3 L630.6 504.9" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M630.6 504.9 L636.0 507.7 L639.1 509.2 L657.7 517.8 L660.7 519.3 L667.2 522.7 L669.5 524.1 L674.0 526.9 L679.9 530.8 L684.7 533.9 L686.8 535.2 L691.3 537.6" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M691.3 537.6 L694.5 539.2 L699.1 541.3 L705.6 543.8 L709.8 545.2 L715.0 546.7 L719.3 547.7 L723.3 548.5 L730.5 549.6 L737.9 550.4 L742.5 550.5 L746.0 550.5 L774.0 549.4 L776.9 549.3 L784.2 549.6 L787.8 549.9 L793.3 550.5 L799.2 551.5 L803.1 552.4 L804.9 552.9 L806.0 553.1 L807.1 553.1 L807.8 553.2 L808.2 553.4" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M808.2 553.4 L809.0 553.6 L811.1 554.6 L814.4 555.8 L820.6 558.2 L826.2 560.8 L830.7 563.2 L862.2 581.3 L868.5 584.6 L875.3 588.0 L880.1 590.3 L881.1 590.9 L885.6 592.9" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M885.6 592.9 L888.1 593.9 L890.5 594.9 L896.7 597.1 L902.0 598.9 L907.4 600.6 L911.0 601.6 L913.4 602.2 L917.8 603.2 L925.0 604.6 L931.8 605.7 L944.3 607.4 L952.3 608.3 L955.0 608.8 L965.7 610.2" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M965.7 610.2 L977.8 611.6 L981.4 611.9 L988.7 612.4 L995.1 612.6 L999.5 612.6 L1005.0 612.4 L1029.4 611.0" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1029.4 611.0 L1063.9 608.0" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1063.9 608.0 L1071.1 607.7 L1074.2 607.6 L1076.5 607.7 L1080.6 607.9 L1086.2 608.5 L1092.1 609.0 L1097.4 609.3 L1103.9 609.2 L1107.5 609.1 L1110.7 608.9 L1113.1 608.6" fill="none" stroke="#008033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78.0 106.0 L94.9 121.2 L97.9 123.8 L109.1 133.8 L111.3 135.7 L114.7 138.4 L118.1 140.9 L127.1 146.8 L131.7 149.8 L138.8 154.3 L142.1 156.4 L150.0 161.5 L168.2 173.2 L174.4 177.2 L179.4 180.6 L189.6 187.1 L191.4 188.2 L193.4 189.3 L197.4 191.0 L200.3 192.1" fill="none" stroke="#A93A33" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M200.3 192.1 L203.0 192.8 L206.9 193.7 L211.7 194.4 L214.1 194.7 L220.0 195.1 L243.5 197.1 L246.8 197.6 L249.9 198.2 L251.9 198.7 L255.2 199.6 L259.2 201.0 L261.7 202.0 L267.4 204.5 L294.6 217.0 L302.2 220.7 L306.2 223.0 L310.8 225.9 L313.5 227.7 L316.6 230.1 L319.2 232.1 L321.5 234.2 L326.1 238.2 L357.4 267.3 L361.1 270.5 L367.8 277.3 L371.7 281.0 L377.7 286.9 L381.5 290.7 L383.7 293.1 L389.2 300.2 L390.6 302.2 L392.7 305.7 L394.3 308.7 L395.8 311.9 L396.7 314.4 L397.4 316.6 L398.1 319.1 L399.1 323.4 L399.7 327.8 L400.2 334.8 L400.2 337.7 L400.6 348.1 L401.3 352.2 L401.8 354.3 L402.4 355.9 L403.9 358.6 L404.9 360.0 L412.5 365.8 L418.7 370.3 L421.2 372.0 L428.8 377.7 L439.4 385.2" fill="none" stroke="#A93A33" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1025.5 498.6 L1027.5 500.4 L1030.0 502.9 L1030.9 504.5 L1032.4 508.6 L1033.9 513.8" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1033.9 513.8 L1039.0 530.1 L1040.1 534.3" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1040.1 534.3 L1041.6 539.4 L1042.0 540.2 L1043.3 541.7 L1047.6 545.6 L1052.3 550.6 L1052.6 550.7" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1052.6 550.7 L1054.6 551.9 L1056.9 555.7 L1065.8 561.1" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1065.8 561.1 L1069.2 564.0 L1070.7 564.5 L1072.4 564.8 L1082.1 566.1 L1094.5 567.6" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1094.5 567.6 L1112.3 569.8 L1114.0 570.1" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1114.0 570.1 L1114.5 570.2 L1115.8 570.7 L1117.0 571.0 L1118.2 571.2 L1119.6 571.1 L1122.4 570.3 L1123.4 570.1 L1124.5 570.0 L1125.9 570.2 L1130.5 571.0 L1132.5 571.4 L1137.0 572.8 L1138.6 572.9" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1138.6 572.9 L1139.5 573.0 L1158.5 573.6 L1161.4 573.6" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1161.4 573.6 L1170.9 573.5 L1178.9 573.3 L1179.7 573.7 L1181.1 576.5 L1181.6 579.3" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1181.6 579.3 L1180.6 585.2 L1181.4 586.9 L1182.8 587.7 L1184.1 588.3 L1185.1 588.6 L1192.4 590.6 L1193.6 591.1 L1194.5 591.5 L1195.3 592.0 L1198.2 593.8" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1198.2 593.8 L1201.5 595.4 L1210.7 600.7 L1211.3 604.9 L1211.8 607.5 L1212.2 611.4 L1212.2 613.3" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1212.2 613.3 L1212.0 614.7 L1211.9 615.9 L1213.1 625.1 L1213.5 626.3 L1214.7 627.5 L1217.3 628.6 L1220.5 628.6 L1221.8 628.0" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1221.8 628.0 L1241.7 621.2" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1241.7 621.2 L1245.9 620.0 L1247.2 618.9 L1249.8 615.9 L1251.0 614.9 L1251.4 614.6 L1252.6 614.0 L1254.0 613.7 L1254.4 613.7" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1254.4 613.7 L1261.0 613.5 L1273.9 613.7" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1273.9 613.7 L1274.6 612.3 L1275.1 610.1 L1276.9 606.1 L1277.1 606.0 L1277.4 605.9 L1279.2 606.4 L1285.7 608.8 L1289.4 610.0 L1296.5 613.1" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1296.5 613.1 L1297.5 613.6 L1299.2 614.2 L1304.7 615.8 L1306.0 616.4 L1306.4 617.0 L1306.6 618.1 L1305.7 620.8 L1304.5 623.4 L1303.2 625.6 L1302.6 626.5" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1302.6 626.5 L1301.8 629.8 L1302.6 634.7 L1302.9 635.1 L1307.5 639.9" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1307.5 639.9 L1308.0 640.5 L1311.4 643.4 L1310.2 665.1" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1310.2 665.1 L1309.2 681.7" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1309.2 681.7 L1309.2 681.9 L1308.1 697.5 L1307.5 712.1 L1307.3 714.9 L1307.1 717.4" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1307.1 717.4 L1306.6 726.8 L1306.6 728.8 L1306.2 733.4 L1305.4 744.5" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1305.4 744.5 L1304.9 754.0 L1304.6 757.6 L1305.3 760.6" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1305.3 760.6 L1305.4 761.3 L1307.3 770.7 L1309.5 780.8 L1312.1 785.6" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1312.1 785.6 L1314.0 787.9 L1315.7 790.0 L1318.5 792.5 L1319.9 794.8 L1321.5 796.2 L1327.1 799.4 L1337.7 810.5 L1338.6 814.8" fill="none" stroke="#FF5599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1154.9 484.2 L1161.8 482.7 L1165.9 481.3 L1166.1 481.4 L1169.0 494.2 L1170.8 500.6 L1172.8 504.2 L1174.1 506.4" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1174.1 506.4 L1174.6 524.6 L1174.9 531.2" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1174.9 531.2 L1175.5 532.2 L1176.8 533.9 L1181.9 537.9 L1186.2 539.9 L1189.6 542.1 L1192.0 543.1 L1193.2 543.7 L1194.1 544.6 L1194.5 545.1 L1194.8 546.3" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1194.8 546.3 L1194.9 547.4 L1195.4 548.8 L1195.7 549.5 L1197.7 552.0 L1201.4 557.8 L1202.0 559.8 L1202.2 561.3 L1202.3 564.3 L1202.1 569.6 L1202.0 575.5 L1202.2 576.8" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1202.2 576.8 L1202.3 578.5 L1202.3 580.7 L1202.1 583.1 L1201.9 584.8 L1201.3 587.6 L1200.7 589.1 L1199.1 591.9 L1198.4 593.5 L1198.2 593.8" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1198.2 593.8 L1195.1 599.8 L1194.0 603.0 L1193.1 607.0 L1192.7 613.5 L1192.3 623.7 L1192.4 626.5 L1192.2 630.9 L1192.2 633.1" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1192.2 633.1 L1192.2 634.6 L1192.4 637.5 L1192.8 644.0" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1192.8 644.0 L1193.0 647.8 L1193.3 651.2 L1193.2 653.6 L1193.4 655.7" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1193.4 655.7 L1194.6 670.8" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1194.6 670.8 L1195.2 670.9 L1195.9 681.3 L1195.5 683.7" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1195.5 683.7 L1195.6 684.6 L1195.8 685.4 L1196.6 689.8 L1197.3 695.9 L1198.0 699.8 L1197.5 701.2" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1197.5 701.2 L1197.4 701.4 L1198.0 707.0 L1198.9 710.4 L1199.6 711.3 L1201.3 711.9 L1208.5 712.4" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1208.5 712.4 L1224.1 713.6 L1226.8 713.8 L1227.6 713.8 L1228.8 713.9" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1228.8 713.9 L1250.0 713.0 L1255.0 712.9 L1256.6 712.7" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1256.6 712.7 L1256.6 712.8 L1278.7 709.4" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1278.7 709.4 L1279.2 709.3 L1291.7 708.4" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1291.7 708.4 L1297.3 709.1 L1304.1 710.4 L1307.2 710.8" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1307.2 710.8 L1326.6 713.4 L1330.6 713.3 L1333.7 712.8 L1335.6 712.2" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1335.6 712.2 L1337.1 711.4 L1338.6 710.1 L1341.8 709.0 L1344.8 708.3 L1352.1 709.5" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1352.1 709.5 L1365.5 712.1 L1373.3 713.4 L1383.4 714.9" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1383.4 714.9 L1383.5 715.1 L1384.7 714.9 L1387.2 713.8 L1388.1 713.7 L1411.4 714.3 L1412.1 714.4 L1412.5 714.7 L1412.8 715.0 L1413.8 717.8 L1414.3 718.3 L1414.8 718.7 L1415.6 719.1 L1416.7 718.9" fill="none" stroke="#6A00FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M456.7 360.3 L499.9 376.9" fill="none" stroke="#8E24AA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M499.9 376.9 L504.8 378.8 L511.6 381.3 L512.9 381.8 L514.7 382.7 L516.0 383.2 L521.6 385.2 L524.3 386.2 L528.6 388.1 L532.0 390.0 L533.4 390.8" fill="none" stroke="#8E24AA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M533.4 390.8 L557.4 464.8" fill="none" stroke="#8E24AA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1198.2" cy="593.8" r="8" fill="#fff" stroke="#FF5599" stroke-width="3"><title>دانشگاه تربیت مدرس</title></circle>
+<circle cx="1063.9" cy="608.0" r="8" fill="#fff" stroke="#F8C300" stroke-width="3"><title>ارم سبز</title></circle>
+<circle cx="1113.1" cy="608.6" r="8" fill="#fff" stroke="#003380" stroke-width="3"><title>صادقیه</title></circle>
+<circle cx="1094.6" cy="646.7" r="8" fill="#fff" stroke="#F8C300" stroke-width="3"><title>بیمه</title></circle>
+<circle cx="1170.3" cy="644.6" r="8" fill="#fff" stroke="#003380" stroke-width="3"><title>شادمان</title></circle>
+<circle cx="1192.8" cy="644.0" r="8" fill="#fff" stroke="#F8C300" stroke-width="3"><title>توحید</title></circle>
+<circle cx="1238.7" cy="642.8" r="8" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>تئاترشهر</title></circle>
+<circle cx="1274.0" cy="641.9" r="8" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>دروازه دولت</title></circle>
+<circle cx="1293.3" cy="647.6" r="8" fill="#fff" stroke="#003380" stroke-width="3"><title>دروازه شمیران</title></circle>
+<circle cx="1310.2" cy="665.1" r="8" fill="#fff" stroke="#F8C300" stroke-width="3"><title>میدان شهدا</title></circle>
+<circle cx="439.4" cy="385.2" r="8" fill="#fff" stroke="#008033" stroke-width="3"><title>گلشهر</title></circle>
+<circle cx="1193.4" cy="655.7" r="8" fill="#fff" stroke="#003380" stroke-width="3"><title>شهید نواب صفوی</title></circle>
+<circle cx="1264.6" cy="674.8" r="8" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>امام خمینی</title></circle>
+<circle cx="1307.5" cy="639.9" r="8" fill="#fff" stroke="#003380" stroke-width="3"><title>امام حسین</title></circle>
+<circle cx="557.4" cy="464.8" r="8" fill="#fff" stroke="#008033" stroke-width="3"><title>کرج (شهید سلطانی)</title></circle>
+<circle cx="1275.9" cy="582.1" r="8" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شهید بهشتی</title></circle>
+<circle cx="1273.9" cy="613.7" r="8" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شهدای هفتم تیر</title></circle>
+<circle cx="1256.6" cy="712.7" r="8" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>میدان محمدیه</title></circle>
+<circle cx="1200.5" cy="963.3" r="8" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شاهد باقرشهر</title></circle>
+<circle cx="1241.7" cy="621.2" r="8" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>میدان حضرت ولیعصر</title></circle>
+<circle cx="1228.8" cy="713.9" r="8" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>مهدیه</title></circle>
+<circle cx="78.0" cy="106.0" r="5.5" fill="#fff" stroke="#A93A33" stroke-width="3"><title>شهید قاسم سلیمانی</title></circle>
+<circle cx="965.7" cy="610.2" r="5.5" fill="#fff" stroke="#008033" stroke-width="3"><title>چیتگر</title></circle>
+<circle cx="1139.9" cy="784.4" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>نعمت آباد</title></circle>
+<circle cx="1121.9" cy="795.7" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>آزادگان</title></circle>
+<circle cx="1025.5" cy="498.6" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>آرمان علی وردی</title></circle>
+<circle cx="1033.9" cy="513.8" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>شهدای کن</title></circle>
+<circle cx="1040.1" cy="534.3" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>شهران</title></circle>
+<circle cx="1052.6" cy="550.7" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>شهر زیبا</title></circle>
+<circle cx="1065.8" cy="561.1" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>آیت الله کاشانی</title></circle>
+<circle cx="1094.5" cy="567.6" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>شهید ستاری</title></circle>
+<circle cx="1114.0" cy="570.1" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>اشرفی اصفهانی</title></circle>
+<circle cx="1138.6" cy="572.9" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>یادگار امام</title></circle>
+<circle cx="1029.4" cy="611.0" r="5.5" fill="#fff" stroke="#008033" stroke-width="3"><title>ورزشگاه آزادی</title></circle>
+<circle cx="1161.4" cy="573.6" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>مرزداران</title></circle>
+<circle cx="1181.6" cy="579.3" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>شهرک آزمایش</title></circle>
+<circle cx="1212.2" cy="613.3" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>کارگر</title></circle>
+<circle cx="1221.8" cy="628.0" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>بوستان لاله</title></circle>
+<circle cx="1254.4" cy="613.7" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>مریم مقدس</title></circle>
+<circle cx="1296.5" cy="613.1" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>بهار شیراز</title></circle>
+<circle cx="1302.6" cy="626.5" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>متروی سرباز وطن</title></circle>
+<circle cx="1309.2" cy="681.7" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>امیر کبیر</title></circle>
+<circle cx="1307.1" cy="717.4" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>میدان خراسان</title></circle>
+<circle cx="1305.4" cy="744.5" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>شهید رضایی</title></circle>
+<circle cx="1305.3" cy="760.6" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>بعثت</title></circle>
+<circle cx="1312.1" cy="785.6" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>کیانشهر</title></circle>
+<circle cx="1338.6" cy="814.8" r="5.5" fill="#fff" stroke="#FF5599" stroke-width="3"><title>شهدای دولت آباد</title></circle>
+<circle cx="1142.7" cy="977.9" r="5.5" fill="#fff" stroke="#FF8A00" stroke-width="3"><title>شهر آفتاب</title></circle>
+<circle cx="814.9" cy="1254.4" r="5.5" fill="#fff" stroke="#FF8A00" stroke-width="3"><title>فرودگاه امام خمینی</title></circle>
+<circle cx="512.8" cy="1138.0" r="5.5" fill="#fff" stroke="#FF8A00" stroke-width="3"><title>شهر پرند</title></circle>
+<circle cx="1154.9" cy="484.2" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>میدان کتاب</title></circle>
+<circle cx="1174.1" cy="506.4" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>شهید دادمان</title></circle>
+<circle cx="1174.9" cy="531.2" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>میدان صنعت</title></circle>
+<circle cx="1194.8" cy="546.3" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>برج میلاد تهران</title></circle>
+<circle cx="1202.2" cy="576.8" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>بوستان گفتگو</title></circle>
+<circle cx="1192.2" cy="633.1" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>مدافعان سلامت</title></circle>
+<circle cx="1194.6" cy="670.8" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>رودکی</title></circle>
+<circle cx="1195.5" cy="683.7" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>کمیل</title></circle>
+<circle cx="1197.5" cy="701.2" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>بریانک</title></circle>
+<circle cx="1208.5" cy="712.4" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>هلال احمر</title></circle>
+<circle cx="1278.7" cy="709.4" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>مولوی</title></circle>
+<circle cx="1291.7" cy="708.4" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>میدان قیام</title></circle>
+<circle cx="1307.2" cy="710.8" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>شهدای هفده شهریور</title></circle>
+<circle cx="1072.4" cy="581.0" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>علامه جعفری</title></circle>
+<circle cx="1335.6" cy="712.2" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>چهل تن دولاب</title></circle>
+<circle cx="1352.1" cy="709.5" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>آهنگ</title></circle>
+<circle cx="1383.4" cy="714.9" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>بسیج</title></circle>
+<circle cx="1416.7" cy="718.9" r="5.5" fill="#fff" stroke="#6A00FF" stroke-width="3"><title>ورزشگاه تختی</title></circle>
+<circle cx="1099.4" cy="662.1" r="5.5" fill="#fff" stroke="#C6D52B" stroke-width="3"><title>فرودگاه مهرآباد ترمینال‌های ۱ و ۲</title></circle>
+<circle cx="1114.2" cy="670.0" r="5.5" fill="#fff" stroke="#C6D52B" stroke-width="3"><title>فرودگاه مهرآباد ترمینال‌های ۴ و ۶</title></circle>
+<circle cx="1073.2" cy="630.9" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>شهرک اکباتان</title></circle>
+<circle cx="1116.0" cy="645.9" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>میدان آزادی</title></circle>
+<circle cx="1136.8" cy="645.6" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>استاد معین</title></circle>
+<circle cx="1155.2" cy="645.1" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>دکتر حبیب اله</title></circle>
+<circle cx="200.3" cy="192.1" r="5.5" fill="#fff" stroke="#A93A33" stroke-width="3"><title>شهید فخری زاده</title></circle>
+<circle cx="456.7" cy="360.3" r="5.5" fill="#fff" stroke="#8E24AA" stroke-width="3"><title>چهل و پنج متری گلشهر</title></circle>
+<circle cx="499.9" cy="376.9" r="5.5" fill="#fff" stroke="#8E24AA" stroke-width="3"><title>رجایی‌شهر</title></circle>
+<circle cx="533.4" cy="390.8" r="5.5" fill="#fff" stroke="#8E24AA" stroke-width="3"><title>طالقانی</title></circle>
+<circle cx="1215.0" cy="643.4" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>میدان انقلاب اسلامی</title></circle>
+<circle cx="1262.9" cy="642.2" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>فردوسی</title></circle>
+<circle cx="1326.9" cy="665.8" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>ابن سینا</title></circle>
+<circle cx="1344.3" cy="663.9" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>پیروزی</title></circle>
+<circle cx="1361.1" cy="662.3" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>نبرد</title></circle>
+<circle cx="1379.3" cy="660.9" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>نیرو هوایی</title></circle>
+<circle cx="1399.3" cy="648.7" r="5.5" fill="#fff" stroke="#F8C300" stroke-width="3"><title>شهید کلاهدوز</title></circle>
+<circle cx="1134.4" cy="611.7" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>طرشت</title></circle>
+<circle cx="1152.3" cy="633.4" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>دانشگاه شریف</title></circle>
+<circle cx="1210.5" cy="664.4" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>میدان حر</title></circle>
+<circle cx="1228.5" cy="671.6" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>دانشگاه امام علی ع</title></circle>
+<circle cx="1247.1" cy="674.3" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>حسن آباد</title></circle>
+<circle cx="493.5" cy="432.3" r="5.5" fill="#fff" stroke="#008033" stroke-width="3"><title>محمد شهر</title></circle>
+<circle cx="1275.1" cy="669.6" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>ملت</title></circle>
+<circle cx="1286.0" cy="662.2" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>بهارستان</title></circle>
+<circle cx="1320.2" cy="625.7" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>شهید مدنی</title></circle>
+<circle cx="1339.2" cy="606.3" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>سبلان</title></circle>
+<circle cx="1358.8" cy="589.1" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>فدک</title></circle>
+<circle cx="1373.1" cy="575.4" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>جانبازان</title></circle>
+<circle cx="1391.3" cy="571.1" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>سرسبز</title></circle>
+<circle cx="1408.6" cy="574.0" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>دانشگاه علم و صنعت</title></circle>
+<circle cx="1427.2" cy="576.8" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>شهید باقری</title></circle>
+<circle cx="1453.9" cy="581.1" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>تهرانپارس</title></circle>
+<circle cx="1478.0" cy="581.5" r="5.5" fill="#fff" stroke="#003380" stroke-width="3"><title>فرهنگسرا</title></circle>
+<circle cx="1286.5" cy="427.2" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>تجریش</title></circle>
+<circle cx="1288.8" cy="451.3" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>قیطریه</title></circle>
+<circle cx="1290.9" cy="467.8" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شهید صدر</title></circle>
+<circle cx="1294.3" cy="493.4" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>قلهک</title></circle>
+<circle cx="1304.6" cy="513.7" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>دکتر شریعتی</title></circle>
+<circle cx="1287.0" cy="520.8" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>میرداماد</title></circle>
+<circle cx="1273.9" cy="527.8" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شهید حقانی</title></circle>
+<circle cx="1274.6" cy="545.7" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شهید همت</title></circle>
+<circle cx="630.6" cy="504.9" r="5.5" fill="#fff" stroke="#008033" stroke-width="3"><title>اتمسفر</title></circle>
+<circle cx="1275.3" cy="562.7" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>مصلی امام خمینی (ره)</title></circle>
+<circle cx="1277.0" cy="595.3" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شهید مفتح</title></circle>
+<circle cx="1273.4" cy="630.0" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>طالقانی</title></circle>
+<circle cx="1271.6" cy="658.2" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>سعدی</title></circle>
+<circle cx="1259.1" cy="691.1" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>پانزده خرداد</title></circle>
+<circle cx="1258.0" cy="700.9" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>خیام</title></circle>
+<circle cx="1254.4" cy="734.7" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شوش</title></circle>
+<circle cx="691.3" cy="537.6" r="5.5" fill="#fff" stroke="#008033" stroke-width="3"><title>گرمدره</title></circle>
+<circle cx="1257.5" cy="747.3" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>پایانه جنوب</title></circle>
+<circle cx="1254.9" cy="768.8" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شهید بخارایی</title></circle>
+<circle cx="1256.5" cy="792.2" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>علی آباد</title></circle>
+<circle cx="1262.8" cy="832.6" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>جوانمرد قصاب</title></circle>
+<circle cx="1267.7" cy="864.2" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>شهر ری</title></circle>
+<circle cx="1228.8" cy="937.4" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>پالایشگاه</title></circle>
+<circle cx="1184.2" cy="968.3" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>حرم مطهر</title></circle>
+<circle cx="1177.5" cy="1017.1" r="5.5" fill="#fff" stroke="#FF0F04" stroke-width="3"><title>کهریزک</title></circle>
+<circle cx="1435.2" cy="439.0" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>قائم</title></circle>
+<circle cx="808.2" cy="553.4" r="5.5" fill="#fff" stroke="#008033" stroke-width="3"><title>وردآورد</title></circle>
+<circle cx="1412.9" cy="441.6" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>شهید محلاتی</title></circle>
+<circle cx="1372.4" cy="435.6" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>اقدسیه</title></circle>
+<circle cx="1364.6" cy="456.5" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>نوبنیاد</title></circle>
+<circle cx="1362.4" cy="480.4" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>حسین آباد</title></circle>
+<circle cx="1353.7" cy="495.7" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>میدان هروی</title></circle>
+<circle cx="1340.9" cy="520.6" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>شهید زین الدین</title></circle>
+<circle cx="1335.2" cy="554.9" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>خواجه عبدالله انصاری</title></circle>
+<circle cx="1328.6" cy="573.6" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>شهید صیاد شیرازی</title></circle>
+<circle cx="1306.5" cy="580.1" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>شهید قدوسی</title></circle>
+<circle cx="1292.1" cy="580.5" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>سهروردی</title></circle>
+<circle cx="885.6" cy="592.9" r="5.5" fill="#fff" stroke="#008033" stroke-width="3"><title>ایران خودرو</title></circle>
+<circle cx="1258.6" cy="586.8" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>میرزای شیرازی</title></circle>
+<circle cx="1244.6" cy="601.7" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>میدان جهاد</title></circle>
+<circle cx="1232.6" cy="684.9" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>منیریه</title></circle>
+<circle cx="1226.2" cy="730.3" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>راه آهن</title></circle>
+<circle cx="1209.3" cy="730.1" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>جوادیه</title></circle>
+<circle cx="1185.2" cy="743.9" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>زمزم</title></circle>
+<circle cx="1176.5" cy="761.6" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>شهرک شریعتی</title></circle>
+<circle cx="1161.9" cy="774.0" r="5.5" fill="#fff" stroke="#00AAD4" stroke-width="3"><title>عبدل آباد</title></circle>
+<text x="1212.2" y="581.8" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">دانشگاه تربیت مدرس</text>
+<text x="1077.9" y="596.0" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">ارم سبز</text>
+<text x="1127.1" y="628.6" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">صادقیه</text>
+<text x="1108.6" y="666.7" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">بیمه</text>
+<text x="1184.3" y="632.6" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">شادمان</text>
+<text x="1206.8" y="664.0" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">توحید</text>
+<text x="1252.7" y="630.8" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">تئاترشهر</text>
+<text x="1288.0" y="661.9" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">دروازه دولت</text>
+<text x="1324.2" y="685.1" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">میدان شهدا</text>
+<text x="453.4" y="373.2" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">گلشهر</text>
+<text x="1250.6" y="694.8" text-anchor="end" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">امام خمینی</text>
+<text x="571.4" y="452.8" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">کرج (شهید سلطانی)</text>
+<text x="1275.9" y="608.1" text-anchor="middle" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">شهید بهشتی</text>
+<text x="1270.6" y="732.7" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">میدان محمدیه</text>
+<text x="1214.5" y="951.3" text-anchor="start" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">شاهد باقرشهر</text>
+<text x="1214.8" y="733.9" text-anchor="end" fill="#102641" font-size="16" font-family="Tahoma, sans-serif">مهدیه</text>
+<text x="92.0" y="94.0" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهید قاسم سلیمانی</text>
+<text x="979.7" y="598.2" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">چیتگر</text>
+<text x="1153.9" y="772.4" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">نعمت آباد</text>
+<text x="1135.9" y="815.7" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">آزادگان</text>
+<text x="1039.5" y="486.6" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">آرمان علی وردی</text>
+<text x="1047.9" y="533.8" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهدای کن</text>
+<text x="1026.1" y="522.3" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهران</text>
+<text x="1066.6" y="570.7" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهر زیبا</text>
+<text x="1015.4" y="631.0" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">ورزشگاه آزادی</text>
+<text x="1198.2" y="601.3" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">کارگر</text>
+<text x="1309.2" y="707.7" text-anchor="middle" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">امیر کبیر</text>
+<text x="1319.4" y="764.5" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهید رضایی</text>
+<text x="1291.3" y="780.6" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">بعثت</text>
+<text x="1326.1" y="805.6" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">کیانشهر</text>
+<text x="1352.6" y="834.8" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهدای دولت آباد</text>
+<text x="1156.7" y="997.9" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهر آفتاب</text>
+<text x="828.9" y="1242.4" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">فرودگاه امام خمینی</text>
+<text x="526.8" y="1126.0" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهر پرند</text>
+<text x="1168.9" y="472.2" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">میدان کتاب</text>
+<text x="1188.1" y="494.4" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهید دادمان</text>
+<text x="1188.9" y="519.2" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">میدان صنعت</text>
+<text x="1202.2" y="558.8" text-anchor="middle" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">بوستان گفتگو</text>
+<text x="1264.7" y="729.4" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">مولوی</text>
+<text x="1058.4" y="569.0" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">علامه جعفری</text>
+<text x="1397.4" y="734.9" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">بسیج</text>
+<text x="1430.7" y="706.9" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">ورزشگاه تختی</text>
+<text x="1085.4" y="682.1" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">فرودگاه مهرآباد ترمینال‌های ۱ و ۲</text>
+<text x="1100.2" y="658.0" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">فرودگاه مهرآباد ترمینال‌های ۴ و ۶</text>
+<text x="1122.8" y="633.6" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">استاد معین</text>
+<text x="214.3" y="180.1" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهید فخری زاده</text>
+<text x="470.7" y="348.3" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">چهل و پنج متری گلشهر</text>
+<text x="513.9" y="396.9" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">رجایی‌شهر</text>
+<text x="533.4" y="372.8" text-anchor="middle" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">طالقانی</text>
+<text x="1393.3" y="648.9" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">نیرو هوایی</text>
+<text x="507.5" y="420.3" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">محمد شهر</text>
+<text x="1334.2" y="613.7" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهید مدنی</text>
+<text x="1387.1" y="563.4" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">جانبازان</text>
+<text x="1405.3" y="591.1" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">سرسبز</text>
+<text x="1467.9" y="569.1" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">تهرانپارس</text>
+<text x="1300.5" y="415.2" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">تجریش</text>
+<text x="1302.8" y="439.3" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">قیطریه</text>
+<text x="1304.9" y="487.8" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهید صدر</text>
+<text x="1308.3" y="513.4" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">قلهک</text>
+<text x="1301.0" y="540.8" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">میرداماد</text>
+<text x="644.6" y="492.9" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">اتمسفر</text>
+<text x="705.3" y="525.6" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">گرمدره</text>
+<text x="1256.5" y="818.2" text-anchor="middle" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">علی آباد</text>
+<text x="1248.8" y="852.6" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">جوانمرد قصاب</text>
+<text x="1281.7" y="852.2" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهر ری</text>
+<text x="1242.8" y="925.4" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">پالایشگاه</text>
+<text x="1170.2" y="956.3" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">حرم مطهر</text>
+<text x="1191.5" y="1037.1" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">کهریزک</text>
+<text x="1449.2" y="427.0" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">قائم</text>
+<text x="822.2" y="541.4" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">وردآورد</text>
+<text x="1426.9" y="461.6" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهید محلاتی</text>
+<text x="1386.4" y="423.6" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">اقدسیه</text>
+<text x="1362.4" y="462.4" text-anchor="middle" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">حسین آباد</text>
+<text x="1367.7" y="515.7" text-anchor="start" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">میدان هروی</text>
+<text x="871.6" y="580.9" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">ایران خودرو</text>
+<text x="1162.5" y="749.6" text-anchor="end" fill="#102641" font-size="14" font-family="Tahoma, sans-serif">شهرک شریعتی</text>
+</svg>

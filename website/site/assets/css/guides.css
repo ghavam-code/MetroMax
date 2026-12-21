@@ -1,5 +1,5 @@
-@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_regular.woff2?v=20261221-1") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn_bold.woff2?v=20261221-1") format("woff2"); font-weight: 700; font-display: swap; }
 * {box-sizing:border-box}
 body {margin:0;background:#f3f8fc;color:#102641;font:17px/1.95 Vazirmatn,sans-serif}
 header {background:#102641;border-bottom:5px solid #ffc43d}
@@ -24,6 +24,10 @@ strong {display:block;font-size:23px;color:#102641;margin-bottom:6px}
 .cities {grid-template-columns:repeat(4,1fr);gap:12px}
 .cities a {padding:12px;text-align:center}
 figure img,.cities img {display:block;width:100%;height:auto;border-radius:16px}
+figure.panel:has(img[src*="map-"]) {overflow-x:auto}
+@media(max-width:760px){
+ figure.panel img[src*="map-"] {width:860px;max-width:none}
+}
 figcaption {font-size:14px}
 ul,ol {list-style:none;padding:0;margin:0}
 ul li {display:flex;gap:10px;padding:10px 0;border-top:1px solid #cfdeea}
@@ -42,3 +46,20 @@ ol li:last-child {padding-bottom:0}
 }
 aside img {width:100%;height:auto;border-radius:16px}
 .coverage {border-top:1px solid #c8dbe8;padding-top:24px;margin-top:24px}
+.route-box {margin:28px 0;background:white;border:1px solid #dae6ee;border-radius:24px;padding:clamp(18px,3vw,32px);box-shadow:0 12px 30px #22487009}
+.route-box form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
+.route-box label {display:grid;gap:6px;font-weight:700}
+.route-box input,.route-box select,.route-box button {min-height:48px;border-radius:14px;border:1px solid #c8dbe8;padding:8px 12px;font:inherit;background:#f7fbfe;color:#102641}
+.route-box button {background:#102641;color:#fff;font-weight:700;cursor:pointer;line-height:1.4;padding:10px 14px}
+.route-box .route-actions {display:flex;gap:10px;flex-wrap:wrap;grid-column:1/-1}
+.route-box .route-actions button {flex:1 1 12rem}
+#route-result {margin-top:18px}
+#route-result h3 {margin-top:16px}
+.route-leg {border-inline-start:7px solid var(--line);padding-inline-start:14px;margin-top:16px}
+.route-leg ol {margin-top:8px}
+.route-leg li {padding:6px 0;border:0}
+.station-list {columns:2;gap:28px}
+.station-list li {break-inside:avoid;border:0;padding:4px 0}
+@media(max-width:760px){
+ .route-box form,.station-list {grid-template-columns:1fr;columns:1}
+}

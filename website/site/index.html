@@ -2,9 +2,40 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- asset-boot -->
+<script>
+(function () {
+  var version = "20261221-1";
+  window.METROMAX_ASSET_VERSION = version;
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  var worker = navigator.serviceWorker.controller;
+  var stale = worker && worker.scriptURL.indexOf("v=" + version) === -1;
+  function register() {
+    navigator.serviceWorker.register("/sw.js?v=" + version, {updateViaCache: "none"})
+      .catch(function () { console.warn("MetroMax offline registration failed"); });
+  }
+  if (!stale) { register(); return; }
+  var flag = "metromax-asset-reload";
+  try {
+    if (sessionStorage.getItem(flag) === version) { register(); return; }
+    sessionStorage.setItem(flag, version);
+  } catch (error) { console.warn("MetroMax asset reload flag:", error); }
+  Promise.all([
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+    }),
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key.indexOf("metromax-site-") === 0;
+      }).map(function (key) { return caches.delete(key); }));
+    })
+  ]).then(function () { location.reload(); }).catch(function () { register(); });
+})();
+</script>
+<!-- /asset-boot -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>راهنمای متروهای ایران | مقایسه شهرها و دانلود مترومکس</title>
-<meta name="description" content="شهر را انتخاب کنید، خطوط مترو و مسیرهای نمونه را ببینید و پوشش مترومکس در تهران، کرج، مشهد، اصفهان، شیراز و تبریز را مقایسه کنید.">
+<title>نقشه و مسیریابی متروهای ایران | مترومکس</title>
+<meta name="description" content="نقشه مترو تهران، کرج، مشهد، اصفهان، شیراز و تبریز را ببینید. با انتخاب مبدأ و مقصد، جهت حرکت قطار، تعداد توقف‌ها و محل تعویض خط را پیدا کنید.">
 <meta name="theme-color" content="#102641">
 <script>
   (function () {
@@ -24,18 +55,21 @@
 <link rel="canonical" href="https://metromaxiran.ir/">
 <meta property="og:url" content="https://metromaxiran.ir/">
 
-<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/vazirmatn_bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=8">
-<link rel="stylesheet" href="assets/css/presentation.css?v=9">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=20261221-1">
+<link rel="icon" href="assets/img/favicon.svg?v=20261221-1" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/vazirmatn_bold.woff2?v=20261221-1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css?v=20261221-1">
+<link rel="stylesheet" href="assets/css/presentation.css?v=20261221-1">
 <meta property="og:image" content="https://metromaxiran.ir/assets/img/tehran-day.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "مترومکس", "url": "https://metromaxiran.ir/"}</script>
 <noscript><style>.rv{opacity:1;transform:none}.map-static{width:100%;height:auto}#map{display:none}</style></noscript>
-<script defer src="/assets/js/cities.js?v=3"></script>
-<link rel="stylesheet" href="/assets/css/languages.css">
+<script defer src="/assets/js/cities.js?v=20261221-1"></script>
+<link rel="stylesheet" href="/assets/css/languages.css?v=20261221-1">
 <link rel="alternate" hreflang="fa" href="https://metromaxiran.ir/">
 <link rel="alternate" hreflang="en" href="https://metromaxiran.ir/en/index.html">
 <link rel="alternate" hreflang="x-default" href="https://metromaxiran.ir/">
+<link rel="manifest" href="/manifest.webmanifest?v=20261221-1">
+<script defer src="/assets/js/offline.js?v=20261221-1"></script>
 </head>
 <body>
 
@@ -49,7 +83,7 @@
     <a class="brand" href="#top" aria-label="مترومکس"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>مترومکس</a>
     <button class="menu-key" hidden type="button" aria-controls="sections" aria-expanded="false" aria-label="فهرست بخش‌ها"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     <nav id="sections" class="nav" aria-label="بخش‌ها">
-      <a href="#story">راهنمای سفر</a><a href="#map-sec">نقشه</a><a href="#cities">شهرها</a><a href="#demos">نمونه‌ها</a><a href="#champions">قهرمانان</a>
+      <a href="#story">راهنمای سفر</a><a href="#map-sec">نقشه</a><a href="#route">مسیریابی</a><a href="#cities">شهرها</a><a href="#demos">نمونه‌ها</a><a href="#champions">قهرمانان</a>
     </nav>
     <a class="language" lang="en" hreflang="en" href="/en/index.html">English</a>
     <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden aria-label="حالت روشن"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
@@ -62,13 +96,13 @@
 <!-- ================= HERO ================= -->
 <section class="panorama">
   <div class="wrap intro">
-    <h1>شهر در دست تو، <em>با مترومکس</em></h1>
+    <h1>نقشه و مسیریابی <em>متروهای ایران</em></h1>
+    <p class="hero-call">ورود به شهر زیر زمینی با <span class="gold">مترومکس</span></p>
     <a class="city-jump" href="#cities">انتخاب شهر و راهنمای متروهای ایران ↓</a>
-    <h2>دانلود مترومکس برای اندروید</h2>
-    <p>مبدأ و مقصد را در اپ انتخاب کنید و پیش از سفر محل تعویض خط را ببینید.</p>
     <div class="ways" id="get">
       <!-- download:hero --><span class="btn primary" aria-disabled="true">به‌زودی</span><!-- /download -->
-      <a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>نقشهٔ تهران</a>
+      <a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>نقشهٔ تهران و کرج</a>
+      <a class="btn ghost" href="#route">مسیریابی آفلاین</a>
     </div>
     <div class="release-info"><!-- download:info -->دانلود نسخهٔ اندروید به‌زودی فعال می‌شود.<!-- /download --></div>
   </div>
@@ -146,34 +180,61 @@
       <span role="status"></span>
     </div>
     <div class="feature-grid city-grid">
-      <article data-city="تهران و کرج" class="card" id="city-1"><img src="assets/img/tehran_azadi.png" width="480" height="240" loading="lazy" alt=""><h3>تهران و کرج</h3><p>نقشهٔ مترو و اتوبوس تندرو، مسیریابی ترکیبی و زمان حرکت بر پایهٔ جدول رسمی موجود. راهنمای تهران دیدنی‌ها و امکانات ثبت‌شدهٔ ایستگاه‌ها را هم نشان می‌دهد.</p>
+      <article data-city="تهران و کرج" class="card" id="city-1"><img src="assets/img/tehran_azadi.png?v=20261221-1" width="480" height="240" loading="lazy" alt="برج آزادی تهران"><h3>تهران و کرج</h3><p>نقشهٔ مترو و اتوبوس تندرو، مسیریابی ترکیبی و زمان حرکت بر پایهٔ جدول رسمی موجود. راهنمای تهران دیدنی‌ها و امکانات ثبت‌شدهٔ ایستگاه‌ها را هم نشان می‌دهد.</p>
         <div class="city-links"><a href="/tehran.html">راهنمای تهران ←</a><a href="/karaj.html">راهنمای کرج ←</a></div>
       </article>
-      <article data-city="مشهد" class="card" id="city-2"><img src="assets/img/mashhad_shrine.png" width="480" height="240" loading="lazy" alt=""><h3>مشهد</h3><p>نقشه و مسیریابی خطوط ۱، ۲ و ۳ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
+      <article data-city="مشهد" class="card" id="city-2"><img src="assets/img/mashhad_shrine.png?v=20261221-1" width="480" height="240" loading="lazy" alt="حرم امام رضا در مشهد"><h3>مشهد</h3><p>نقشه و مسیریابی خطوط ۱، ۲ و ۳ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
         <div class="city-links"><a href="/mashhad.html">راهنمای مشهد ←</a></div>
       </article>
-      <article data-city="اصفهان" class="card" id="city-3"><img src="assets/img/isfahan_siosepol.png" width="480" height="240" loading="lazy" alt=""><h3>اصفهان</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
+      <article data-city="اصفهان" class="card" id="city-3"><img src="assets/img/isfahan_siosepol.png?v=20261221-1" width="480" height="240" loading="lazy" alt="سی‌وسه‌پل اصفهان"><h3>اصفهان</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
         <div class="city-links"><a href="/isfahan.html">راهنمای اصفهان ←</a></div>
       </article>
-      <article data-city="شیراز" class="card" id="city-4"><img src="assets/img/shiraz_hafezieh.png" width="480" height="240" loading="lazy" alt=""><h3>شیراز</h3><p>نقشه و مسیریابی خطوط ۱ و ۲ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
+      <article data-city="شیراز" class="card" id="city-4"><img src="assets/img/shiraz_hafezieh.png?v=20261221-1" width="480" height="240" loading="lazy" alt="آرامگاه حافظ در شیراز"><h3>شیراز</h3><p>نقشه و مسیریابی خطوط ۱ و ۲ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
         <div class="city-links"><a href="/shiraz.html">راهنمای شیراز ←</a></div>
       </article>
-      <article data-city="تبریز" class="card" id="city-5"><img src="assets/img/tabriz_kabud.png" width="480" height="240" loading="lazy" alt=""><h3>تبریز</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
+      <article data-city="تبریز" class="card" id="city-5"><img src="assets/img/tabriz_kabud.png?v=20261221-1" width="480" height="240" loading="lazy" alt="مسجد کبود تبریز"><h3>تبریز</h3><p>نقشه و مسیریابی خط ۱ ثبت‌شده در این نسخه، با برنامهٔ حرکت برآوردی.</p>
         <div class="city-links"><a href="/tabriz.html">راهنمای تبریز ←</a></div>
       </article>
     </div>
     <a class="comparison" href="/cities.html">مقایسهٔ امکانات اپ در شهرها ←</a>
     </div>
     <div class="map-intro" id="network">
-      <h2>نمونهٔ شبکهٔ تهران</h2>
-      <p class="lead">در این نقشه <b class="hl" id="map-count">۱۲۸</b> ایستگاه نمایش داده می‌شود. برای کم‌رنگ کردن هر خط، دکمهٔ آن را بزنید.</p>
+      <h2>نقشه تهران و کرج</h2>
+      <p class="lead">در این نقشه <b class="hl" id="map-count">۱۴۸</b> ایستگاه نمایش داده می‌شود، از جمله خطوط کرج، هشتگرد و پرند. برای محو کردن هر خط، دکمهٔ آن را بزنید. با بزرگ‌نمایی نام ایستگاه‌های بیشتری دیده می‌شود.</p>
     </div>
     <div class="map-card rv rv-s">
-      <div id="map" data-live></div>
-      <noscript><a href="/tehran.html"><img class="map-static" src="/assets/img/network.svg" alt="نقشهٔ خطوط مترو تهران و راهنمای تعویض خط"></a></noscript>
+      <div id="map" data-live data-label="نقشه تهران و کرج"></div>
+      <noscript><a href="/tehran.html"><img class="map-static" src="/assets/img/network.svg?v=20261221-1" alt="نقشه خطوط مترو تهران و کرج"></a></noscript>
     </div>
     <div class="filters" id="filters" aria-label="نمایش خط‌ها"></div>
-    <p class="map-foot">نقطهٔ زرد و حرکت قطارها بخشی از نمایش نمونه‌اند. <a class="map-credit" href="https://www.openstreetmap.org/copyright" lang="en" dir="ltr">© OpenStreetMap</a></p>
+<p class="map-foot">نقطهٔ زرد و فلش‌های متحرک بخشی از نمایش نمونه‌اند.</p>
+    <div class="route-panel" id="route">
+      <h2>مسیریابی <span class="hl">آفلاین</span></h2>
+      <p class="lead">شهر، ایستگاه مبدأ و ایستگاه مقصد را مشخص کنید. مسیر، تعداد توقف و محل تعویض خط در همین صفحه حساب می‌شود.</p>
+      <form id="route-form">
+        <label>شهر
+          <select id="route-city">
+            <option value="tehran">تهران و کرج</option>
+            <option value="mashhad">مشهد</option>
+            <option value="isfahan">اصفهان</option>
+            <option value="shiraz">شیراز</option>
+            <option value="tabriz">تبریز</option>
+          </select>
+        </label>
+        <label>مبدأ
+          <input id="route-from" list="station-list" autocomplete="off" required>
+        </label>
+        <label>مقصد
+          <input id="route-to" list="station-list" autocomplete="off" required>
+        </label>
+        <div class="route-actions">
+          <button class="ghost" id="route-swap" type="button">جابه‌جایی مبدأ و مقصد</button>
+          <button type="submit">پیدا کردن مسیر</button>
+        </div>
+        <datalist id="station-list"></datalist>
+      </form>
+      <div id="route-result" hidden aria-live="polite"></div>
+    </div>
   </div>
 </section>
 
@@ -253,16 +314,16 @@
       <article class="card feature-card">
         <h3>دسته‌های راهنمای شهر</h3>
         <ul class="icon-grid">
-        <li><img src="assets/img/poi_bazaar.webp" width="40" height="40" alt="" loading="lazy"><span>بازار</span></li>
-        <li><img src="assets/img/poi_museum.webp" width="40" height="40" alt="" loading="lazy"><span>موزه</span></li>
-        <li><img src="assets/img/poi_park.webp" width="40" height="40" alt="" loading="lazy"><span>پارک</span></li>
-        <li><img src="assets/img/poi_historic_house.webp" width="40" height="40" alt="" loading="lazy"><span>بنای تاریخی</span></li>
-        <li><img src="assets/img/poi_palace.webp" width="40" height="40" alt="" loading="lazy"><span>کاخ و عمارت</span></li>
-        <li><img src="assets/img/poi_religious.webp" width="40" height="40" alt="" loading="lazy"><span>مذهبی و زیارتی</span></li>
-        <li><img src="assets/img/poi_theater.webp" width="40" height="40" alt="" loading="lazy"><span>تئاتر و سینما</span></li>
-        <li><img src="assets/img/poi_hospital.webp" width="40" height="40" alt="" loading="lazy"><span>درمانی</span></li>
-        <li><img src="assets/img/poi_sport.webp" width="40" height="40" alt="" loading="lazy"><span>ورزشی</span></li>
-        <li><img src="assets/img/poi_nature.webp" width="40" height="40" alt="" loading="lazy"><span>طبیعت</span></li>
+        <li><img src="assets/img/poi_bazaar.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>بازار</span></li>
+        <li><img src="assets/img/poi_museum.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>موزه</span></li>
+        <li><img src="assets/img/poi_park.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>پارک</span></li>
+        <li><img src="assets/img/poi_historic_house.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>بنای تاریخی</span></li>
+        <li><img src="assets/img/poi_palace.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>کاخ و عمارت</span></li>
+        <li><img src="assets/img/poi_religious.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>مذهبی و زیارتی</span></li>
+        <li><img src="assets/img/poi_theater.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>تئاتر و سینما</span></li>
+        <li><img src="assets/img/poi_hospital.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>درمانی</span></li>
+        <li><img src="assets/img/poi_sport.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>ورزشی</span></li>
+        <li><img src="assets/img/poi_nature.webp?v=20261221-1" width="40" height="40" alt="" loading="lazy"><span>طبیعت</span></li>
         </ul>
         <p>راهنما دسته‌هایی مانند فرهنگی، آموزشی، مراکز خرید، تفریحی، خدمات عمومی و اقامتی را هم پوشش می‌دهد.</p>
       </article>
@@ -270,9 +331,9 @@
         <h3>ایستگاه امام خمینی (ره)</h3>
         <p>نمونه از راهنمای مترومکس · تقاطع خطوط ۱ و ۲</p>
         <ul class="guide-list">
-          <li><img src="assets/img/poi_park.webp" width="32" height="32" alt="" loading="lazy"><span>پارک شهر</span></li>
-          <li><img src="assets/img/poi_museum.webp" width="32" height="32" alt="" loading="lazy"><span>موزهٔ ارتباطات</span></li>
-          <li><img src="assets/img/poi_historic_house.webp" width="32" height="32" alt="" loading="lazy"><span>سردر باغ ملی</span></li>
+          <li><img src="assets/img/poi_park.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><span>پارک شهر</span></li>
+          <li><img src="assets/img/poi_museum.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><span>موزهٔ ارتباطات</span></li>
+          <li><img src="assets/img/poi_historic_house.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><span>سردر باغ ملی</span></li>
           <li><span class="facility-mark" aria-hidden="true">WC</span><span><b>سرویس بهداشتی</b><small>در راهنما برای بوستان آتش‌نشان و خیابان باب همایون ثبت شده است.</small></span></li>
           <li><span class="facility-mark" aria-hidden="true">🚲</span><span><b>پارکینگ دوچرخه</b><small>داخل و بیرون ایستگاه</small></span></li>
         </ul>
@@ -294,21 +355,21 @@
   </div>
   <div class="wrap">
     <div class="tiers rv" role="list">
-      <div class="tier" role="listitem"><img src="assets/img/tier_01.webp" alt="" loading="lazy" width="92" height="92"><b>برنز</b><small>رتبه ۱ تا ۱۰</small></div>
-      <div class="tier" role="listitem"><img src="assets/img/tier_02.webp" alt="" loading="lazy" width="92" height="92"><b>نقره</b><small>رتبه ۱۱ تا ۲۰</small></div>
-      <div class="tier" role="listitem"><img src="assets/img/tier_03.webp" alt="" loading="lazy" width="92" height="92"><b>طلا</b><small>رتبه ۲۱ تا ۳۰</small></div>
-      <div class="tier" role="listitem"><img src="assets/img/tier_04.webp" alt="" loading="lazy" width="92" height="92"><b>پلاتین</b><small>رتبه ۳۱ تا ۴۰</small></div>
-      <div class="tier" role="listitem"><img src="assets/img/tier_05.webp" alt="" loading="lazy" width="92" height="92"><b>افتخار</b><small>رتبه ۴۱ تا ۵۰</small></div>
-      <div class="tier" role="listitem"><img src="assets/img/tier_06.webp" alt="" loading="lazy" width="92" height="92"><b>قهرمان</b><small>رتبه ۵۱ تا ۶۰</small></div>
-      <div class="tier" role="listitem"><img src="assets/img/tier_07.webp" alt="" loading="lazy" width="92" height="92"><b>الماس</b><small>رتبه ۶۱ تا ۷۰</small></div>
-      <div class="tier" role="listitem"><img src="assets/img/tier_08.webp" alt="" loading="lazy" width="92" height="92"><b>پادشاهی</b><small>رتبه ۷۱ تا ۸۰</small></div>
-      <div class="tier" role="listitem"><img src="assets/img/tier_09.webp" alt="" loading="lazy" width="92" height="92"><b>کیهانی</b><small>رتبه ۸۱ تا ۹۰</small></div>
-      <div class="tier" role="listitem"><img src="assets/img/tier_10.webp" alt="" loading="lazy" width="92" height="92"><b>جاودان</b><small>رتبه ۹۱ تا ۱۰۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_01.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>برنز</b><small>رتبه ۱ تا ۱۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_02.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>نقره</b><small>رتبه ۱۱ تا ۲۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_03.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>طلا</b><small>رتبه ۲۱ تا ۳۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_04.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>پلاتین</b><small>رتبه ۳۱ تا ۴۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_05.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>افتخار</b><small>رتبه ۴۱ تا ۵۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_06.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>قهرمان</b><small>رتبه ۵۱ تا ۶۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_07.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>الماس</b><small>رتبه ۶۱ تا ۷۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_08.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>پادشاهی</b><small>رتبه ۷۱ تا ۸۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_09.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>کیهانی</b><small>رتبه ۸۱ تا ۹۰</small></div>
+      <div class="tier" role="listitem"><img src="assets/img/tier_10.webp?v=20261221-1" alt="" loading="lazy" width="92" height="92"><b>جاودان</b><small>رتبه ۹۱ تا ۱۰۰</small></div>
     </div>
     <div class="split" style="margin-top:34px;align-items:start">
       <div class="rv">
         <div class="rank-example">
-          <img src="assets/img/medal_011.webp" alt="" width="64" height="70" loading="lazy">
+          <img src="assets/img/medal_011.webp?v=20261221-1" alt="" width="64" height="70" loading="lazy">
           <div><b>پیک مترو</b><small>نمونهٔ ارتقا به رتبهٔ ۱۱ و ورود به سطح نقره</small></div>
         </div>
         <p class="lead" style="margin-top:8px">با رسیدن به رتبهٔ ۱۱، مدال «پیک مترو» در بخش قهرمانان نمایش داده می‌شود.</p>
@@ -317,7 +378,7 @@
         <h3>۱۰۰ آواتار برای خودتان</h3>
         <p class="lead" style="margin-top:8px">دو آواتار رایگان است و بقیه با اشتراک پرو باز می‌شوند.</p>
         <div class="avatars">
-          <img src="assets/img/avc_001.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_010.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_025.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_040.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_055.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_060.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_070.webp" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_090.webp" alt="" loading="lazy" width="64" height="64">
+          <img src="assets/img/avc_001.webp?v=20261221-1" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_010.webp?v=20261221-1" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_025.webp?v=20261221-1" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_040.webp?v=20261221-1" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_055.webp?v=20261221-1" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_060.webp?v=20261221-1" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_070.webp?v=20261221-1" alt="" loading="lazy" width="64" height="64"><img src="assets/img/avc_090.webp?v=20261221-1" alt="" loading="lazy" width="64" height="64">
         </div>
       </div>
     </div>
@@ -355,16 +416,16 @@
           <div class="sim-room"><span class="chip" style="--c:#008033">خط ۵</span><span>به سمت صادقیه</span></div>
           <ol class="sim-chat">
             <li class="sim-message" data-at="0">
-              <img class="sim-avatar" src="assets/img/avc_010.webp" width="32" height="32" alt="" loading="lazy"><p><b>آرین</b>برای رفتن به تجریش کجا خط عوض کنیم؟</p>
+              <img class="sim-avatar" src="assets/img/avc_010.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><p><b>آرین</b>برای رفتن به تجریش کجا خط عوض کنیم؟</p>
             </li>
             <li class="sim-message sim-message-reply" data-at="2000">
-              <img class="sim-avatar" src="assets/img/avc_040.webp" width="32" height="32" alt="" loading="lazy"><p><b>نیلوفر</b>صادقیه! خط ۲ به سمت فرهنگسرا.</p>
+              <img class="sim-avatar" src="assets/img/avc_040.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><p><b>نیلوفر</b>صادقیه! خط ۲ به سمت فرهنگسرا.</p>
             </li>
             <li class="sim-message" data-at="4100">
-              <img class="sim-avatar" src="assets/img/avc_055.webp" width="32" height="32" alt="" loading="lazy"><p><b>بهار</b>بعدش امام خمینی، خط ۱ به سمت تجریش.</p>
+              <img class="sim-avatar" src="assets/img/avc_055.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><p><b>بهار</b>بعدش امام خمینی، خط ۱ به سمت تجریش.</p>
             </li>
             <li class="sim-message" data-at="6300">
-              <img class="sim-avatar" src="assets/img/avc_010.webp" width="32" height="32" alt="" loading="lazy"><p><b>آرین</b>عالی شد، ممنون همسفرها! 🚇</p>
+              <img class="sim-avatar" src="assets/img/avc_010.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><p><b>آرین</b>عالی شد، ممنون همسفرها! 🚇</p>
             </li>
           </ol>
           <div class="sim-status">
@@ -401,17 +462,17 @@
             <li>تجریش</li>
           </ul>
           <ul class="sim-players">
-            <li><img class="sim-avatar" src="assets/img/avc_010.webp" width="32" height="32" alt="" loading="lazy"><b>آرین</b><span class="sim-player-status">
+            <li><img class="sim-avatar" src="assets/img/avc_010.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><b>آرین</b><span class="sim-player-status">
               <span data-at="0" data-until="1850">در حال فکر کردن</span>
               <span data-at="1850" data-until="5700">پاسخ ثبت شد</span>
               <span class="sim-wrong" data-at="5700">اتمسفر</span>
             </span></li>
-            <li><img class="sim-avatar" src="assets/img/avc_040.webp" width="32" height="32" alt="" loading="lazy"><b>نیلوفر</b><span class="sim-player-status">
+            <li><img class="sim-avatar" src="assets/img/avc_040.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><b>نیلوفر</b><span class="sim-player-status">
               <span data-at="0" data-until="3100">در حال فکر کردن</span>
               <span data-at="3100" data-until="5700">پاسخ ثبت شد</span>
               <span class="sim-right" data-at="5700">صادقیه</span>
             </span></li>
-            <li><img class="sim-avatar" src="assets/img/avc_055.webp" width="32" height="32" alt="" loading="lazy"><b>بهار</b><span class="sim-player-status">
+            <li><img class="sim-avatar" src="assets/img/avc_055.webp?v=20261221-1" width="32" height="32" alt="" loading="lazy"><b>بهار</b><span class="sim-player-status">
               <span data-at="0" data-until="4350">در حال فکر کردن</span>
               <span data-at="4350" data-until="5700">پاسخ ثبت شد</span>
               <span class="sim-wrong" data-at="5700">تجریش</span>
@@ -483,9 +544,12 @@
   </div>
 </footer>
 
-<script src="assets/js/mapdata.js"></script>
-<script src="assets/js/main.js?v=8"></script>
-<script defer src="assets/js/download.js?v=2"></script>
-<script src="assets/js/preview.js"></script>
+<script src="assets/js/mapdata.js?v=20261221-1"></script>
+<script src="assets/js/mapdraw.js?v=20261221-1"></script>
+<script src="assets/js/main.js?v=20261221-1"></script>
+<script src="assets/js/route.js?v=20261221-1"></script>
+<script src="assets/js/app.js?v=20261221-1"></script>
+<script defer src="assets/js/download.js?v=20261221-1"></script>
+<script src="assets/js/preview.js?v=20261221-1"></script>
 </body>
 </html>

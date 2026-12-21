@@ -2,42 +2,150 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- asset-boot -->
+<script>
+(function () {
+  var version = "20261221-1";
+  window.METROMAX_ASSET_VERSION = version;
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  var worker = navigator.serviceWorker.controller;
+  var stale = worker && worker.scriptURL.indexOf("v=" + version) === -1;
+  function register() {
+    navigator.serviceWorker.register("/sw.js?v=" + version, {updateViaCache: "none"})
+      .catch(function () { console.warn("MetroMax offline registration failed"); });
+  }
+  if (!stale) { register(); return; }
+  var flag = "metromax-asset-reload";
+  try {
+    if (sessionStorage.getItem(flag) === version) { register(); return; }
+    sessionStorage.setItem(flag, version);
+  } catch (error) { console.warn("MetroMax asset reload flag:", error); }
+  Promise.all([
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+    }),
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key.indexOf("metromax-site-") === 0;
+      }).map(function (key) { return caches.delete(key); }));
+    })
+  ]).then(function () { location.reload(); }).catch(function () { register(); });
+})();
+</script>
+<!-- /asset-boot -->
+<meta name="theme-color" content="#102641">
+<script>
+  (function () {
+    var theme;
+    try { theme = localStorage.getItem("metromax-theme"); } catch (error) { console.warn("MetroMax theme preference:", error); }
+    if (theme !== "light" && theme !== "dark") {
+      theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f4faff" : "#102641";
+  })();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مترو تبریز | خطوط و مسیریابی با مترومکس</title>
-<meta name="description" content="راهنمای مترو تبریز، بررسی مسیر خط ۱ و پیاده‌روی تا مسجد کبود و پوشش خط ۱ در اپ مترومکس.">
+<title>نقشه جغرافیایی مترو تبریز و ایستگاه‌های خط ۱</title>
+<meta name="description" content="خط ۱ مترو تبریز را از ائل گؤلی تا نور روی نقشهٔ جغرافیایی ببینید و با انتخاب مبدأ و مقصد، ترتیب ایستگاه‌ها را در همین صفحه پیدا کنید.">
 <link rel="canonical" href="https://metromaxiran.ir/tabriz.html">
 <meta property="og:url" content="https://metromaxiran.ir/tabriz.html">
-<meta property="og:title" content="مترو تبریز | خطوط و مسیریابی با مترومکس">
-<meta property="og:description" content="راهنمای مترو تبریز، بررسی مسیر خط ۱ و پیاده‌روی تا مسجد کبود و پوشش خط ۱ در اپ مترومکس.">
+<meta property="og:title" content="نقشه جغرافیایی مترو تبریز و ایستگاه‌های خط ۱">
+<meta property="og:description" content="خط ۱ مترو تبریز را از ائل گؤلی تا نور روی نقشهٔ جغرافیایی ببینید و با انتخاب مبدأ و مقصد، ترتیب ایستگاه‌ها را در همین صفحه پیدا کنید.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:image" content="https://metromaxiran.ir/assets/img/tabriz_kabud.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "مترومکس", "item": "https://metromaxiran.ir/"}, {"@type": "ListItem", "position": 2, "name": "شهرها", "item": "https://metromaxiran.ir/cities.html"}, {"@type": "ListItem", "position": 3, "name": "تبریز", "item": "https://metromaxiran.ir/tabriz.html"}]}</script>
-<link rel="icon" href="/assets/img/favicon.svg">
-<link rel="stylesheet" href="/assets/css/guides.css">
-<link rel="stylesheet" href="/assets/css/languages.css">
+<link rel="icon" href="/assets/img/favicon.svg?v=20261221-1">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/style.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/presentation.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/city.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/languages.css?v=20261221-1">
 <link rel="alternate" hreflang="fa" href="https://metromaxiran.ir/tabriz.html">
 <link rel="alternate" hreflang="en" href="https://metromaxiran.ir/en/tabriz.html">
 <link rel="alternate" hreflang="x-default" href="https://metromaxiran.ir/tabriz.html">
+<link rel="manifest" href="/manifest.webmanifest?v=20261221-1">
+<script defer src="/assets/js/offline.js?v=20261221-1"></script>
 </head>
-<body>
-<header><div><a class="brand" href="/"><img src="/assets/img/favicon.svg" width="38" height="38" alt="">مترومکس</a>
-<a class="language" lang="en" hreflang="en" href="/en/tabriz.html">English</a>
-    <a class="cta" href="/#get">دانلود اندروید ↓</a></div></header>
+<body class="city-page" data-city="tabriz">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="train" viewBox="0 0 24 24"><path d="M12,2C8,2 4,2.5 4,6v9.5C4,17.43 5.57,19 7.5,19L6,20.5v0.5h2l2,-2h4l2,2h2v-0.5L16.5,19c1.93,0 3.5,-1.57 3.5,-3.5V6C20,2.5 16,2 12,2zM7.5,17C6.67,17 6,16.33 6,15.5S6.67,14 7.5,14 9,14.67 9,15.5 8.33,17 7.5,17zM11,10H6V6h5V10zM16.5,17c-0.83,0 -1.5,-0.67 -1.5,-1.5s0.67,-1.5 1.5,-1.5 1.5,0.67 1.5,1.5S17.33,17 16.5,17zM18,10h-5V6h5V10z"/></symbol></svg>
+<header class="bar solid">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="مترومکس"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>مترومکس</a>
+    <a class="language" lang="en" hreflang="en" href="/en/tabriz.html">English</a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden aria-label="حالت روشن"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
+    <a class="btn primary cta" href="/#get">دانلود اپ</a>
+  </div>
+</header>
+<section class="city-hero">
+<div class="city-hero-copy">
+<h1>نقشه و مسیریابی مترو تبریز</h1>
+<p class="city-hero-call"><span class="gold">مترومکس</span> در شهر تبریز</p>
+<div class="ways">
+<a class="btn primary" href="/#get">دانلود</a>
+<a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>نقشه تبریز</a>
+<a class="btn ghost" href="#route">مسیریابی آفلاین</a>
+</div>
+</div>
+</section>
+
 <main>
 <nav aria-label="مسیر صفحه"><a href="/">مترومکس</a> / <a href="/cities.html">شهرها</a> / تبریز</nav>
-<h1>مترو تبریز</h1>
-<div class="grid"><section><h2>بازدید از مسجد کبود</h2>
-<p>برای انتخاب ایستگاه مقصد، جای <a href="https://www.openstreetmap.org/search?query=مسجد%20کبود%20تبریز">مسجد کبود</a> و مسیر پیاده تا ورودی آن را روی نقشه بررسی کنید. در مترومکس، از میان ایستگاه‌های خط ۱ مقصدی را انتخاب کنید که مسیر پیادهٔ مناسب‌تری دارد.</p>
-<h2>ادامهٔ مسیر به بازار تبریز</h2>
-<p>اگر پس از بازدید به بازار می‌روید، برای برگشت جای <a href="https://www.openstreetmap.org/search?query=بازار%20تبریز">بازار تبریز</a> را مبنا قرار دهید. ممکن است مسیر پیادهٔ برگشت با مسیر رفت فرق کند. برای خطوط خارج از خط ۱، راهنمای بهره‌بردار را بررسی کنید.</p></section>
-<aside class="panel"><img width="480" height="240" alt="" src="/assets/img/tabriz_kabud.png">
-<h2>خطوط ثبت‌شده در تبریز</h2><ul><li>خط ۱</li></ul>
-<p>زمان مسیر در برنامه برآوردی است. برای انتخاب قطار آخر از تابلو یا باجهٔ ایستگاه کمک بگیرید.</p></aside></div>
+<p>متروی مسافری تبریز یک خط دارد. خط ۱ از ائل گؤلی در جنوب شرقی شهر آغاز می‌شود، از مرکز می‌گذرد و در نور در غرب شهر پایان می‌یابد. هفده ایستگاه روی این خط ثبت شده است و سفر داخل شبکه تعویض خط ندارد.</p>
+<section class="route-box" id="route">
+<h2>مسیریابی با انتخاب شهر، مبدأ و مقصد</h2>
+<p>دو ایستگاه خط ۱ را وارد کنید. نتیجه جهت قطار و ایستگاه‌های میان راه را نشان می‌دهد. نام ائل گؤلی را می‌توانید به شکل ائل گلی هم بنویسید.</p>
+<form id="route-form">
+<label>شهر
+<select id="route-city">
+<option value="tehran">تهران و کرج</option>
+<option value="mashhad">مشهد</option>
+<option value="isfahan">اصفهان</option>
+<option value="shiraz">شیراز</option>
+<option value="tabriz" selected>تبریز</option>
+</select>
+</label>
+<label>مبدأ<input id="route-from" list="station-list" autocomplete="off" required></label>
+<label>مقصد<input id="route-to" list="station-list" autocomplete="off" required></label>
+<div class="route-actions">
+<button id="route-swap" type="button">جابه‌جایی مبدأ و مقصد</button>
+<button type="submit">پیدا کردن مسیر</button>
+</div>
+<datalist id="station-list"></datalist>
+</form>
+<div id="route-result" hidden aria-live="polite"></div>
+</section>
+<div class="map-card" id="network"><div id="map" data-live data-label="نقشه مترو تبریز"></div><noscript><img src="/assets/img/map-tabriz.svg?v=20261221-1" alt="نقشه جغرافیایی مترو تبریز"></noscript></div>
+<div class="filters" id="filters" aria-label="نمایش خط‌ها"></div>
+<p class="map-foot">برای محو کردن هر خط، دکمهٔ آن را بزنید. با بزرگ‌نمایی نام ایستگاه‌های بیشتری دیده می‌شود. فلش‌های متحرک بخشی از نمایش نمونه‌اند.</p>
+<div class="grid">
+<section>
+<h2>مسیر خط در شهر</h2>
+<p>از ائل گؤلی خط به سوی سهند، گلشهر، خیام و ۲۹ بهمن می‌رود. سپس از دانشگاه، آبرسان، میدان قطب و شهید بهشتی به میدان ساعت و میدان کهن می‌رسد. ادامهٔ مسیر از گارزان، لاله و میدان امام حسین می‌گذرد و پس از شهیدباکری به نور ختم می‌شود.</p>
+<h2>مرکز شهر و بازدید</h2>
+<p>ایستگاه‌های میدان ساعت و میدان کهن در بخش مرکزی خط هستند. برای مسجد کبود یا بازار، جای بنا را روی نقشهٔ شهر با این ایستگاه‌ها مقایسه کنید و مسیر پیاده را جداگانه بسنجید. این راهنما فاصلهٔ پیاده را حدس نمی‌زند.</p>
+<h2>جهت قطار</h2>
+<p>قطار یا به سمت ائل گؤلی می‌رود یا به سمت نور. اگر مقصد در فهرست ایستگاه‌ها به سمت سر دیگر خط باشد، باید سکوی جهت مخالف را انتخاب کنید. مسیریابی همین صفحه جهت درست را با نام سر خط نشان می‌دهد.</p>
+</section>
+<aside class="panel"><img width="480" height="240" alt="مسجد کبود تبریز" src="/assets/img/tabriz_kabud.png?v=20261221-1">
+<h2>دو سر خط</h2>
+<ul><li>ائل گؤلی: سر جنوب شرقی</li><li>نور: سر غربی</li></ul>
+<p>ساعت حرکت را روز سفر از ایستگاه بپرسید. خطوط دیگر تبریز در این راهنما نیامده‌اند.</p>
+</aside>
+</div>
+<h2>ایستگاه‌های خط ۱ به ترتیب مسیر</h2>
+<ul class="station-list"><li>ائل گؤلی</li><li>سهند</li><li>گلشهر</li><li>خیام</li><li>۲۹ بهمن</li><li>استاد شهریار</li><li>دانشگاه</li><li>آبرسان</li><li>میدان قطب</li><li>شهید بهشتی</li><li>میدان ساعت</li><li>میدان کهن</li><li>گارزان</li><li>لاله</li><li>میدان امام حسین</li><li>شهیدباکری</li><li>نور</li></ul>
 <section class="coverage"><h2>وضعیت شبکه و پوشش مترومکس</h2>
-<p>شبکهٔ تبریز سابقهٔ بهره‌برداری مسافری دارد. پوشش ثبت‌شده در مترومکس شامل خط ۱ است. وضعیت روز همهٔ ایستگاه‌ها و پوشش کامل شبکه تأیید نشده است.</p></section>
-<nav class="more" aria-label="راهنماهای مرتبط"><a href="/#cities">انتخاب شهر</a><a href="/cities.html">مقایسهٔ امکانات</a><a href="/tehran.html">مترو تهران</a><a href="/#get">دانلود مترومکس</a></nav>
+<p>مترومکس نقشه و مسیریابی خط ۱ تبریز را دارد. زمان حرکت برآوردی است.</p></section>
+<nav class="more" aria-label="راهنماهای مرتبط"><a href="/#route">مسیریابی صفحهٔ اصلی</a><a href="/#cities">انتخاب شهر</a><a href="/cities.html">مقایسهٔ امکانات</a><a href="/tehran.html">مترو تهران</a><a href="/#get">دانلود مترومکس</a></nav>
 </main>
-<footer>منبع پوشش اپ و تاریخ بازبینی <a href="/#city-5">اطلاعات مترومکس در ۲۰۲۶/۱۲/۱۷</a>. برای تطبیق مسیر <a href="https://www.openstreetmap.org/search?query=مترو%20تبریز">نقشهٔ عمومی OpenStreetMap</a> را ببینید. پیش از سفر، توقف‌ها، ساعت و کرایه را از باجه یا اطلاعیهٔ رسمی بهره‌بردار متروی تبریز بررسی کنید.</footer>
+<footer>فهرست و موقعیت ایستگاه‌ها از شبکهٔ ثبت‌شده در مترومکس است. ساعت، کرایه و تغییر خدمات را روز سفر از باجه یا اطلاعیهٔ رسمی بررسی کنید.</footer>
+<script src="/assets/js/map-tabriz.js?v=20261221-1"></script>
+<script src="/assets/js/mapdraw.js?v=20261221-1"></script>
+<script src="/assets/js/main.js?v=20261221-1"></script>
+<script src="/assets/js/route.js?v=20261221-1"></script>
+<script src="/assets/js/app.js?v=20261221-1"></script>
 </body>
 </html>

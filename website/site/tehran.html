@@ -2,6 +2,50 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- asset-boot -->
+<script>
+(function () {
+  var version = "20261221-1";
+  window.METROMAX_ASSET_VERSION = version;
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  var worker = navigator.serviceWorker.controller;
+  var stale = worker && worker.scriptURL.indexOf("v=" + version) === -1;
+  function register() {
+    navigator.serviceWorker.register("/sw.js?v=" + version, {updateViaCache: "none"})
+      .catch(function () { console.warn("MetroMax offline registration failed"); });
+  }
+  if (!stale) { register(); return; }
+  var flag = "metromax-asset-reload";
+  try {
+    if (sessionStorage.getItem(flag) === version) { register(); return; }
+    sessionStorage.setItem(flag, version);
+  } catch (error) { console.warn("MetroMax asset reload flag:", error); }
+  Promise.all([
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+    }),
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key.indexOf("metromax-site-") === 0;
+      }).map(function (key) { return caches.delete(key); }));
+    })
+  ]).then(function () { location.reload(); }).catch(function () { register(); });
+})();
+</script>
+<!-- /asset-boot -->
+<meta name="theme-color" content="#102641">
+<script>
+  (function () {
+    var theme;
+    try { theme = localStorage.getItem("metromax-theme"); } catch (error) { console.warn("MetroMax theme preference:", error); }
+    if (theme !== "light" && theme !== "dark") {
+      theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f4faff" : "#102641";
+  })();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نقشه مترو تهران و راهنمای خطوط و تعویض قطار | مترومکس</title>
 <meta name="description" content="خطوط مترو تهران را روی نقشه ببینید. برای رسیدن از غرب تهران به تجریش، مسیر خط ۵ و تعویض در صادقیه و امام خمینی را دنبال کنید.">
@@ -13,43 +57,96 @@
 <meta property="og:locale" content="fa_IR">
 <meta property="og:image" content="https://metromaxiran.ir/assets/img/tehran-day.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "مترومکس", "item": "https://metromaxiran.ir/"}, {"@type": "ListItem", "position": 2, "name": "شهرها", "item": "https://metromaxiran.ir/cities.html"}, {"@type": "ListItem", "position": 3, "name": "تهران", "item": "https://metromaxiran.ir/tehran.html"}]}</script>
-<link rel="icon" href="/assets/img/favicon.svg">
-<link rel="stylesheet" href="/assets/css/guides.css">
-<link rel="stylesheet" href="/assets/css/languages.css">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=20261221-1">
+<link rel="icon" href="/assets/img/favicon.svg?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/style.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/presentation.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/city.css?v=20261221-1">
+<link rel="stylesheet" href="/assets/css/languages.css?v=20261221-1">
 <link rel="alternate" hreflang="fa" href="https://metromaxiran.ir/tehran.html">
 <link rel="alternate" hreflang="en" href="https://metromaxiran.ir/en/tehran.html">
 <link rel="alternate" hreflang="x-default" href="https://metromaxiran.ir/tehran.html">
+<link rel="manifest" href="/manifest.webmanifest?v=20261221-1">
+<script defer src="/assets/js/offline.js?v=20261221-1"></script>
 </head>
-<body>
-<header><div><a class="brand" href="/"><img src="/assets/img/favicon.svg" width="38" height="38" alt="">مترومکس</a>
-<a class="language" lang="en" hreflang="en" href="/en/tehran.html">English</a>
-    <a class="cta" href="/#get">دانلود اندروید ↓</a></div></header>
+<body class="city-page" data-city="tehran">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="train" viewBox="0 0 24 24"><path d="M12,2C8,2 4,2.5 4,6v9.5C4,17.43 5.57,19 7.5,19L6,20.5v0.5h2l2,-2h4l2,2h2v-0.5L16.5,19c1.93,0 3.5,-1.57 3.5,-3.5V6C20,2.5 16,2 12,2zM7.5,17C6.67,17 6,16.33 6,15.5S6.67,14 7.5,14 9,14.67 9,15.5 8.33,17 7.5,17zM11,10H6V6h5V10zM16.5,17c-0.83,0 -1.5,-0.67 -1.5,-1.5s0.67,-1.5 1.5,-1.5 1.5,0.67 1.5,1.5S17.33,17 16.5,17zM18,10h-5V6h5V10z"/></symbol></svg>
+<header class="bar solid">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="مترومکس"><span class="logo"><svg viewBox="0 0 24 24"><use href="#train"/></svg></span>مترومکس</a>
+    <a class="language" lang="en" hreflang="en" href="/en/tehran.html">English</a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden aria-label="حالت روشن"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>
+    <a class="btn primary cta" href="/#get">دانلود اپ</a>
+  </div>
+</header>
+<section class="city-hero">
+<div class="city-hero-copy">
+<h1>نقشه و مسیریابی مترو تهران</h1>
+<p class="city-hero-call"><span class="gold">مترومکس</span> در شهر تهران</p>
+<div class="ways">
+<a class="btn primary" href="/#get">دانلود</a>
+<a class="btn ghost" href="#network"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>نقشه تهران</a>
+<a class="btn ghost" href="#route">مسیریابی آفلاین</a>
+</div>
+</div>
+</section>
+
 <main>
 <nav aria-label="مسیر صفحه"><a href="/">مترومکس</a> / <a href="/cities.html">شهرها</a> / تهران</nav>
-<h1>نقشه مترو تهران</h1>
-<p>برای پیدا کردن مسیر، اول شمارهٔ خط مبدأ و مقصد را ببینید. نامی که در هر دو خط می‌بینید، نقطهٔ تعویض است. برای مثال در دروازه دولت می‌توانید بین خطوط ۱ و ۴ جابه‌جا شوید.</p>
-<div class="grid">
-<figure class="panel"><a href="/assets/img/network.svg"><img width="1309" height="1196" src="/assets/img/network.svg" alt="بزرگ‌نمایی نقشهٔ خطوط و ایستگاه‌های تهران"></a>
-<figcaption>دایره‌های بزرگ محل تقاطع‌اند. <a href="/#network">نقشهٔ تعاملی با نام ایستگاه‌ها</a> · <a dir="ltr" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></figcaption></figure>
+<p>شبکهٔ تهران چند خط شهری، خط ۵ میان تهران و کرج، انشعاب پرند و انشعاب مهرآباد دارد. برای پیدا کردن مسیر، اول ببینید مبدأ و مقصد روی کدام خط هستند. ایستگاهی که نامش روی دو خط آمده، محل تعویض است. نقشهٔ زیر مسیر واقعی خطوط را در شهر نشان می‌دهد.</p>
+<section class="route-box" id="route">
+<h2>مسیریابی با انتخاب شهر، مبدأ و مقصد</h2>
+<p>شبکهٔ تهران و کرج از پیش انتخاب شده است. نام ایستگاه را بنویسید. اگر سفر چند خط داشته باشد، ایستگاه تعویض و جهت هر قطار در نتیجه می‌آید.</p>
+<form id="route-form">
+<label>شهر
+<select id="route-city">
+<option value="tehran" selected>تهران و کرج</option>
+<option value="mashhad">مشهد</option>
+<option value="isfahan">اصفهان</option>
+<option value="shiraz">شیراز</option>
+<option value="tabriz">تبریز</option>
+</select>
+</label>
+<label>مبدأ<input id="route-from" list="station-list" autocomplete="off" required></label>
+<label>مقصد<input id="route-to" list="station-list" autocomplete="off" required></label>
+<div class="route-actions">
+<button id="route-swap" type="button">جابه‌جایی مبدأ و مقصد</button>
+<button type="submit">پیدا کردن مسیر</button>
+</div>
+<datalist id="station-list"></datalist>
+</form>
+<div id="route-result" hidden aria-live="polite"></div>
+</section>
+<div class="map-card" id="network"><div id="map" data-live data-label="نقشه جغرافیایی مترو تهران"></div><noscript><img src="/assets/img/map-tehran.svg?v=20261221-1" alt="نقشه جغرافیایی مترو تهران"></noscript></div>
+<div class="filters" id="filters" aria-label="نمایش خط‌ها"></div>
+<p class="map-foot">برای محو کردن هر خط، دکمهٔ آن را بزنید. با بزرگ‌نمایی نام ایستگاه‌های بیشتری دیده می‌شود. فلش‌های متحرک بخشی از نمایش نمونه‌اند.</p>
 <section><h2>خطوط مترو تهران</h2>
-<p>ایستگاه‌های منتخب نقشه را می‌بینید. همهٔ توقف‌ها و شاخه‌ها در این فهرست نیامده‌اند.</p>
-<ul><li><b style="--line:#FF0F04">خط ۱</b><span>تجریش، دکتر شریعتی، دروازه دولت، امام خمینی، میدان محمدیه</span></li>
-<li><b style="--line:#003380">خط ۲</b><span>صادقیه، شهید نواب صفوی، امام خمینی، فرهنگسرا</span></li>
-<li><b style="--line:#00AAD4">خط ۳</b><span>راه آهن، شهید قدوسی</span></li>
-<li><b style="--line:#F8C300">خط ۴</b><span>علامه جعفری، ارم سبز، میدان آزادی، دروازه دولت</span></li>
-<li><b style="--line:#008033">خط ۵</b><span>ورزشگاه آزادی، ارم سبز، صادقیه</span></li>
-<li><b style="--line:#FF5599">خط ۶</b><span>دولت‌آباد · پیش از حرکت مقصد قطار را روی تابلوی سکو بررسی کنید</span></li>
-<li><b style="--line:#6A00FF">خط ۷</b><span>بسیج، میدان محمدیه، شهید نواب صفوی</span></li>
-<li><b style="--line:#F8C300">خط ۴ فرعی</b><span>انشعاب مهرآباد برای دسترسی به پایانه‌های فرودگاه</span></li>
-</ul></section></div>
+<p>هر خط دو سر مشخص دارد. پیش از سوار شدن، نام سر خط را روی تابلوی سکو با جهت مقصد مقایسه کنید.</p>
+<ul><li><b style="--line:#FF0F04">خط ۱</b><span>از تجریش تا کهریزک، با ایستگاه‌های تعویض دروازه دولت، امام خمینی و میدان محمدیه</span></li>
+<li><b style="--line:#003380">خط ۲</b><span>از تهران (صادقیه) تا فرهنگسرا، با تعویض در امام خمینی و شهید نواب صفوی</span></li>
+<li><b style="--line:#00AAD4">خط ۳</b><span>از قائم تا آزادگان، با گذر از راه آهن و شهید بهشتی</span></li>
+<li><b style="--line:#F8C300">خط ۴</b><span>از شهید کلاهدوز تا علامه جعفری، با تعویض در دروازه دولت و تئاتر شهر</span></li>
+<li><b style="--line:#008033">خط ۵</b><span>از تهران (صادقیه) تا گلشهر، مسیر ارتباطی تهران و کرج</span></li>
+<li><b style="--line:#FF5599">خط ۶</b><span>از شهدای دولت آباد تا شهید آرمان علی وردی</span></li>
+<li><b style="--line:#6A00FF">خط ۷</b><span>از میدان کتاب تا ورزشگاه تختی، با تعویض در میدان محمدیه و شهید نواب صفوی</span></li>
+<li><b style="--line:#FF8A00">انشعاب پرند</b><span>از شاهد - باقرشهر به فرودگاه امام خمینی و شهر پرند</span></li>
+<li><b style="--line:#C6D52B">انشعاب مهرآباد</b><span>از بیمه به پایانه‌های فرودگاه مهرآباد</span></li>
+</ul></section>
 <h2>کجا خط عوض کنیم؟</h2>
-<p>برای رفتن از فرهنگسرا به تجریش، خط ۲ را تا امام خمینی بگیرید و آنجا به خط ۱ بروید. برای رسیدن از بسیج به میدان محمدیه روی خط ۷ بمانید. در میدان محمدیه به خط ۱ دسترسی دارید. در شهید نواب صفوی نیز می‌توانید بین خطوط ۲ و ۷ جابه‌جا شوید.</p>
+<p>دروازه دولت خط ۱ و خط ۴ را به هم می‌رساند. امام خمینی محل برخورد خط ۱ و خط ۲ است. میدان محمدیه خط ۱ و خط ۷ را وصل می‌کند. شهید نواب صفوی میان خط ۲ و خط ۷ مشترک است. شهید بهشتی خط ۱ و خط ۳ را به هم می‌رساند. صادقیه محل تعویض خط ۲ و خط ۵ است و برای سفر از کرج به مرکز تهران به کار می‌آید.</p>
 <h2>از ورزشگاه آزادی تا تجریش</h2>
-<p>در ایستگاه ورزشگاه آزادی سوار خط ۵ به سمت صادقیه شوید. در صادقیه به خط ۲ در جهت فرهنگسرا بروید و در امام خمینی به خط ۱ به سمت تجریش تغییر مسیر دهید. اگر از غرب می‌آیید، <a href="/karaj.html">راهنمای اتصال کرج</a> را ببینید.</p>
+<p>در ورزشگاه آزادی سوار خط ۵ به سمت صادقیه شوید. در تهران (صادقیه) به خط ۲ بروید و در امام خمینی به خط ۱ به سمت تجریش تغییر مسیر دهید. اگر از کرج می‌آیید، <a href="/karaj.html">راهنمای کرج</a> ایستگاه تعویض خط ۲ شهری و خط ۵ را توضیح می‌دهد.</p>
+<h2>فرودگاه و راه آهن</h2>
+<p>فرودگاه مهرآباد با انشعاب خط ۴ از ایستگاه بیمه در دسترس است. فرودگاه امام خمینی روی انشعاب پرند قرار دارد. ایستگاه راه آهن روی خط ۳ است. برای ادامهٔ سفر داخل شهر، مقصد را در مسیریابی همین صفحه بگذارید تا خط و تعویض لازم مشخص شود.</p>
 <section class="coverage"><h2>وضعیت شبکه و پوشش مترومکس</h2>
-<p>شبکهٔ تهران سابقهٔ بهره‌برداری مسافری دارد. پوشش ثبت‌شده در مترومکس شامل مترو و مسیر ترکیبی با اتوبوس تندرو است. وضعیت روز همهٔ ایستگاه‌ها و پوشش کامل شبکه تأیید نشده است.</p></section>
-<nav class="more" aria-label="راهنماهای مرتبط"><a href="/#cities">انتخاب شهر</a><a href="/cities.html">مقایسهٔ امکانات</a><a href="/karaj.html">مترو کرج</a><a href="/#get">دانلود مترومکس</a></nav>
+<p>مترومکس نقشه و مسیریابی متروی تهران و کرج را دارد و می‌تواند مسیر را با اتوبوس تندرو ترکیب کند. ساعت حرکت را از جدول ایستگاه یا باجه بپرسید. اعلام ایستگاه در سفر به جدول حرکت وابسته نیست.</p></section>
+<nav class="more" aria-label="راهنماهای مرتبط"><a href="/#route">مسیریابی صفحهٔ اصلی</a><a href="/#cities">انتخاب شهر</a><a href="/cities.html">مقایسهٔ امکانات</a><a href="/karaj.html">مترو کرج</a><a href="/#get">دانلود مترومکس</a></nav>
 </main>
-<footer>منبع پوشش اپ و تاریخ بازبینی <a href="/#city-1">اطلاعات مترومکس در ۲۰۲۶/۱۲/۱۷</a>. برای تطبیق مسیر <a href="https://www.openstreetmap.org/search?query=مترو%20تهران">نقشهٔ عمومی OpenStreetMap</a> را ببینید. پیش از سفر، توقف‌ها، ساعت و کرایه را از باجه یا اطلاعیهٔ رسمی بهره‌بردار متروی تهران بررسی کنید.</footer>
+<footer>نقشه از موقعیت ثبت‌شدهٔ ایستگاه‌ها و مسیر خطوط ساخته شده است. ساعت، کرایه و تغییر خدمات را روز سفر از باجه یا اطلاعیهٔ رسمی بررسی کنید.</footer>
+<script src="/assets/js/map-tehran.js?v=20261221-1"></script>
+<script src="/assets/js/mapdraw.js?v=20261221-1"></script>
+<script src="/assets/js/main.js?v=20261221-1"></script>
+<script src="/assets/js/route.js?v=20261221-1"></script>
+<script src="/assets/js/app.js?v=20261221-1"></script>
 </body>
 </html>
