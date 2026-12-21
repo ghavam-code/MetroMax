@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -232,8 +233,15 @@ private fun MainUi(vm: MainViewModel) {
                     nav.openShopId = null
                     nav.shopsStation = null
                 }
-                nav.go(s.key)
                 scope.launch { drawer.close() }
+                if (s.key != section.key) {
+                    scope.launch {
+                        // Let the drawer start moving before composing a heavy destination.
+                        withFrameNanos { }
+                        withFrameNanos { }
+                        nav.go(s.key)
+                    }
+                }
             }
         },
     ) {
@@ -272,13 +280,16 @@ private fun MainUi(vm: MainViewModel) {
                 }
                 LaunchedEffect(entrance) {
                     firstScreen = false
-                    if (entrance.value < 1f) entrance.animateTo(1f, tween(230))
+                    if (entrance.value < 1f) entrance.animateTo(1f, tween(320))
                 }
                 Box(Modifier
                     .weight(1f)
                     .graphicsLayer {
-                        alpha = 0.6f + 0.4f * entrance.value
-                        translationY = 10.dp.toPx() * (1f - entrance.value)
+                        val remaining = 1f - entrance.value
+                        alpha = 1f - 0.85f * remaining
+                        translationX = size.width * 0.10f * remaining
+                        scaleX = 1f - 0.025f * remaining
+                        scaleY = scaleX
                     }) {
                     // Below the section's minimum role it shows what it needs instead of its content.
                     if (settings.deviceLock && !unlocked && section.key in LOCKED_SECTIONS) DeviceLockedPage {

@@ -24,7 +24,9 @@ import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.util.format.toman
 import ir.metromax.wallet.WalletResult
 
-/** Each visible surface requires its own unlock. Never persist money or unlock state. */
+private const val REQUIRE_BALANCE_UNLOCK = false
+
+/** Keep the amount private until tapped. Never persist it across sessions. */
 @Composable
 internal fun WalletBalance(vm: WalletViewModel, compact: Boolean = false) {
     val owner by vm.userCode.collectAsStateWithLifecycle()
@@ -52,7 +54,11 @@ internal fun WalletBalance(vm: WalletViewModel, compact: Boolean = false) {
             color = OnBoard, modifier = Modifier.weight(1f)
         )
         if (allowed) IconButton(onClick = {
-            if (hidden) authorize(title) { hidden = false } else hidden = true
+            when {
+                !hidden -> hidden = true
+                REQUIRE_BALANCE_UNLOCK -> authorize(title) { hidden = false }
+                else -> hidden = false
+            }
         }) {
             Icon(
                 if (hidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,

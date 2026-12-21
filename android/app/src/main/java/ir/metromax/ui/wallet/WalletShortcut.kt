@@ -40,9 +40,12 @@ internal fun WalletShortcut(
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.tab_wallet), color = OnBoard,
                         style = MaterialTheme.typography.titleSmall)
-                    if (active) WalletBalance(viewModel(), compact = true)
-                    else Text(stringResource(R.string.wallet_balance_hidden),
-                        color = OnBoard, style = MaterialTheme.typography.titleSmall)
+                    // Reserve the eye button's touch target throughout the drawer animation.
+                    Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                        if (active) WalletBalance(viewModel(), compact = true)
+                        else Text(stringResource(R.string.wallet_balance_hidden),
+                            color = OnBoard, style = MaterialTheme.typography.titleSmall)
+                    }
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = BoardAccent)
             }
