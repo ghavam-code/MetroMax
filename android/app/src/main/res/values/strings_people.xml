@@ -91,6 +91,18 @@
     <string name="invite_redeem">ثبت</string>
     <string name="invite_pending_server">کد معرف ثبت شد؛ پس از راه‌اندازی سرور و تأیید ثبت‌نام فعال می‌شود.</string>
     <string name="invite_invalid">این کد معتبر نیست (کد خودتان را هم نمی‌توانید وارد کنید).</string>
+    <string name="invite_done">کد معرف ثبت شد؛ امتیاز و روزهای پرو برای هر دو نفر اعمال شد.</string>
+    <string name="invite_unknown_code">این کد در سرور پیدا نشد.</string>
+    <string name="invite_own_code">کد خودتان را نمی‌توانید وارد کنید.</string>
+    <string name="invite_same_phone">دعوت باید از گوشی دیگری باشد.</string>
+    <string name="invite_already_used">برای این حساب قبلاً کد معرف ثبت شده است.</string>
+    <string name="invite_phone_used">از این گوشی قبلاً کد معرف ثبت شده است.</string>
+    <string name="invite_offline">الان به سرور وصل نیست؛ کمی بعد دوباره امتحان کنید.</string>
+    <string name="invite_server">ثبت کد الان ممکن نیست؛ کمی بعد دوباره امتحان کنید.</string>
+    <string name="rank_leaderboard_title">رتبه‌بندی زنده</string>
+    <string name="rank_leaderboard_empty">هنوز کسی در رقابت نیست.</string>
+    <string name="rank_leaderboard_you">شما</string>
+    <string name="rank_board_anonymous">مسافر</string>
     <string name="game_questions">پرسش‌ها</string>
     <string name="game_words">حدس کلمه (معما)</string>
     <string name="game_math">عملیات ریاضی</string>
@@ -193,7 +205,7 @@
     <string name="inviter_code">کد دعوت معرف (اختیاری)</string>
     <string name="inviter_code_hint">اگر کسی شما را دعوت کرده، کدش را بنویسید؛ پس از تأیید فروشگاه امتیاز می‌گیرد.</string>
     <string name="chat_view_only">دیدن گفتگو و بازی برای همه باز است؛ شرکت در آن‌ها نیازمند اشتراک پرو و احراز مرحلهٔ ۱ است.</string>
-    <string name="inbox_empty">هنوز اعلانی ندارید. وقتی دوستتان با لینک شما ثبت‌نام کند یا اشتراک بخرد، اینجا خبر می‌گیرید.</string>
+    <string name="inbox_empty">هنوز اعلانی ندارید. اطلاعیه‌های مترومکس و خبر دعوت دوستان اینجا می‌آید.</string>
     <string name="inbox_joined_title">یک نفر با لینک شما ثبت‌نام کرد</string>
     <string name="inbox_joined_text">%1$s با لینک دعوت شما به مترومکس پیوست. اگر اشتراک پرو بخرد، امتیاز و روزهای اشتراک پرو هدیه می‌گیرید.</string>
     <string name="inbox_bought_title">دوست دعوت‌شده اشتراک گرفت</string>
@@ -335,7 +347,8 @@
     <string name="access_kyc_none">انجام نشده</string>
     <string name="access_kyc_level">مرحلهٔ %1$s</string>
     <string name="competition_unverified">سفرهای شما ثبت می‌شود و امتیاز می‌گیرد، ولی تا احراز هویت نکنید در رقابت واقعی و جوایز شرکت داده نمی‌شوید.</string>
-    <string name="standing_confirmed">تأییدشده در سرور: %1$s امتیاز (عدد بالا امتیازهایی را هم دارد که فقط روی این گوشی حساب می‌شوند یا هنوز ارسال نشده‌اند)</string>
+    <string name="standing_confirmed">امتیاز اصلی همان %1$s امتیاز تأییدشده در سرور است.</string>
+    <string name="standing_waiting">در انتظار ارسال: %1$s امتیاز</string>
     <string name="standing_in_review">%1$s سفر در انتظار بررسی؛ امتیازشان پس از تأیید حساب می‌شود.</string>
     <string name="standing_medals">تأییدشده در سرور: %1$s مدال</string>
     <string name="standing_pending">امتیاز و مدال‌ها پس از ارسال سفرها به سرور تأیید می‌شوند.</string>

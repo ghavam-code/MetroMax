@@ -45,7 +45,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.metromax.R
 import ir.metromax.profile.Avatars
-import ir.metromax.profile.Points
 import ir.metromax.profile.Profile
 import ir.metromax.profile.RankProgress
 import ir.metromax.profile.Ranks
@@ -88,9 +87,10 @@ fun ProfileScreen(
         AccountSecurity(flow, vm.login::submit, vm.login::receipt)
         return
     }
-    val stats by vm.stats.collectAsStateWithLifecycle()
+    val standing by vm.standing.collectAsStateWithLifecycle()
+    val pending by vm.pending.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshStats() }
-    val progress = Ranks.progress(Points.of(stats))
+    val progress = Ranks.progress(ir.metromax.online.ShownPoints.main(standing?.points))
     var choosingAvatar by rememberSaveable { mutableStateOf(false) }
     if (choosingAvatar) AvatarDialog(
         profile.avatar,
@@ -136,6 +136,11 @@ fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ProfileHeader(profile, progress) { choosingAvatar = true }
+        if (pending > 0) Text(
+            stringResource(R.string.standing_waiting, persianDigits(pending)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         WalletShortcut(onWallet)
         ProfileDashboard(
             onCompetition, onMedals, onTravel,

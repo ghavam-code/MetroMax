@@ -41,6 +41,13 @@ class IntegrityRulesTest {
     }
 
     @Test
+    fun a_passenger_release_policy_watches_every_block_switch() {
+        val p = policy(root = true, debugger = true, emulator = true, dev = true, admin = false)
+        assertTrue(p.active)
+        assertEquals(Risk.entries.toSet(), p.watched)
+    }
+
+    @Test
     fun tracer_pid_is_read_from_the_status_file() {
         assertEquals(0, IntegrityRules.tracerPid("Name:\tmetromax\nTracerPid:\t0\nUid:\t10200\n"))
         assertEquals(

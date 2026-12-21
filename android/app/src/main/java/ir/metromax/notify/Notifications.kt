@@ -32,6 +32,7 @@ object Notifications {
     const val ID_NEAR = 6
     const val ID_REMINDER = 7
     const val ID_RANK = 8
+    const val ID_ANNOUNCEMENT = 10
 
     /**
      * The one way every message of the app is built (arrival, near, reminder, warning, rank, "plan again", alarm):

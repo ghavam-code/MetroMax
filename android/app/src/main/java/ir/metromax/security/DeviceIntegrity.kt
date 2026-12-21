@@ -15,7 +15,7 @@ import java.io.File
  * build's [policy]. While no switch is on nothing is read at all.
  */
 object DeviceIntegrity {
-    /** The build's switches (all false until the owner turns them on for a release). */
+    /** The build's switches (user Release applies them; Debug forces each off). */
     val policy = IntegrityPolicy(
         blockRoot = !BuildConfig.DEBUG && BuildConfig.BLOCK_ROOT,
         blockDebugger = !BuildConfig.DEBUG && BuildConfig.BLOCK_DEBUGGER,

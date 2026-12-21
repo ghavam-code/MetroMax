@@ -26,7 +26,7 @@ underground; offline more than `entitlement_recheck_days` (30) days → ask the 
   the version). A second layer of encryption inside TLS would add nothing: its key would ship inside the APK. Integrity
   of what the server hands out is by Ed25519 signatures (subscription, metro data bundles). PC tools connect with
   `sslmode=verify-full` against Supabase's root (`tools/publish/supabase-root-2021.crt`): encrypted and the server
-  proven. The phone keeps only the numbers of `app_me` it shows (no name or invite code in plain storage).
+  proven. The phone keeps the numbers of `app_me` it shows, plus station ids, quiz and mission totals and the invite code from `app_restore`. The name, mobile and national code go into the sealed profile, not into plain storage. The ride list, travel analysis and favourite trips are not downloaded.
 - Phone DBs encrypted with SQLCipher, key sealed by the Android Keystore (see §12); `metro.db` (public) stays plain.
 - Server: every v2 table has RLS on, no anon/authenticated grants; only reference tables are public-read. Every action
   is a `SECURITY DEFINER` function (`set search_path = ''`) that finds the caller from the app token.
@@ -110,7 +110,7 @@ Quiz answers never reach the phone before the round's deadline; server time deci
   and survey marks only in the admin edition. Points → Pro: `points_to_pro` from the server's points, spent ones in
   `points_spend` (rank unchanged). Missions and quiz answers go to the server as events (`submit_points`, outbox type `points`): a mission is paid by
   `mission_def` once per period (Tehran day, ISO week, once) and only to who may do it; a right answer at most
-  `quiz_points_each` (4), a day's quiz points at most `daily_quiz_points_max` (200). Review and shop points: phone only
+  `quiz_points_each` (4), a day's quiz points at most `daily_quiz_points_max` (200). Unfinished mission progress is saved with `save_mission_progress` and paid only when `submit_points` claims it. After a new install, `app_restore` returns the name, verification numbers, invite code, quiz and mission totals, current mission progress, visited station ids and medals. The headline points and rank are the server's; unsent rides and points stay on a waiting line. Review and shop points: phone only
   until shops move to the server.
   Leaderboard and prizes: verified users only; winners checked by an admin.
 - Raw rides kept 2 years; aggregates forever.
@@ -152,8 +152,7 @@ refused alone, an item failing 10 times is parked); app lock (reuses rememberDev
   kept with their doubt (§9), points exchanged on the server (`points_to_pro`). The first design's 20 functions and
   its 2 cron jobs were removed (`drop_old_objects.py`, Dec 2026); its metro-data tables stay (pipeline, admin uploads).
 - **Kept in sync without the person doing anything:** every sync (start, app to the front, after a ride, every 6 h)
-  fetches `app_settings_snapshot` (`base_setting` and `sections` from `all_section_isactive_subscription_account`), sends the outbox, reads `app_me` (points, medals, rank, verification level, raised into the
-  profile) and the signed subscription, and stages newer metro data, which takes effect at the next start.
+  fetches `app_settings_snapshot` (`base_setting` and `sections` from `all_section_isactive_subscription_account`), sends the outbox, reads `app_me` and `app_restore` (points, medals, rank, verification, name, stamps, missions), writes the name and avatar with `save_profile`, and the signed subscription, and stages newer metro data, which takes effect at the next start.
 - **Phone encryption:** `journal`, `history` (= the design's `user.db`), `outbox` and `shops` databases are SQLCipher
   (`data/crypto/EncryptedDatabases.kt`, key sealed by `SecretBox`); an existing plain file is converted at first open,
   and if conversion fails the plain file stays usable. `metro.db` (reference, public) stays plain.
@@ -163,7 +162,9 @@ refused alone, an item failing 10 times is parked); app lock (reuses rememberDev
   the subscription end (`app_entitlement`, pgsodium), the app believes it only with a valid signature, for its own user,
   for 30 days (`online/Entitlement.kt`). Reference bundles: `publish_reference.py [--yes]` signs and uploads `metro.db`;
   the app checks signature, checksum, minimum version and layout and takes it at the next start
-  (`online/ReferenceUpdates.kt`). Nothing has been published yet.
+  (`online/ReferenceUpdates.kt`). A signed `network_rows_v1` bundle is live; phones pull it with `verified_reference`.
+  Invites use `redeem_invite`; the champions board uses `competition_top`; personal inbox rows use `app_notifications`;
+  in-app APK updates use `app_latest_release` when `UPDATE_MANIFEST_URL` is empty.
 - **Chat on the server:** `chat_send` / `chat_messages` / `chat_report_message` (Pro + verified, gap, banned words,
   reports count only from people who may chat, 3 hide); messages older than 15 minutes are omitted from reads and
   deleted by `purge_expired_chat`; app `online/ServerChatTransport` (reads the room only while the
@@ -171,4 +172,7 @@ refused alone, an item failing 10 times is parked); app lock (reuses rememberDev
 - **Sellers on the server:** `seller_register` / `seller_public` / `seller_products` / `product_save` /
   `seller_review_add` (only after paying that seller, once) / `seller_decide` (administrators, audit log). The app keeps
   its local shops until verification of levels 2-3 exists; then a server repository goes behind `ShopRepository`.
+- **Announcements:** table `announcement` (`title`, `body`, `audience` = all|verified|pro, `starts_at`, `ends_at`). The phone
+  calls `app_announcements` on every sync and puts new rows into the in-app inbox (and one phone notice). Insert a row
+  in SQL to publish; no push service is required.
 Waiting for providers: real login (SMS), KYC (Shahkar, ID card), payment gateway and settlement.

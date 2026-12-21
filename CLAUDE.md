@@ -75,9 +75,10 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   (Vavan, Karaj 3-6 removed Nov 2026). Live, not tracking: a station search on the board; the phone's own GPS dot
   (`ui/live/rememberPhoneFix`, only while visible).
 - Device checks (`security/`, owner Dec 2026): root, debugger and hooking tools, emulator, developer options / USB debugging.
-  Each is a `BLOCK_*` BuildConfig switch in the `user` flavor of `build.gradle.kts`, all `false` while testing; **set them
-  `true` before publishing** (the admin edition never refuses). Only `MainActivity` refuses (never the tracking service or an
-  alarm). Debug skips device probes. Nothing is read from the phone for a switch that is off.
+  Each is a `BLOCK_*` BuildConfig switch in the `user` flavor of `build.gradle.kts` (all `true` for passengers;
+  `DeviceIntegrity` still applies them only to non-debug builds, so Debug testing is unaffected). The admin edition never
+  refuses. Only `MainActivity` refuses (never the tracking service or an alarm). Nothing is read from the phone for a
+  switch that is off.
 - Logo (owner, Dec 2026): the plain train in the app (`ui/AppMenu.kt` `Logo`); the home-screen icon is plain, or the train with a
   crown and «PRO» while Pro (`profile/ProIcon`, two activity aliases). Selectable logos were tried and dropped. The tour and «درباره ما»
   use the owner's pictures' upper halves without the train (`scene_*`, `python tools/tour_scenes_build.py <work/logo & baner/New folder/MetroMax-WebP-Lower-Layout>`).
@@ -118,7 +119,7 @@ PC tools that build its data. The owner writes Persian: **every reply to them is
   maintenance, `chat_online`/`shops_online`) and section access from the snapshot's `sections`
   (`all_section_isactive_subscription_account`), and sends finished rides through `outbox.db` (`online/SyncWorker` →
   `submit_rides`; the server computes points and medals). Optional app lock (`ui/components/DeviceLock`, Settings).
-- Online DB = Supabase (readable names: `docs/ONLINE_DATABASE.md`, `tools/publish/schema_map.py`). The APK holds only the publishable key; RLS: metro tables read-only, `phone_uploads` insert-only. The DB password lives only in `database-connection.txt` (gitignored). The admin edition uploads finished rides via WorkManager (`online/UploadWorker`) then deletes them. `ACCOUNT_API_URL`/`UPDATE_MANIFEST_URL` still blank.
+- Online DB = Supabase (readable names: `docs/ONLINE_DATABASE.md`, `tools/publish/schema_map.py`). The APK holds only the publishable key; RLS: metro tables read-only, `phone_uploads` insert-only. The DB password lives only in `database-connection.txt` (gitignored). The admin edition uploads finished rides via WorkManager (`online/UploadWorker`) then deletes them. `ACCOUNT_API_URL`/`UPDATE_MANIFEST_URL` still blank (invites and APK updates go through Supabase RPCs instead).
 - Phone encryption and signatures (Dec 2026): `journal`, `history`, `outbox`, `shops` DBs are SQLCipher with the **raw** key
   (`x'…'`, no key derivation: it cost 5.7 s per first open on the phone; older files are re-keyed once; `adb logcat -s MetroTiming`
   shows open times and the time to the first station) (`net.zetetic:sqlcipher-android:4.13.0`:

@@ -90,8 +90,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         val me = profile.value
         val sender = me.displayName.ifBlank { "مسافر " + (deviceId.value?.take(4) ?: "") }
         viewModelScope.launch {
-            val stats = container.rideStats()
-            val rank = Ranks.progress(Points.of(stats)).rank.title
+            val rank = Ranks.progress(ir.metromax.online.ShownPoints.main(container.serverStanding.standing.value?.points)).rank.title
             chat.send(room, text.trim(), sender, me.avatar, rank)
         }
         container.missions.record(MissionKind.CHAT_MESSAGE, "chat:${lastChatAt}:${room.id}")

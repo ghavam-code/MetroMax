@@ -1,5 +1,7 @@
 package ir.metromax.missions
 
+import ir.metromax.online.CollectionRestore
+import ir.metromax.online.RestoredMission
 import ir.metromax.profile.Access
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -13,6 +15,8 @@ class MissionTracker(
     private val store: MissionStore,
     /** The role of the person now (missions count only what their role may do). */
     private val level: () -> Access,
+    /** Progress changed: the server copy is updated on the next sync. */
+    private val changed: () -> Unit = {},
 ) {
     val state = store.state
 
@@ -29,6 +33,7 @@ class MissionTracker(
                         System.currentTimeMillis()
                     ) to Unit
                 }
+                changed()
             }
         }
     }
@@ -41,6 +46,12 @@ class MissionTracker(
                 val claimed = MissionEngine.claim(s, def, role, System.currentTimeMillis())
                 (claimed?.first ?: s) to (claimed?.second ?: 0)
             }
-        }.getOrDefault(0)
+        }.getOrDefault(0).also { if (it > 0) changed() }
+    }
+
+    /** After a new install, the server's current-period progress is merged into the phone. */
+    suspend fun restore(rows: List<RestoredMission>) {
+        if (rows.isEmpty()) return
+        store.update { s -> s.copy(progress = CollectionRestore.missions(s.progress, rows)) to Unit }
     }
 }

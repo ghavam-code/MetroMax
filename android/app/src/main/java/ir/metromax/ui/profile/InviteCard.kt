@@ -57,7 +57,7 @@ internal fun InviteCard(vm: ProfileViewModel) {
     var friend by rememberSaveable(pending) { mutableStateOf(pending ?: profile.referredBy) }
     var message by remember { mutableStateOf<String?>(null) }
     val needsServer = stringResource(R.string.invite_pending_server)
-    val invalid = stringResource(R.string.invite_invalid)
+    val needsVerify = stringResource(R.string.invite_needs_verify)
     val shareText = code?.let { stringResource(R.string.invite_share_text, it, Invites.link(it)) }
     SectionCard(stringResource(R.string.invite_title)) {
         Text(
@@ -134,12 +134,29 @@ internal fun InviteCard(vm: ProfileViewModel) {
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )
+            val done = stringResource(R.string.invite_done)
+            val unknown = stringResource(R.string.invite_unknown_code)
+            val own = stringResource(R.string.invite_own_code)
+            val samePhone = stringResource(R.string.invite_same_phone)
+            val already = stringResource(R.string.invite_already_used)
+            val phoneUsed = stringResource(R.string.invite_phone_used)
+            val offline = stringResource(R.string.invite_offline)
+            val server = stringResource(R.string.invite_server)
             OutlinedButton(onClick = {
                 vm.redeemInvite(friend) { r ->
                     message = when (r) {
-                        AccountResult.Ok -> null
+                        AccountResult.Ok -> done
                         AccountResult.NeedsServer -> needsServer
-                        is AccountResult.Failed -> invalid
+                        is AccountResult.Failed -> when (r.reason) {
+                            "unknown_code", "invalid" -> unknown
+                            "own_code" -> own
+                            "same_phone" -> samePhone
+                            "already_used" -> already
+                            "phone_used" -> phoneUsed
+                            "not_verified", "unverified" -> needsVerify
+                            "network" -> offline
+                            else -> server
+                        }
                     }
                 }
             }, enabled = Invites.isCode(friend)) { Text(stringResource(R.string.invite_redeem)) }

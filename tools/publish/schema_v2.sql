@@ -1477,11 +1477,13 @@ begin
                                           when 'weekly' then to_char(v_day, 'IYYY') || '-W' || extract(week from v_day)::int
                                           else 'once' end;
                 insert into public.user_mission(user_id, mission_id, period_key, progress, claimed_at)
-                    values (me.user_id, m.mission_id, v_period, m.target, v_at) on conflict do nothing;
-                if found then
-                    insert into public.point_entry(user_id, amount, reason, source_id)
-                        values (me.user_id, m.points, 'mission', 'mission:' || m.mission_id || ':' || v_period) on conflict do nothing;
-                end if;
+                    values (me.user_id, m.mission_id, v_period, m.target, v_at)
+                    on conflict (user_id, mission_id, period_key) do update
+                       set progress = greatest(public.user_mission.progress, excluded.progress),
+                           claimed_at = coalesce(public.user_mission.claimed_at, excluded.claimed_at);
+                -- Progress may already be on the row; the points are still paid once, by the ledger key.
+                insert into public.point_entry(user_id, amount, reason, source_id)
+                    values (me.user_id, m.points, 'mission', 'mission:' || m.mission_id || ':' || v_period) on conflict do nothing;
             elsif e->>'kind' = 'quiz' then
                 if v_amount is null or v_amount not between 1 and v_each or not public.feature_allowed(me.user_id, 'Game') or not public.feature_allowed(me.user_id, 'Ranked') then
                     refused := refused || v_key;
@@ -1843,3 +1845,256 @@ begin
 end $$;
 revoke all on function public.room_duel_play(text,text,text,bigint,integer,integer) from public;
 grant execute on function public.room_duel_play(text,text,text,bigint,integer,integer) to anon,authenticated;
+
+-- BEGIN account restore
+-- After a new install the phone downloads the account, not the ride list, the travel analysis or favourite trips.
+-- The same definitions live in account_restore.sql, which is what is applied on its own.
+
+create or replace function public.save_profile(p_token text, p_first_name text, p_last_name text, p_avatar_id integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token);
+        v_first text := nullif(btrim(coalesce(p_first_name, '')), '');
+        v_last text := nullif(btrim(coalesce(p_last_name, '')), '');
+begin
+    if v_first is null or char_length(v_first) > 40 or char_length(coalesce(v_last, '')) > 40 then
+        return jsonb_build_object('ok', false, 'reason', 'bad_name');
+    end if;
+    if p_avatar_id is null or p_avatar_id not between 1 and 100 then
+        return jsonb_build_object('ok', false, 'reason', 'bad_avatar');
+    end if;
+    update public.app_user
+       set first_name = v_first, last_name = v_last, avatar_id = p_avatar_id
+     where user_id = me.user_id;
+    return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.save_profile(text, text, text, integer) from public;
+grant execute on function public.save_profile(text, text, text, integer) to anon, authenticated;
+comment on function public.save_profile(text, text, text, integer) is 'نام، نام خانوادگی و آواتار همین حساب؛ نام خالی پذیرفته نمی‌شود';
+
+create or replace function public.save_mission_progress(p_token text, p_rows jsonb)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token); r jsonb; m public.mission_def;
+        v_day date := (now() at time zone 'Asia/Tehran')::date; v_period text; v_progress integer; v_claimed boolean;
+begin
+    if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) > 20 then
+        return jsonb_build_object('ok', false, 'reason', 'bad_request');
+    end if;
+    for r in select * from jsonb_array_elements(p_rows) loop
+        select * into m from public.mission_def where mission_id = r->>'mission_id' and active;
+        if not found then continue; end if;
+        v_period := case m.period when 'daily' then v_day::text
+                                  when 'weekly' then to_char(v_day, 'IYYY') || '-W' || extract(week from v_day)::int
+                                  else 'once' end;
+        if coalesce(r->>'period_key', '') <> v_period then continue; end if;
+        begin
+            v_progress := (r->>'progress')::integer;
+        exception when data_exception then
+            continue;
+        end;
+        if v_progress is null or v_progress < 0 then continue; end if;
+        v_progress := least(v_progress, m.target);
+        v_claimed := coalesce((r->>'claimed')::boolean, false) and v_progress >= m.target;
+        insert into public.user_mission(user_id, mission_id, period_key, progress, claimed_at)
+        values (me.user_id, m.mission_id, v_period, v_progress, case when v_claimed then now() end)
+        on conflict (user_id, mission_id, period_key) do update
+           set progress = greatest(public.user_mission.progress, excluded.progress),
+               claimed_at = coalesce(public.user_mission.claimed_at, excluded.claimed_at);
+    end loop;
+    return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.save_mission_progress(text, jsonb) from public;
+grant execute on function public.save_mission_progress(text, jsonb) to anon, authenticated;
+comment on function public.save_mission_progress(text, jsonb) is 'پیشرفت ماموریت دورهٔ جاری؛ امتیاز فقط با submit_points داده می‌شود';
+
+create or replace function public.app_restore(p_token text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token);
+        seal text := public.kyc_secret('kyc_seal_key');
+        v_mobile text; v_code text; v_day date := (now() at time zone 'Asia/Tehran')::date;
+begin
+    if seal is not null and me.mobile_encrypted is not null then
+        v_mobile := extensions.pgp_sym_decrypt(me.mobile_encrypted, seal);
+    end if;
+    if seal is not null and me.national_code_encrypted is not null then
+        v_code := extensions.pgp_sym_decrypt(me.national_code_encrypted, seal);
+    end if;
+    return jsonb_build_object(
+        'first_name', me.first_name,
+        'last_name', me.last_name,
+        'avatar_id', me.avatar_id,
+        'kyc_level', me.kyc_level,
+        'mobile', v_mobile,
+        'national_code', v_code,
+        'invite_code', case when me.kyc_level >= 1 then me.invite_code end,
+        'quiz_points', (select coalesce(sum(e.amount), 0) from public.point_entry e where e.user_id = me.user_id and e.reason = 'quiz'),
+        'quiz_correct', (select count(*) from public.point_entry e where e.user_id = me.user_id and e.reason = 'quiz'),
+        'mission_points', (select coalesce(sum(e.amount), 0) from public.point_entry e where e.user_id = me.user_id and e.reason = 'mission'),
+        'missions', coalesce((
+            select jsonb_agg(jsonb_build_object(
+                'mission_id', u.mission_id, 'period_key', u.period_key, 'progress', u.progress,
+                'claimed', u.claimed_at is not null) order by u.mission_id)
+            from public.user_mission u
+            join public.mission_def d on d.mission_id = u.mission_id
+            where u.user_id = me.user_id
+              and u.period_key = case d.period when 'daily' then v_day::text
+                                               when 'weekly' then to_char(v_day, 'IYYY') || '-W' || extract(week from v_day)::int
+                                               else 'once' end
+        ), '[]'::jsonb),
+        'stations', coalesce((
+            select jsonb_agg(s.station_id order by s.station_id)
+            from (select distinct v.station_id
+                  from public.ride_visit v join public.ride r on r.ride_id = v.ride_id
+                  where r.user_id = me.user_id and r.status = 'accepted') s
+        ), '[]'::jsonb),
+        'medals', coalesce((select jsonb_agg(m.line_id order by m.line_id) from public.user_medal m where m.user_id = me.user_id), '[]'::jsonb)
+    );
+end $$;
+revoke all on function public.app_restore(text) from public;
+grant execute on function public.app_restore(text) to anon, authenticated;
+comment on function public.app_restore(text) is 'دادهٔ حساب برای نصب تازه: نام، احراز، معرفی، مسابقه، ماموریت، تمبر و مدال؛ بدون فهرست سفر';
+-- END account restore
+
+-- BEGIN announcements
+-- Owner: insert into public.announcement(title, body, audience, starts_at, ends_at)
+-- audience: all | verified | pro. The phone pulls these into its inbox on every sync.
+comment on table public.announcement is 'اطلاعیه‌های همگانی؛ گوشی با app_announcements می‌خواند و در صندوق اعلان‌ها نشان می‌دهد';
+comment on column public.announcement.audience is 'مخاطب: all همه، verified احرازشده، pro دارندگان اشتراک';
+comment on column public.announcement.starts_at is 'از این زمان نشان داده می‌شود';
+comment on column public.announcement.ends_at is 'تا این زمان؛ خالی = بدون پایان';
+
+create or replace function public.app_announcements(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token);
+begin
+    return coalesce((
+        select jsonb_agg(jsonb_build_object(
+            'id', a.announcement_id,
+            'title', a.title,
+            'body', a.body,
+            'audience', a.audience,
+            'starts_at', a.starts_at
+        ) order by a.starts_at desc, a.announcement_id desc)
+        from (
+            select * from public.announcement a
+            where a.starts_at <= now()
+              and (a.ends_at is null or a.ends_at > now())
+              and (
+                a.audience = 'all'
+                or (a.audience = 'verified' and me.kyc_level >= 1)
+                or (a.audience = 'pro' and public.is_pro(me.user_id))
+              )
+            order by a.starts_at desc, a.announcement_id desc
+            limit 50
+        ) a
+    ), '[]'::jsonb);
+end $$;
+revoke all on function public.app_announcements(text) from public;
+grant execute on function public.app_announcements(text) to anon, authenticated;
+comment on function public.app_announcements(text) is 'اطلاعیه‌های فعال برای همین حساب؛ بدون پوش اجباری، گوشی در صندوق اعلان می‌گذارد';
+-- END announcements
+
+-- BEGIN passenger gaps
+-- Live champions board, per-user inbox rows, and the newest installable APK from app_release.
+
+create or replace function public.competition_top(p_token text, p_limit integer default 50) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+    me public.app_user := public.app_caller(p_token);
+    v_limit integer := greatest(1, least(coalesce(p_limit, 50), 100));
+begin
+    if me.kyc_level < 1 then
+        return jsonb_build_object('entries', '[]'::jsonb);
+    end if;
+    return jsonb_build_object(
+        'entries', coalesce((
+            select jsonb_agg(jsonb_build_object(
+                'place', t.place,
+                'name', t.name,
+                'avatar_id', t.avatar_id,
+                'points', t.points,
+                'rank', t.rank,
+                'me', t.me
+            ) order by t.place)
+            from (
+                select
+                    row_number() over (order by pts.points desc, u.user_id)::integer as place,
+                    nullif(trim(both from coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), '') as name,
+                    coalesce(u.avatar_id, 1) as avatar_id,
+                    pts.points,
+                    coalesce((select max(d.level) from public.rank_def d where d.min_points <= pts.points), 1) as rank,
+                    (u.user_id = me.user_id) as me
+                from public.app_user u
+                join lateral (
+                    select coalesce(sum(pe.amount), 0)::integer as points
+                    from public.point_entry pe where pe.user_id = u.user_id
+                ) pts on true
+                where u.status = 'active' and u.kyc_level >= 1 and pts.points > 0
+                order by pts.points desc, u.user_id
+                limit v_limit
+            ) t
+        ), '[]'::jsonb)
+    );
+end $$;
+revoke all on function public.competition_top(text, integer) from public;
+grant execute on function public.competition_top(text, integer) to anon, authenticated;
+comment on function public.competition_top(text, integer) is '۵۰ نفر برتر رقابت (احرازشده)؛ نام نمایشی بدون موبایل و کد ملی';
+
+create or replace function public.app_notifications(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token);
+begin
+    return coalesce((
+        select jsonb_agg(jsonb_build_object(
+            'id', n.notification_id,
+            'title', n.title,
+            'body', n.body,
+            'created_at', n.created_at
+        ) order by n.created_at desc, n.notification_id desc)
+        from (
+            select * from public.notification n
+            where n.user_id = me.user_id
+            order by n.created_at desc, n.notification_id desc
+            limit 50
+        ) n
+    ), '[]'::jsonb);
+end $$;
+revoke all on function public.app_notifications(text) from public;
+grant execute on function public.app_notifications(text) to anon, authenticated;
+comment on function public.app_notifications(text) is 'پیام‌های شخصی همین حساب از جدول notification';
+
+create or replace function public.notification_mark_read(p_token text, p_ids bigint[]) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare me public.app_user := public.app_caller(p_token);
+begin
+    update public.notification n
+       set read_at = coalesce(n.read_at, now())
+     where n.user_id = me.user_id
+       and n.notification_id = any (p_ids);
+    return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.notification_mark_read(text, bigint[]) from public;
+grant execute on function public.notification_mark_read(text, bigint[]) to anon, authenticated;
+
+create or replace function public.app_latest_release() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+    return (
+        select jsonb_build_object(
+            'version_code', r.version_code,
+            'version_name', r.version_name,
+            'url', r.url,
+            'sha256', r.checksum_sha256,
+            'notes', coalesce(r.notes, ''),
+            'required', r.required
+        )
+        from public.app_release r
+        where r.url is not null and length(r.url) > 8
+          and r.checksum_sha256 is not null and length(r.checksum_sha256) = 64
+        order by r.version_code desc
+        limit 1
+    );
+end $$;
+revoke all on function public.app_latest_release() from public;
+grant execute on function public.app_latest_release() to anon, authenticated;
+comment on function public.app_latest_release() is 'تازه‌ترین ردیف app_release با نشانی و checksum معتبر برای به‌روزرسانی داخل‌برنامه';
+-- END passenger gaps

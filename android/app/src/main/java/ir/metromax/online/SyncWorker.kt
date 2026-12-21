@@ -16,7 +16,13 @@ import androidx.work.WorkerParameters
 import ir.metromax.AppContainer
 import ir.metromax.MetroApp
 import ir.metromax.data.outbox.OutboxType
+import ir.metromax.missions.MissionEngine
+import ir.metromax.missions.Missions
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.TimeUnit
@@ -69,6 +75,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             }
         }
         refreshMe(container, token)
+        pushAccount(container, token)
+        refreshAnnouncements(container, token)
+        refreshNotifications(container, token)
         refreshEntitlement(container, token)
         try {
             container.referenceUpdates.check()?.let {
@@ -105,6 +114,91 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             container.serverStanding.save(text)
             container.profile.update { it.withServerKyc(kyc) }
         }
+        val restoredText = (ServerApi.call("app_restore", ServerApi.args(token)) as? ServerResult.Ok)?.value?.toString()
+            ?: return
+        val restored = AccountRestore.parse(restoredText) ?: return
+        container.serverAccount.current(token) {
+            container.serverStanding.saveRestore(restored)
+            container.profile.update { p ->
+                val named = p.firstName.isBlank() && restored.firstName.isNotBlank()
+                p.copy(
+                    firstName = if (named) restored.firstName else p.firstName,
+                    lastName = if (named) restored.lastName else p.lastName,
+                    avatar = if (named && restored.avatar != null) restored.avatar else p.avatar,
+                    mobile = p.mobile.ifBlank { restored.mobile },
+                    nationalId = p.nationalId.ifBlank { restored.nationalCode },
+                    quizPoints = maxOf(p.quizPoints, restored.quizPoints),
+                    quizCorrect = maxOf(p.quizCorrect, restored.quizCorrect),
+                    missionPoints = maxOf(p.missionPoints, restored.missionPoints),
+                ).withServerKyc(restored.kycLevel)
+            }
+            container.missions.restore(restored.missions)
+        }
+    }
+
+    /** The phone's name, avatar and mission progress, so the next install can download them. */
+    private suspend fun pushAccount(container: AppContainer, token: String) {
+        val profile = container.profile.profile.first()
+        if (profile.firstName.isNotBlank()) {
+            ServerApi.call(
+                "save_profile",
+                ServerApi.args(
+                    token,
+                    "p_first_name" to JsonPrimitive(profile.firstName),
+                    "p_last_name" to JsonPrimitive(profile.lastName),
+                    "p_avatar_id" to JsonPrimitive(profile.avatar),
+                ),
+            )
+        }
+        val now = System.currentTimeMillis()
+        val rows = container.missions.state.first().progress.mapNotNull { (id, progress) ->
+            val def = Missions.byId(id) ?: return@mapNotNull null
+            if (progress.periodKey != MissionEngine.periodKey(def.period, now)) return@mapNotNull null
+            buildJsonObject {
+                put("mission_id", id)
+                put("period_key", progress.periodKey)
+                put("progress", progress.count)
+                put("claimed", progress.claimed)
+            }
+        }
+        if (rows.isNotEmpty()) {
+            ServerApi.call("save_mission_progress", ServerApi.args(token, "p_rows" to JsonArray(rows)))
+        }
+    }
+
+    /** The owner's published messages: into the in-app inbox (and one phone notice for a new one). */
+    private suspend fun refreshAnnouncements(container: AppContainer, token: String) {
+        val reply = ServerApi.call("app_announcements", ServerApi.args(token))
+        if (reply == ServerResult.SessionEnded) {
+            container.serverAccount.forgetRejected(token)
+            return
+        }
+        val text = (reply as? ServerResult.Ok)?.value?.toString() ?: return
+        val rows = ServerAnnouncement.parseList(text)
+        if (rows.isEmpty()) return
+        container.serverAccount.current(token) {
+            AnnouncementInbox.apply(applicationContext, container.inbox, rows)
+        }
+    }
+
+    /** Personal rows from the notification table: into the inbox, then marked read on the server. */
+    private suspend fun refreshNotifications(container: AppContainer, token: String) {
+        val reply = ServerApi.call("app_notifications", ServerApi.args(token))
+        if (reply == ServerResult.SessionEnded) {
+            container.serverAccount.forgetRejected(token)
+            return
+        }
+        val text = (reply as? ServerResult.Ok)?.value?.toString() ?: return
+        val rows = ServerNotification.parseList(text)
+        if (rows.isEmpty()) return
+        container.serverAccount.current(token) {
+            NotificationInbox.apply(applicationContext, container.inbox, rows)
+            val ids = JsonArray(rows.map { JsonPrimitive(it.id) })
+            ServerApi.call(
+                "notification_mark_read",
+                ServerApi.args(token, "p_ids" to ids),
+            )
+        }
     }
 
     /** The signed subscription end: believed only when its signature checks out for this user. */
@@ -129,7 +223,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         /** What the outbox sends, in this order: (outbox type, server function, its parameter). */
         private val KINDS = listOf(
             Triple(OutboxType.RIDE, "submit_rides_v2", "p_rides"),
-            Triple(OutboxType.POINTS, "submit_points_v2", "p_events"),
+            Triple(OutboxType.POINTS, "submit_points", "p_events"),
         )
         private const val PERIODIC = "sync-server"
         private const val NOW = "sync-server-now"

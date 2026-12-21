@@ -4,8 +4,8 @@ package ir.metromax.security
 enum class Risk { ROOT, DEBUGGER, EMULATOR, DEVELOPER_MODE }
 
 /**
- * Which risks refuse to run. Every switch comes from the build (`BLOCK_*` in `build.gradle.kts`, all false until the
- * owner turns them on for a release); the admin edition never refuses, whatever the switches say.
+ * Which risks refuse to run. Every switch comes from the build (`BLOCK_*` in `build.gradle.kts`; the user flavor
+ * turns them on, and DeviceIntegrity still skips Debug); the admin edition never refuses, whatever the switches say.
  */
 data class IntegrityPolicy(
     val blockRoot: Boolean,

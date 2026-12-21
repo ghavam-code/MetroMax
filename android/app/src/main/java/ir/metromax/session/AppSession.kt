@@ -89,6 +89,9 @@ class AppSession(private val container: AppContainer) {
     fun deviceIdOrEmpty(): String = deviceId.value.orEmpty()
 
     fun updateProfile(transform: (Profile) -> Profile) {
-        scope.launch { container.profile.update(transform) }
+        scope.launch {
+            container.profile.update(transform)
+            container.syncSoon()
+        }
     }
 }

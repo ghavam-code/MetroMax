@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -36,6 +37,8 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
 
     private val _stats = MutableStateFlow(RideStats())
     val stats: StateFlow<RideStats> = _stats.asStateFlow()
+    private val _pending = MutableStateFlow(0)
+    val pending: StateFlow<Int> = _pending.asStateFlow()
 
     /** The station stamps and line medals of every city. */
     private val _collections = MutableStateFlow(Collections())
@@ -52,11 +55,19 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
     fun refreshStats() {
         viewModelScope.launch {
             _stats.value = container.checkRank()
+            _pending.value = container.pendingPoints()
             _celebrate.value = container.rankWatch.pendingCelebration()
             runCatching {
                 val catalog = container.reference.catalog()
-                val visited = container.history.visitedStations()
-                val badges = container.history.badges().keys
+                val held = container.serverStanding.standing.value
+                val visited = ir.metromax.online.CollectionRestore.visited(
+                    container.history.visitedStations(),
+                    held?.stations.orEmpty(),
+                )
+                val badges = ir.metromax.online.CollectionRestore.badges(
+                    container.history.badges().keys,
+                    held?.medals.orEmpty(),
+                )
                 val city = container.settings.city()
                 _collections.value = withContext(Dispatchers.Default) {
                     Collections.of(
@@ -131,8 +142,10 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
 
     // --- Invites ---
 
-    val inviteCode: StateFlow<String?> = deviceId.map { it?.let(Invites::codeFor) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** The server's code once the account is verified; until then the code made from this phone. */
+    val inviteCode: StateFlow<String?> = combine(deviceId, standing, profile) { id, standing, profile ->
+        standing?.inviteCode?.takeIf { profile.verified && it.isNotBlank() } ?: id?.let(Invites::codeFor)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Invite code from a link the app was opened with, to fill the field. */
     val pendingInvite = session.pendingInvite
@@ -142,7 +155,7 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
         val c = code.trim().uppercase()
         if (!Invites.isCode(c) || c == inviteCode.value) return onResult(AccountResult.Failed("invalid"))
         updateProfile { it.copy(referredBy = c) }
-        account({ redeemInvite(c) }, onResult)
+        viewModelScope.launch { onResult(container.redeemInviteOnServer(c)) }
     }
 
     private val _exchangeNote = MutableStateFlow<Int?>(null)
@@ -156,6 +169,18 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
      */
     fun exchangePointsForDay() {
         viewModelScope.launch { _exchangeNote.value = container.exchangePointsOnServer(days = 1) }
+    }
+
+    private val _board = MutableStateFlow<List<ir.metromax.online.BoardEntry>?>(null)
+
+    /** Live top of the champions board from the server; null while not yet loaded or offline. */
+    val board: StateFlow<List<ir.metromax.online.BoardEntry>?> = _board.asStateFlow()
+
+    /** Loads the live board once the competition screen is open (verified people only). */
+    fun refreshBoard() {
+        viewModelScope.launch {
+            _board.value = container.loadCompetitionBoard()
+        }
     }
 
     private val _kycNote = MutableStateFlow<Int?>(null)

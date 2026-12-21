@@ -63,6 +63,9 @@ interface OutboxDao {
 
     @Query("SELECT COUNT(*) FROM outbox")
     suspend fun count(): Int
+
+    @Query("SELECT id FROM outbox WHERE owner=:owner AND type=:type AND rejectedAt IS NULL")
+    suspend fun ids(owner: Long, type: String): List<String>
 }
 
 @Database(entities = [OutboxEntity::class], version = 2, exportSchema = true)

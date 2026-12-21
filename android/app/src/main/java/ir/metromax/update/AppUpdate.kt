@@ -7,11 +7,18 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import ir.metromax.BuildConfig
+import ir.metromax.online.ServerApi
+import ir.metromax.online.ServerResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -55,10 +62,26 @@ sealed interface UpdateCheck {
  * signed with the same key as the installed app.
  */
 class AppUpdater(private val context: Context) {
-    val configured: Boolean get() = BuildConfig.UPDATE_MANIFEST_URL.startsWith("https://")
+    /** True when a static JSON URL is baked in, or when the online DB can answer app_latest_release. */
+    val configured: Boolean
+        get() = BuildConfig.UPDATE_MANIFEST_URL.startsWith("https://") ||
+            ir.metromax.online.OnlineDatabase.configured
 
     suspend fun check(): UpdateCheck = withContext(Dispatchers.IO) {
-        if (!configured) return@withContext UpdateCheck.NotConfigured
+        val info = when {
+            BuildConfig.UPDATE_MANIFEST_URL.startsWith("https://") -> fromManifestUrl()
+            ir.metromax.online.OnlineDatabase.configured -> fromAppRelease()
+            else -> null
+        }
+        when {
+            !configured -> UpdateCheck.NotConfigured
+            info == null -> UpdateCheck.Failed
+            info.usableOver(BuildConfig.VERSION_CODE) -> UpdateCheck.Available(info)
+            else -> UpdateCheck.UpToDate
+        }
+    }
+
+    private fun fromManifestUrl(): UpdateInfo? {
         val text = runCatching {
             open(BuildConfig.UPDATE_MANIFEST_URL).run {
                 try {
@@ -67,9 +90,21 @@ class AppUpdater(private val context: Context) {
                     disconnect()
                 }
             }
-        }.getOrNull() ?: return@withContext UpdateCheck.Failed
-        val info = UpdateInfo.parse(text) ?: return@withContext UpdateCheck.Failed
-        if (info.usableOver(BuildConfig.VERSION_CODE)) UpdateCheck.Available(info) else UpdateCheck.UpToDate
+        }.getOrNull() ?: return null
+        return UpdateInfo.parse(text)
+    }
+
+    /** Newest row of app_release with a usable https URL and checksum (function app_latest_release). */
+    private suspend fun fromAppRelease(): UpdateInfo? {
+        val reply = ServerApi.call("app_latest_release", buildJsonObject {})
+        val o = (reply as? ServerResult.Ok)?.value as? JsonObject ?: return null
+        val code = o["version_code"]?.jsonPrimitive?.intOrNull ?: return null
+        val name = o["version_name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val url = o["url"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val sha = o["sha256"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val notes = o["notes"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        if (name.isEmpty() || url.isEmpty() || sha.length != 64) return null
+        return UpdateInfo(code, name, url, sha, notes)
     }
 
     /** Downloads [info] and checks it; null when anything is off (the file is then deleted). */

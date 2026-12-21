@@ -15,6 +15,8 @@ class SubmissionTest {
         val records = mutableMapOf<String, OutboxEntity>()
         override suspend fun add(item: OutboxEntity) { records.putIfAbsent(item.id, item) }
         override suspend fun count() = records.size
+        override suspend fun ids(owner: Long, type: String) =
+            records.values.filter { it.owner == owner && it.type == type && it.rejectedAt == null }.map { it.id }
         override suspend fun next(owner: Long, type: String, now: Long, limit: Int) =
             records.values.filter { it.owner == owner && it.type == type && it.due <= now && it.rejectedAt == null }.take(limit)
         override suspend fun remove(owner: Long, ids: List<String>) {

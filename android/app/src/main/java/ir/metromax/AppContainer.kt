@@ -5,6 +5,8 @@ import android.util.Log
 import ir.metromax.chat.ChatHub
 import ir.metromax.chat.ChatRoomStore
 import ir.metromax.chat.ChatTransport
+import ir.metromax.chat.LocalChatTransport
+import ir.metromax.chat.SwitchingChatTransport
 import ir.metromax.data.guide.GuideRepository
 import ir.metromax.data.guide.StoryRepository
 import ir.metromax.data.history.HistoryDatabase
@@ -26,6 +28,7 @@ import ir.metromax.missions.MissionTracker
 import ir.metromax.online.AppAccount
 import ir.metromax.online.BaseSettings
 import ir.metromax.online.BaseSettingsStore
+import ir.metromax.online.Entitlement
 import ir.metromax.online.ReferenceUpdates
 import ir.metromax.online.RideOutbox
 import ir.metromax.online.ServerApi
@@ -36,9 +39,11 @@ import ir.metromax.online.SyncWorker
 import ir.metromax.planner.FavouriteTripStore
 import ir.metromax.profile.Access
 import ir.metromax.profile.AccessPolicy
+import ir.metromax.profile.AccountResult
 import ir.metromax.profile.AccountService
 import ir.metromax.profile.Feature
 import ir.metromax.profile.HttpAccountService
+import ir.metromax.profile.InviteRedeem
 import ir.metromax.profile.InviteRewards
 import ir.metromax.profile.LocalAccountService
 import ir.metromax.profile.Points
@@ -76,6 +81,9 @@ import java.time.OffsetDateTime
  */
 class AppContainer(context: Context) {
     private val app = context.applicationContext
+
+    /** A change that should reach the server as soon as there is a network. */
+    fun syncSoon() = SyncWorker.soon(app)
 
     /** For work that must outlive a screen or the service (e.g. closing a session). */
     val appScope = CoroutineScope(
@@ -119,18 +127,23 @@ class AppContainer(context: Context) {
         ) != 0L
     }
 
-    /** Ride chat: through the server when its chat_online switch is on (everyone reads; writing needs the real access), else on the phone. */
-    val chat: ChatTransport = ServerChatTransport(
+    /** Ride chat: through the server when its chat_online switch is on; otherwise messages stay on this phone. */
+    val chat: ChatTransport = SwitchingChatTransport(
         appScope,
-        canRead = { chatOnline() },
-        canSend = {
-            chatOnline() && AccessPolicy.allows(
-                profile.profile.first().realAccess(),
-                Feature.CHAT_SEND
-            )
-        },
-        token = { serverAccount.token() },
-        cityId = { settings.city().id },
+        online = { chatOnline() },
+        whenOnline = ServerChatTransport(
+            appScope,
+            canRead = { chatOnline() },
+            canSend = {
+                chatOnline() && AccessPolicy.allows(
+                    profile.profile.first().realAccess(),
+                    Feature.CHAT_SEND
+                )
+            },
+            token = { serverAccount.token() },
+            cityId = { settings.city().id },
+        ),
+        whenOffline = LocalChatTransport(),
     )
 
     /** Shops in the stations; local until verification of levels 2-3 exists (the server's functions are ready: seller_*). */
@@ -238,7 +251,20 @@ class AppContainer(context: Context) {
             shops = shops.approvedShopsOf(me),
             quizPoints = p.quizPoints,
             missionPoints = p.missionPoints,
-            lines = badges.size,
+            lines = (badges.keys + serverStanding.standing.value?.medals.orEmpty()).size,
+        )
+    }
+
+    /** Points not yet on the server: unsent rides, and quiz or mission points the ledger has not counted. */
+    suspend fun pendingPoints(): Int {
+        val owner = serverAccount.userId ?: return 0
+        val waiting = outbox.ids(owner, ir.metromax.data.outbox.OutboxType.RIDE).toSet()
+        val cap = baseSettings.settings.value.int("daily_trip_points_max", RidePoints.DAILY_CAP.toLong()).toInt()
+        val unsent = RidePoints.of(history.records().filter { it.id in waiting }, cap)
+        val p = profile.profile.first()
+        val standing = serverStanding.standing.value
+        return ir.metromax.online.ShownPoints.waiting(
+            unsent, p.quizPoints, standing?.quizPoints, p.missionPoints, standing?.missionPoints,
         )
     }
 
@@ -308,8 +334,51 @@ class AppContainer(context: Context) {
         return R.string.exchange_done
     }
 
+    /**
+     * Registers an invite code on the server (function redeem_invite). On success refreshes points and the
+     * signed Pro end so both sides see the gift without waiting for the next periodic sync.
+     */
+    suspend fun redeemInviteOnServer(code: String): AccountResult {
+        val token = serverAccount.token() ?: return AccountResult.Failed("network")
+        val reply = ServerApi.call(
+            "redeem_invite",
+            ServerApi.args(token, "p_code" to JsonPrimitive(code)),
+        )
+        val answer = (reply as? ServerResult.Ok)?.value?.jsonObject
+            ?: return when (reply) {
+                ServerResult.Offline -> AccountResult.Failed("network")
+                else -> AccountResult.Failed("server")
+            }
+        val result = InviteRedeem.result(answer)
+        if (result is AccountResult.Ok) {
+            (ServerApi.call("app_me", ServerApi.args(token)) as? ServerResult.Ok)
+                ?.let { serverStanding.save(it.value.toString()) }
+            (ServerApi.call("app_entitlement", ServerApi.args(token)) as? ServerResult.Ok)?.value
+                ?.let { raw ->
+                    Entitlement.parse(raw.toString())
+                        ?.verifiedUntil(serverAccount.userId, System.currentTimeMillis())
+                        ?.let { until -> session.updateProfile { it.copy(proUntil = maxOf(it.proUntil, until)) } }
+                }
+            SyncWorker.soon(app)
+        }
+        return result
+    }
+
     /** Recounts the points and announces a rank gained since the last look. */
-    suspend fun checkRank(): RideStats = rideStats().also { rankWatch.onPoints(Points.of(it)) }
+    suspend fun checkRank(): RideStats = rideStats().also {
+        serverStanding.standing.value?.points?.let { points -> rankWatch.onPoints(points) }
+    }
+
+    /** Top of the live champions board (function competition_top); null when the server did not answer. */
+    suspend fun loadCompetitionBoard(): List<ir.metromax.online.BoardEntry>? {
+        val token = serverAccount.token() ?: return null
+        val reply = ServerApi.call(
+            "competition_top",
+            ServerApi.args(token, "p_limit" to JsonPrimitive(50)),
+        )
+        val text = (reply as? ServerResult.Ok)?.value?.toString() ?: return null
+        return ir.metromax.online.CompetitionBoard.parse(text)
+    }
 
     /** Identity documents of sellers: private to this phone until a server exists. */
     val kyc = KycStore(app)
@@ -319,7 +388,9 @@ class AppContainer(context: Context) {
     private var access = Access.NONE
 
     /** Where the app reports chat messages, right answers and payments; the missions decide what they are worth. */
-    val missions = MissionTracker(appScope, MissionStore(app) { historyDb }) { access }.also {
+    val missions = MissionTracker(appScope, MissionStore(app) { historyDb }, { access }) {
+        SyncWorker.soon(app)
+    }.also {
         appScope.launch { profile.profile.collect { p -> access = p.access() } }
     }
 

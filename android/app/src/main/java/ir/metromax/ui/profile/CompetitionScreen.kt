@@ -69,9 +69,14 @@ fun CompetitionScreen(vm: ProfileViewModel) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val standing by vm.standing.collectAsStateWithLifecycle()
     LaunchedEffect(profile.quizPoints, profile.missionPoints) { vm.refreshStats() }
-    val points = Points.of(stats)
+    LaunchedEffect(profile.verified) { if (profile.can(Feature.RANKED)) vm.refreshBoard() }
+    val pending by vm.pending.collectAsStateWithLifecycle()
+    val board by vm.board.collectAsStateWithLifecycle()
+    val points = ir.metromax.online.ShownPoints.main(standing?.points)
     val p = Ranks.progress(points)
     val today = JalaliDate.of(TehranClock.at(System.currentTimeMillis()).toLocalDate())
+    val anonymous = stringResource(R.string.rank_board_anonymous)
+    val youLabel = stringResource(R.string.rank_leaderboard_you)
 
     val celebrate by vm.celebrate.collectAsStateWithLifecycle()
     celebrate?.let { level ->
@@ -149,12 +154,12 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                         textAlign = TextAlign.Center
                     )
                 }
-                Text(standing?.let {
-                    stringResource(
-                        R.string.standing_confirmed,
-                        persianDigits(it.points)
-                    )
-                } ?: stringResource(R.string.standing_pending),
+                Text(
+                    when {
+                        pending > 0 -> stringResource(R.string.standing_waiting, persianDigits(pending))
+                        standing != null -> stringResource(R.string.standing_confirmed, persianDigits(standing?.points ?: 0))
+                        else -> stringResource(R.string.standing_pending)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = OnBoardMuted,
                     textAlign = TextAlign.Center)
@@ -241,7 +246,54 @@ fun CompetitionScreen(vm: ProfileViewModel) {
         }
         // Rides count for everybody, the real competition only for the verified (owner, Dec 2026).
         if (!profile.can(Feature.RANKED)) item { Banner(stringResource(R.string.competition_unverified)) }
-        item { Banner(stringResource(R.string.rank_leaderboard_offline)) }
+        when {
+            !profile.can(Feature.RANKED) -> Unit
+            board == null -> item { Banner(stringResource(R.string.rank_leaderboard_offline)) }
+            board!!.isEmpty() -> item { Banner(stringResource(R.string.rank_leaderboard_empty)) }
+            else -> item {
+                SectionCard(stringResource(R.string.rank_leaderboard_title)) {
+                    board!!.forEach { row ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                persianDigits(row.place),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.width(36.dp),
+                            )
+                            Image(
+                                painterResource(Avatars.drawable(row.avatarId)),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    when {
+                                        row.me -> youLabel
+                                        row.name.isNotBlank() -> row.name
+                                        else -> anonymous
+                                    },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    stringResource(R.string.rank_points, persianDigits(row.points)),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
         Tier.entries.forEach { tier ->
             item(key = "t" + tier.name) {
                 SectionTitle(

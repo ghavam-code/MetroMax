@@ -24,6 +24,10 @@ object InboxKind {
     const val INVITE_PURCHASED = "invite_purchased"
     const val MISSION = "mission"
     const val INFO = "info"
+    /** A message the owner published for everyone (or a chosen audience) in the online announcement table. */
+    const val ANNOUNCEMENT = "announcement"
+    /** A personal row from the online notification table for this account. */
+    const val SERVER = "server"
 }
 
 /** One notification in the app's own notification section (not the phone's notification shade). */
