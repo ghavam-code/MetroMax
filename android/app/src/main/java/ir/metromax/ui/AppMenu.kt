@@ -1,12 +1,11 @@
 package ir.metromax.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,13 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DirectionsSubway
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,35 +38,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.metromax.R
 import ir.metromax.data.settings.ThemeMode
 import ir.metromax.profile.Access
-import ir.metromax.profile.Avatars
-import ir.metromax.profile.ProDays
+import ir.metromax.profile.AccessPolicy
 import ir.metromax.profile.Profile
-import ir.metromax.profile.access
 import ir.metromax.ui.components.fontGrowth
-import ir.metromax.ui.profile.AvatarView
 import ir.metromax.ui.profile.ProBadge
-import ir.metromax.ui.theme.BoardAccent
-import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.MetroYellow
-import ir.metromax.ui.theme.OnBoard
-import ir.metromax.ui.theme.OnBoardMuted
-import ir.metromax.ui.wallet.WalletShortcut
 import ir.metromax.util.format.persianDigits
 
+/** Each destination appears once. Keep the edition's visibility and access rules on every entry. */
 @Composable
 internal fun MenuSheet(
     current: Section,
@@ -85,186 +73,57 @@ internal fun MenuSheet(
 ) {
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            // Brand header, as a station sign.
-            Column(Modifier
-                .fillMaxWidth()
-                .background(BoardBg)
-                .padding(20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Logo(44)
-                    if (profile.access().pro) {
-                        // The days of Pro left, a bare number between the logo and the badge (owner, Dec 2026); none at 0.
-                        val days = ProDays.left(profile.proUntil, System.currentTimeMillis())
-                        if (days > 0) {
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                persianDigits(days),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = BoardAccent,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                        Spacer(Modifier.width(6.dp)); ProBadge()
-                    }
-                    // The notifications: a bell with the unread count (no row of its own in the list).
-                    IconButton(onClick = { onSelect(sectionOf(SectionKeys.INBOX)) }) {
-                        BadgedBox(badge = {
-                            if (inboxUnread > 0) Badge {
-                                Text(
-                                    persianDigits(
-                                        inboxUnread
-                                    )
-                                )
-                            }
-                        }) {
-                            Icon(
-                                Icons.Default.Notifications,
-                                stringResource(R.string.tab_inbox),
-                                tint = OnBoard
-                            )
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    // Me: avatar and name, a tap opens the profile.
-                    AvatarView(
-                        Avatars.get(profile.avatar),
-                        48.dp,
-                        Modifier.clickable { onSelect(sectionOf(SectionKeys.PROFILE)) })
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = OnBoard
-                )
-                if (profile.displayName.isNotEmpty()) Text(
-                    profile.displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = BoardAccent
-                )
-                Text(
-                    stringResource(R.string.menu_tagline),
-                    style = MaterialTheme.typography.bodySmall, color = OnBoardMuted,
-                )
+            MenuHeader(profile, inboxUnread, drawerOpen, onSelect)
+            val entries = AppSections.filter {
+                it.inMenu && it.key != SectionKeys.PROFILE && (!it.adminOnly || admin)
             }
-            WalletShortcut(
-                onOpen = { onSelect(sectionOf(SectionKeys.WALLET)) },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                compact = true,
-                active = drawerOpen && profile.verified
-            )
-            ThemeSwitch(theme, onTheme)
-            AppSections.filter { it.inMenu && (!it.adminOnly || admin) }.groupBy { it.group }
-                .forEach { (group, sections) ->
-                    Text(
-                        stringResource(group.label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 28.dp, top = 16.dp, bottom = 6.dp),
-                    )
-                    Surface(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                    ) {
-                        Column {
-                            sections.forEach { t ->
-                                val count = if (t.key == SectionKeys.CHAT) unread else 0
-                                MenuRow(
-                                    stringResource(t.label),
-                                    t.icon,
-                                    selected = t.key == current.key,
-                                    onClick = { onSelect(t) },
-                                    badge = when {
-                                        !ir.metromax.profile.AccessPolicy.allows(
-                                            access,
-                                            t.feature
-                                        ) -> ({
-                                            Icon(
-                                                Icons.Default.Lock,
-                                                null,
-                                                Modifier.size(18.dp),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        })
-                                        // Unread messages: a red circle with the count, on the far side of the row.
-                                        count > 0 -> ({
-                                            Box(
-                                                Modifier
-                                                    .defaultMinSize(
-                                                        minWidth = 24.dp,
-                                                        minHeight = 24.dp
-                                                    )
-                                                    .background(Color(0xFFC62828), CircleShape)
-                                                    .padding(horizontal = 6.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(
-                                                    persianDigits(count),
-                                                    color = Color.White,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                        })
-
-                                        else -> null
-                                    },
-                                )
-                            }
-                        }
-                    }
+            val (quick, others) = entries.partition { it.group == MenuGroup.RIDE || it.group == MenuGroup.CITY }
+            MenuShortcuts(quick, current, access, onSelect)
+            others.groupBy { it.group }.forEach { (group, sections) ->
+                Row(
+                    Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(stringResource(group.label), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    HorizontalDivider(Modifier.weight(1f))
                 }
-            Spacer(Modifier.height(16.dp))
+                sections.forEach { section ->
+                    MenuRow(
+                        section, selected = section.key == current.key,
+                        locked = !AccessPolicy.allows(access, section.feature),
+                        unread = if (section.key == SectionKeys.CHAT) unread else 0,
+                        onClick = { onSelect(section) }
+                    )
+                }
+            }
+            ThemeSwitch(theme, onTheme)
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
-/**
- * One entry of the menu. Like Material's drawer item, but at least (not exactly) 56 dp high: at a large font the
- * label wraps to a second line instead of being cut off.
- */
+/** Keep peripheral actions quiet while preserving lock and unread indicators. */
 @Composable
-private fun MenuRow(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-    badge: (@Composable () -> Unit)?
-) {
-    val content =
-        if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+private fun MenuRow(section: Section, selected: Boolean, locked: Boolean, unread: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-            .padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) colors.primaryContainer else Color.Transparent)
+            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            Modifier
-                .size(4.dp, 24.dp)
-                .background(if (selected) MetroYellow else Color.Transparent, CircleShape)
-        )
-        Spacer(Modifier.width(8.dp))
-        Icon(icon, null, tint = content)
-        Spacer(Modifier.width(12.dp))
-        Text(
-            label,
+        Icon(section.icon, null, Modifier.size(22.dp),
+            tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant)
+        Text(stringResource(section.label), Modifier.weight(1f),
             style = MaterialTheme.typography.titleSmall,
-            color = if (selected) content else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
-        )
-        if (badge != null) {
-            Spacer(Modifier.width(8.dp)); badge()
-        } else Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            null,
-            Modifier.size(20.dp),
-            tint = content
-        )
+            color = if (selected) colors.onPrimaryContainer else colors.onSurface)
+        if (locked) Icon(Icons.Default.Lock, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+        else if (unread > 0) Badge { Text(persianDigits(unread)) }
     }
 }
 

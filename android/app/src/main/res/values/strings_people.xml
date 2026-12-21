@@ -387,8 +387,7 @@
     <string name="profile_reset">رمز را فراموش کرده‌اید؟ با پیامک وارد شوید.</string>
     <string name="profile_single">با ورود روی این گوشی، نشست گوشی قبلی بسته می‌شود. بدون ورود می‌توانید از امکانات رایگان برنامه استفاده کنید.</string>
     <string name="profile_otp_rule">کد پیامکی ۵ دقیقه اعتبار دارد. پس از تأیید کد، مالکیت شماره با شاهکار بررسی می‌شود.</string>
-    <string name="profile_free_access">رایگان</string>
-    <string name="profile_pro_remaining">%1$s روز از اشتراک پرو باقی مانده است</string>
+    <string name="profile_pro_days">%1$s روز پرو</string>
     <string name="profile_check_progress">در حال بررسی درخواست تأیید هویت…</string>
     <string name="profile_unknown_delivery">نتیجهٔ سرویس مشخص نیست. تا بررسی پشتیبانی درخواست را تکرار نکنید.</string>
     <string name="profile_step_identity">۱ · اطلاعات هویتی</string>

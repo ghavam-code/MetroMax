@@ -67,6 +67,7 @@ import ir.metromax.profile.Access
 import ir.metromax.profile.Need
 import ir.metromax.profile.Profile
 import ir.metromax.profile.Ranks
+import ir.metromax.profile.access
 import ir.metromax.ui.profile.ProfileDashboard
 import ir.metromax.ui.profile.ProfileHeader
 import ir.metromax.ui.wallet.WalletShortcut
@@ -338,6 +339,11 @@ class LayoutAuditTest {
     }
 
     private fun allScreens(): List<Screen> {
+        // Use the same long name and two-digit subscription on both surfaces, without changing the account.
+        val passenger = Profile(
+            firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد",
+            proUntil = System.currentTimeMillis() + java.util.concurrent.TimeUnit.DAYS.toMillis(31)
+        ).withServerKyc(1)
         val longText =
             "مترومکس برای این کار باید در پس‌زمینه کار کند؛ اگر گوشی آن را ببندد، رسیدن به ایستگاه مقصد را خبر نمی‌دهد."
         return AppSections.map { s ->
@@ -363,7 +369,7 @@ class LayoutAuditTest {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ProfileHeader(
-                        Profile(firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد").withServerKyc(1),
+                        passenger,
                         Ranks.progress(0)
                     ) {}
                     WalletShortcut(onOpen = {})
@@ -373,11 +379,11 @@ class LayoutAuditTest {
             Screen("_menu", false) {
                 MenuSheet(
                     AppSections.first(),
-                    Profile(firstName = "امیرحسین", lastName = "شریعتمداری‌نژاد"),
+                    passenger,
                     admin = true,
                     unread = 12,
                     inboxUnread = 3,
-                    access = Access.NONE
+                    access = passenger.access()
                 ) {}
             },
             Screen("_locked", true) { LockedSection(Need.PRO_KYC1, Access.NONE) {} },

@@ -106,7 +106,6 @@
     <string name="ring_towards">به سمت %1$s</string>
     <string name="start_tracking">شروع سفر</string>
     <string name="tracking_off">جستجو خاموش است</string>
-    <string name="current_station">ایستگاه فعلی</string>
     <string name="next_station">ایستگاه بعدی</string>
     <string name="previous_station">ایستگاه قبلی</string>
     <string name="confidence">اطمینان %1$s</string>
@@ -215,7 +214,11 @@
     <string name="jv_sum_get_off">پیاده شوید</string>
     <string name="alarm_transfer_title">تعویض خط در «%1$s»</string>
     <string name="pins_title">ایستگاه‌های پین‌شده</string>
-    <string name="live_toggle_info">باز و بسته کردن اطلاعات</string>
+    <string name="live_fold">جمع کردن کارت ایستگاه</string>
+    <string name="live_unfold">باز کردن کارت ایستگاه</string>
+    <string name="live_manage">مدیریت سفر</string>
+    <string name="live_trip_details">جزئیات سفر</string>
+    <string name="live_close_details">بستن جزئیات</string>
     <string name="place_on_map">انتخاب از روی نقشه</string>
     <string name="map_pick_hint">روی نقشه بزنید تا مکان انتخاب شود</string>
     <string name="map_pick_confirm">تأیید مکان</string>

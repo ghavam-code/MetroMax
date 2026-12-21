@@ -4,7 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -18,6 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -45,11 +49,11 @@ import ir.metromax.profile.Points
 import ir.metromax.profile.Profile
 import ir.metromax.profile.RankProgress
 import ir.metromax.profile.Ranks
-import ir.metromax.profile.access
 import ir.metromax.profile.realAccess
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.wallet.WalletShortcut
-import ir.metromax.ui.components.withFont
+import ir.metromax.ui.theme.BoardInk
+import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.BoardTrack
@@ -143,91 +147,53 @@ fun ProfileScreen(
 }
 
 /** Keep the passenger's rank and avatar together above the shortcuts. */
-@Composable
-internal fun ProfileHeader(profile: Profile, progress: RankProgress, chooseAvatar: () -> Unit) {
-    val pro = profile.access().pro
-    BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(BoardBg)
-            .padding(18.dp)
-    ) {
-        val beside = maxWidth >= HEADER_ROOM.withFont()
-        Column {
-            Row(verticalAlignment = Alignment.Top) {
-                // The picture, and under it the button that changes it.
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    AvatarView(
-                        Avatars.get(profile.avatar),
-                        88.dp,
-                        Modifier.clickable(onClick = chooseAvatar))
-                    TextButton(onClick = chooseAvatar) {
-                        Text(
-                            stringResource(R.string.profile_change_avatar),
-                            color = BoardAccent,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    if (beside) HeaderWho(profile, pro, progress)
-                }
-            }
-            if (!beside) HeaderWho(profile, pro, progress)
-            Spacer(Modifier.height(12.dp))
-            LinearProgressIndicator(
-                progress = { progress.fraction }, color = BoardAccent, trackColor = BoardTrack,
-                gapSize = 0.dp, drawStopIndicator = {},
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape)
-            )
-        }
-    }
-}
-
-/** The width the header needs, at the normal font, to hold them beside the picture. */
-private val HEADER_ROOM = 238.dp
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HeaderWho(profile: Profile, pro: Boolean, progress: RankProgress) {
-    Column {
-        // A long name wraps; the Pro mark keeps its room (it was squeezed to nothing at a large font).
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            itemVerticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                profile.displayName.ifEmpty { stringResource(R.string.profile_guest) },
-                style = MaterialTheme.typography.titleLarge, color = OnBoard
-            )
-            if (pro) ProBadge() else Text(stringResource(R.string.profile_free_access), color = BoardAccent)
-        }
-        Text(stringResource(R.string.kyc1_done), color = OnBoardMuted, style = MaterialTheme.typography.bodySmall)
-        if (profile.isPro()) {
-            val days = ir.metromax.profile.ProDays.left(profile.proEnd(), System.currentTimeMillis())
-            Text(stringResource(R.string.profile_pro_remaining, persianDigits(days)), color = OnBoardMuted)
-        }
+internal fun ProfileHeader(profile: Profile, progress: RankProgress, chooseAvatar: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(BoardBg).padding(16.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RankEmblem(progress.rank, 34.dp)
-            Spacer(Modifier.width(6.dp))
-            Text(
-                progress.rank.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = BoardAccent
-            )
+            Box(Modifier.clickable(onClick = chooseAvatar)) {
+                AvatarView(Avatars.get(profile.avatar), 64.dp)
+                Icon(
+                    Icons.Default.Edit,
+                    stringResource(R.string.profile_change_avatar),
+                    Modifier.align(Alignment.BottomEnd).background(MetroYellow, CircleShape)
+                        .padding(5.dp).size(14.dp),
+                    tint = BoardInk
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(profile.displayName.ifEmpty { stringResource(R.string.profile_guest) },
+                    style = MaterialTheme.typography.titleMedium, color = OnBoard)
+                SubscriptionBadge(profile)
+            }
         }
-        Text(
-            stringResource(
-                R.string.rank_level_points,
-                persianDigits(progress.rank.level),
-                persianDigits(progress.points)
-            ),
-            style = MaterialTheme.typography.bodySmall, color = OnBoardMuted
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RankEmblem(progress.rank, 28.dp)
+            Spacer(Modifier.width(8.dp))
+            FlowRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(progress.rank.title, Modifier.padding(end = 8.dp),
+                    style = MaterialTheme.typography.titleSmall, color = OnBoard)
+                Text(
+                    stringResource(R.string.rank_level_points, persianDigits(progress.rank.level),
+                        persianDigits(progress.points)),
+                    style = MaterialTheme.typography.bodySmall, color = OnBoardMuted
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        LinearProgressIndicator(
+            progress = { progress.fraction }, color = BoardAccent, trackColor = BoardTrack,
+            gapSize = 0.dp, drawStopIndicator = {},
+            modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
         )
     }
 }

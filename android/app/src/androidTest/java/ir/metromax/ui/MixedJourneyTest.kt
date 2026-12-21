@@ -4,8 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import ir.metromax.MetroApp
@@ -64,7 +63,13 @@ class MixedJourneyTest {
             }
             verify()
             rule.runOnIdle { live.value = true }
-            rule.onAllNodesWithContentDescription(app.getString(R.string.live_toggle_info)).onLast().performClick()
+            val manage = app.getString(R.string.live_manage)
+            rule.onNodeWithText(manage).assertExists()
+            rule.onNodeWithText(station(5063).nameFa).performClick()
+            rule.onNodeWithText(manage).assertDoesNotExist()
+            rule.onNodeWithText(station(5063).nameFa).performClick()
+            rule.onNodeWithText(manage).assertExists()
+            rule.onNodeWithText(app.getString(R.string.live_trip_details)).performClick()
             verify()
             rule.runOnIdle {
                 transitions.arrived(5062, 35)

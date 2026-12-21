@@ -51,8 +51,22 @@ import kotlinx.coroutines.delay
 fun TransferCard(
     t: TransferInstruction, network: MetroNetwork, here: Boolean, stopsUntil: Int?,
     walking: Boolean = false,
+    summary: Boolean = false,
 ) {
     val station = network.stationById[t.stationId]?.nameFa ?: return
+    // Keep the transfer warning on the folded board without covering the map with later steps.
+    if (summary) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.transfer_title, station), style = MaterialTheme.typography.titleSmall)
+                if (stopsUntil != null && stopsUntil > 0) Text(
+                    stringResource(R.string.transfer_stops_until, persianDigits(stopsUntil)),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        return
+    }
     val from = t.fromLineId?.let { network.lineById[it] }
     val to = network.lineById[t.toLineId] ?: return
     val towards = t.towardsStationId?.let { network.stationById[it]?.nameFa }
