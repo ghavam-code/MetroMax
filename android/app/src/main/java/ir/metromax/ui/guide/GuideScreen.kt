@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,7 +63,8 @@ fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Un
     val gate = rememberPermissionGate()
     val reference by vm.reference.collectAsStateWithLifecycle()
     val guide by vm.guide.collectAsStateWithLifecycle()
-    val state by vm.tracking.collectAsStateWithLifecycle()
+    val tracking = vm.tracking.collectAsStateWithLifecycle()
+    val here by remember(tracking) { derivedStateOf { tracking.value.estimate.stationId } }
     val network = reference?.network ?: return
     // The guide's places are Tehran's: another city (Settings) shows only those at its own stations.
     val data = remember(guide, network) {
@@ -83,7 +85,7 @@ fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Un
             vm, network, data, open, onBack = { stationId = null }, onOpenShops = onOpenShops,
             onRoute = { gate(PermissionNeed.TRIP) { vm.startTrip(open, null); onRoute() } })
     } else {
-        GuideHome(network, data, state.estimate.stationId, onStation = { stationId = it })
+        GuideHome(network, data, here, onStation = { stationId = it })
     }
 }
 
@@ -104,6 +106,11 @@ private fun GuideHome(
     val usedCategories =
         remember(data) { AttractionCategory.entries.filter { c -> data.places.any { it.category == c } } }
 
+    // Resolve the query once, even when many attractions share one station.
+    val q = query.trim()
+    val found = remember(network, q) {
+        if (q.isEmpty()) null else network.search(q).mapTo(HashSet()) { it.id }
+    }
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -143,7 +150,7 @@ private fun GuideHome(
         item {
             // The chosen one moves to the front (the right edge in this layout) and the row scrolls back there.
             val categoryRow = rememberLazyListState()
-            LaunchedEffect(category) { categoryRow.scrollToItem(0) }
+            LaunchedEffect(category) { if (categoryRow.canScrollBackward) categoryRow.scrollToItem(0) }
             val ordered =
                 remember(usedCategories, cat) { usedCategories.sortedByDescending { it == cat } }
             LazyRow(state = categoryRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -156,7 +163,7 @@ private fun GuideHome(
         }
         item {
             val lineRow = rememberLazyListState()
-            LaunchedEffect(lineFilter) { lineRow.scrollToItem(0) }
+            LaunchedEffect(lineFilter) { if (lineRow.canScrollBackward) lineRow.scrollToItem(0) }
             val orderedLines = remember(
                 network,
                 lineFilter
@@ -211,11 +218,10 @@ private fun GuideHome(
             items(nearby) { AttractionCard(it, network, showStation = false) }
         }
 
-        val q = query.trim()
         if (cat != null) {
             // A category: the places themselves, across all stations.
             val list =
-                data.places.filter { it.category == cat && matches(network, it.s, lineFilter, q) }
+                data.places.filter { it.category == cat && matches(network, it.s, lineFilter, found) }
             item { SectionTitle(stringResource(cat.label) + " • " + persianDigits(list.size)) }
             items(list) { a ->
                 AttractionCard(
@@ -229,7 +235,7 @@ private fun GuideHome(
             // Stations with places first (most first), then those with only a toilet or bike parking (owner, Dec 2026:
             // they were missing from the list unless a service was chosen).
             val stations = (withService ?: (data.byStation.keys + data.facilitiesOf.keys))
-                .filter { matches(network, it, lineFilter, q) }
+                .filter { matches(network, it, lineFilter, found) }
                 .sortedWith(compareByDescending<Int> {
                     data.byStation[it]?.size ?: 0
                 }.thenBy { network.stationById[it]?.nameFa })
@@ -253,9 +259,7 @@ private fun GuideHome(
     }
 }
 
-private fun matches(network: MetroNetwork, stationId: Int, line: String?, query: String): Boolean {
+private fun matches(network: MetroNetwork, stationId: Int, line: String?, found: Set<Int>?): Boolean {
     if (line != null && network.linesOf(stationId).none { it.id == line }) return false
-    if (query.isEmpty()) return true
-    val station = network.stationById[stationId] ?: return false
-    return network.search(query).any { it.id == station.id }
+    return found == null || stationId in found
 }

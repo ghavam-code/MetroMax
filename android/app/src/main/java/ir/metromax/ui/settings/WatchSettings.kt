@@ -1,5 +1,12 @@
 package ir.metromax.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.material3.Button
@@ -23,15 +30,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Share the real alarm test with Settings so the guide tests the same channel. */
+@Composable
+internal fun WatchGuideScreen() {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SectionCard(stringResource(R.string.watch_pair_title)) { Text(stringResource(R.string.watch_pair)) }
+        SectionCard(stringResource(R.string.watch_apps_title)) { Text(stringResource(R.string.watch_apps)) }
+        WatchSettings(guide = true)
+    }
+}
+
 /** The companion app controls mirroring, so only the passenger can verify delivery. */
 @Composable
-internal fun WatchSettings() {
+internal fun WatchSettings(guide: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var sent by remember { mutableStateOf<Boolean?>(null) }
     var remaining by remember { mutableStateOf(0) }
-    SectionCard(stringResource(R.string.watch_title)) {
-        Text(stringResource(R.string.watch_guide))
+    SectionCard(stringResource(if (guide) R.string.watch_trip_title else R.string.watch_title)) {
+        Text(stringResource(if (guide) R.string.watch_trip else R.string.watch_guide))
         Text(stringResource(R.string.watch_test_hint))
         Button(enabled = remaining == 0, onClick = {
             sent = null

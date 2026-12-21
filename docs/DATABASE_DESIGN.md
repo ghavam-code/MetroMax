@@ -89,7 +89,8 @@ Both verified; not one's own code; **different phones** (else "phones must diffe
 
 ## 8. Chat and games
 Rooms per train/station and day; **everyone reads** (guests only read and watch, owner Dec 2026), writing and
-reporting need Pro + verification; message ≤ 50 chars, one per `chat_message_gap_sec` (10) s, kept 30 days, hidden
+reporting need Pro + verification; message ≤ 50 chars, one per `chat_message_gap_sec` (10) s, kept 15 minutes
+(`chat_messages` hides older rows at once; `purge_expired_chat` deletes them, cron `chat-expiry` every 5 seconds), hidden
 after `chat_hide_reports` (3) reports from different people, banned-word filter, alias shown (admin sees the account).
 Quiz answers never reach the phone before the round's deadline; server time decides.
 
@@ -158,7 +159,8 @@ refused alone, an item failing 10 times is parked); app lock (reuses rememberDev
   the app checks signature, checksum, minimum version and layout and takes it at the next start
   (`online/ReferenceUpdates.kt`). Nothing has been published yet.
 - **Chat on the server:** `chat_send` / `chat_messages` / `chat_report_message` (Pro + verified, gap, banned words,
-  reports count only from people who may chat, 3 hide); app `online/ServerChatTransport` (reads the room only while the
+  reports count only from people who may chat, 3 hide); messages older than 15 minutes are omitted from reads and
+  deleted by `purge_expired_chat`; app `online/ServerChatTransport` (reads the room only while the
   chat is on screen), used only with `chat_online = 1` and the real access. Off (0) until verification exists.
 - **Sellers on the server:** `seller_register` / `seller_public` / `seller_products` / `product_save` /
   `seller_review_add` (only after paying that seller, once) / `seller_decide` (administrators, audit log). The app keeps

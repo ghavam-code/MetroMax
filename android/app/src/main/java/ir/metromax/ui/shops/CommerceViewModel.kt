@@ -25,6 +25,8 @@ import ir.metromax.ui.MetroViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -55,7 +57,7 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
                 listOf(it.stationId)
             ) == city
         }
-    }
+    }.flowOn(Dispatchers.Default)
 
     fun shop(id: Long) = shopRepo.shop(id)
     fun products(shopId: Long) = shopRepo.products(shopId)

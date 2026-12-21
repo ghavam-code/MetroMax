@@ -110,7 +110,7 @@ private fun CityShopsScreen(
             onPay = onPay
         )
     } else {
-        val shops by remember(stationId) {
+        val shops by remember(vm, stationId, ref.city) {
             vm.shops(
                 stationId,
                 ref.city

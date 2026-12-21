@@ -68,12 +68,11 @@ internal fun MenuSheet(
     access: Access,
     theme: ThemeMode = ThemeMode.SYSTEM,
     onTheme: (ThemeMode, androidx.compose.ui.geometry.Offset) -> Unit = { _, _ -> },
-    drawerOpen: Boolean = true,
     onSelect: (Section) -> Unit,
 ) {
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            MenuHeader(profile, inboxUnread, drawerOpen, onSelect)
+            MenuHeader(profile, inboxUnread, onSelect)
             val entries = AppSections.filter {
                 it.inMenu && it.key != SectionKeys.PROFILE && (!it.adminOnly || admin)
             }

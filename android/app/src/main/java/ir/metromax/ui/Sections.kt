@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Notifications
@@ -149,6 +150,7 @@ internal val Section.feature: ir.metromax.profile.Feature
     get() = when (key) {
         "chat" -> ir.metromax.profile.Feature.CHAT_VIEW
         "travel" -> ir.metromax.profile.Feature.TRAVEL_ANALYSIS
+        "watch_guide" -> ir.metromax.profile.Feature.SETTINGS
         else -> ir.metromax.profile.Feature.valueOf(key.uppercase(java.util.Locale.ROOT))
     }
 
@@ -279,6 +281,9 @@ private val CoreSections: List<Section> = with(SectionKeys) {
             Icons.Default.Info,
             MenuGroup.APP
         ) { WhyMetroMax() },
+        Section("watch_guide", R.string.watch_menu, Icons.Default.Watch, MenuGroup.APP) {
+            ir.metromax.ui.settings.WatchGuideScreen()
+        },
         // The first start's tour and missing accesses again, then who we are (owner, Dec 2026).
         Section(ABOUT, R.string.tab_about, Icons.Default.Info, MenuGroup.APP) { nav ->
             AboutScreen(

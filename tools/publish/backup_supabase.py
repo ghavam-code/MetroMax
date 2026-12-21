@@ -8,6 +8,8 @@ counts.txt. No pg_dump needed.
 import datetime as dt
 from pathlib import Path
 
+from psycopg import sql
+
 from online_db import connect
 
 REPO = Path(__file__).resolve().parents[2]
@@ -21,16 +23,19 @@ def main():
         tables = [r[0] for r in cur.fetchall()]
         schema, counts = [], []
         for t in tables:
-            cur.execute("""select column_name, data_type, col_description(('public.'||%s)::regclass, ordinal_position)
-                           from information_schema.columns where table_schema='public' and table_name=%s order by ordinal_position""", (t, t))
+            ident = sql.Identifier("public", t)
+            quoted = ident.as_string(cur)
+            cur.execute("""select column_name, data_type, col_description(%s::regclass, ordinal_position)
+                           from information_schema.columns where table_schema='public' and table_name=%s order by ordinal_position""",
+                        (quoted, t))
             cols = cur.fetchall()
-            cur.execute("select obj_description(('public.'||%s)::regclass)", (t,))
+            cur.execute("select obj_description(%s::regclass)", (quoted,))
             schema.append(f"-- {cur.fetchone()[0] or ''}\ncreate table public.{t} (\n" +
                           ",\n".join(f"    {c} {ty}  -- {d or ''}" for c, ty, d in cols) + "\n);\n")
-            with open(out / f"{t}.csv", "wb") as f, cur.copy(f"copy public.{t} to stdout with (format csv, header)") as copy:
+            with open(out / f"{t}.csv", "wb") as f, cur.copy(sql.SQL("copy {} to stdout with (format csv, header)").format(ident)) as copy:
                 for block in copy:
                     f.write(block)
-            cur.execute(f"select count(*) from public.{t}")
+            cur.execute(sql.SQL("select count(*) from {}").format(ident))
             counts.append(f"{t}\t{cur.fetchone()[0]}")
     (out / "schema.sql").write_text("\n".join(schema), encoding="utf-8")
     (out / "counts.txt").write_text("\n".join(counts) + "\n", encoding="utf-8")

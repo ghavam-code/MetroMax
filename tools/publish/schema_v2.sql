@@ -1,5 +1,6 @@
 -- MetroMax online database, design v2 (docs/DATABASE_DESIGN.md). Additive: it creates new tables and functions only and
--- never drops, renames or empties an existing one; running it again changes nothing. Apply:
+-- never drops or empties an existing one; running it again changes nothing. One approved rename (Dec 2026) turns
+-- "ALL_Section_IsActive_Subscription_Account" into all_section_isactive_subscription_account and keeps every row. Apply:
 --     python tools/publish/with_password.py apply_schema_v2.py --yes
 -- The existing tables keep their names (stations, metro_lines, line_directions, direction_stops, timetable_*,
 -- signal_station_map, neighbour_signal_station_map, phone_uploads, administrators ...): the design maps onto them.
@@ -297,7 +298,7 @@ create table if not exists public.chat_message (
     created_at timestamptz not null default now()
 );
 create index if not exists chat_message_room on public.chat_message(room_id, message_id);
-comment on table public.chat_message is 'پیام‌های گفتگو؛ ۳۰ روز نگه داشته می‌شوند';
+comment on table public.chat_message is 'پیام‌های گفتگو؛ ۱۵ دقیقه نگه داشته می‌شوند';
 create table if not exists public.chat_report (
     report_id bigint generated always as identity primary key, message_id bigint not null references public.chat_message(message_id),
     reporter_id bigint not null references public.app_user(user_id), reason text,
@@ -371,7 +372,16 @@ update public.base_setting set name = 'IsActive_Game' where name = 'games_enable
 update public.base_setting set name = 'IsActive_WalletPay' where name = 'wallet_enabled';
 update public.base_setting set name = 'IsActive_Companions' where name = 'local_companions_enabled';
 -- Settings are published as one snapshot; legacy policy rows remain for old installations.
-create table if not exists public."ALL_Section_IsActive_Subscription_Account" (
+-- Owner, Dec 2026: the mixed-case name needed quotes; rename in place so every row stays and queries need none.
+do $$
+begin
+    if to_regclass('public."ALL_Section_IsActive_Subscription_Account"') is not null
+       and to_regclass('public.all_section_isactive_subscription_account') is null then
+        alter table public."ALL_Section_IsActive_Subscription_Account"
+            rename to all_section_isactive_subscription_account;
+    end if;
+end $$;
+create table if not exists public.all_section_isactive_subscription_account (
     section_key text primary key,
     is_active boolean not null,
     subscription text not null check (subscription in ('free','pro')),
@@ -507,7 +517,7 @@ select id,key,flag,value,key from (values
 (1124, 'Account_Medals', null, 'NotVerify'),
 (1125, 'IsActive_Medals', 1, null)) as defaults(id,key,flag,value)
 where not exists (
-    select 1 from public."ALL_Section_IsActive_Subscription_Account" policy
+    select 1 from public.all_section_isactive_subscription_account policy
     where policy.section_key = substring(defaults.key from position('_' in defaults.key) + 1)
 )
 on conflict (name) do nothing;
@@ -1171,7 +1181,7 @@ language sql stable security definer set search_path = '' as $$
     ) $$;
 revoke all on function public.is_pro(bigint) from public, anon, authenticated;
 
-insert into public."ALL_Section_IsActive_Subscription_Account"
+insert into public.all_section_isactive_subscription_account
 select substring(a.name from 10), a.int_value=1, s.text_value, k.text_value
 from public.base_setting a
 join public.base_setting s on s.name='Subscription_'||substring(a.name from 10)
@@ -1203,9 +1213,9 @@ end $$;
 create or replace trigger touch_subscription_plan before update
 on public."Detail_Subscription_Section_Info" for each row execute function public.touch_subscription_plan();
 
-alter table public."ALL_Section_IsActive_Subscription_Account" enable row level security;
+alter table public.all_section_isactive_subscription_account enable row level security;
 alter table public."Detail_Subscription_Section_Info" enable row level security;
-revoke all on public."ALL_Section_IsActive_Subscription_Account", public."Detail_Subscription_Section_Info" from public, anon, authenticated;
+revoke all on public.all_section_isactive_subscription_account, public."Detail_Subscription_Section_Info" from public, anon, authenticated;
 
 create or replace function public.mirror_legacy_section_policy() returns trigger
 language plpgsql set search_path='' as $$
@@ -1216,14 +1226,14 @@ begin
     return new;
 end $$;
 create or replace trigger mirror_legacy_section_policy after insert or update
-on public."ALL_Section_IsActive_Subscription_Account" for each row execute function public.mirror_legacy_section_policy();
+on public.all_section_isactive_subscription_account for each row execute function public.mirror_legacy_section_policy();
 
 create or replace function public.app_settings_snapshot() returns jsonb
 language sql stable security definer set search_path='' as $$
     select jsonb_build_object(
         'settings', coalesce((select jsonb_agg(jsonb_build_object('name',name,'int_value',int_value,'text_value',text_value))
             from public.base_setting where name !~ '^(IsActive|Subscription|Account)_'), '[]'::jsonb),
-        'sections', coalesce((select jsonb_agg(to_jsonb(s)) from public."ALL_Section_IsActive_Subscription_Account" s), '[]'::jsonb),
+        'sections', coalesce((select jsonb_agg(to_jsonb(s)) from public.all_section_isactive_subscription_account s), '[]'::jsonb),
         'plans', coalesce((select jsonb_agg(to_jsonb(p) order by p.sort_order,p.plan_id) from public."Detail_Subscription_Section_Info" p), '[]'::jsonb)
     )
 $$;
@@ -1240,7 +1250,7 @@ language sql stable security definer set search_path = '' as $$
         when 'Game' then array['ChatGame','GamesView','Game'] when 'WalletPay' then array['Wallet','WalletPay']
         else array[p_feature] end) f(key)
     join public.app_user u on u.user_id = p_user
-    left join public."ALL_Section_IsActive_Subscription_Account" policy on policy.section_key = f.key $$;
+    left join public.all_section_isactive_subscription_account policy on policy.section_key = f.key $$;
 revoke all on function public.feature_allowed(bigint,text) from public, anon, authenticated;
 
 
@@ -1851,6 +1861,7 @@ language sql volatile security definer set search_path = '' as $$
 $$;
 revoke all on function public.purge_expired_chat() from public, anon, authenticated;
 select cron.schedule('chat-expiry','5 seconds','select public.purge_expired_chat()');
+comment on table public.chat_message is 'پیام‌های گفتگو؛ ۱۵ دقیقه نگه داشته می‌شوند';
 -- End chat retention migration
 
 -- Room duels: two passengers share one server-authoritative board.

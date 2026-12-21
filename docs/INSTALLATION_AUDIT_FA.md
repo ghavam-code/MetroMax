@@ -97,7 +97,7 @@
 
 | ردیف | نام جدول |
 |---:|---|
-| 1 | `ALL_Section_IsActive_Subscription_Account` |
+| 1 | `all_section_isactive_subscription_account` |
 | 2 | `Detail_Subscription_Section_Info` |
 | 3 | `admin_role` |
 | 4 | `admin_role_member` |

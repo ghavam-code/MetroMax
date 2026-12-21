@@ -28,12 +28,11 @@ import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.BoardInkSoft
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
-import ir.metromax.ui.wallet.WalletShortcut
 import ir.metromax.util.format.persianDigits
 
 /** Group identity and private shortcuts above navigation, with a separate target for unread messages. */
 @Composable
-internal fun MenuHeader(profile: Profile, unread: Int, open: Boolean, select: (Section) -> Unit) {
+internal fun MenuHeader(profile: Profile, unread: Int, select: (Section) -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(BoardInkSoft, BoardBg)))
             .routePattern(BoardAccent).padding(horizontal = 16.dp, vertical = 12.dp)
@@ -77,10 +76,6 @@ internal fun MenuHeader(profile: Profile, unread: Int, open: Boolean, select: (S
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = OnBoardMuted)
         }
-        WalletShortcut(
-            onOpen = { select(sectionOf(SectionKeys.WALLET)) },
-            compact = true, active = open && profile.verified
-        )
     }
 }
 

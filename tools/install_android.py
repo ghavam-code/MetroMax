@@ -142,6 +142,19 @@ def main():
                 if f"versionName={version}" not in installed.split() or f"versionCode={code}" not in installed.split():
                     raise ValueError(f"Installed version could not be verified for {package}.")
                 print(f"{package}: {version} ({code}) verified on {serial}", flush=True)
+                if not args.release:
+                    # Avoid first-use compilation stalls on development phones that support ART.
+                    try:
+                        result = subprocess.run(
+                            [adb, "-s", serial, "shell", "cmd", "package", "compile", "-m", "speed", "-f", package],
+                            capture_output=True, text=True, timeout=90,
+                        )
+                        if result.returncode or "Success" not in result.stdout.split():
+                            print(f"{package}: ART precompilation unavailable. Installation verified.")
+                        else:
+                            print(f"{package}: ART precompiled.")
+                    except (OSError, subprocess.TimeoutExpired) as error:
+                        print(f"{package}: ART precompilation skipped ({type(error).__name__}).")
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Build or installation failed: {error}\n")
 

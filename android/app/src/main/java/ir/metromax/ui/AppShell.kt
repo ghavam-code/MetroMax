@@ -227,20 +227,18 @@ private fun MainUi(vm: MainViewModel) {
                 access,
                 theme,
                 themeReveal.choose,
-                drawerOpen = drawer.isOpen
             ) { s ->
-                if (s.key == SectionKeys.SHOPS) {
-                    nav.openShopId = null
-                    nav.shopsStation = null
-                }
-                scope.launch { drawer.close() }
-                if (s.key != section.key) {
-                    scope.launch {
-                        // Let the drawer start moving before composing a heavy destination.
-                        withFrameNanos { }
-                        withFrameNanos { }
-                        nav.go(s.key)
+                scope.launch {
+                    // A selection goes straight to the destination; back and swipe still animate.
+                    drawer.snapTo(DrawerValue.Closed)
+                    // Present the closed drawer before the first layout of a heavy list.
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    if (s.key == SectionKeys.SHOPS) {
+                        nav.openShopId = null
+                        nav.shopsStation = null
                     }
+                    if (nav.current == section.key) nav.go(s.key)
                 }
             }
         },
@@ -280,16 +278,14 @@ private fun MainUi(vm: MainViewModel) {
                 }
                 LaunchedEffect(entrance) {
                     firstScreen = false
-                    if (entrance.value < 1f) entrance.animateTo(1f, tween(320))
+                    if (entrance.value < 1f) entrance.animateTo(1f, tween(150))
                 }
                 Box(Modifier
                     .weight(1f)
                     .graphicsLayer {
                         val remaining = 1f - entrance.value
-                        alpha = 1f - 0.85f * remaining
-                        translationX = size.width * 0.10f * remaining
-                        scaleX = 1f - 0.025f * remaining
-                        scaleY = scaleX
+                        alpha = 1f - 0.25f * remaining
+                        translationX = 10.dp.toPx() * remaining
                     }) {
                     // Below the section's minimum role it shows what it needs instead of its content.
                     if (settings.deviceLock && !unlocked && section.key in LOCKED_SECTIONS) DeviceLockedPage {

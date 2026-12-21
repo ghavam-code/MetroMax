@@ -169,20 +169,20 @@ def check(cur) -> list[str]:
             subject bigint := (select user_id from public.app_user where device_id = 'test-device-free' order by user_id desc limit 1);
             expected boolean;
         begin
-            update public."ALL_Section_IsActive_Subscription_Account"
+            update public.all_section_isactive_subscription_account
                 set is_active = true, subscription = 'free', account = 'NotVerify'
                 where section_key in ('ChatGame','GamesView');
             foreach plan_kind in array array['free', 'pro'] loop
-                update public."ALL_Section_IsActive_Subscription_Account"
+                update public.all_section_isactive_subscription_account
                     set subscription = plan_kind where section_key = 'Game';
                 for required in 0..3 loop
-                    update public."ALL_Section_IsActive_Subscription_Account"
+                    update public.all_section_isactive_subscription_account
                         set account = case when required = 0 then 'NotVerify' else 'Verify_' || required end
                         where section_key = 'Game';
                     for actual in 0..3 loop
                         update public.app_user set kyc_level = actual where user_id = subject;
                         for enabled in 0..1 loop
-                            update public."ALL_Section_IsActive_Subscription_Account"
+                            update public.all_section_isactive_subscription_account
                                 set is_active = (enabled = 1) where section_key = 'Game';
                             for skipping in 0..1 loop
                                 update public.base_setting set int_value = skipping where name = 'Skipping_pro_and_enable_pro_for_all';
@@ -198,12 +198,12 @@ def check(cur) -> list[str]:
             end loop;
         end $matrix$""")
     # A stale legacy value must not grant access when the canonical parent is disabled.
-    cur.execute("""update public."ALL_Section_IsActive_Subscription_Account"
+    cur.execute("""update public.all_section_isactive_subscription_account
                    set is_active=false where section_key='GamesView'""")
     cur.execute("update public.base_setting set int_value=1 where name='IsActive_GamesView'")
     ok("a disabled parent overrides stale legacy flags", not call("select public.feature_allowed(%s,'Game')", lone["user_id"]))
     ok("a missing policy denies access", not call("select public.feature_allowed(%s,'MissingPolicy')", lone["user_id"]))
-    cur.execute("""update public."ALL_Section_IsActive_Subscription_Account"
+    cur.execute("""update public.all_section_isactive_subscription_account
                    set is_active=true, subscription='free', account='NotVerify' where section_key='Trip'""")
     cur.execute("""update public.base_setting set name='test_hidden_' || name
                    where name in ('IsActive_Trip','Subscription_Trip','Account_Trip')""")
@@ -325,7 +325,7 @@ def check(cur) -> list[str]:
     cur.execute("reset role")
     cur.execute("update public.app_user set kyc_level = 1, invite_code = 'TESTA1' where user_id = %s", (a["user_id"],))
     cur.execute("update public.app_user set kyc_level = 1 where user_id in (%s, %s)", (b["user_id"], same_phone["user_id"]))
-    cur.execute("""update public."ALL_Section_IsActive_Subscription_Account"
+    cur.execute("""update public.all_section_isactive_subscription_account
                    set is_active = true where section_key = 'WalletPay'""")
     cur.execute("set local role anon")
     fresh = call("select public.app_register(%s, 95)", "test-device-aaaa")
