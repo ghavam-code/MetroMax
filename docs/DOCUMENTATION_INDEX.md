@@ -10,6 +10,7 @@
 | [CLAUDE.md](../CLAUDE.md) | دستور لازم‌الاجرا | 2026-12-14 | قواعد مالک، معماری و تصمیم‌های محصول |
 | [README.md](../README.md) | راهنمای جاری | 2026-11-25 | دروازهٔ مخزن و سابقهٔ روش‌های گردآوری |
 | [docs/ANDROID_INSTALL.md](ANDROID_INSTALL.md) | راهنمای جاری | 2026-12-12 | انتخاب دستگاه و بررسی نصب مجاز |
+| [docs/ANDROID_LOCALIZATION.md](ANDROID_LOCALIZATION.md) | راهنمای جاری | 2026-12-22 | زبان فارسی و انگلیسی رابط اندروید |
 | [docs/CODEX_PROMPT.md](CODEX_PROMPT.md) | الگوی تاریخی | 2026-11-29 | نمونهٔ درخواست است. قواعد AGENTS و دستور مالک بر آن مقدم‌اند. |
 | [docs/DATABASE_DESIGN.md](DATABASE_DESIGN.md) | مرجع فنی مصوب | 2026-12-13 | طرح دادهٔ v2 و سطوح دسترسی. برای وضعیت اجرا، کد و مهاجرت را بررسی کنید. |
 | [docs/DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md) | راهنمای جاری | 2026-12-14 | فرمان‌های مرجع ساخت، امضا و چهار گونهٔ خروجی |

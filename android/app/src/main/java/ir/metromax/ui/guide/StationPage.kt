@@ -51,6 +51,8 @@ import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
+import ir.metromax.data.settings.shownSecondary
 
 @Composable
 internal fun StationPage(
@@ -94,15 +96,17 @@ internal fun StationPage(
                     }
                     Column(Modifier.padding(start = 10.dp)) {
                         Text(
-                            station.nameFa,
+                            station.shown(),
                             style = MaterialTheme.typography.headlineLarge,
                             color = OnBoard
                         )
-                        Text(
-                            station.nameEn,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnBoardMuted
-                        )
+                        station.shownSecondary()?.let { other ->
+                            Text(
+                                other,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = OnBoardMuted
+                            )
+                        }
                         Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             LineBadges(lines, 28)
@@ -110,8 +114,8 @@ internal fun StationPage(
                             Text(
                                 if (lines.size > 1) stringResource(
                                     R.string.guide_interchange,
-                                    lines.joinToString(" و ") { it.nameFa })
-                                else lines.firstOrNull()?.nameFa.orEmpty(),
+                                    lines.joinToString(stringResource(R.string.guide_line_join)) { it.shown() })
+                                else lines.firstOrNull()?.shown().orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium, color = OnBoard,
                             )
                         }

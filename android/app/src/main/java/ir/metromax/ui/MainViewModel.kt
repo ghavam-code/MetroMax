@@ -13,6 +13,7 @@ import ir.metromax.data.journal.RecordingFiles
 import ir.metromax.data.settings.AppSettings
 import ir.metromax.engine.Trip
 import ir.metromax.engine.TripLeg
+import ir.metromax.model.AppLanguage
 import ir.metromax.model.City
 import ir.metromax.planner.FavouriteTrip
 import ir.metromax.planner.FavouriteTrips
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import ir.metromax.data.settings.shown
 
 /** One-off results the UI reacts to (snackbar, share sheet). */
 sealed interface UiEvent {
@@ -87,8 +89,26 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val showIntro: StateFlow<Boolean?> = container.settings.settings.map { !it.introDone }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /**
+     * Whether the fresh-install language page is to be shown. Null until [SettingsRepository.migrate]
+     * has finished, so a previous install is not flashed the page.
+     */
+    val showLanguage: StateFlow<Boolean?> = kotlinx.coroutines.flow.combine(
+        container.settings.settings,
+        container.settings.migrated,
+    ) { s, ready -> if (!ready) null else !s.languageConfirmed }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     fun finishIntro() {
         viewModelScope.launch { container.settings.update { it.copy(introDone = true) } }
+    }
+
+    /** Stores the confirmed language, then [after] (usually recreate) so resources and direction match. */
+    fun setLanguage(language: AppLanguage, after: () -> Unit = {}) {
+        viewModelScope.launch {
+            container.settings.setLanguage(language)
+            after()
+        }
     }
 
     /** Timetable calculations for screens that are not tracking (trip preview, tapped station). */
@@ -305,7 +325,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                 tripSession.tripPlaces.update {
                     it.copy(
                         origin = Place(
-                            station.nameFa,
+                            station.shown(),
                             station.lat ?: 0.0,
                             station.lon ?: 0.0,
                             station.id
@@ -349,8 +369,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                     appVersion = appVersion,
                     referenceDataVersion = reference.value?.dataVersion,
                     activeSessionId = tracking.value.sessionId,
-                    stationName = { id -> reference.value?.network?.stationById?.get(id)?.nameFa },
-                    lineName = { id -> reference.value?.network?.lineById?.get(id)?.nameFa },
+                    stationName = { id -> reference.value?.network?.stationById?.get(id)?.shown() },
+                    lineName = { id -> reference.value?.network?.lineById?.get(id)?.shown() },
                 )
                 // Nothing new to write (the automatic export after a stop already did): share the latest recording instead.
                 val toShare = file ?: RecordingFiles(getApplication()).list().firstOrNull()?.file

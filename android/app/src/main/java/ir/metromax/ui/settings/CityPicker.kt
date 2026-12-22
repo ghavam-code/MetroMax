@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.model.City
+import ir.metromax.data.settings.shown
 import ir.metromax.ui.components.ChoiceChip
 import ir.metromax.ui.components.SectionCard
 
@@ -37,7 +38,7 @@ internal fun CityPicker(current: City, rideOn: Boolean, onChoose: (City) -> Unit
                 ChoiceChip(
                     selected = city == current,
                     onClick = { if (city != current) asked = city.id },
-                    label = city.nameFa
+                    label = city.shown()
                 )
             }
         }
@@ -58,7 +59,7 @@ internal fun CityPicker(current: City, rideOn: Boolean, onChoose: (City) -> Unit
                 Text(
                     stringResource(
                         if (rideOn) R.string.settings_city_ride_title else R.string.settings_city_confirm_title,
-                        city.nameFa
+                        city.shown()
                     )
                 )
             },
@@ -66,7 +67,7 @@ internal fun CityPicker(current: City, rideOn: Boolean, onChoose: (City) -> Unit
                 Text(
                     stringResource(
                         if (rideOn) R.string.settings_city_ride else R.string.settings_city_confirm,
-                        city.nameFa
+                        city.shown()
                     )
                 )
             },

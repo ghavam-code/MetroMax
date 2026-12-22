@@ -1,5 +1,6 @@
 package ir.metromax.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,6 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.model.AppLanguage
 import ir.metromax.model.TransitMode
 import ir.metromax.notify.AlarmScreenArgs
 import ir.metromax.ui.theme.MetroTheme
@@ -33,11 +36,17 @@ class AlarmActivity : ComponentActivity() {
     private var test by mutableStateOf(false)
     private var testStationId: Int? = null
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         read(intent)
         setContent {
-            MetroTheme {
+            MetroTheme(language = AppLanguage.of(
+                vm.settings.collectAsStateWithLifecycle().value.language
+            )) {
                 val server by vm.serverSettings.collectAsStateWithLifecycle()
                 if (server.requiresUpdate()) {
                     ExpiredScreen(outdated = true)

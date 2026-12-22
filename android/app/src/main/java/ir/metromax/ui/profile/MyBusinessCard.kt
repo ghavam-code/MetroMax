@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
+import ir.metromax.data.settings.shown
 import ir.metromax.data.shops.CommerceCities
 import ir.metromax.data.shops.ShopDiscount
 import ir.metromax.data.shops.ShopEntity
@@ -82,7 +83,7 @@ fun MyBusinessCard(vm: CommerceViewModel, onOpenShop: (Long) -> Unit) {
     if (s != null) SectionCard(stringResource(R.string.mybiz_shop)) {
         SellerTitle(s.name, s.ownerName, s.ownerVerified, s.removed)
         Text(
-            catalog?.stationName(s.stationId)
+            catalog?.network?.stationById?.get(s.stationId)?.shown()
                 .orEmpty() + if (s.location.isNotBlank()) " • ${s.location}" else "",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant

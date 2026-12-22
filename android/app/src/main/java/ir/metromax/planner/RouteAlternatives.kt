@@ -1,5 +1,6 @@
 package ir.metromax.planner
 
+import ir.metromax.model.AppLanguage
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
 import ir.metromax.schedule.LineTiming
@@ -8,8 +9,9 @@ import ir.metromax.schedule.LineTiming
 class RouteAlternatives(
     private val network: MetroNetwork,
     times: Map<String, LineTiming>,
+    language: AppLanguage = AppLanguage.Default,
 ) {
-    private val planner = TripPlanner(network, times)
+    private val planner = TripPlanner(network, times, language = language)
 
     /** For a station on the other network, include the walk from its actual location. */
     private fun endpoint(place: Place, mode: TransitMode): Place {

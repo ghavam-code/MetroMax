@@ -8,6 +8,7 @@
     <string name="guide_stations">ایستگاه‌ها • %1$s</string>
     <string name="guide_station_of">ایستگاه %1$s</string>
     <string name="guide_interchange">ایستگاه تقاطع: %1$s</string>
+    <string name="guide_line_join"> و </string>
     <string name="guide_route_here">مسیر تا اینجا</string>
     <string name="guide_shops">فروشگاه‌ها (%1$s)</string>
     <string name="guide_places">جاهای دیدنی نزدیک • %1$s</string>

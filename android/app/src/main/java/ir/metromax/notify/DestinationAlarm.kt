@@ -11,12 +11,14 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import ir.metromax.R
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.AppSettings
 import ir.metromax.model.MetroNetwork
 import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.tracking.alarm.AlarmSpec
 import ir.metromax.tracking.contract.TrackingActions
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 /**
  * The player of every alarm (destination, line change, wrong way - see tracking/alarm/AlarmSpec): sound, vibration,
@@ -25,11 +27,12 @@ import ir.metromax.util.format.persianDigits
  * The alarm sound uses the alarm stream so it plays even when the ringer is silent.
  */
 class DestinationAlarm(
-    private val context: Context,
+    private val raw: Context,
     private val speaker: Speaker? = null,
     /** The alarm went quiet; [gaveUp] = nobody answered within the ceiling. */
     private val onStopped: (gaveUp: Boolean) -> Unit = {},
 ) {
+    private val context: Context get() = AppLocale.localized(raw)
     private val handler = Handler(Looper.getMainLooper())
     private var ringtone: Ringtone? = null
     private val volume = AppVolume(context)
@@ -38,7 +41,7 @@ class DestinationAlarm(
         private set
 
     fun preAlarm(network: MetroNetwork, destinationId: Int, stopsLeft: Int, settings: AppSettings) {
-        val dest = network.stationById[destinationId]?.nameFa ?: return
+        val dest = network.stationById[destinationId]?.shown() ?: return
         // Said plainly: a pre-alarm right at the stop before the destination was taken for the
         // arrival itself and the user got off one station early (Ahang, Nov 2026).
         val text = if (stopsLeft == 1) context.getString(R.string.prealarm_text_one, dest)

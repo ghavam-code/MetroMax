@@ -28,11 +28,12 @@ import ir.metromax.ui.components.LineBadge
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.util.format.persianDigits
 import kotlin.math.abs
+import ir.metromax.data.settings.shown
 
 private fun clock(s: Int) = persianDigits(TehranClock.hhmm(s))
 
 private fun MetroNetwork.routeName(routeId: String?) =
-    routes.firstOrNull { it.id == routeId }?.nameFa.orEmpty()
+    routes.firstOrNull { it.id == routeId }?.shown().orEmpty()
 
 /** "Your train": which scheduled train, its delay, the next stops and the trip's arrival. */
 @Composable
@@ -68,7 +69,7 @@ fun ScheduleCard(info: ScheduleInfo, network: MetroNetwork, destinationId: Int?)
                 info.nextStops.forEach { (station, t) ->
                     Row {
                         Text(
-                            network.stationById[station]?.nameFa.orEmpty(),
+                            network.stationById[station]?.shown().orEmpty(),
                             Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -108,8 +109,8 @@ fun JourneyLines(
         )
         return
     }
-    val dest = destinationId?.let { network.stationById[it]?.nameFa }
-        ?: network.stationById[journey.legs.last().toStation]?.nameFa
+    val dest = destinationId?.let { network.stationById[it]?.shown() }
+        ?: network.stationById[journey.legs.last().toStation]?.shown()
     journey.arriveS?.let {
         Text(
             stringResource(R.string.sched_eta_dest, dest.orEmpty(), clock(it)),
@@ -118,23 +119,23 @@ fun JourneyLines(
     }
     journey.legs.forEachIndexed { i, leg ->
         val line = network.lineById[leg.lineId]
-        val from = network.stationById[leg.fromStation]?.nameFa.orEmpty()
+        val from = network.stationById[leg.fromStation]?.shown().orEmpty()
         if (leg.onBoard && onBoardKnown) return@forEachIndexed
         if (leg.departS != null && leg.arriveS != null) {
             val text = if (i == 0 && !leg.onBoard) {
                 stringResource(
                     R.string.sched_leg,
-                    line?.nameFa.orEmpty() + " " + network.routeName(leg.routeId),
+                    line?.shown().orEmpty() + " " + network.routeName(leg.routeId),
                     clock(leg.departS),
                     clock(leg.arriveS),
                     from,
-                    network.stationById[leg.toStation]?.nameFa.orEmpty()
+                    network.stationById[leg.toStation]?.shown().orEmpty()
                 )
             } else {
                 stringResource(
                     R.string.sched_transfer,
                     from,
-                    line?.nameFa.orEmpty() + " " + network.routeName(leg.routeId),
+                    line?.shown().orEmpty() + " " + network.routeName(leg.routeId),
                     clock(leg.departS),
                     persianDigits(((leg.waitS ?: 0) + 59) / 60)
                 )

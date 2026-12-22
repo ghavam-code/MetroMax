@@ -3,6 +3,7 @@ package ir.metromax.profile
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import ir.metromax.R
+import ir.metromax.data.settings.shownTitle
 import ir.metromax.inbox.InboxCenter
 import ir.metromax.inbox.InboxKind
 import ir.metromax.notify.Notifications
@@ -42,18 +43,19 @@ class RankWatch(private val context: Context, private val inbox: InboxCenter) {
             editor.apply(); return null
         }
         editor.putInt(KEY_CELEBRATE, rank.level).apply()
-        val title = context.getString(R.string.rank_up_title)
-        val text = context.getString(
+        val strings = ir.metromax.data.settings.AppLocale.localized(context)
+        val title = strings.getString(R.string.rank_up_title)
+        val text = strings.getString(
             R.string.rank_up_text,
-            rank.title,
+            rank.shownTitle(),
             persianDigits(rank.level),
-            rank.tier.title
+            rank.tier.shownTitle()
         )
         inbox.add("rank_${rank.level}", InboxKind.INFO, title, text)
         Notifications.post(
-            context, Notifications.ID_RANK,
+            strings, Notifications.ID_RANK,
             Notifications.builder(
-                context,
+                strings,
                 Notifications.CHANNEL_NEWS,
                 title,
                 text,

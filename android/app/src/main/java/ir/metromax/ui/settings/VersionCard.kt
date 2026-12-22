@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.metromax.BuildExpiry
 import ir.metromax.R
+import ir.metromax.data.settings.uiLabel
 import ir.metromax.schedule.JalaliDate
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.profile.ProBadge
@@ -72,7 +73,7 @@ internal fun VersionCard(version: String) {
         Text(
             stringResource(
                 R.string.settings_trial_until,
-                persianDigits(JalaliDate.of(end).label())
+                persianDigits(JalaliDate.of(end).uiLabel())
             ),
             style = MaterialTheme.typography.bodyMedium
         )

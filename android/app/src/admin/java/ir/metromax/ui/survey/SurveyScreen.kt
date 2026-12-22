@@ -53,6 +53,7 @@ import ir.metromax.ui.components.permissions.rememberPermissionGate
 import ir.metromax.ui.theme.StopRed
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 @Composable
 fun SurveyScreen(vm: MainViewModel) {
@@ -136,7 +137,7 @@ fun SurveyScreen(vm: MainViewModel) {
                         Text(
                             stringResource(
                                 R.string.survey_last_mark,
-                                it.nameFa
+                                it.shown()
                             )
                         )
                     }
@@ -161,11 +162,11 @@ fun SurveyScreen(vm: MainViewModel) {
                     network.terminiOf(line.id)?.let { (a, b) ->
                         resources.getString(
                             R.string.line_with_termini,
-                            line.nameFa,
-                            a.nameFa,
-                            b.nameFa
+                            line.shown(),
+                            a.shown(),
+                            b.shown()
                         )
-                    } ?: line.nameFa
+                    } ?: line.shown()
                 },
                 onSelect = { lineId = it.id; routeId = null; stationId = null },
                 leading = { LineBadge(it, 22) },
@@ -182,7 +183,7 @@ fun SurveyScreen(vm: MainViewModel) {
                     label = stringResource(R.string.survey_direction),
                     options = routes,
                     selected = route,
-                    optionText = { it.nameFa },
+                    optionText = { it.shown() },
                     // The direction's first station is shown at once.
                     onSelect = { routeId = it.id; stationId = it.stopIds.firstOrNull() },
                 )
@@ -194,8 +195,8 @@ fun SurveyScreen(vm: MainViewModel) {
         val stationIds = route?.stopIds.orEmpty()
         val index = stationIds.indexOf(stationId)
         val color = lineId?.let { network.lineById[it] }?.let { lineColor(it.color) }
-        val previousName = stationIds.getOrNull(index - 1)?.let { network.stationById[it]?.nameFa }
-        val nextName = stationIds.getOrNull(index + 1)?.let { network.stationById[it]?.nameFa }
+        val previousName = stationIds.getOrNull(index - 1)?.let { network.stationById[it]?.shown() }
+        val nextName = stationIds.getOrNull(index + 1)?.let { network.stationById[it]?.shown() }
         Card(
             Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
@@ -214,7 +215,7 @@ fun SurveyScreen(vm: MainViewModel) {
                     previousName?.let { Neighbour(stringResource(R.string.survey_previous), it) }
                 }
                 Text(
-                    station?.nameFa ?: stringResource(R.string.survey_select_station),
+                    station?.shown() ?: stringResource(R.string.survey_select_station),
                     modifier = Modifier
                         .weight(1f)
                         .padding(top = 10.dp)
@@ -244,7 +245,7 @@ fun SurveyScreen(vm: MainViewModel) {
         ) {
             Icon(Icons.Default.Place, null); Spacer(Modifier.width(8.dp))
             Text(
-                stringResource(R.string.survey_mark, station?.nameFa.orEmpty()),
+                stringResource(R.string.survey_mark, station?.shown().orEmpty()),
                 style = MaterialTheme.typography.titleMedium
             )
         }

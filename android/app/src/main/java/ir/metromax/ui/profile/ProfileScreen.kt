@@ -44,6 +44,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.metromax.R
+import ir.metromax.data.settings.shownTitle
 import ir.metromax.profile.Avatars
 import ir.metromax.profile.Profile
 import ir.metromax.profile.RankProgress
@@ -185,7 +186,7 @@ internal fun ProfileHeader(profile: Profile, progress: RankProgress, chooseAvata
                 horizontalArrangement = Arrangement.SpaceBetween,
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                Text(progress.rank.title, Modifier.padding(end = 8.dp),
+                Text(progress.rank.shownTitle(), Modifier.padding(end = 8.dp),
                     style = MaterialTheme.typography.titleSmall, color = OnBoard)
                 Text(
                     stringResource(R.string.rank_level_points, persianDigits(progress.rank.level),

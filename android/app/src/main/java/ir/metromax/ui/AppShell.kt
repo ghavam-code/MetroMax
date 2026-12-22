@@ -1,6 +1,7 @@
 package ir.metromax.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -49,6 +50,7 @@ import ir.metromax.ui.components.LocalReducedMotion
 import ir.metromax.ui.components.permissions.rememberLocationSwitch
 import ir.metromax.ui.components.rememberDeviceAuth
 import ir.metromax.ui.intro.IntroScreen
+import ir.metromax.ui.intro.LanguageScreen
 import ir.metromax.ui.settings.UpdateCard
 import ir.metromax.ui.settings.shareExport
 import ir.metromax.ui.theme.BoardAccent
@@ -60,6 +62,7 @@ import ir.metromax.util.Access
 import ir.metromax.util.format.persianDigits
 import ir.metromax.util.openSafely
 import kotlinx.coroutines.launch
+import ir.metromax.data.settings.shown
 
 /**
  * The first start opens on the welcome (city, then the accesses one by one: ui/intro). An update from a version
@@ -68,7 +71,9 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun MetroAppUi(vm: MainViewModel) {
     val showIntro by vm.showIntro.collectAsStateWithLifecycle()
+    val showLanguage by vm.showLanguage.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
     val server by vm.serverSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     if (server.requiresUpdate(includeVersionCode = true)) {
@@ -113,7 +118,10 @@ internal fun MetroAppUi(vm: MainViewModel) {
         updated && Access.entries.filter { it.essential }.all { it.granted(context) }
     }
     when {
-        showIntro == null -> Unit                     // settings not read yet: a blank frame, not a flash of the wrong screen
+        showIntro == null || showLanguage == null -> Unit  // settings not read yet: a blank frame, not a flash of the wrong screen
+        showLanguage == true -> LanguageScreen { language ->
+            vm.setLanguage(language) { activity?.recreate() }
+        }
         // The server no longer accepts this version: only the update is offered.
         showIntro == true && alreadySetUp -> LaunchedEffect(Unit) { vm.finishIntro() }
         showIntro == true -> IntroScreen(City.of(settings.city), vm::setCity, vm::finishIntro)
@@ -246,7 +254,7 @@ private fun MainUi(vm: MainViewModel) {
         Scaffold(
             topBar = {
                 val here = tracking.estimate.stationId?.takeIf { offlineCity == null }
-                    ?.let { reference?.network?.stationById?.get(it)?.nameFa }
+                    ?.let { reference?.network?.stationById?.get(it)?.shown() }
                 BrandBar(
                     section,
                     running = tracking.trackingOn && offlineCity == null,

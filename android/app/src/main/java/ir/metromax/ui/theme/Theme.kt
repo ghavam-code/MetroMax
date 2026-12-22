@@ -21,7 +21,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.metromax.R
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.ThemeMode
+import ir.metromax.model.AppLanguage
 
 /*
  * Design: metro signage. Ocean blue and signal yellow (the app icon), line colours for the
@@ -74,6 +76,9 @@ private val LightBoard = BoardColors(
 )
 
 val LocalBoard = staticCompositionLocalOf { DarkBoard }
+
+/** Confirmed UI language; Persian until the passenger chooses otherwise. */
+val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.Default }
 
 val BoardBg: Color @Composable @ReadOnlyComposable get() = LocalBoard.current.bg
 val BoardInkSoft: Color @Composable @ReadOnlyComposable get() = LocalBoard.current.soft
@@ -194,11 +199,15 @@ private val MetroShapes = Shapes(
 )
 
 /**
- * Material 3 theme; always right-to-left because the UI is Persian, whatever the phone locale.
- * Light or dark follows the phone unless the user picked one in the settings.
+ * Material 3 theme. Layout direction follows the confirmed app language, not the phone locale.
+ * Light or dark follows the phone unless the user picked one in the menu.
  */
 @Composable
-fun MetroTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
+fun MetroTheme(
+    mode: ThemeMode = ThemeMode.SYSTEM,
+    language: AppLanguage = AppLocale.current,
+    content: @Composable () -> Unit
+) {
     val dark = when (mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
@@ -210,8 +219,9 @@ fun MetroTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Un
         shapes = MetroShapes,
     ) {
         CompositionLocalProvider(
-            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalLayoutDirection provides if (language.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             LocalBoard provides if (dark) DarkBoard else LightBoard,
+            LocalAppLanguage provides language,
             content = content,
         )
     }

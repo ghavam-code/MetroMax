@@ -27,6 +27,7 @@ import ir.metromax.history.TravelAnalytics
 import ir.metromax.history.TravelStats
 import ir.metromax.history.TrendPoint
 import ir.metromax.model.Line
+import ir.metromax.data.settings.uiLabel
 import ir.metromax.schedule.JalaliDate
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.theme.BoardBg
@@ -36,6 +37,7 @@ import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
 import kotlin.math.roundToInt
+import ir.metromax.data.settings.shown
 
 /** The period's headline: how many trips, against the period before, and the main numbers. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -107,7 +109,8 @@ internal fun TrendCard(trend: List<TrendPoint>) {
         // A month's days are named by their number (the month is known) and only days with a trip are counted aloud.
         val days = trend.firstOrNull()?.day != null
         ColumnChart(trend.map { p ->
-            val month = JalaliDate.MONTHS[p.month - 1]
+            val month = if (ir.metromax.data.settings.AppLocale.current == ir.metromax.model.AppLanguage.ENGLISH)
+                JalaliDate.MONTHS_EN[p.month - 1] else JalaliDate.MONTHS[p.month - 1]
             if (p.day != null) ChartColumn(
                 p.trips,
                 persianDigits(p.day),
@@ -156,7 +159,7 @@ internal fun LinesCard(s: TravelStats, line: (String) -> Line?) {
         rows.forEach { (l, count) ->
             val share = (count * 100f / total).roundToInt()
             BarRow(
-                l.nameFa,
+                l.shown(),
                 stringResource(R.string.travel_share, persianDigits(count), persianDigits(share)),
                 count.toFloat() / most,
                 lineColor(l.color)
@@ -242,7 +245,7 @@ internal fun RecentCard(rides: List<Ride>, name: (Int) -> String?) {
                 Text(
                     stringResource(
                         R.string.travel_recent_detail,
-                        persianDigits(TravelAnalytics.dateOf(ride.startedAt).label()),
+                        persianDigits(TravelAnalytics.dateOf(ride.startedAt).uiLabel()),
                         persianDigits(ride.visits.size),
                         durationText(ride.durationMs / 60_000)
                     ),

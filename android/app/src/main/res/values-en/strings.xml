@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_live">Live station</string>
+    <string name="channel_live_desc">Shows the current station while searching</string>
+    <string name="channel_arrival">Station arrival</string>
+    <string name="channel_arrival_desc">A short message when you reach each station</string>
+    <string name="channel_alarm">Destination alarm</string>
+    <string name="channel_warning">Warnings</string>
+    <string name="channel_warning_desc">Wrong direction, location switched off, and scan pause</string>
+    <string name="channel_alarm_desc">Warning when approaching and reaching the destination station</string>
+    <string name="action_stop_tracking">Stop</string>
+    <string name="action_stop_alarm">Stop alarm</string>
+    <string name="tab_live">Live</string>
+    <string name="tab_trip">Trip</string>
+    <string name="tab_survey">Record data</string>
+    <string name="tab_settings">Settings</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="no_cell_data_banner">Automatic station announcements are not ready in this city yet and will fill in over time. The map, stations and routing are available now.</string>
+    <string name="tab_chat">Chat and games</string>
+    <string name="tab_guide">Station guide</string>
+    <string name="tab_shops">Metro shops</string>
+    <string name="menu_open">Menu</string>
+    <string name="menu_tagline">Your smart metro companion</string>
+    <string name="menu_live_map">Live map</string>
+    <string name="menu_group_ride">Trip</string>
+    <string name="menu_group_city">City and stations</string>
+    <string name="menu_group_people">Passengers</string>
+    <string name="menu_group_app">App</string>
+    <string name="tab_profile">Profile</string>
+    <string name="tab_competition">Champions</string>
+    <string name="tab_admin">Admin</string>
+    <string name="tab_feedback">Feedback</string>
+    <string name="tab_wallet">Wallet</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
+    <string name="tab_missions">Missions and discoveries</string>
+    <string name="tab_inbox">Notifications</string>
+    <string name="channel_news">App news</string>
+    <string name="channel_news_desc">A new champions rank and other news</string>
+    <string name="list_and_join">" and "</string>
+    <string name="list_comma_join">", "</string>
+    <string name="chat_guest_name">Passenger %1$s</string>
+    <string name="dev_test_friend">Test friend</string>
+    <string name="coord_pair">%1$s, %2$s</string>
+    <string name="quiz_equals">?</string>
+</resources>

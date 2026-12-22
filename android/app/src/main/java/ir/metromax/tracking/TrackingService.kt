@@ -15,6 +15,7 @@ import ir.metromax.BuildConfig
 import ir.metromax.MetroApp
 import ir.metromax.data.journal.EventType
 import ir.metromax.data.reference.ReferenceData
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.AppSettings
 import ir.metromax.engine.BrtTracker
 import ir.metromax.engine.CallDisruption
@@ -61,6 +62,10 @@ import kotlinx.coroutines.launch
  * (train matching, ETAs), [ScreenEventLog], and the watchers of RideWatchers.kt.
  */
 class TrackingService : LifecycleService(), RideHost {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
 
     private val dependencies by lazy { (application as MetroApp).container.trackingServiceDependencies() }
     private val controller get() = dependencies.controller

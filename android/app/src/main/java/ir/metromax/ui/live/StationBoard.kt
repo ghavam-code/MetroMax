@@ -32,6 +32,7 @@ import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 private val DRAG_DISTANCE = 16.dp
 private val PAIR_WIDTH = 260.dp
@@ -47,9 +48,9 @@ internal fun StationBoard(
 ) {
     val estimate = state.estimate
     val station = estimate.stationId?.let { network.stationById[it] }
-    val current = station?.nameFa ?: stringResource(R.string.live_searching)
-    val next = estimate.nextStationId?.let { network.stationById[it]?.nameFa }
-    val previous = estimate.previousStationId?.let { network.stationById[it]?.nameFa }
+    val current = station?.shown() ?: stringResource(R.string.live_searching)
+    val next = estimate.nextStationId?.let { network.stationById[it]?.shown() }
+    val previous = estimate.previousStationId?.let { network.stationById[it]?.shown() }
     val lines = station?.let { network.linesOf(it.id) }.orEmpty()
     val line = lines.firstOrNull { it.id == estimate.lineId } ?: lines.firstOrNull()
     val stripe = line?.let { lineColor(it.color) } ?: MetroYellow
@@ -154,7 +155,7 @@ private fun StopLabel(name: String, next: Boolean, modifier: Modifier = Modifier
 /** The GPS is near a BRT stop: its name and how far (the pulsing dot of the map). */
 @Composable
 private fun BrtStopLine(state: TrackingState, network: MetroNetwork) {
-    val name = state.brtStopId?.let { network.stationById[it]?.nameFa } ?: return
+    val name = state.brtStopId?.let { network.stationById[it]?.shown() } ?: return
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
         Icon(Icons.Default.DirectionsBus, null, tint = BoardAccent, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))

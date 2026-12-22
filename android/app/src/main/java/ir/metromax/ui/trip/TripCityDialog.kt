@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
 import ir.metromax.model.City
 import ir.metromax.ui.MainViewModel
+import ir.metromax.data.settings.shown
 
 /** Lets the passenger resolve a map mismatch even after leaving the screen where the trip started. */
 @Composable
@@ -35,7 +36,7 @@ internal fun TripCityDialog(vm: MainViewModel, onSwitch: () -> Unit, onTrip: () 
                     City.entries.forEach { city ->
                         TextButton(onClick = { vm.chooseOutsideTripCity(city); onTrip() }) {
                             Text(
-                                city.nameFa
+                                city.shown()
                             )
                         }
                     }
@@ -50,14 +51,14 @@ internal fun TripCityDialog(vm: MainViewModel, onSwitch: () -> Unit, onTrip: () 
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text(stringResource(R.string.trip_city_title, decision.found.nameFa)) },
+        title = { Text(stringResource(R.string.trip_city_title, decision.found.shown())) },
         text = {
             Text(
                 if (decision.from == null) stringResource(
                     R.string.trip_city_manual,
-                    decision.found.nameFa
+                    decision.found.shown()
                 )
-                else stringResource(R.string.trip_city_message, decision.current.nameFa)
+                else stringResource(R.string.trip_city_message, decision.current.shown())
             )
         },
         confirmButton = {

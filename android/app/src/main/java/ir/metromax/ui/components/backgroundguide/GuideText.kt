@@ -48,7 +48,7 @@ internal val OEM_OPTION_DESCRIPTIONS = listOf(
 fun oemBackgroundText(): AnnotatedString {
     val off = stringResource(R.string.oem_word_off)
     val on = stringResource(R.string.oem_word_all_on)
-    val names = OEM_OPTIONS.map { stringResource(it) }.joinToString("، ")
+    val names = OEM_OPTIONS.map { stringResource(it) }.joinToString(stringResource(R.string.list_comma_join))
     return buildAnnotatedString {
         append(stringResource(R.string.oem_text_before))
         withStyle(SpanStyle(color = GuideRed, fontWeight = FontWeight.Bold)) { append(off) }
@@ -61,10 +61,13 @@ fun oemBackgroundText(): AnnotatedString {
 /** Opens the phone's background screen with the steps floating over it (when overlays are allowed). */
 fun openOemWithHint(context: Context, intent: Intent) {
     runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onSuccess {
-        val names = OEM_OPTIONS.joinToString("، ") { context.getString(it) }
+        val localized = ir.metromax.data.settings.AppLocale.localized(context)
+        val names = OEM_OPTIONS.joinToString(localized.getString(R.string.list_comma_join)) {
+            localized.getString(it)
+        }
         OverlayBanner(context.applicationContext).show(
-            context.getString(R.string.oem_hint_title, context.getString(R.string.app_name)),
-            context.getString(R.string.oem_hint_subtitle, names),
+            localized.getString(R.string.oem_hint_title, localized.getString(R.string.app_name)),
+            localized.getString(R.string.oem_hint_subtitle, names),
             emptyList(),
             durationMs = GuideGeometry.HINT_DURATION,
         )

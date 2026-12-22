@@ -39,4 +39,10 @@
     <string name="tab_inbox">اعلان‌ها</string>
     <string name="channel_news">خبرهای برنامه</string>
     <string name="channel_news_desc">رتبهٔ تازه در قهرمانان و خبرهای دیگر</string>
+    <string name="list_and_join">" و "</string>
+    <string name="list_comma_join">"، "</string>
+    <string name="chat_guest_name">مسافر %1$s</string>
+    <string name="dev_test_friend">دوست آزمایشی</string>
+    <string name="coord_pair">%1$s ، %2$s</string>
+    <string name="quiz_equals">؟</string>
 </resources>

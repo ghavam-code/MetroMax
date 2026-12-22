@@ -19,6 +19,7 @@ import ir.metromax.planner.tripLegs
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.components.rememberConfirm
+import ir.metromax.data.settings.shown
 
 /** The ride being followed: where it goes, the stations to come and, for a mixed way, the whole of it. */
 @Composable
@@ -31,7 +32,7 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
     val origin = places.origin
     val destination = places.destination
     val nowS = route.nowS
-    val destinationName = network.stationById[active.destinationId]?.nameFa.orEmpty()
+    val destinationName = network.stationById[active.destinationId]?.shown().orEmpty()
 
     TripHeading(destinationName) { confirmCancel(vm::cancelTrip) }
     if (state.detection?.mode == null && state.transit == TransitMode.BRT && state.trackingOn) {
@@ -42,7 +43,7 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
     if (itinerary != null && itinerary.legs == active.legs) {
         state.estimate.trip?.takeIf { it.plan.size >= 2 }?.let { progress ->
             val end = itinerary.legs[itinerary.active].toId
-            Text(stringResource(R.string.trip_active_segment, network.stationById[end]?.nameFa.orEmpty()))
+            Text(stringResource(R.string.trip_active_segment, network.stationById[end]?.shown().orEmpty()))
             val times = remember(network, progress.plan, state.schedule?.journey, nowS / 15) {
                 JourneyTimes.of(network, progress.plan, state.schedule?.journey, nowS)
             }
@@ -89,7 +90,8 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
                 null, from, destination, selected, nowS / 60
             ) {
                 if (selected == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                    TripPlanner(network, ref.lineTimes).plan(from, destination, nowS)
+                    TripPlanner(network, ref.lineTimes, language = ir.metromax.data.settings.AppLocale.current)
+                        .plan(from, destination, nowS)
                 }
             }
             val way = selected?.way ?: fallback.value

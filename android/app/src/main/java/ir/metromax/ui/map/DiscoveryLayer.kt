@@ -34,6 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import ir.metromax.data.settings.shown
 
 private const val SETTLE_MS = 120L
 private const val MIN_HOP_DP = 92f
@@ -94,7 +95,7 @@ internal fun BoxScope.DiscoveryLayer(
         }
     }
     chips.forEach { chip ->
-        val name = network.stationById[chip.id]?.nameFa ?: return@forEach
+        val name = network.stationById[chip.id]?.shown() ?: return@forEach
         val description = stringResource(R.string.map_discover_station, name)
         val width = with(density) { (chip.box.right - chip.box.left).toDp() }
         key(chip.id) {
@@ -200,7 +201,7 @@ private fun StationDiscoveries(
         ) {
             item {
                 Text(
-                    stringResource(R.string.map_discover_station, station.nameFa),
+                    stringResource(R.string.map_discover_station, station.shown()),
                     style = MaterialTheme.typography.titleLarge
                 )
             }

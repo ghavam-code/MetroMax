@@ -7,17 +7,20 @@ import android.media.RingtoneManager
 import android.net.Uri
 import androidx.core.app.NotificationManagerCompat
 import ir.metromax.R
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.AppSettings
 import ir.metromax.model.MetroNetwork
 import ir.metromax.tracking.contract.TrackingActions
 import ir.metromax.util.Permissions
+import ir.metromax.data.settings.shown
 
 /** The "pop-up" shown each time a station is reached: heads-up, vibration, optional overlay. */
 class ArrivalAlerts(
-    private val context: Context,
+    private val raw: Context,
     private val overlay: OverlayBanner,
     private val speaker: Speaker
 ) {
+    private val context: Context get() = AppLocale.localized(raw)
 
     /** @param ask also ask "is this right?" with Yes/No buttons on the notification. */
     fun onArrived(
@@ -35,12 +38,12 @@ class ArrivalAlerts(
             line?.let {
                 context.getString(
                     R.string.feedback_question_line,
-                    station.nameFa,
-                    it.nameFa
+                    station.shown(),
+                    it.shown()
                 )
             }
-                ?: context.getString(R.string.feedback_question, station.nameFa)
-        } else context.getString(R.string.arrival_title, station.nameFa)
+                ?: context.getString(R.string.feedback_question, station.shown())
+        } else context.getString(R.string.arrival_title, station.shown())
             .let { if (bus) context.getString(R.string.arrival_title_brt, it) else it }
         // Only the station reached is shown; the next station is not (a transfer instruction still is, when there is one).
         val text = instruction.orEmpty()
@@ -83,7 +86,7 @@ class ArrivalAlerts(
         // vibration off, nothing may appear at each station). The station's name is the big line.
         if (settings.arrivalHeadsUp) {
             overlay.show(
-                station.nameFa,
+                station.shown(),
                 text.ifEmpty { null },
                 lineColors(network, stationId),
                 titleSp = ARRIVAL_TITLE_SP,
@@ -99,7 +102,7 @@ class ArrivalAlerts(
      */
     fun onNear(network: MetroNetwork, stationId: Int, settings: AppSettings, getOff: Boolean) {
         val station = network.stationById[stationId] ?: return
-        val title = context.getString(R.string.near_title, station.nameFa)
+        val title = context.getString(R.string.near_title, station.shown())
         if (getOff) {
             notice(
                 network,
@@ -160,7 +163,7 @@ class ArrivalAlerts(
     /** A corrected route keeps the destination alarm separate from this informational notice. */
     fun onCorrection(network: MetroNetwork, stationId: Int, settings: AppSettings) {
         val station = network.stationById[stationId] ?: return
-        notice(network, stationId, station.nameFa, context.getString(R.string.trip_corrected_mode),
+        notice(network, stationId, station.shown(), context.getString(R.string.trip_corrected_mode),
             settings, Notifications.ID_REMINDER)
     }
 

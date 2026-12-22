@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trip_detection_title">Position detection analysis</string>
+    <string name="trip_detection_stats">Metro score %1$d of 100 • BRT score %2$d of 100\nReceived antennas %3$d • known %4$d\nStrongest known signal %5$s\nPosition accuracy %6$s m • age %7$s s</string>
+    <string name="trip_detection_road">Moving on a BRT route</string>
+    <string name="trip_detection_platform">Accurate position beside a surface platform</string>
+    <string name="trip_detection_radio">Dedicated metro antenna and weaker position</string>
+    <string name="trip_detection_wait">Evidence is not enough yet</string>
+    <string name="trip_detection_confirmed">Detection confirmed</string>
+    <string name="trip_detection_near_bus">Near a BRT stop</string>
+    <string name="trip_detection_missing">Unknown</string>
+    <string name="trip_fix_excellent">Excellent</string>
+    <string name="trip_fix_good">Good</string>
+    <string name="trip_fix_fair">Fair</string>
+    <string name="trip_fix_weak">Weak</string>
+    <string name="trip_fix_poor">Very weak</string>
+    <string name="trip_fix_stale">Stale</string>
+    <string name="trip_fix_rejected">Invalid</string>
+    <string name="trip_last_mode">Last firm detection %1$s • position quality %2$s</string>
+    <string name="trip_detection_specific">Station-only antennas %1$d • confirming SIMs %2$d</string>
+</resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_about">About</string>
+    <string name="tour_ride_title">Set the destination, we do the rest</string>
+    <string name="tour_ride_text">Choose only the destination station and board. MetroMax announces stations one by one and warns you before a line change and the destination, so you can watch a film, listen to music, read, or even nap.</string>
+    <string name="tour_route_title">The best way</string>
+    <string name="tour_route_text">We suggest a way by metro, BRT and walking. You can leave the origin empty to use your current place, and save regular trips with a name so they start with one tap.</string>
+    <string name="tour_map_title">Map and trains</string>
+    <string name="tour_map_text">The city map and the line map sit side by side; trains move on the map from the timetable, and beside each terminus you see the next departure. Tehran and Karaj, Mashhad, Isfahan, Shiraz and Tabriz metro.</string>
+    <string name="tour_guide_title">Station guide</string>
+    <string name="tour_guide_text">Sights around each station, from museums and palaces to bazaars and parks, with station stories; and which stations have toilets or bike parking.</string>
+    <string name="tour_shops_title">Metro shops</string>
+    <string name="tour_shops_text">See each station\'s shops and stalls with hours and buyer reviews. Paying with the MetroMax wallet is coming soon.</string>
+    <string name="tour_chat_title">Chat and games</string>
+    <string name="tour_chat_text">On the train quiz, answer metro questions with fellow passengers, or play sudoku, noughts and crosses, reversi and dots and boxes with a friend on one phone. Chat with passengers on the same train is coming soon.</string>
+    <string name="tour_medals_title">Medals, ranks and analysis</string>
+    <string name="tour_medals_text">Visit a station to stamp it, complete a line to earn its medal, collect points and rise in rank. My trip analysis shows each month\'s trips, busy hours and the stations you use most. The ranking of all passengers is coming soon.</string>
+    <string name="tour_pro_title">Missions and Pro</string>
+    <string name="tour_pro_text">Missions give points, and points turn into Pro days. The first 30 days of Pro are our gift.</string>
+    <string name="tour_position">Page %1$s of %2$s</string>
+    <string name="tour_previous">Back</string>
+    <string name="tour_skip">Skip the tour</string>
+    <string name="tour_to_access">Go to accesses</string>
+    <string name="tour_done">End of tour</string>
+    <string name="about_text">MetroMax is your smart metro companion: it announces stations, warns you near the destination, and shows the city through its stations.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_access_all">Every required access has been given.</string>
+    <string name="about_access_missing">%1$s access is still missing.</string>
+    <string name="about_enter_app">Enter the app</string>
+    <string name="about_give_access">Give the remaining accesses</string>
+</resources>

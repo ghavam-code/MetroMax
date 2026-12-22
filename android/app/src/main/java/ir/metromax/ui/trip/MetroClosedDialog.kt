@@ -34,7 +34,9 @@ internal fun MetroClosedDialog(vm: MainViewModel, ref: ReferenceData) {
             value = withContext(Dispatchers.Default) {
                 val now = System.currentTimeMillis()
                 val seconds = TehranClock.secondOfDay(now)
-                val routes = RouteAlternatives(ref.network, ref.lineTimes)
+                val routes = RouteAlternatives(
+                    ref.network, ref.lineTimes, ir.metromax.data.settings.AppLocale.current
+                )
                 val way = plan?.way?.takeIf { it.rides.isNotEmpty() }
                     ?: routes.only(from, to, seconds, TransitMode.METRO) ?: return@withContext null
                 val status = MetroAvailability.check(way, ref.timetable, now) {

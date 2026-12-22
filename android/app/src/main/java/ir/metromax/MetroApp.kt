@@ -1,6 +1,8 @@
 package ir.metromax
 
 import android.app.Application
+import android.content.Context
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.notify.AppTargets
 import ir.metromax.notify.AppVolume
 import ir.metromax.notify.Notifications
@@ -14,6 +16,10 @@ import kotlinx.coroutines.launch
 class MetroApp : Application() {
     lateinit var container: AppContainer
         private set
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

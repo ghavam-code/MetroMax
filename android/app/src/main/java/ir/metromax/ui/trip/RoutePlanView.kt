@@ -29,6 +29,7 @@ import ir.metromax.schedule.TehranClock
 import ir.metromax.ui.components.LineBadge
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 /** "مترو خط ۳" or "BRT خط ۲". */
 @Composable
@@ -94,8 +95,8 @@ fun RoutePlanView(
 
                     is Leg.Ride -> {
                         val line = network.lineById[leg.lineId]
-                        val first = network.stationById[leg.stations.first()]?.nameFa.orEmpty()
-                        val last = network.stationById[leg.stations.last()]?.nameFa.orEmpty()
+                        val first = network.stationById[leg.stations.first()]?.shown().orEmpty()
+                        val last = network.stationById[leg.stations.last()]?.shown().orEmpty()
                         Row(verticalAlignment = Alignment.Top) {
                             line?.let { LineBadge(it, 26) }
                             Spacer(Modifier.width(10.dp))

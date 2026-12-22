@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.metromax.data.settings.shownTitle
 import ir.metromax.profile.Avatar
 import ir.metromax.profile.Rank
 import ir.metromax.profile.Rarity
@@ -87,7 +88,7 @@ fun AvatarView(avatar: Avatar, size: Dp, modifier: Modifier = Modifier, dim: Boo
     ) {
         Image(
             painterResource(avatar.image),
-            avatar.title,
+            avatar.shownTitle(),
             Modifier
                 .fillMaxSize()
                 .padding(size * 0.12f)

@@ -39,6 +39,7 @@ import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.components.SectionTitle
 import ir.metromax.ui.shops.CommerceViewModel
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 /** Admins: shops waiting for approval (nothing is public before this). */
 @Composable
@@ -153,7 +154,7 @@ fun AdminScreen(vm: CommerceViewModel) {
             SectionCard(s.name) {
                 Text(
                     listOfNotNull(
-                        network?.stationById?.get(s.stationId)?.nameFa,
+                        network?.stationById?.get(s.stationId)?.shown(),
                         s.location.takeIf { it.isNotBlank() }).joinToString(" • ")
                 )
                 Text(
@@ -201,7 +202,7 @@ fun AdminScreen(vm: CommerceViewModel) {
                 Text(
                     stringResource(
                         R.string.admin_report_station,
-                        network?.stationById?.get(r.stationId)?.nameFa.orEmpty()
+                        network?.stationById?.get(r.stationId)?.shown().orEmpty()
                     )
                 )
                 if (r.note.isNotBlank()) Text(r.note, style = MaterialTheme.typography.bodySmall)

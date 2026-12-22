@@ -71,8 +71,11 @@ class AppSession(private val container: AppContainer) {
     }
 
     init {
-        scope.launch { container.settings.migrate() }
-        scope.launch { _deviceId.value = container.settings.deviceId() }
+        scope.launch {
+            // Language migration must see the DataStore before the install id is written.
+            container.settings.migrate()
+            _deviceId.value = container.settings.deviceId()
+        }
         scope.launch(Dispatchers.IO) {
             if (container.hasReference()) reloadReference()
         }

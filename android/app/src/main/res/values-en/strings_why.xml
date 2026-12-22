@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="why_title">Why MetroMax?</string>
+    <string name="why_sleep">Nap on the metro</string>
+    <string name="why_sleep_body">Choose your destination, give the alert accesses, and set the ring and its volume. MetroMax warns you to get off. Before the first nap, try the test ring once.</string>
+    <string name="why_film">Don\'t pause your film mid-scene</string>
+    <string name="why_film_body">Turn on the floating notice and allow display over other apps so the station name appears over the film. You do not need to leave the player to see where you are.</string>
+    <string name="why_music">Hear the station name in headphones</string>
+    <string name="why_music_body">With spoken announcements on and headphones connected, you can follow stations while listening to music.</string>
+    <string name="why_city">It travels with you in other cities too</string>
+    <string name="why_city_body">Choose Tehran and Karaj, Mashhad, Isfahan, Shiraz or Tabriz in Settings to see that city\'s map and routes.</string>
+    <string name="why_guide">Know what is around the station</string>
+    <string name="why_guide_body">In the station guide, find recorded facilities such as toilets and bike parking, and nearby sights and important places.</string>
+    <string name="why_sleep_example">Sample destination alert · Get ready to get off at Azadegan.</string>
+    <string name="why_film_example">Sample notice over a film · Current station: Mahdieh</string>
+    <string name="why_music_example">Sample headphone announcement · \"Next station, Ghasr-e Firouzeh\"</string>
+    <string name="why_film_preview">See a sample notice over a film</string>
+    <string name="why_music_preview">Hear a sample station announcement</string>
+</resources>

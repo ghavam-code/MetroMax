@@ -56,7 +56,7 @@ internal fun Quiz(onSolved: () -> Unit) {
         Text(
             Char(0x2066) + persianDigits(question.a) + " " + question.op + " " + persianDigits(
                 question.b
-            ) + " = ؟" + Char(0x2069),
+            ) + " = " + stringResource(R.string.quiz_equals) + Char(0x2069),
             style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(18.dp))

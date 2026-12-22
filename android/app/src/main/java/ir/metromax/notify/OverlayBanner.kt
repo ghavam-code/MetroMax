@@ -16,6 +16,7 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.util.Permissions
 
 /**
@@ -86,7 +87,8 @@ class OverlayBanner(private val context: Context) {
     ): View {
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection =
+                if (AppLocale.current.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             setPadding(dp(20), dp(14), dp(20), dp(14))
             background =
                 SplitBorderDrawable(colors, 0xF0202124.toInt(), dp(3).toFloat(), dp(20).toFloat())
@@ -101,7 +103,8 @@ class OverlayBanner(private val context: Context) {
         // The title, and the badge at its far end (the left, right to left).
         val titleRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection =
+                if (AppLocale.current.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             gravity = Gravity.CENTER_VERTICAL
         }
         titleRow.addView(TextView(context).apply {

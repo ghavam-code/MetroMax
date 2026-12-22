@@ -38,6 +38,7 @@ import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 /** The journey card: time left, arrival time, stops, transfers and a line-coloured progress bar. */
 @Composable
@@ -49,7 +50,7 @@ fun JourneyHero(
     stopsLeft: Int?,
     modifier: Modifier = Modifier
 ) {
-    val dest = network.stationById[destinationId]?.nameFa.orEmpty()
+    val dest = network.stationById[destinationId]?.shown().orEmpty()
     Column(
         modifier
             .fillMaxWidth()
@@ -152,7 +153,7 @@ internal fun lineAndDirection(line: Line, towards: String?) = buildAnnotatedStri
             fontSize = MaterialTheme.typography.titleLarge.fontSize
         )
     ) {
-        append(line.nameFa)
+        append(line.shown())
         towards?.let { append(" " + stringResource(R.string.jv_towards, it)) }
     }
 }

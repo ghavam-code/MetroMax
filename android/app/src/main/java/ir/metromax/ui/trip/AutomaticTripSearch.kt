@@ -89,7 +89,14 @@ internal class AutomaticTripSearch(
                             .maxWithOrNull(compareBy<ir.metromax.model.GpsFix> { GpsQuality.of(it, now) }
                                 .thenBy { -it.accuracyM }.thenBy { it.timeMillis })
                         val estimate = tracking.value.estimate
-                        val point = fix?.let { Place(app.getString(R.string.place_here), it.lat, it.lon) }
+                        val point = fix?.let {
+                            Place(
+                                ir.metromax.data.settings.AppLocale.localized(app)
+                                    .getString(R.string.place_here),
+                                it.lat,
+                                it.lon
+                            )
+                        }
                         val signal = tracking.value.detection
                         val station = signal?.takeIf { it.confirmed }?.station
                             ?: estimate.stationId?.takeIf { estimate.knownServing > 0 }
@@ -98,7 +105,9 @@ internal class AutomaticTripSearch(
                         if (origin != null && tried != origin) {
                             tried = origin
                             val way = withContext(Dispatchers.Default) {
-                                RouteAlternatives(ref.network, ref.lineTimes)
+                                RouteAlternatives(
+                                    ref.network, ref.lineTimes, ir.metromax.data.settings.AppLocale.current
+                                )
                                     .preferred(origin, destination, TehranClock.secondOfDay(now))
                             }
                             val journey = way?.let {

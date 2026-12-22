@@ -29,6 +29,21 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) {
             "بهمن",
             "اسفند"
         )
+
+        val MONTHS_EN = listOf(
+            "Farvardin",
+            "Ordibehesht",
+            "Khordad",
+            "Tir",
+            "Mordad",
+            "Shahrivar",
+            "Mehr",
+            "Aban",
+            "Azar",
+            "Dey",
+            "Bahman",
+            "Esfand"
+        )
     }
 }
 

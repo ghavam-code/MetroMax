@@ -44,6 +44,7 @@ import ir.metromax.ui.components.rememberNow
 import ir.metromax.ui.trip.JourneyHero
 import ir.metromax.ui.trip.JourneyTimes
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 @Composable
 private fun LabeledName(label: String, name: String) {
@@ -85,7 +86,7 @@ internal fun TripSummary(
         SectionCard(
             stringResource(
                 R.string.trip_to,
-                network.stationById[trip.trip.destinationId]?.nameFa.orEmpty()
+                network.stationById[trip.trip.destinationId]?.shown().orEmpty()
             )
         ) {
             Text(stringResource(R.string.waiting_first_station))

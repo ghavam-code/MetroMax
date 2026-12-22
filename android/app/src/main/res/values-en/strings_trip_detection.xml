@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trip_corrected_mode">The travel mode changed. The way was planned again from this station.</string>
+    <string name="trip_metro_closed">There is no suitable train to continue at this hour</string>
+    <string name="trip_metro_unknown">The timetable for this route is incomplete</string>
+    <string name="trip_bus_option">Keep the metro way or plan with BRT. The BRT way is calculated assuming all-day service.</string>
+    <string name="trip_no_bus_option">No BRT alternative was found. Check the metro timetable at the station.</string>
+    <string name="trip_choose_bus">Route with BRT</string>
+    <string name="trip_keep_metro">Keep the metro way</string>
+    <string name="trip_detection_pending">Checking position; the current way is kept.</string>
+    <string name="trip_choice_default">Suggested</string>
+    <string name="trip_choice_metro">Metro</string>
+    <string name="trip_choice_bus">BRT</string>
+    <string name="trip_choice_minutes">%1$s • %2$d min</string>
+</resources>

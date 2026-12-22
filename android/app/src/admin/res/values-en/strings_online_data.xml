@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="online_data_title">View all online database data</string>
+    <string name="online_data_account_not_configured">The admin account is not set in this build.</string>
+    <string name="online_data_retry">Try again</string>
+    <string name="online_data_wrong_credentials">Email or password is wrong</string>
+    <string name="online_data_not_administrator">This account is not an administrator</string>
+    <string name="online_data_no_network">Could not connect</string>
+    <string name="online_data_server_error">Server error (code %1$s)</string>
+    <string name="online_data_last_refresh">Last load: %1$s</string>
+    <string name="online_data_reload">Reload</string>
+    <string name="online_data_loading">Loading…</string>
+    <string name="online_data_recorded">Recorded data (admins only)</string>
+    <string name="online_data_metro">Metro data (for everyone)</string>
+    <string name="online_data_count">Row count: %1$s</string>
+    <string name="online_data_previous">Previous</string>
+    <string name="online_data_next">Next</string>
+    <string name="online_data_first">First</string>
+    <string name="online_data_last">Last</string>
+    <string name="online_data_page">Page %1$s of %2$s</string>
+    <string name="online_data_range">Rows %1$s to %2$s of %3$s</string>
+    <string name="online_data_back">Back to table list</string>
+    <string name="online_data_empty">No data</string>
+    <string name="online_data_columns_title">Columns (%1$s)</string>
+    <string name="online_data_columns_expand">Show columns</string>
+    <string name="online_data_columns_collapse">Hide columns</string>
+    <string name="online_data_column_type">" · %1$s"</string>
+    <string name="online_data_column_description">" — %1$s"</string>
+    <string name="online_data_no_description">No description is stored in the database</string>
+    <string name="online_data_row_number">Row</string>
+    <string name="online_data_close">Close</string>
+    <string name="online_data_yes">Yes</string>
+    <string name="online_data_no">No</string>
+    <string name="online_data_null">—</string>
+    <string name="online_data_ellipsis">…</string>
+    <string name="review_title">Doubtful rides waiting for a decision: %1$s</string>
+    <string name="review_none">No ride is waiting for a decision.</string>
+    <string name="review_ride">User %1$s • %2$s • %3$s stations</string>
+    <string name="review_approve">Approve (award points)</string>
+    <string name="review_reject">Reject</string>
+    <string name="online_admin_email">Admin account email</string>
+    <string name="online_admin_password">Admin account password</string>
+    <string name="online_admin_sign_in">Sign in to the admin account</string>
+    <string name="online_data_preview_only">Row order is not unique. Only the first page is shown.</string>
+    <string name="online_data_refresh_hint">If the data changed, reload from the first page.</string>
+</resources>

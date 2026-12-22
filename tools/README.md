@@ -68,6 +68,7 @@ python tools/ride_check.py --file "D:\Recording\ride.json" --session 0 --origin 
 | poi_icons.py | تولید آیکون دسته‌های مکان |
 | gen_voices.py | ساخت فایل‌های صوتی آفلاین |
 | tour_scenes_build.py | ساخت تصاویر معرفی برنامه |
+| check_localization.py | پوشش کلیدهای انگلیسی و تطابق جای‌نگهدارها با منابع پیش‌فرض |
 
 ## زیرپوشه‌ها
 

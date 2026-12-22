@@ -62,6 +62,7 @@ import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.util.format.persianDigits
 import ir.metromax.util.format.toman
 import ir.metromax.wallet.UserCode
+import ir.metromax.data.settings.shown
 
 @Composable
 internal fun ShopDetail(
@@ -133,7 +134,7 @@ internal fun ShopDetail(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             listOfNotNull(
-                                network.stationById[s.stationId]?.nameFa,
+                                network.stationById[s.stationId]?.shown(),
                                 s.location.takeIf { it.isNotBlank() }).joinToString(" • "),
                             color = OnBoard, style = MaterialTheme.typography.bodyMedium
                         )

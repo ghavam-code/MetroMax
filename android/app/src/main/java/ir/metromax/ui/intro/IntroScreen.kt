@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
+import ir.metromax.data.settings.shown
 import ir.metromax.model.City
 import ir.metromax.ui.Logo
 import ir.metromax.ui.components.CenteredPage
@@ -122,7 +123,7 @@ internal fun IntroScreen(
                             FilterChip(
                                 selected = city == current,
                                 onClick = { onCity(city) },
-                                label = { Text(city.nameFa) },
+                                label = { Text(city.shown()) },
                                 // A tick on the chosen one: the selected chip's tint alone is faint in the light theme.
                                 leadingIcon = if (city == current) {
                                     {

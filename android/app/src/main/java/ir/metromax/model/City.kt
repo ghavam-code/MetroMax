@@ -6,9 +6,9 @@ package ir.metromax.model
  *
  * The PC tools' twin is tools/metro_tools/cities.py (same origins, boxes and files; tools/tests/test_cities.py checks it).
  */
-enum class City(val id: String, val nameFa: String, val networks: Set<String>, val map: CityMap) {
+enum class City(val id: String, val nameFa: String, val nameEn: String, val networks: Set<String>, val map: CityMap) {
     TEHRAN(
-        "tehran", "تهران و کرج", setOf("متروی تهران", "متروی کرج", Line.BRT_NETWORK),
+        "tehran", "تهران و کرج", "Tehran and Karaj", setOf("متروی تهران", "متروی کرج", Line.BRT_NETWORK),
         CityMap(
             35.7,
             51.4,
@@ -35,7 +35,7 @@ enum class City(val id: String, val nameFa: String, val networks: Set<String>, v
         ),
     ),
     MASHHAD(
-        "mashhad", "مشهد", setOf("متروی مشهد"),
+        "mashhad", "مشهد", "Mashhad", setOf("متروی مشهد"),
         CityMap(
             36.30,
             59.58,
@@ -48,7 +48,7 @@ enum class City(val id: String, val nameFa: String, val networks: Set<String>, v
         )
     ),
     ISFAHAN(
-        "isfahan", "اصفهان", setOf("متروی اصفهان"),
+        "isfahan", "اصفهان", "Isfahan", setOf("متروی اصفهان"),
         CityMap(
             32.66,
             51.66,
@@ -61,7 +61,7 @@ enum class City(val id: String, val nameFa: String, val networks: Set<String>, v
         )
     ),
     SHIRAZ(
-        "shiraz", "شیراز", setOf("متروی شیراز"),
+        "shiraz", "شیراز", "Shiraz", setOf("متروی شیراز"),
         CityMap(
             29.62,
             52.52,
@@ -74,7 +74,7 @@ enum class City(val id: String, val nameFa: String, val networks: Set<String>, v
         )
     ),
     TABRIZ(
-        "tabriz", "تبریز", setOf("متروی تبریز"),
+        "tabriz", "تبریز", "Tabriz", setOf("متروی تبریز"),
         CityMap(
             38.05,
             46.29,

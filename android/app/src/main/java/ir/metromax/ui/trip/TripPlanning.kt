@@ -34,6 +34,7 @@ import ir.metromax.ui.components.permissions.PermissionNeed
 import ir.metromax.ui.components.permissions.rememberPermissionGate
 import ir.metromax.util.Permissions
 import kotlinx.coroutines.launch
+import ir.metromax.data.settings.shown
 
 /**
  * Planning a ride: the two ends, the start button right under them, the saved trips and then the preview. Metro
@@ -371,8 +372,8 @@ private fun MixedTripStart(
             }
         }
     } else if (metroPart != null && canTrack) {
-        val startName = network.stationById[metroPart.from]?.nameFa.orEmpty()
-        val endName = network.stationById[metroPart.to]?.nameFa.orEmpty()
+        val startName = network.stationById[metroPart.from]?.shown().orEmpty()
+        val endName = network.stationById[metroPart.to]?.shown().orEmpty()
         rideButton(stringResource(R.string.trip_start_metro_part_range, startName, endName), true) {
             start(metroPart.to, metroPart.from, guided(), emptyList())
         }

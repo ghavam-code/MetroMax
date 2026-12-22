@@ -12,8 +12,10 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import ir.metromax.model.AppLanguage
 import ir.metromax.model.City
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.security.MessageDigest
@@ -69,6 +71,10 @@ data class AppSettings(
     val introDone: Boolean = false,
     /** The wallet, the profile and what opens from it ask for the phone's own lock (owner, Dec 2026). */
     val deviceLock: Boolean = false,
+    /** [AppLanguage] tag. Persian until the passenger confirms otherwise. */
+    val language: String = AppLanguage.Default.tag,
+    /** The first-run language page was confirmed. Separate from [introDone]. */
+    val languageConfirmed: Boolean = false,
 )
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -112,21 +118,50 @@ class SettingsRepository(private val context: Context) {
         val city = stringPreferencesKey("metro_city")
         val introDone = booleanPreferencesKey("intro_done")
         val deviceLock = booleanPreferencesKey("device_lock")
+        val language = stringPreferencesKey("app_language")
+        val languageConfirmed = booleanPreferencesKey("language_confirmed")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
+
+    private val migratedFlag = MutableStateFlow(false)
+    /** True after [migrate] has finished, so the language page is not shown to a previous install. */
+    val migrated: Flow<Boolean> = migratedFlag
 
     /**
      * Run once per install: writes the default pre-alarm (one stop before, owner Dec 2026). An install that already
      * ran it keeps what it has.
      */
     suspend fun migrate() {
-        context.dataStore.edit { p ->
-            if (p[Keys.alarmDefaultV2] != true) {
-                p[Keys.alarmStopsBefore] = AppSettings().alarmStopsBefore
-                p[Keys.alarmDefaultV2] = true
+        try {
+            context.dataStore.edit { p ->
+                if (p[Keys.alarmDefaultV2] != true) {
+                    p[Keys.alarmStopsBefore] = AppSettings().alarmStopsBefore
+                    p[Keys.alarmDefaultV2] = true
+                }
+                // Previous installs keep Persian and skip the new language page. A fresh install has none of these keys.
+                if (p[Keys.languageConfirmed] != true && previousInstall(p)) {
+                    p[Keys.language] = AppLanguage.Default.tag
+                    p[Keys.languageConfirmed] = true
+                }
             }
+            val now = current()
+            AppLocale.persist(context, AppLanguage.of(now.language), now.languageConfirmed)
+            if (now.languageConfirmed) AppLocale.applySystemLocales(context, AppLanguage.of(now.language))
+            val override = AppLocale.systemOverride(context)
+            if (now.languageConfirmed && override != null && override.tag != now.language) {
+                setLanguage(override)
+            }
+        } finally {
+            migratedFlag.value = true
         }
+    }
+
+    /** Another city is not involved: language is its own setting. */
+    suspend fun setLanguage(language: AppLanguage) {
+        update { it.copy(language = language.tag, languageConfirmed = true) }
+        AppLocale.persist(context, language, confirmed = true)
+        AppLocale.applySystemLocales(context, language)
     }
 
     suspend fun current(): AppSettings = settings.first()
@@ -143,8 +178,10 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
+        var saved = AppSettings()
         context.dataStore.edit { p ->
             val new = transform(p.toSettings())
+            saved = new
             p[Keys.scanInterval] = new.scanIntervalSeconds.coerceIn(1, 30)
             p[Keys.recordTrips] = new.recordTrips
             p[Keys.headsUp] = new.arrivalHeadsUp
@@ -176,7 +213,10 @@ class SettingsRepository(private val context: Context) {
             p[Keys.city] = City.of(new.city).id
             p[Keys.introDone] = new.introDone
             p[Keys.deviceLock] = new.deviceLock
+            p[Keys.language] = AppLanguage.of(new.language).tag
+            p[Keys.languageConfirmed] = new.languageConfirmed
         }
+        AppLocale.persist(context, AppLanguage.of(saved.language), saved.languageConfirmed)
     }
 
     private fun Preferences.toSettings(): AppSettings {
@@ -213,8 +253,20 @@ class SettingsRepository(private val context: Context) {
             city = City.of(this[Keys.city]).id,
             introDone = this[Keys.introDone] ?: d.introDone,
             deviceLock = this[Keys.deviceLock] ?: d.deviceLock,
+            language = AppLanguage.of(this[Keys.language] ?: d.language).tag,
+            languageConfirmed = this[Keys.languageConfirmed] ?: d.languageConfirmed,
         )
     }
+
+    /**
+     * True when this DataStore already holds a previous MetroMax install. [Keys.alarmDefaultV2] alone
+     * is not enough: [migrate] writes it on a fresh install too.
+     */
+    private fun previousInstall(p: Preferences): Boolean =
+        p[Keys.introDone] == true ||
+            p[Keys.city] != null ||
+            p[Keys.themeMode] != null ||
+            p[Keys.deviceLock] != null
 
     /** Random per-install id; identifies this phone's exports without any personal data. */
     /**

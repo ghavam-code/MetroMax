@@ -29,6 +29,7 @@ import ir.metromax.engine.TransferGuide
 import ir.metromax.model.MetroNetwork
 import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.ui.theme.lineColor
+import ir.metromax.data.settings.shown
 
 /**
  * The one thing to do now, above every screen while riding (also in the chat: at Mahdiyeh,
@@ -43,15 +44,15 @@ fun RideAlertStrip(state: TrackingState, network: MetroNetwork) {
     val next = trip.nextStationId
     val transfer = TransferGuide.next(network, trip.plan)
     val toLine = transfer?.let { network.lineById[it.toLineId] }
-    val towards = transfer?.towardsStationId?.let { network.stationById[it]?.nameFa }
-    fun name(id: Int?) = id?.let { network.stationById[it]?.nameFa }.orEmpty()
+    val towards = transfer?.towardsStationId?.let { network.stationById[it]?.shown() }
+    fun name(id: Int?) = id?.let { network.stationById[it]?.shown() }.orEmpty()
 
     val (icon, color, text) = when {
         transfer != null && toLine != null && transfer.stationId == here -> Triple(
             Icons.AutoMirrored.Filled.DirectionsWalk, lineColor(toLine.color),
             buildAnnotatedString {
                 append(stringResource(R.string.alert_transfer_here) + " ")
-                withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(toLine.nameFa) }
+                withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(toLine.shown()) }
                 towards?.let { append(" " + stringResource(R.string.jv_towards, it)) }
             },
         )
@@ -60,7 +61,7 @@ fun RideAlertStrip(state: TrackingState, network: MetroNetwork) {
             Icons.Default.SwapHoriz, lineColor(toLine.color),
             buildAnnotatedString {
                 append(stringResource(R.string.alert_transfer_next, name(next)) + " ")
-                withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(toLine.nameFa) }
+                withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(toLine.shown()) }
             },
         )
 

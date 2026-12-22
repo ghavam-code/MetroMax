@@ -38,13 +38,14 @@ import ir.metromax.history.CityCollection
 import ir.metromax.history.Collections
 import ir.metromax.history.LineCollection
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 /** A line's medal picture: lit when [earned], locked until then. */
 @Composable
 fun MedalImage(line: LineCollection, earned: Boolean, size: Dp, modifier: Modifier = Modifier) {
     val description = stringResource(
         if (earned) R.string.medal_earned_of else R.string.medal_locked_of,
-        line.line.nameFa
+        line.line.shown()
     )
     val medal = LineMedals.of(line.line.id)
     if (medal != null) {
@@ -88,7 +89,7 @@ fun CityDrawer(collections: Collections, city: CityCollection, content: @Composa
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(city.city.nameFa, style = MaterialTheme.typography.titleMedium)
+                    Text(city.city.shown(), style = MaterialTheme.typography.titleMedium)
                     Text(
                         stringResource(
                             R.string.medals_city_count,

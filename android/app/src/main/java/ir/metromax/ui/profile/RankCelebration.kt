@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ir.metromax.R
+import ir.metromax.data.settings.shownTitle
 import ir.metromax.profile.Rank
 import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.OnBoard
@@ -122,7 +123,7 @@ internal fun RankCelebration(rank: Rank, onDone: () -> Unit) {
                 RankEmblem(rank, 170.dp)
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    rank.title,
+                    rank.shownTitle(),
                     style = MaterialTheme.typography.headlineMedium,
                     color = Color(rank.tier.colors.second),
                     textAlign = TextAlign.Center
@@ -131,7 +132,7 @@ internal fun RankCelebration(rank: Rank, onDone: () -> Unit) {
                     stringResource(
                         R.string.rank_of_100_tier,
                         persianDigits(rank.level),
-                        rank.tier.title
+                        rank.tier.shownTitle()
                     ),
                     style = MaterialTheme.typography.titleMedium, color = OnBoard
                 )

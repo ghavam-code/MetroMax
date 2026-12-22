@@ -20,19 +20,21 @@ class InviteRewards(
 ) {
     /** A person signed up with the inviter's link: only a message. */
     suspend fun onInviteeJoined(inviteeLabel: String, eventId: String) {
+        val strings = ir.metromax.data.settings.AppLocale.localized(context)
         inbox.add(
             "join:$eventId", InboxKind.INVITE_JOINED,
-            context.getString(R.string.inbox_joined_title),
-            context.getString(R.string.inbox_joined_text, inviteeLabel),
+            strings.getString(R.string.inbox_joined_title),
+            strings.getString(R.string.inbox_joined_text, inviteeLabel),
         )
     }
 
     /** That person bought Pro: once per event, the discount, the points and the message. */
     suspend fun onInviteeBoughtPro(inviteeLabel: String, eventId: String) {
+        val strings = ir.metromax.data.settings.AppLocale.localized(context)
         val first = inbox.add(
             "buy:$eventId", InboxKind.INVITE_PURCHASED,
-            context.getString(R.string.inbox_bought_title),
-            context.getString(
+            strings.getString(R.string.inbox_bought_title),
+            strings.getString(
                 R.string.inbox_bought_text,
                 inviteeLabel,
                 persianDigits(GIFT_DAYS),

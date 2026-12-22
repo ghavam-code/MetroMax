@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
+import ir.metromax.data.settings.shownTitle
 import ir.metromax.profile.AvatarGroup
 import ir.metromax.profile.Avatars
 import ir.metromax.ui.components.Banner
@@ -93,7 +94,7 @@ internal fun AvatarCard(selected: Int, pro: Boolean, onPick: (Int) -> Unit) {
                                 )
                             }
                             Text(
-                                a.title, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                a.shownTitle(), style = MaterialTheme.typography.labelSmall, maxLines = 1,
                                 color = if (a.id == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }

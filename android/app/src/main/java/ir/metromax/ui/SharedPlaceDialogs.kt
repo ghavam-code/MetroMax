@@ -58,13 +58,10 @@ fun SharedPlaceDialogs(vm: MainViewModel, onTrip: () -> Unit) {
                 Column {
                     Text(place.name)
                     Text(
-                        persianDigits(
-                            String.format(
-                                Locale.US,
-                                "%.5f ، %.5f",
-                                found.lat,
-                                found.lon
-                            )
+                        stringResource(
+                            R.string.coord_pair,
+                            persianDigits("%.5f".format(Locale.US, found.lat)),
+                            persianDigits("%.5f".format(Locale.US, found.lon)),
                         )
                     )
                     if (!inCity) Text(stringResource(R.string.place_outside))

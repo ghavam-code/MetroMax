@@ -31,6 +31,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import ir.metromax.R
 import ir.metromax.ui.components.withFont
 import ir.metromax.util.format.persianDigits
 
@@ -48,7 +50,7 @@ internal fun ColumnChart(
     showZeros: Boolean = true
 ) {
     val spoken = columns.filter { it.value > 0 }
-        .joinToString("، ") { "${it.name}: ${persianDigits(it.value)}" }
+        .joinToString(stringResource(R.string.list_comma_join)) { "${it.name}: ${persianDigits(it.value)}" }
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall
     val density = LocalDensity.current

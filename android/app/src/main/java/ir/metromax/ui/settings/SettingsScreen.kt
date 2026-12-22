@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
+import ir.metromax.model.AppLanguage
 import ir.metromax.model.City
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.SectionCard
@@ -44,6 +46,7 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
     val tracking by vm.tracking.collectAsStateWithLifecycle()
     val reference by vm.reference.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = LocalActivity.current
 
     Column(
         Modifier
@@ -100,6 +103,10 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
             City.of(settings.city),
             rideOn = trip != null || tracking.trackingOn
         ) { city -> vm.setCity(city); onCityChanged() }
+
+        LanguagePicker(AppLanguage.of(settings.language)) { language ->
+            vm.setLanguage(language) { activity?.recreate() }
+        }
 
         VersionCard(vm.appVersion)
     }

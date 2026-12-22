@@ -1,6 +1,8 @@
 package ir.metromax.planner
 
 import ir.metromax.engine.TripLeg
+import ir.metromax.model.AppLanguage
+import ir.metromax.model.DisplayNames
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
 import ir.metromax.model.distanceM
@@ -121,6 +123,7 @@ class TripPlanner(
     private val network: MetroNetwork,
     private val lineTimes: Map<String, LineTiming> = emptyMap(),
     private val config: PlannerConfig = PlannerConfig(),
+    private val language: AppLanguage = AppLanguage.Default,
 ) {
     private val located = network.stations.filter { it.lat != null && it.lon != null }
 
@@ -287,7 +290,7 @@ class TripPlanner(
             val p = prev[s] ?: break; steps.addFirst(p.first to p.second); s = p.first
         }
         val first = s.station
-        fun name(id: Int) = network.stationById[id]?.nameFa.orEmpty()
+        fun name(id: Int) = network.stationById[id]?.let { DisplayNames.station(it, language) }.orEmpty()
         val out = mutableListOf<Leg>()
         if (entryMeters > 0) out += Leg.Walk(
             from.name,

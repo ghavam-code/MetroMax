@@ -31,6 +31,7 @@ import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.util.format.persianDigits
 import java.util.Locale
+import ir.metromax.data.settings.shown
 
 /** "Previous / next: name", small, under an arrow. */
 @Composable
@@ -94,7 +95,7 @@ internal fun CellsCard(state: TrackingState, ref: ReferenceData) {
 @Composable
 private fun CellRow(cell: CellObservation, ref: ReferenceData) {
     val mapped = ref.knowledge.stationsFor(cell).maxByOrNull { it.p }
-    val mappedName = mapped?.let { ref.network.stationById[it.stationId]?.nameFa }
+    val mappedName = mapped?.let { ref.network.stationById[it.stationId]?.shown() }
     Column(Modifier
         .fillMaxWidth()
         .padding(vertical = 3.dp)) {

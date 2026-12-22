@@ -154,13 +154,14 @@ class AppContainer(context: Context) {
     /** Creates the fixture catalog only when the owner explicitly requests it in the management edition. */
     internal suspend fun seedCommerceFixtures(ref: ir.metromax.data.reference.ReferenceData) =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val strings = ir.metromax.data.settings.AppLocale.localized(app)
             ir.metromax.data.shops.CommerceFixtures.seed(
                 shopDb,
                 ref,
-                app.getString(R.string.admin_fixture_shop),
-                app.getString(R.string.admin_fixture_vendor),
-                app.resources.getStringArray(R.array.admin_fixture_products).toList(),
-                app.resources.getStringArray(R.array.admin_fixture_areas).toList()
+                strings.getString(R.string.admin_fixture_shop),
+                strings.getString(R.string.admin_fixture_vendor),
+                strings.resources.getStringArray(R.array.admin_fixture_products).toList(),
+                strings.resources.getStringArray(R.array.admin_fixture_areas).toList()
             )
         }
 

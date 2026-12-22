@@ -61,6 +61,8 @@ import ir.metromax.ui.map.rememberBaseMap
 import ir.metromax.ui.theme.BoardInk
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.trip.WayOnMap
+import ir.metromax.data.settings.shown
+import ir.metromax.data.settings.shownSecondary
 
 @Composable
 internal fun LiveMap(
@@ -247,15 +249,17 @@ internal fun LiveMap(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                station.nameFa,
+                                station.shown(),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Medium
                             )
-                            Text(
-                                station.nameEn,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            station.shownSecondary()?.let { other ->
+                                Text(
+                                    other,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         LineBadges(network.linesOf(station.id), 26)
                     }

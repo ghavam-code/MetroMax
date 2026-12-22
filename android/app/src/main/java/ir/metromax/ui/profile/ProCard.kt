@@ -28,6 +28,7 @@ import ir.metromax.profile.AccountResult
 import ir.metromax.profile.ProDays
 import ir.metromax.profile.ProPlans
 import ir.metromax.profile.Profile
+import ir.metromax.data.settings.uiLabel
 import ir.metromax.schedule.JalaliDate
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.ui.theme.BoardBg
@@ -67,7 +68,7 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile) {
                 Text(
                     stringResource(
                         R.string.pro_active_until,
-                        persianDigits(JalaliDate.of(until).label()),
+                        persianDigits(JalaliDate.of(until).uiLabel()),
                         persianDigits(days)
                     ),
                     color = BoardAccent, style = MaterialTheme.typography.titleSmall

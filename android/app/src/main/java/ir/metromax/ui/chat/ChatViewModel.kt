@@ -88,7 +88,10 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         if (text.isBlank() || text.trim().length > CHAT_MAX_CHARS || chatWaitSeconds() > 0) return false
         lastChatAt = System.currentTimeMillis()
         val me = profile.value
-        val sender = me.displayName.ifBlank { "مسافر " + (deviceId.value?.take(4) ?: "") }
+        val sender = me.displayName.ifBlank {
+            ir.metromax.data.settings.AppLocale.localized(getApplication())
+                .getString(ir.metromax.R.string.chat_guest_name, deviceId.value?.take(4).orEmpty())
+        }
         viewModelScope.launch {
             val rank = Ranks.progress(ir.metromax.online.ShownPoints.main(container.serverStanding.standing.value?.points)).rank.title
             chat.send(room, text.trim(), sender, me.avatar, rank)

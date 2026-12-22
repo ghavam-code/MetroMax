@@ -2,6 +2,7 @@ package ir.metromax.quiz
 
 import ir.metromax.model.MetroNetwork
 import kotlin.random.Random
+import ir.metromax.data.settings.shown
 
 /**
  * The questions of the three games, from a seed (same room and cycle: same questions on every
@@ -10,6 +11,8 @@ import kotlin.random.Random
  */
 class DefaultGameFactory(private val network: MetroNetwork, private val quiz: QuizMaker) :
     GameFactory {
+    private val english
+        get() = ir.metromax.data.settings.AppLocale.current == ir.metromax.model.AppLanguage.ENGLISH
     override fun question(game: Game, roomId: String, seed: Long, round: Int): GameQuestion? =
         when (game) {
             Game.QUESTIONS -> quiz.question(roomId, seed)
@@ -26,13 +29,14 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
     // ---- complete the proverb
 
     private fun proverb(rnd: Random): GameQuestion {
-        val (start, end) = PROVERBS.random(rnd)
+        val proverbs = if (english) PROVERBS_EN else PROVERBS
+        val (start, end) = proverbs.random(rnd)
         val options =
-            (PROVERBS.map { it.second }.filter { it != end }.shuffled(rnd).take(3) + end).shuffled(
+            (proverbs.map { it.second }.filter { it != end }.shuffled(rnd).take(3) + end).shuffled(
                 rnd
             )
         return GameQuestion(
-            "ضرب‌المثل را کامل کنید",
+            if (english) "Complete the proverb" else "ضرب‌المثل را کامل کنید",
             options,
             options.indexOf(end),
             focus = "$start …"
@@ -63,8 +67,10 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
         }
         val options = (wrong.map { it.toString() } + answer.toString()).shuffled(rnd)
         return GameQuestion(
-            "عدد بعدی الگو کدام است؟", options, options.indexOf(answer.toString()),
-            focus = seq.dropLast(1).joinToString("  ،  ") + "  ،  ؟"
+            if (english) "What is the next number in the pattern?" else "عدد بعدی الگو کدام است؟",
+            options, options.indexOf(answer.toString()),
+            focus = seq.dropLast(1).joinToString(if (english) "  ,  " else "  ،  ") +
+                if (english) "  ,  ?" else "  ،  ؟"
         )
     }
 
@@ -74,12 +80,15 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
     // ---- the colour of the ink, not the word (reflexes)
 
     private fun colors(rnd: Random): GameQuestion {
-        val ink = COLOR_NAMES.random(rnd)
-        val word = COLOR_NAMES.filter { it.first != ink.first }.random(rnd)
-        val options = (COLOR_NAMES.map { it.first }.filter { it != ink.first }.shuffled(rnd)
+        val colors = if (english) COLOR_NAMES_EN else COLOR_NAMES
+        val ink = colors.random(rnd)
+        val word = colors.filter { it.first != ink.first }.random(rnd)
+        val options = (colors.map { it.first }.filter { it != ink.first }.shuffled(rnd)
             .take(3) + ink.first).shuffled(rnd)
         return GameQuestion(
-            "رنگ نوشته را انتخاب کنید، نه معنی کلمه را", options, options.indexOf(ink.first),
+            if (english) "Choose the ink colour, not the meaning of the word"
+            else "رنگ نوشته را انتخاب کنید، نه معنی کلمه را",
+            options, options.indexOf(ink.first),
             focus = word.first, focusColor = ink.second
         )
     }
@@ -94,14 +103,16 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
         val truth = rnd.nextBoolean()
         val text = if (rnd.nextBoolean()) {
             val station = (if (truth) own else others).randomOrNull(rnd) ?: return null
-            "ایستگاه «${network.stationById[station]?.nameFa ?: return null}» روی ${line.nameFa} است."
+            if (english) "Station \"${network.stationById[station]?.shown() ?: return null}\" is on ${line.shown()}."
+            else "ایستگاه «${network.stationById[station]?.shown() ?: return null}» روی ${line.shown()} است."
         } else {
             val ends =
                 network.routesOfLine(line.id).mapNotNull { it.stationIds.lastOrNull() }.distinct()
             val station = (if (truth) ends else others).randomOrNull(rnd) ?: return null
-            "«${network.stationById[station]?.nameFa ?: return null}» یکی از پایانه‌های ${line.nameFa} است."
+            if (english) "\"${network.stationById[station]?.shown() ?: return null}\" is a terminus of ${line.shown()}."
+            else "«${network.stationById[station]?.shown() ?: return null}» یکی از پایانه‌های ${line.shown()} است."
         }
-        val options = listOf("درست", "غلط")
+        val options = if (english) listOf("True", "False") else listOf("درست", "غلط")
         return GameQuestion(text, options, if (truth) 0 else 1)
     }
 
@@ -114,7 +125,7 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
         // A station whose name is one word of 4-9 letters: long enough to be a puzzle, short enough to be solved.
         val named = network.lines.flatMap { line ->
             network.routesOfLine(line.id).flatMap { it.stationIds }.distinct().mapNotNull { id ->
-                network.stationById[id]?.nameFa?.takeIf { n -> n.none { it.isWhitespace() } && n.length in 4..9 }
+                network.stationById[id]?.shown()?.takeIf { n -> n.none { it.isWhitespace() } && n.length in 4..9 }
                     ?.let { line to it }
             }
         }
@@ -127,7 +138,8 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
         if (wrong.size < 3) return null
         val options = (wrong + name).shuffled(rnd)
         return GameQuestion(
-            "حروف به‌هم‌ریخته‌ی نام یکی از ایستگاه‌های ${line.nameFa}",
+            if (english) "Scrambled letters of a station on ${line.shown()}"
+            else "حروف به‌هم‌ریخته‌ی نام یکی از ایستگاه‌های ${line.shown()}",
             options,
             options.indexOf(name),
             focus = shuffled.joinToString("  "),
@@ -135,9 +147,10 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
     }
 
     private fun riddle(rnd: Random): GameQuestion? {
-        val (text, answer) = RIDDLES.random(rnd)
+        val (text, answer) = (if (english) RIDDLES_EN else RIDDLES).random(rnd)
+        val pool = if (english) ANSWER_POOL_EN else ANSWER_POOL
         val options =
-            (ANSWER_POOL.filter { it != answer }.shuffled(rnd).take(3) + answer).shuffled(rnd)
+            (pool.filter { it != answer }.shuffled(rnd).take(3) + answer).shuffled(rnd)
         return GameQuestion(text, options, options.indexOf(answer))
     }
 
@@ -164,7 +177,7 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
         }
         val options = (wrong.map { it.toString() } + answer.toString()).shuffled(rnd)
         return GameQuestion(
-            "حاصل این عبارت چند می‌شود؟",
+            if (english) "What is the result of this expression?" else "حاصل این عبارت چند می‌شود؟",
             options,
             options.indexOf(answer.toString()),
             focus = text
@@ -196,6 +209,10 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
             "قرمز" to 0xFFE53935L, "آبی" to 0xFF1E88E5L, "سبز" to 0xFF43A047L,
             "زرد" to 0xFFFDD835L, "نارنجی" to 0xFFFB8C00L, "بنفش" to 0xFF8E24AAL,
         )
+        val COLOR_NAMES_EN = listOf(
+            "Red" to 0xFFE53935L, "Blue" to 0xFF1E88E5L, "Green" to 0xFF43A047L,
+            "Yellow" to 0xFFFDD835L, "Orange" to 0xFFFB8C00L, "Purple" to 0xFF8E24AAL,
+        )
         val ANSWER_POOL = listOf(
             "چاله",
             "ساعت",
@@ -210,6 +227,41 @@ class DefaultGameFactory(private val network: MetroNetwork, private val quiz: Qu
             "چراغ",
             "قفل",
             "کتاب"
+        )
+        val RIDDLES_EN = listOf(
+            "What gets bigger the more you take from it?" to "Hole",
+            "What has no feet but still walks?" to "Clock",
+            "What has teeth but cannot bite?" to "Comb",
+            "What gets wetter the more it dries?" to "Towel",
+            "What has an eye but cannot see?" to "Needle",
+            "What has a neck but no head?" to "Bottle",
+            "What always comes but never arrives?" to "Tomorrow",
+        )
+        val PROVERBS_EN = listOf(
+            "The early bird" to "catches the worm",
+            "Better late" to "than never",
+            "Actions speak" to "louder than words",
+            "Practice makes" to "perfect",
+            "A stitch in time" to "saves nine",
+            "Every cloud" to "has a silver lining",
+            "Two heads" to "are better than one",
+            "Look before" to "you leap",
+            "Honesty is" to "the best policy",
+        )
+        val ANSWER_POOL_EN = listOf(
+            "Hole",
+            "Clock",
+            "Comb",
+            "Towel",
+            "Needle",
+            "Bottle",
+            "Tomorrow",
+            "Window",
+            "Key",
+            "Mirror",
+            "Lamp",
+            "Lock",
+            "Book"
         )
     }
 }

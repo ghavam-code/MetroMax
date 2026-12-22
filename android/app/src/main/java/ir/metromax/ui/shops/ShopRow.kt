@@ -41,6 +41,7 @@ import ir.metromax.model.MetroNetwork
 import ir.metromax.schedule.TehranClock
 import ir.metromax.ui.theme.BoardAccent
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 @Composable
 internal fun ShopRow(
@@ -82,7 +83,7 @@ internal fun ShopRow(
                 Text(
                     listOfNotNull(
                         categoryLabel(s.category),
-                        network.stationById[s.stationId]?.nameFa?.takeIf { showStation },
+                        network.stationById[s.stationId]?.shown()?.takeIf { showStation },
                         s.location.takeIf { it.isNotBlank() },
                     ).joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,

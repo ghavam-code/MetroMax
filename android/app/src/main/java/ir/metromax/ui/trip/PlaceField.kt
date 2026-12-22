@@ -34,9 +34,10 @@ import ir.metromax.model.distanceM
 import ir.metromax.planner.LinkResult
 import ir.metromax.planner.Place
 import ir.metromax.ui.components.StationSearchDialog
+import ir.metromax.data.settings.shown
 
 fun placeOfStation(station: Station): Place =
-    Place(station.nameFa, station.lat ?: 0.0, station.lon ?: 0.0, station.id)
+    Place(station.shown(), station.lat ?: 0.0, station.lon ?: 0.0, station.id)
 
 /** The station nearest to a point, with its distance in metres. */
 fun nearestStation(network: MetroNetwork, lat: Double, lon: Double): Pair<Station, Int>? =
@@ -53,7 +54,7 @@ fun nearestStation(network: MetroNetwork, lat: Double, lon: Double): Pair<Statio
 
 /** A point from a link or the GPS as a place, named after what it is and the station it is near. */
 fun pointPlace(network: MetroNetwork, found: LinkResult.Found, base: String, near: String): Place {
-    val station = nearestStation(network, found.lat, found.lon)?.first?.nameFa
+    val station = nearestStation(network, found.lat, found.lon)?.first?.shown()
     val title = found.name?.takeIf { it.isNotBlank() } ?: base
     return Place(
         if (station != null) "$title • ${near.format(station)}" else title,

@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.data.settings.shown
 
 private val MaxNameHeight = 20.dp
 
@@ -109,19 +111,20 @@ internal fun rememberMapLabels(
         TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = Vazirmatn)
     // Station names are part of the map: measured once, sized in world units and
     // scaled with the zoom, so a placement that is free of overlaps stays free.
-    val names: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer) {
+    val language = AppLocale.current
+    val names: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer, language) {
         val wrapAt = with(density) { (12.sp.toPx() * 7).toInt() }
         network.stations.associate {
             it.id to textMeasurer.measure(
-                it.nameFa,
+                it.shown(),
                 labelStyle,
                 constraints = Constraints(maxWidth = wrapAt)
             )
         }
     }
-    val worldPerTextPx = remember(labelStyle, textMeasurer) {
+    val worldPerTextPx = remember(labelStyle, textMeasurer, language) {
         WORLD_NAME_HEIGHT / textMeasurer.measure(
-            "ا",
+            if (language == ir.metromax.model.AppLanguage.ENGLISH) "A" else "ا",
             labelStyle
         ).size.height
     }
@@ -130,19 +133,19 @@ internal fun rememberMapLabels(
         if (emphasiseMetro) names.filterKeys { it !in geometry.brtStations } else emptyMap()
     }
     // The same names in bold at the map's own size: drawn in the overlap-free placements.
-    val boldWorldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer) {
+    val boldWorldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer, language) {
         val wrapAt = with(density) { (12.sp.toPx() * 7).toInt() }
         val bold = labelStyle.copy(fontWeight = FontWeight.Bold)
         network.stations.associate {
             it.id to textMeasurer.measure(
-                it.nameFa,
+                it.shown(),
                 bold,
                 constraints = Constraints(maxWidth = wrapAt)
             )
         }
     }
 
-    val placements by key(geometry, labelStyle, textMeasurer, emphasiseMetro) {
+    val placements by key(geometry, labelStyle, textMeasurer, emphasiseMetro, language) {
         produceState(emptyMap<Int, LabelPlacement>()) {
             value = withContext(Dispatchers.Default) {
                 val sizes = names.mapValues { (id, layout) ->
@@ -174,9 +177,9 @@ internal fun rememberMapLabels(
             }
         }
     }
-    val boldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer) {
+    val boldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer, language) {
         val bold = labelStyle.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        network.stations.associate { it.id to textMeasurer.measure(it.nameFa, bold) }
+        network.stations.associate { it.id to textMeasurer.measure(it.shown(), bold) }
     }
     val placeStyle = remember(colors.onSurface) {
         TextStyle(

@@ -42,6 +42,7 @@ import ir.metromax.model.Station
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.ui.theme.lineInk
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 /** Keep the artwork beside the line name so progress and station details have the full row. */
 @Composable
@@ -66,7 +67,7 @@ internal fun LineMedalCard(
             ) {
                 MedalImage(line, earned, MEDAL_SIZE)
                 Column(Modifier.weight(1f)) {
-                    Text(line.line.nameFa, style = MaterialTheme.typography.titleMedium)
+                    Text(line.line.shown(), style = MaterialTheme.typography.titleMedium)
                     if (earned) Text(
                         stringResource(R.string.collection_badge_earned),
                         style = MaterialTheme.typography.labelMedium,
@@ -113,7 +114,7 @@ private fun Stamps(c: LineCollection, stations: Map<Int, Station>) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         c.stationIds.forEach { id ->
-            val name = stations[id]?.nameFa ?: return@forEach
+            val name = stations[id]?.shown() ?: return@forEach
             val done = id in c.stamped
             val shape = RoundedCornerShape(10.dp)
             Row(

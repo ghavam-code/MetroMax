@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recordings_save">Save JSON copy</string>
+    <string name="recordings_saved">The file was saved in the chosen place.</string>
+    <string name="recordings_save_error">Save failed. Check free space and the destination folder.</string>
+    <string name="recordings_title">Files saved on the phone</string>
+    <string name="recordings_none">No file has been saved yet. After Start recording or an export, the JSON file appears here.</string>
+    <string name="recordings_line">%1$s KB · %2$s · %3$s</string>
+    <string name="recordings_sent">Reached the database</string>
+    <string name="recordings_waiting">Waiting to send</string>
+    <string name="recordings_share">Share</string>
+    <string name="recordings_delete">Delete</string>
+    <string name="recordings_delete_title">Delete the file from the phone?</string>
+    <string name="recordings_delete_text">\"%1$s\" will be removed from this phone and from the online database (the uploaded raw copy). This cannot be undone.</string>
+    <string name="recordings_deleting">Deleting…</string>
+    <string name="recordings_delete_failed">Delete failed (network or access); the file is still here. Try again.</string>
+    <string name="recordings_delete_confirm">Delete</string>
+    <string name="recordings_cancel">Cancel</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_title">Trip running health</string>
+    <string name="health_help">To check that the service keeps running, start the test and turn the screen off for one minute. No trip is recorded.</string>
+    <string name="health_start">One-minute test</string>
+    <string name="health_stop">Stop test</string>
+    <string name="health_running">Checking</string>
+    <string name="health_ok">No long pause was seen</string>
+    <string name="health_gap">A long pause was recorded</string>
+    <string name="health_interrupt">The check did not finish</string>
+    <string name="health_info">%1$s • %2$d seconds\nLongest recorded gap %3$d ms • screen-off samples %4$d</string>
+    <string name="health_trip">Last trip check</string>
+    <string name="health_check">Last test</string>
+    <string name="health_fail">The test did not start. Check the app accesses.</string>
+    <string name="health_saver">Battery saver is on</string>
+    <string name="health_confirm">I checked the phone settings</string>
+    <string name="health_manual">Phone settings check is confirmed by you</string>
+    <string name="health_samsung">In Battery, background usage limits, add MetroMax to apps that should never sleep.</string>
+    <string name="health_mi">For MetroMax turn on autostart and set battery use to unrestricted.</string>
+    <string name="health_honor">In app launch, turn MetroMax automatic management off and turn all three manual options on.</string>
+    <string name="health_other">If a trip stops, allow background activity in the app battery settings, and autostart if it exists.</string>
+    <string name="health_settings">Phone settings</string>
+    <string name="health_ready">No standard background limit was seen</string>
+</resources>

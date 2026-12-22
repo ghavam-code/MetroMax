@@ -56,6 +56,7 @@ import ir.metromax.ui.components.LineBadges
 import ir.metromax.ui.components.withFont
 import ir.metromax.ui.theme.BoardInk
 import ir.metromax.ui.theme.MetroYellow
+import ir.metromax.data.settings.shown
 
 @Composable
 internal fun CategoryTile(c: AttractionCategory, selected: Boolean, onClick: () -> Unit) {
@@ -116,7 +117,7 @@ internal fun StationRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     itemVerticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(station.nameFa, style = MaterialTheme.typography.titleMedium)
+                    Text(station.shown(), style = MaterialTheme.typography.titleMedium)
                     LineBadges(network.linesOf(stationId), 20)
                     FacilityKind.entries.filter { k -> facilities.any { it.k == k.key } }
                         .forEach { k ->
@@ -174,7 +175,7 @@ internal fun AttractionCard(
                 Text(
                     stringResource(c.label) + if (showStation) " • " + stringResource(
                         R.string.guide_station_of,
-                        network.stationById[a.s]?.nameFa.orEmpty()
+                        network.stationById[a.s]?.shown().orEmpty()
                     ) else "",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,

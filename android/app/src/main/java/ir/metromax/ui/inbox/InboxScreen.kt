@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import ir.metromax.R
 import ir.metromax.inbox.InboxMessage
+import ir.metromax.data.settings.uiLabel
 import ir.metromax.schedule.JalaliDate
 import ir.metromax.schedule.TehranClock
 import ir.metromax.ui.MetroViewModel
@@ -105,7 +106,7 @@ private fun MessageCard(m: InboxMessage, isNew: Boolean) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     persianDigits(
-                        JalaliDate.of(TehranClock.at(m.at).toLocalDate()).label()
+                        JalaliDate.of(TehranClock.at(m.at).toLocalDate()).uiLabel()
                     ) + " " + persianDigits(TehranClock.hhmm(TehranClock.secondOfDay(m.at))),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

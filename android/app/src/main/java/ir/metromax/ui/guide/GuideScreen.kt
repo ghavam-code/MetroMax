@@ -53,6 +53,7 @@ import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 /**
  * Station guide: what is worth seeing near each station (curated from published guides),
@@ -109,7 +110,7 @@ private fun GuideHome(
     // Resolve the query once, even when many attractions share one station.
     val q = query.trim()
     val found = remember(network, q) {
-        if (q.isEmpty()) null else network.search(q).mapTo(HashSet()) { it.id }
+        if (q.isEmpty()) null else network.search(q, ir.metromax.data.settings.AppLocale.current).mapTo(HashSet()) { it.id }
     }
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -173,7 +174,7 @@ private fun GuideHome(
                     FilterChip(
                         selected = lineFilter == l.id,
                         onClick = { lineFilter = if (lineFilter == l.id) null else l.id },
-                        label = { Text(l.nameFa) },
+                        label = { Text(l.shown()) },
                         colors = yellowChip(),
                         leadingIcon = {
                             Box(
@@ -211,7 +212,7 @@ private fun GuideHome(
                 SectionTitle(
                     stringResource(
                         R.string.guide_near_you,
-                        network.stationById[here]?.nameFa.orEmpty()
+                        network.stationById[here]?.shown().orEmpty()
                     )
                 )
             }
@@ -238,7 +239,7 @@ private fun GuideHome(
                 .filter { matches(network, it, lineFilter, found) }
                 .sortedWith(compareByDescending<Int> {
                     data.byStation[it]?.size ?: 0
-                }.thenBy { network.stationById[it]?.nameFa })
+                }.thenBy { network.stationById[it]?.shown() })
             item {
                 SectionTitle(
                     stringResource(

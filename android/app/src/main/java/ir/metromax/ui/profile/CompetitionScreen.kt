@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.BuildConfig
 import ir.metromax.R
+import ir.metromax.data.settings.shownTitle
 import ir.metromax.profile.Avatars
 import ir.metromax.profile.Feature
 import ir.metromax.profile.Points
@@ -111,7 +112,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 RankEmblem(p.rank, 150.dp)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    p.rank.title,
+                    p.rank.shownTitle(),
                     style = MaterialTheme.typography.headlineMedium,
                     color = Color(b),
                     textAlign = TextAlign.Center
@@ -120,7 +121,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                     stringResource(
                         R.string.rank_of_100_tier,
                         persianDigits(p.rank.level),
-                        p.rank.tier.title
+                        p.rank.tier.shownTitle()
                     ),
                     style = MaterialTheme.typography.titleSmall, color = OnBoard
                 )
@@ -178,7 +179,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                         stringResource(
                             R.string.rank_to_next,
                             persianDigits(p.pointsToNext),
-                            it.title
+                            it.shownTitle()
                         )
                     }
                         ?: stringResource(R.string.rank_top),
@@ -299,7 +300,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 SectionTitle(
                     stringResource(
                         R.string.rank_tier_header,
-                        tier.title
+                        tier.shownTitle()
                     )
                 )
             }
@@ -324,7 +325,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                         RankEmblem(r, 56.dp, locked = !reached)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(r.title, style = MaterialTheme.typography.titleSmall)
+                            Text(r.shownTitle(), style = MaterialTheme.typography.titleSmall)
                             Text(
                                 stringResource(R.string.rank_points, persianDigits(r.minPoints)),
                                 style = MaterialTheme.typography.labelMedium,

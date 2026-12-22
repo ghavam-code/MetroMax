@@ -13,6 +13,7 @@ import ir.metromax.session.TripSession
 import ir.metromax.tracking.contract.MixedRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ir.metromax.data.settings.shown
 
 /** Replaces only an incompatible itinerary. Normal planned transfers remain owned by the leg cursor. */
 internal class AutomaticRerouting {
@@ -62,10 +63,12 @@ internal class AutomaticRerouting {
     ): Pair<Trip, GuidedWay>? {
         val from = ref.network.stationById[station] ?: return null
         val end = ref.network.stationById[trip.destinationId] ?: return null
-        val origin = Place(from.nameFa, from.lat ?: 0.0, from.lon ?: 0.0, station)
+        val origin = Place(from.shown(), from.lat ?: 0.0, from.lon ?: 0.0, station)
         val target = guided?.takeIf { it.way.rides.isNotEmpty() }?.to
-            ?: Place(end.nameFa, end.lat ?: 0.0, end.lon ?: 0.0, end.id)
-        val planner = TripPlanner(ref.network, ref.lineTimes)
+            ?: Place(end.shown(), end.lat ?: 0.0, end.lon ?: 0.0, end.id)
+        val planner = TripPlanner(
+            ref.network, ref.lineTimes, language = ir.metromax.data.settings.AppLocale.current
+        )
         val way = planner.plan(origin, target, TehranClock.secondOfDay(now), boardHere = true)
             ?: return null
         val rides = way.rides

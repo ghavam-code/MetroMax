@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bot_title">Local companions</string>
+    <string name="bot_ava">Ali Amiri</string>
+    <string name="bot_radin">Zahra Lotfi</string>
+    <string name="bot_nika">Nika · bot</string>
+    <string name="bot_hi">Hi! How has your trip been today?</string>
+    <string name="bot_trip">On the way, do you listen to music more, or look out the window?</string>
+    <string name="bot_win">You won this round!</string>
+    <string name="bot_loss">The bot won this round.</string>
+    <string name="bot_draw">This round was a draw.</string>
+    <string name="bot_invite">Invite to noughts and crosses</string>
+    <string name="duel_online_join">Play noughts and crosses with a passenger in this room</string>
+    <string name="duel_wait_player">Waiting for the second passenger to join</string>
+    <string name="duel_reconnecting">No connection; the game continues when you reconnect.</string>
+    <string name="duel_won_online">You won</string>
+    <string name="duel_lost_online">Your opponent won</string>
+    <string name="duel_draw_online">The game was a draw</string>
+    <string name="duel_your_move">Your turn</string>
+    <string name="duel_their_move">Opponent\'s turn</string>
+    <string name="duel_unavailable">The game has ended or is unavailable.</string>
+    <string name="bot_room_open">Hello fellow passengers! Anyone suggest a game for this route?</string>
+    <string name="bot_room_game">I like noughts and crosses. Two-player games are available right here.</string>
+    <string name="bot_room_answer">Ali, I\'m here too! Fellow passengers, for this route do you prefer a game or a chat?</string>
+    <string name="chat_section_room">Chat room</string>
+    <string name="chat_section_duels">Two-player game</string>
+    <string name="chat_section_online">Online game</string>
+    <string name="chat_section_group">Group game</string>
+    <string name="chat_auto_notice">The conversation of Ali Amiri and Zahra Lotfi, and their choices in the game, are automatic.</string>
+    <string name="chat_auto_answer">%1$s · option %2$s</string>
+    <string-array name="chat_companion_lines">
+        <item>Zahra, which way are you going today?</item>
+        <item>From Shahid Bagheri to Shahid Navvab-e Safavi. What about you, Ali?</item>
+        <item>I get on at Daneshgah-e Elm-o San\'at. Is there room for me in a carriage?</item>
+        <item>If the train gets quieter before I arrive, I\'ll let you know!</item>
+        <item>Still reading on the way?</item>
+        <item>Today I\'d rather take a nap.</item>
+        <item>Remember that time you went past your destination?</item>
+        <item>Yes, I fell asleep just when a seat became free!</item>
+        <item>Since then I set MetroMax\'s destination alert.</item>
+        <item>I do the same. I feel more at ease.</item>
+        <item>How many stations ahead do you set your alert?</item>
+        <item>One station before the destination. I have time to gather my things.</item>
+        <item>With that big backpack of mine, I need two!</item>
+        <item>Do you still take that heavy mug every day?</item>
+        <item>The mug, a book, a charger, and half the house!</item>
+        <item>Then it\'s good that you get ready in advance.</item>
+        <item>By the way, which platform did you head to at the start of the trip?</item>
+        <item>MetroMax had said Line 2 toward Sadeghiyeh.</item>
+        <item>And the next one is Daneshgah-e Elm-o San\'at?</item>
+        <item>Yes, I just saw the same on the sign.</item>
+        <item>At first I always went the wrong way on the line.</item>
+        <item>The terminus name shown next to the line helps a lot.</item>
+        <item>Especially when you enter a station you don\'t know.</item>
+        <item>Exactly. I no longer keep going back to read the map on the wall.</item>
+        <item>Do you swap the origin and destination for the way back too?</item>
+        <item>Yes, I look at the return route right then.</item>
+        <item>I use the Live section more.</item>
+        <item>To see the next station?</item>
+        <item>That too. Mostly I want to know how many are left.</item>
+        <item>For me the approximate arrival time matters more.</item>
+        <item>Do you have a meeting today?</item>
+        <item>No, I\'m meeting my sister for breakfast.</item>
+        <item>So that\'s why you set off so early!</item>
+        <item>This time I want to arrive first.</item>
+        <item>Did you send her the time the plan gives?</item>
+        <item>I told her roughly when I\'d arrive. I also allowed a little time for walking.</item>
+        <item>Good idea; the exits sometimes get crowded.</item>
+        <item>Where do you go after Shahid Navvab-e Safavi?</item>
+        <item>Today I\'m going to the end of the line. Tomorrow I have to change lines.</item>
+        <item>Have you tried the line-change alert?</item>
+        <item>Yes, last time I was listening to a podcast when I saw it.</item>
+        <item>I used to check the station name every two minutes.</item>
+        <item>Since I\'ve had MetroMax, I pay more attention to my book.</item>
+        <item>I don\'t jolt awake at every stop anymore either!</item>
+        <item>Just make sure you can hear the alert before you sleep.</item>
+        <item>I checked. Notifications are on too.</item>
+        <item>Well, shall we play a round before you fall asleep?</item>
+        <item>OK, this time I choose the game.</item>
+        <item>I bet you\'ll go for words again.</item>
+        <item>Of course! And you always vote for maths.</item>
+        <item>I promise this time I\'ll pick something else.</item>
+        <item>Do we have time until the next station?</item>
+        <item>For a short round I think so.</item>
+        <item>Then afterwards I\'ll close my eyes for a bit.</item>
+        <item>OK, and I\'ll go back to my book.</item>
+        <item>The deal was you wouldn\'t tell me the last page this time!</item>
+    </string-array>
+</resources>

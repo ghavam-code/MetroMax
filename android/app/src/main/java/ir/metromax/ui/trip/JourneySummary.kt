@@ -39,6 +39,7 @@ import ir.metromax.ui.theme.BoardBg
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
+import ir.metromax.data.settings.shown
 
 /**
  * The whole route in one line of icons, for a glance before boarding:
@@ -48,7 +49,7 @@ import ir.metromax.ui.theme.lineColor
 @Composable
 fun JourneySummary(times: JourneyTimes, network: MetroNetwork) {
     if (times.legs.isEmpty()) return
-    fun name(id: Int?) = id?.let { network.stationById[it]?.nameFa }.orEmpty()
+    fun name(id: Int?) = id?.let { network.stationById[it]?.shown() }.orEmpty()
     Card(colors = CardDefaults.cardColors(containerColor = BoardBg)) {
         FlowRow(
             Modifier

@@ -12,13 +12,14 @@ import ir.metromax.planner.GuidedWay
 import ir.metromax.tracking.contract.MixedRoute
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.theme.lineColor
+import ir.metromax.data.settings.shown
 
 /** Both tabs keep the original stops visible while the tracker replaces its remaining plan at each change. */
 @Composable
 internal fun MixedJourney(
     route: MixedRoute, network: MetroNetwork, guided: GuidedWay?, currentId: Int?, summary: Boolean,
 ) {
-    fun name(id: Int) = network.stationById[id]?.nameFa.orEmpty()
+    fun name(id: Int) = network.stationById[id]?.shown().orEmpty()
     val lines = remember(network, guided) {
         buildMap {
             guided?.way?.rides?.forEach { ride ->

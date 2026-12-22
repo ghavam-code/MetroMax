@@ -142,7 +142,9 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
             shopRepo.addReview(
                 ReviewEntity(
                     shopId = shopId, rating = rating, text = text,
-                    author = "مسافر " + me.take(4), authorDevice = me
+                    author = ir.metromax.data.settings.AppLocale.localized(getApplication())
+                        .getString(ir.metromax.R.string.chat_guest_name, me.take(4)),
+                    authorDevice = me
                 )
             )
         }
@@ -275,7 +277,8 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
         if (!isAdmin.value || !devToolsAvailable) return
         viewModelScope.launch {
             container.inviteRewards.onInviteeJoined(
-                "دوست آزمایشی",
+                ir.metromax.data.settings.AppLocale.localized(getApplication())
+                    .getString(ir.metromax.R.string.dev_test_friend),
                 "dev:${System.currentTimeMillis()}"
             )
         }
@@ -285,7 +288,8 @@ class CommerceViewModel(application: Application) : MetroViewModel(application) 
         if (!isAdmin.value || !devToolsAvailable) return
         viewModelScope.launch {
             container.inviteRewards.onInviteeBoughtPro(
-                "دوست آزمایشی",
+                ir.metromax.data.settings.AppLocale.localized(getApplication())
+                    .getString(ir.metromax.R.string.dev_test_friend),
                 "dev:${System.currentTimeMillis()}"
             )
         }

@@ -51,6 +51,8 @@ import ir.metromax.model.TransitMode
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
+import ir.metromax.data.settings.shownSecondary
 
 /** A field showing the chosen station; tapping it opens a searchable list. */
 @Composable
@@ -75,7 +77,7 @@ fun StationPickerField(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(station?.nameFa ?: emptyText, style = MaterialTheme.typography.titleMedium)
+                Text(station?.shown() ?: emptyText, style = MaterialTheme.typography.titleMedium)
             }
             if (station != null) LineBadges(network.linesOf(station.id), 22)
             if (station != null && allowClear) {
@@ -118,9 +120,9 @@ fun StationSearchDialog(
     var brtOn by rememberSaveable { mutableStateOf(false) }
     // Pinned stations come first; the filters do not hide them.
     val results = remember(query, metroOn, brtOn, modeFilter, pins) {
-        val found = network.search(query)
+        val found = network.search(query, ir.metromax.data.settings.AppLocale.current)
             .filter { !modeFilter || if (network.isBrtStation(it.id)) brtOn else metroOn }
-        val every = network.search(query)
+        val every = network.search(query, ir.metromax.data.settings.AppLocale.current)
         val pinned = pins.mapNotNull { id -> network.stationById[id] }
             .filter { p -> every.any { it.id == p.id } }
         pinned + found.filter { f -> pinned.none { it.id == f.id } }
@@ -170,7 +172,7 @@ fun StationSearchDialog(
                                 Text(
                                     stringResource(
                                         R.string.trip_recent_origin_item,
-                                        station.nameFa,
+                                        station.shown(),
                                         modeLabel(network, station)
                                     )
                                 )
@@ -203,11 +205,13 @@ fun StationSearchDialog(
                             Spacer(Modifier.width(10.dp))
                         }
                         Column(Modifier.weight(1f)) {
-                            Text(station.nameFa, style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                station.nameEn, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text(station.shown(), style = MaterialTheme.typography.bodyLarge)
+                            station.shownSecondary()?.let { other ->
+                                Text(
+                                    other, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         if (!modeFilter) {
                             Spacer(Modifier.width(8.dp))
@@ -246,12 +250,14 @@ private fun modeLabel(network: MetroNetwork, station: Station): String {
         metro.takeIf { it.isNotEmpty() }?.let { l ->
             stringResource(
                 R.string.mode_metro_line,
-                l.joinToString(" و ") { persianDigits(it.ref) })
+                l.joinToString(stringResource(R.string.list_and_join)) { persianDigits(it.ref) })
         },
         brt.takeIf { it.isNotEmpty() }?.let { l ->
             stringResource(
                 R.string.mode_brt_line,
-                l.joinToString(" و ") { persianDigits(it.ref.filter(Char::isDigit)) })
+                l.joinToString(stringResource(R.string.list_and_join)) {
+                    persianDigits(it.ref.filter(Char::isDigit))
+                })
         },
-    ).joinToString("، ")
+    ).joinToString(stringResource(R.string.list_comma_join))
 }

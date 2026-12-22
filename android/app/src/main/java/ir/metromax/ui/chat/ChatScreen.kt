@@ -67,6 +67,7 @@ import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.util.format.persianDigits
 import kotlinx.coroutines.delay
+import ir.metromax.data.settings.shown
 
 /**
  * Chat with the people on the same train (room = line + scheduled train + day), or at the
@@ -194,13 +195,13 @@ fun ChatScreen(vm: ChatViewModel) {
                                     when (room?.kind) {
                                         ChatRoom.Kind.TRAIN -> stringResource(
                                             R.string.chat_room_train,
-                                            line?.nameFa.orEmpty(),
+                                            line?.shown().orEmpty(),
                                             persianDigits(room?.tripNo ?: 0)
                                         )
 
                                         ChatRoom.Kind.STATION -> stringResource(
                                             R.string.chat_room_station,
-                                            room?.stationId?.let { network?.stationById?.get(it)?.nameFa }
+                                            room?.stationId?.let { network?.stationById?.get(it)?.shown() }
                                                 .orEmpty()
                                         )
 

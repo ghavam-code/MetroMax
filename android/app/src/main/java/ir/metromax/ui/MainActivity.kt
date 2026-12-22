@@ -1,5 +1,6 @@
 package ir.metromax.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,7 +21,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import ir.metromax.BuildExpiry
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.ThemeMode
+import ir.metromax.model.AppLanguage
+import ir.metromax.notify.Notifications
 import ir.metromax.online.SyncWorker
 import ir.metromax.profile.Invites
 import ir.metromax.security.DeviceIntegrity
@@ -31,6 +35,10 @@ import ir.metromax.update.Integrity
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     /** Counts every return to the app, so the device is checked again (developer options may have been switched off). */
     private var resumes by mutableIntStateOf(0)
@@ -77,7 +85,7 @@ class MainActivity : ComponentActivity() {
             var opening by androidx.compose.runtime.saveable.rememberSaveable {
                 mutableStateOf(savedInstanceState == null)
             }
-            MetroTheme(mode) {
+            MetroTheme(mode, AppLanguage.of(settings.language)) {
                 when {
                     !genuine -> ExpiredScreen(tampered = true)
                     expired -> ExpiredScreen()
@@ -88,6 +96,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        Notifications.createChannels(AppLocale.localized(this))
         readInvite(intent)
         // The intent that started the activity is read once, not again after a rotation.
         if (savedInstanceState == null) readPlace(intent)
@@ -128,6 +137,14 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumes++
+        lifecycleScope.launch {
+            val settings = vm.settings.value
+            if (!settings.languageConfirmed) return@launch
+            val override = AppLocale.systemOverride(this@MainActivity) ?: return@launch
+            if (override.tag != settings.language) {
+                vm.setLanguage(override) { recreate() }
+            }
+        }
     }
 
     override fun onStop() {

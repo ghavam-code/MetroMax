@@ -2,6 +2,7 @@ package ir.metromax.ui.live
 
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.Station
+import ir.metromax.data.settings.shown
 
 private const val FUZZY_THRESHOLD = 4
 private const val RESULT_LIMIT = 12
@@ -29,12 +30,14 @@ internal class StationSuggestions(
         network.stations.filterNot { it.id in network.passOnly }.associateBy { it.id }
     private val metro = stations.values.filterNot { network.isBrtStation(it.id) }
     private val areaNames = areas.map { clean(it.name) to it }.sortedBy { it.first.length }
-    private val names = stations.mapValues { (_, s) -> listOf(clean(s.nameFa), clean(s.nameEn)) }
+    private val names = stations.mapValues { (_, s) ->
+        listOf(clean(s.nameFa), clean(s.nameEn)).filter { it.isNotEmpty() }.distinct()
+    }
 
     /** Keep pins and recent stops in personal order without letting stale city IDs leak into results. */
     fun find(text: String, preferred: List<Int>): List<StationHit> {
         val raw = text.trim()
-        if (raw.isEmpty()) return (preferred.mapNotNull(stations::get) + metro.sortedBy { it.nameFa } + stations.values.sortedBy { it.nameFa })
+        if (raw.isEmpty()) return (preferred.mapNotNull(stations::get) + metro.sortedBy { it.shown() } + stations.values.sortedBy { it.shown() })
             .distinctBy { it.id }.map { StationHit(it) }
         val q = clean(raw.replaceFirst(prefix, ""))
         if (q.isEmpty()) return emptyList()
@@ -76,7 +79,7 @@ internal class StationSuggestions(
     }
 
     private companion object {
-        val prefix = Regex("^(?:خیابان|خیابون|محله|ایستگاه)\\s+")
+        val prefix = Regex("^(?:خیابان|خیابون|محله|ایستگاه|street|station|line)\\s+", RegexOption.IGNORE_CASE)
         fun clean(value: String) = MetroNetwork.normalize(value).filter { it.isLetterOrDigit() }
 
         /** Accept one missing, extra or mistyped character without a full distance matrix. */

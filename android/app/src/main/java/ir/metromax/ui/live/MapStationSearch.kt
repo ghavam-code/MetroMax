@@ -43,6 +43,8 @@ import ir.metromax.ui.map.TRANSFER_SCALE
 import ir.metromax.ui.map.drawStationBadge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ir.metromax.data.settings.shown
+import ir.metromax.data.settings.shownSecondary
 
 /** Keep typing and selection on the live map. Only read neighbourhoods once the passenger starts typing. */
 @Composable
@@ -75,7 +77,7 @@ internal fun MapStationSearch(
             val coordinates = network.stations.mapNotNull { s ->
                 val lon = s.lon ?: return@mapNotNull null
                 val lat = s.lat ?: return@mapNotNull null
-                s.id to SearchPoint(s.nameFa, plane.x(lon), plane.y(lat))
+                s.id to SearchPoint(s.shown(), plane.x(lon), plane.y(lat))
             }.toMap()
             StationSuggestions(
                 network,
@@ -276,14 +278,14 @@ private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, lines: 
             RouteLabels(bus, routes, Modifier.weight(0.9f, fill = false))
             Column(Modifier.weight(1f)) {
                 Text(
-                    hit.station.nameFa,
+                    hit.station.shown(),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface
                 )
                 val note = when {
                     hit.area != null -> stringResource(R.string.map_search_area, hit.area)
                     hit.landmark != null -> stringResource(R.string.map_search_place, hit.landmark)
-                    else -> hit.station.nameEn
+                    else -> hit.station.shownSecondary().orEmpty()
                 }
                 if (note.isNotBlank()) Text(
                     note,

@@ -162,12 +162,17 @@ class MetroNetwork(
 
     fun routesOfLine(lineId: String): List<Route> = routes.filter { it.lineId == lineId }
 
-    fun search(query: String): List<Station> {
+    fun search(query: String, language: AppLanguage = AppLanguage.Default): List<Station> {
         val q = normalize(query)
-        if (q.isEmpty()) return stations.sortedBy { it.nameFa }
+        fun shown(station: Station) = DisplayNames.station(station, language)
+        if (q.isEmpty()) return stations.sortedBy { shown(it) }
         return stations
-            .filter { normalize(it.nameFa).contains(q) || it.nameEn.lowercase().contains(q) }
-            .sortedBy { normalize(it.nameFa).indexOf(q).let { i -> if (i < 0) 99 else i } }
+            .filter { normalize(it.nameFa).contains(q) || normalize(it.nameEn).contains(q) }
+            .sortedBy {
+                val primary = normalize(shown(it)).indexOf(q)
+                if (primary >= 0) primary
+                else normalize(it.nameFa).indexOf(q).let { i -> if (i < 0) 99 else i }
+            }
     }
 
     /**
@@ -217,17 +222,7 @@ class MetroNetwork(
     }
 
     companion object {
-        private val arabicToPersian =
-            mapOf('ي' to 'ی', 'ك' to 'ک', 'ة' to 'ه', 'أ' to 'ا', 'إ' to 'ا', 'آ' to 'ا')
-
-        fun normalize(s: String): String = buildString {
-            for (c in s.lowercase()) {
-                when {
-                    c == '‌' || c.isWhitespace() -> Unit
-                    else -> append(arabicToPersian[c] ?: c)
-                }
-            }
-        }
+        fun normalize(s: String): String = SearchText.normalize(s)
     }
 }
 

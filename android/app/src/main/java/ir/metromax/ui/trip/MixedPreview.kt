@@ -30,7 +30,9 @@ internal class MixedPreview(private val scope: CoroutineScope) {
         job?.cancel()
         job = scope.launch {
             val snapshot = withContext(Dispatchers.Default) {
-                val routes = RouteAlternatives(ref.network, ref.lineTimes)
+                val routes = RouteAlternatives(
+                    ref.network, ref.lineTimes, ir.metromax.data.settings.AppLocale.current
+                )
                 val metro = routes.only(from, to, clock.nowS, ir.metromax.model.TransitMode.METRO)
                 val bus = routes.only(from, to, clock.nowS, ir.metromax.model.TransitMode.BRT)
                 Snapshot(ref, from, to, routes.preferred(from, to, clock.nowS, metro), metro, bus)

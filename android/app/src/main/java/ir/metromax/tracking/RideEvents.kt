@@ -15,6 +15,8 @@ import ir.metromax.notify.WarningAlerts
 import ir.metromax.tracking.alarm.AlarmSession
 import ir.metromax.tracking.alarm.AlarmSpec
 import ir.metromax.tracking.alarm.AlarmSpecs
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.data.settings.shown
 
 /**
  * What the engine's events turn into: the station announcement, the line-change instruction, the
@@ -34,6 +36,7 @@ class RideEvents(
     private val recorder: RideRecorder,
 ) {
     private val passes = PassDetector()
+    private val strings get() = AppLocale.localized(host.context)
 
     /** The station whose line-change alert already rang (once per pass). */
     private var transferRungAt: Int? = null
@@ -148,13 +151,13 @@ class RideEvents(
                     if (host.legEnded(event.destinationId)) continue
                     rideLog.log(EventType.DESTINATION, event.destinationId)
                     recorder.onDestination()
-                    val dest = network.stationById[event.destinationId]?.nameFa.orEmpty()
+                    val dest = network.stationById[event.destinationId]?.shown().orEmpty()
                     // Replaces any other alarm that may ring (X2).
                     ring(
                         AlarmSpecs.destination(
                             event.destinationId, host.settings.alarmQuiz,
-                            host.context.getString(R.string.alarm_title, dest),
-                            host.context.getString(R.string.alarm_text)
+                            strings.getString(R.string.alarm_title, dest),
+                            strings.getString(R.string.alarm_text)
                         )
                     )
                 }
@@ -215,9 +218,9 @@ class RideEvents(
                     estimate?.trip?.trip?.destinationId ?: event.stationId,
                     ahead,
                     host.settings.alarmQuiz,
-                    host.context.getString(
+                    strings.getString(
                         R.string.alarm_transfer_title,
-                        network.stationById[event.stationId]?.nameFa.orEmpty()
+                        network.stationById[event.stationId]?.shown().orEmpty()
                     ),
                     transfer,
                     TransferGuide.next(network, plan)
@@ -235,8 +238,8 @@ class RideEvents(
         next: ir.metromax.engine.TripLeg,
         destinationId: Int
     ) {
-        val here = network.stationById[stationId]?.nameFa.orEmpty()
-        val there = network.stationById[next.fromId]?.nameFa.orEmpty()
+        val here = network.stationById[stationId]?.shown().orEmpty()
+        val there = network.stationById[next.fromId]?.shown().orEmpty()
         val message =
             if (next.mode == TransitMode.BRT) R.string.leg_end_to_bus else R.string.leg_end_to_metro
         ring(
@@ -245,8 +248,8 @@ class RideEvents(
                 destinationId,
                 next.stationIds.drop(1).toSet(),
                 host.settings.alarmQuiz,
-                host.context.getString(R.string.leg_end_title, here),
-                host.context.getString(message, there)
+                strings.getString(R.string.leg_end_title, here),
+                strings.getString(message, there)
             )
         )
     }
@@ -269,9 +272,9 @@ class RideEvents(
     /** Off the plan: the wrong-way alarm, with the way back as the stations that stop it by themselves. */
     private fun ringWrongWay(event: EngineEvent.OffRoute, network: MetroNetwork) {
         val trip = host.currentEstimate()?.trip ?: return
-        val here = network.stationById[event.stationId]?.nameFa.orEmpty()
-        val expected = event.expectedNextId?.let { network.stationById[it]?.nameFa }
-        val context = host.context
+        val here = network.stationById[event.stationId]?.shown().orEmpty()
+        val expected = event.expectedNextId?.let { network.stationById[it]?.shown() }
+        val context = strings
         val text = if (expected != null) context.getString(
             R.string.alarm_wrong_way_text_next,
             here,
@@ -325,9 +328,9 @@ class RideEvents(
         val plan = estimate?.trip?.plan ?: return null
         val t =
             TransferGuide.next(network, plan)?.takeIf { it.stationId == stationId } ?: return null
-        val line = network.lineById[t.toLineId]?.nameFa ?: return null
-        val towards = t.towardsStationId?.let { network.stationById[it]?.nameFa }
-        val context = host.context
+        val line = network.lineById[t.toLineId]?.shown() ?: return null
+        val towards = t.towardsStationId?.let { network.stationById[it]?.shown() }
+        val context = strings
         return if (towards != null) context.getString(
             withTowards,
             line,

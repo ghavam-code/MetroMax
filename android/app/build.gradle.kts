@@ -78,7 +78,6 @@ android {
         create("admin") {
             dimension = "edition"
             applicationIdSuffix = ".admin"
-            resValue("string", "app_name", "مترومکس مدیریت")
             buildConfigField("boolean", "ADMIN_EDITION", "true")
             // The admin edition never refuses a device (security/IntegrityPolicy), whatever these say.
             buildConfigField("boolean", "BLOCK_ROOT", "false")
@@ -89,7 +88,6 @@ android {
         }
         create("user") {
             dimension = "edition"
-            resValue("string", "app_name", "مترومکس")
             buildConfigField("boolean", "ADMIN_EDITION", "false")
             // DeviceIntegrity applies these checks only to non-debug builds.
             buildConfigField("boolean", "BLOCK_ROOT", "true")

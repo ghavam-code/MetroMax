@@ -62,6 +62,7 @@ import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
 import ir.metromax.wallet.UserCode
+import ir.metromax.data.settings.shown
 
 /**
  * Street vendors in trains and stations. Each is a person with their own wallet code:
@@ -107,7 +108,7 @@ fun VendorsList(
                     FilterChip(
                         selected = line == l.id,
                         onClick = { line = l.id },
-                        label = { Text(l.nameFa) },
+                        label = { Text(l.shown()) },
                         leadingIcon = {
                             Box(
                                 Modifier
@@ -149,7 +150,7 @@ fun VendorsList(
                         ) {
                             v.lineIds.mapNotNull { network.lineById[it] }
                                 .forEach { LineBadge(it, 20) }
-                            v.stationIds.mapNotNull { network.stationById[it]?.nameFa }.forEach {
+                            v.stationIds.mapNotNull { network.stationById[it]?.shown() }.forEach {
                                 Text(
                                     it, style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier
@@ -244,7 +245,7 @@ internal fun VendorForm(
                         FilterChip(
                             selected = l.id in lines,
                             onClick = { lines = if (l.id in lines) lines - l.id else lines + l.id },
-                            label = { Text(l.nameFa) },
+                            label = { Text(l.shown()) },
                             border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = l.id in lines,
@@ -269,7 +270,7 @@ internal fun VendorForm(
                     stations.forEach { id ->
                         InputChip(
                             selected = false, onClick = { stations = stations - id },
-                            label = { Text(network.stationById[id]?.nameFa.orEmpty()) },
+                            label = { Text(network.stationById[id]?.shown().orEmpty()) },
                             trailingIcon = {
                                 Icon(
                                     Icons.Default.Close,

@@ -6,12 +6,15 @@ import androidx.core.app.NotificationManagerCompat
 import ir.metromax.R
 import ir.metromax.model.MetroNetwork
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.data.settings.shown
 
 /**
  * Things the user must notice even with the phone in the pocket: going the wrong way,
  * location switched off, Android freezing the scans. Each replaces the previous warning.
  */
-class WarningAlerts(private val context: Context) {
+class WarningAlerts(private val raw: Context) {
+    private val context: Context get() = AppLocale.localized(raw)
 
     fun offRoute(
         network: MetroNetwork,
@@ -20,8 +23,8 @@ class WarningAlerts(private val context: Context) {
         wrongDirection: Boolean,
         boarded: Boolean
     ) {
-        val here = network.stationById[stationId]?.nameFa.orEmpty()
-        val expected = expectedNextId?.let { network.stationById[it]?.nameFa }
+        val here = network.stationById[stationId]?.shown().orEmpty()
+        val expected = expectedNextId?.let { network.stationById[it]?.shown() }
         if (!boarded) {
             if (expected != null) show(context.getString(R.string.warn_platform_title),
                 context.getString(R.string.warn_platform, here, expected), Haptics.PRE_ALARM)
@@ -44,7 +47,7 @@ class WarningAlerts(private val context: Context) {
 
     /** Minutes after leaving, the next station has not come and nothing here is known: maybe the wrong train. */
     fun overdue(network: MetroNetwork, expectedNextId: Int) {
-        val expected = network.stationById[expectedNextId]?.nameFa.orEmpty()
+        val expected = network.stationById[expectedNextId]?.shown().orEmpty()
         show(
             context.getString(R.string.warn_overdue_title),
             context.getString(R.string.warn_overdue_text, expected),
@@ -54,8 +57,8 @@ class WarningAlerts(private val context: Context) {
 
     /** Walking at a station that is neither the destination nor the line change. */
     fun gotOffEarly(network: MetroNetwork, stationId: Int, destinationId: Int, stopsLeft: Int?) {
-        val here = network.stationById[stationId]?.nameFa.orEmpty()
-        val dest = network.stationById[destinationId]?.nameFa.orEmpty()
+        val here = network.stationById[stationId]?.shown().orEmpty()
+        val dest = network.stationById[destinationId]?.shown().orEmpty()
         val text = if (stopsLeft != null && stopsLeft > 0) context.getString(
             R.string.warn_got_off_text,
             here,

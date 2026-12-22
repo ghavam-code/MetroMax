@@ -41,6 +41,7 @@ import ir.metromax.ui.components.TextDisc
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
 import kotlinx.coroutines.delay
+import ir.metromax.data.settings.shown
 
 /**
  * The next line change spelled out: where to get off, which line to walk to, which
@@ -53,7 +54,7 @@ fun TransferCard(
     walking: Boolean = false,
     summary: Boolean = false,
 ) {
-    val station = network.stationById[t.stationId]?.nameFa ?: return
+    val station = network.stationById[t.stationId]?.shown() ?: return
     // Keep the transfer warning on the folded board without covering the map with later steps.
     if (summary) {
         Card(Modifier.fillMaxWidth()) {
@@ -69,8 +70,8 @@ fun TransferCard(
     }
     val from = t.fromLineId?.let { network.lineById[it] }
     val to = network.lineById[t.toLineId] ?: return
-    val towards = t.towardsStationId?.let { network.stationById[it]?.nameFa }
-    val nextStop = t.nextStopId?.let { network.stationById[it]?.nameFa }
+    val towards = t.towardsStationId?.let { network.stationById[it]?.shown() }
+    val nextStop = t.nextStopId?.let { network.stationById[it]?.shown() }
     val toColor = lineColor(to.color)
     Card(
         Modifier.fillMaxWidth(),
@@ -92,29 +93,31 @@ fun TransferCard(
             }
             if (here && walking) {
                 Text(
-                    stringResource(R.string.walk_transfer, to.nameFa),
+                    stringResource(R.string.walk_transfer, to.shown()),
                     style = MaterialTheme.typography.titleMedium,
                     color = toColor
                 )
             }
             from?.let {
                 Step(
-                    "۱",
-                    stringResource(R.string.transfer_step_off, it.nameFa, station),
+                    persianDigits(1),
+                    stringResource(R.string.transfer_step_off, it.shown(), station),
                     lineColor(it.color)
                 )
             }
             Step(
-                "۲",
+                persianDigits(2),
                 if (towards != null) stringResource(
                     R.string.ride_board_line_towards,
-                    to.nameFa,
+                    to.shown(),
                     towards
                 )
-                else stringResource(R.string.transfer_step_walk, to.nameFa),
+                else stringResource(R.string.transfer_step_walk, to.shown()),
                 toColor
             )
-            nextStop?.let { Step("۳", stringResource(R.string.transfer_step_next, it), toColor) }
+            nextStop?.let {
+                Step(persianDigits(3), stringResource(R.string.transfer_step_next, it), toColor)
+            }
         }
     }
 }
@@ -133,11 +136,14 @@ private fun Step(number: String, text: String, color: Color) {
 /** Stations the train ran through on this ride (it does that to catch up a delay). */
 @Composable
 fun PassedCard(passed: List<Int>, network: MetroNetwork) {
-    val names = passed.mapNotNull { network.stationById[it]?.nameFa }
+    val names = passed.mapNotNull { network.stationById[it]?.shown() }
     if (names.isEmpty()) return
     SectionCard {
         Text(stringResource(R.string.passed_title), style = MaterialTheme.typography.titleSmall)
-        Text(names.joinToString(" ، "), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            names.joinToString(stringResource(R.string.list_comma_join)),
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 

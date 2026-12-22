@@ -2,6 +2,8 @@ package ir.metromax.online
 
 import ir.metromax.schedule.JalaliDate
 import ir.metromax.schedule.TehranClock
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.model.AppLanguage
 import ir.metromax.util.format.persianDigits
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -30,8 +32,11 @@ object OnlineDataDisplay {
     private val timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US)
 
     /** Uses a fixed grouping convention so device locale cannot remove Persian thousands separators. */
-    fun count(value: Long): String =
-        persianDigits(NumberFormat.getIntegerInstance(Locale.US).format(value)).replace(',', '٬')
+    fun count(value: Long): String {
+        val grouped = NumberFormat.getIntegerInstance(Locale.US).format(value)
+        return if (AppLocale.current == AppLanguage.PERSIAN) persianDigits(grouped).replace(',', '٬')
+        else grouped
+    }
 
     /** Uses the timetable's Tehran zone, independent of the phone's timezone. */
     fun loadedAt(epochMillis: Long): String =

@@ -49,6 +49,7 @@ import ir.metromax.ui.components.rememberPulse
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 /**
  * The route, leg by leg: where to board and in which direction, each station with its
@@ -92,7 +93,7 @@ fun JourneyTimeline(
                     Text(
                         stringResource(
                             R.string.jv_destination,
-                            network.stationById[last.alight]?.nameFa.orEmpty()
+                            network.stationById[last.alight]?.shown().orEmpty()
                         ), style = MaterialTheme.typography.titleMedium
                     )
                     Text(
@@ -116,7 +117,7 @@ private fun LegCard(
     first: Boolean
 ) {
     val color = lineColor(leg.line.color)
-    val towards = leg.towardsId?.let { network.stationById[it]?.nameFa }
+    val towards = leg.towardsId?.let { network.stationById[it]?.shown() }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(1.dp, color.copy(alpha = 0.6f))
@@ -165,7 +166,7 @@ private fun LegCard(
                     }
                     StationRow(
                         stop.stationId,
-                        network.stationById[stop.stationId]?.nameFa.orEmpty(),
+                        network.stationById[stop.stationId]?.shown().orEmpty(),
                         times.timeAt(leg, idx),
                         color,
                         kind,
@@ -274,8 +275,8 @@ private fun TransferCard(
     here: Boolean,
     walking: Boolean
 ) {
-    val station = network.stationById[to.board]?.nameFa.orEmpty()
-    val towards = to.towardsId?.let { network.stationById[it]?.nameFa }
+    val station = network.stationById[to.board]?.shown().orEmpty()
+    val towards = to.towardsId?.let { network.stationById[it]?.shown() }
     val fromColor = lineColor(from.line.color)
     val toColor = lineColor(to.line.color)
     val shape = RoundedCornerShape(18.dp)
@@ -344,7 +345,7 @@ private fun TransferCard(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    to.line.nameFa + (towards?.let { " " + stringResource(R.string.jv_towards, it) }
+                    to.line.shown() + (towards?.let { " " + stringResource(R.string.jv_towards, it) }
                         ?: ""),
                     color = Color.White,
                     fontWeight = FontWeight.Black,
@@ -361,7 +362,7 @@ private fun TransferCard(
             }
             if (here && walking) {
                 Text(
-                    stringResource(R.string.walk_transfer, to.line.nameFa),
+                    stringResource(R.string.walk_transfer, to.line.shown()),
                     style = MaterialTheme.typography.bodySmall,
                     color = toColor
                 )

@@ -11,13 +11,16 @@ import ir.metromax.tracking.contract.TrackingMode
 import ir.metromax.tracking.contract.TrackingProblem
 import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.data.settings.shown
 
 /**
  * The ongoing notification of the tracking service ("live" station display).
  * On Android 16+ it is a promoted Live Update with a segmented trip progress bar;
  * older versions get a normal progress bar from NotificationCompat's fallback.
  */
-class LiveNotification(private val context: Context) {
+class LiveNotification(private val raw: Context) {
+    private val context: Context get() = AppLocale.localized(raw)
 
     /**
      * Everything [build] shows. The service re-posts the notification only when this changes:
@@ -53,10 +56,10 @@ class LiveNotification(private val context: Context) {
             state.problem == TrackingProblem.AIRPLANE -> context.getString(R.string.warn_airplane_title)
             station != null && !estimate.stationStops -> context.getString(
                 R.string.live_passing,
-                station.nameFa
+                station.shown()
             )
 
-            station != null -> context.getString(R.string.live_station, station.nameFa)
+            station != null -> context.getString(R.string.live_station, station.shown())
             !state.hasCellData -> context.getString(R.string.live_no_cell_data)
             else -> context.getString(R.string.live_searching)
         }
@@ -66,7 +69,7 @@ class LiveNotification(private val context: Context) {
                 return@buildList
             }
             trip?.stopsLeft?.let { left ->
-                val dest = network?.stationById?.get(trip.trip.destinationId)?.nameFa.orEmpty()
+                val dest = network?.stationById?.get(trip.trip.destinationId)?.shown().orEmpty()
                 add(context.getString(R.string.live_stops_left, persianDigits(left), dest))
             }
             state.schedule?.journey?.arriveS?.let {
@@ -102,7 +105,7 @@ class LiveNotification(private val context: Context) {
                     if (checking) ir.metromax.tracking.RunHealth.CANCEL else TrackingActions.ACTION_STOP, 1)
             )
             .setRequestPromotedOngoing(true)
-        station?.let { builder.setShortCriticalText(it.nameFa.take(14)) }
+        station?.let { builder.setShortCriticalText(it.shown().take(14)) }
         lineColor?.let { builder.setColor(it) }
 
         val total = trip?.totalStops

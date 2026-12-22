@@ -70,7 +70,7 @@ class AlarmAnswers(
                 ring.onStop(tracking = host.tripOn, hereId = host.currentEstimate()?.stationId)
             if (outcome is AlarmSession.Outcome.Ask) {
                 controller.publish { it.copy(missed = outcome.missed, overshoot = emptyList()) }
-                val context = host.context
+                val context = ir.metromax.data.settings.AppLocale.localized(host.context)
                 alarm.notifyMissed(
                     context.getString(R.string.missed_notify_title),
                     context.getString(

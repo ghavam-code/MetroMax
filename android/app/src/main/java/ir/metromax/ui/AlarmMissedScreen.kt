@@ -31,13 +31,14 @@ import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.tracking.contract.MissedStops
 import ir.metromax.ui.components.ActionRow
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 @Composable
 internal fun MissedScreen(
     missed: MissedStops, network: MetroNetwork?, stopsBefore: Int,
     onApplyAdvice: (Int) -> Unit, onAnswer: (Boolean) -> Unit,
 ) {
-    fun name(id: Int?) = id?.let { network?.stationById?.get(it)?.nameFa }.orEmpty()
+    fun name(id: Int?) = id?.let { network?.stationById?.get(it)?.shown() }.orEmpty()
     // The trip screen offers 0 to 2 stops before, so the advice stays within that.
     val advice = (stopsBefore + missed.passed.size).coerceIn(1, 2)
     var applied by remember { mutableStateOf(false) }
@@ -54,7 +55,7 @@ internal fun MissedScreen(
                 stringResource(if (wrongWay) R.string.missed_title_wrong_way else R.string.missed_title),
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold
             )
-            val passedNames = missed.passed.joinToString("، ") { name(it) }
+            val passedNames = missed.passed.joinToString(stringResource(R.string.list_comma_join)) { name(it) }
             Text(
                 when {
                     wrongWay && missed.passed.isEmpty() -> stringResource(

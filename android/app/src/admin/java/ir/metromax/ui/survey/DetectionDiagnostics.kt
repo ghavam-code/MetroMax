@@ -9,6 +9,7 @@ import ir.metromax.engine.detection.GpsQuality
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
 import ir.metromax.tracking.contract.TrackingState
+import ir.metromax.data.settings.shown
 
 /** Survey-only view of the same decision written to the recording. */
 @Composable
@@ -35,7 +36,7 @@ internal fun DetectionDiagnostics(state: TrackingState, network: MetroNetwork) {
         GpsQuality.REJECTED -> R.string.trip_fix_rejected
         GpsQuality.MISSING -> R.string.trip_detection_missing
     }
-    Text(network.stationById[d.station]?.nameFa ?: missing)
+    Text(network.stationById[d.station]?.shown() ?: missing)
     Text(stringResource(R.string.trip_last_mode, previous, stringResource(quality)))
     Text(stringResource(if (d.confirmed) R.string.trip_detection_confirmed else R.string.trip_detection_wait))
     val reason = when {

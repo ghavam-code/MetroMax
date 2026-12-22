@@ -212,6 +212,48 @@ object Ranks {
         Rank(i + 1, title, min, Tier.entries[i / 10])
     }
 
+    fun titleEn(level: Int): String = titlesEn.getOrElse(level - 1) { all.getOrNull(level - 1)?.title.orEmpty() }
+
+    fun tierEn(tier: Tier): String = when (tier) {
+        Tier.BRONZE -> "Bronze"
+        Tier.SILVER -> "Silver"
+        Tier.GOLD -> "Gold"
+        Tier.PLATINUM -> "Platinum"
+        Tier.HONOR -> "Honor"
+        Tier.CHAMPION -> "Champion"
+        Tier.DIAMOND -> "Diamond"
+        Tier.ROYAL -> "Royal"
+        Tier.COSMIC -> "Cosmic"
+        Tier.ETERNAL -> "Eternal"
+    }
+
+    private val titlesEn = listOf(
+        "New passenger", "Curious passer-by", "Ticket in hand", "Tunnel companion", "Platform explorer",
+        "City walker", "Station friend", "Line reader", "Underground walker", "Persistent rider",
+        "Metro courier", "Pathfinder", "Train friend", "Map reader", "Station leader",
+        "Regular rider", "Passenger guide", "Transfer master", "Platform regular", "Silver pioneer",
+        "Platform champion", "Tunnel knight", "Line guardian", "Metro envoy", "Underground hero",
+        "City traveller", "Station sprinter", "Rail rider", "Platform commander", "Golden step",
+        "Metro champion", "Steel step", "Tunnel eagle", "Station lion", "Line victor",
+        "Conqueror of the city below", "Capital hero", "Rail archer", "Metro runner", "Platform general",
+        "Kaveh of the rails", "Giv of the tunnel", "Bizhan of the lines", "Gordafarid of the platform",
+        "Sohrab of the station", "Zal of the underground", "Sam of the railway", "Garshasp of the metro",
+        "Esfandiyar of the rails", "Arash the traveller",
+        "Rostam of the rails", "National metro champion", "World champion", "Capital champion",
+        "Interchange champion", "Champion of seven lines", "Day-and-night champion", "Unceasing champion",
+        "Legendary champion", "Commander of champions",
+        "Diamond of the lines", "Metro gem", "Tunnel jewel", "Platform ruby", "Rail emerald",
+        "Capital turquoise", "Underground pearl", "Station garnet", "Shining diamond", "Matchless diamond",
+        "Metro prince", "Line emir", "Rail vizier", "Platform lord", "Tunnel sovereign",
+        "Khosrow of the stations", "Jamshid of the metro", "Fereydun of the rails", "Kaykhosrow of the lines",
+        "Shahanshah of the metro",
+        "Star of Tehran", "Tunnel meteor", "Rail comet", "Moon of the platforms", "Sun of the lines",
+        "Galaxy walker", "Metro supernova", "Cosmic Simurgh", "King of the galaxy", "Ruler of the cosmos",
+        "Legend of the underground", "Myth of the stations", "Sultan of the rails", "Emperor of the metro",
+        "Eternal of the lines", "Immortal of the tunnel", "Myth of the capital", "Legend of the seven trials",
+        "Living legend", "Eternal legend of the metro",
+    )
+
     fun progress(points: Int): RankProgress {
         val i = all.indexOfLast { points >= it.minPoints }.coerceAtLeast(0)
         return RankProgress(all[i], all.getOrNull(i + 1), points)

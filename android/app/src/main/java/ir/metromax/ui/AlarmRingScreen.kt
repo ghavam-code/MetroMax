@@ -50,6 +50,7 @@ import ir.metromax.ui.theme.BoardInk
 import ir.metromax.ui.theme.MetroTheme
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
 
 /** What the screen is about; each has its own colour, so it is told apart at a glance. */
 private enum class RingLook(val background: Color, val icon: ImageVector, val chip: Int) {
@@ -110,7 +111,7 @@ internal fun RingScreen(
     val detail = when {
         passedIt -> stringResource(
             R.string.alarm_passed_text,
-            destination?.nameFa.orEmpty(),
+            destination?.shown().orEmpty(),
             persianDigits(overshoot.size)
         )
 
@@ -138,7 +139,7 @@ internal fun RingScreen(
             ) {
                 if (shown != null) {
                     StationSign(
-                        shown.nameFa,
+                        shown.shown(),
                         stringResource(if (here != null || look == RingLook.WRONG_WAY) R.string.ring_you_are_here else R.string.ring_station),
                         network?.linesOf(shown.id).orEmpty(),
                     )
@@ -159,7 +160,7 @@ internal fun RingScreen(
                 }
                 if (toLine != null) BoardLineCard(
                     toLine,
-                    station(transfer?.towardsStationId)?.nameFa
+                    station(transfer?.towardsStationId)?.shown()
                 )
             }
 
@@ -286,7 +287,7 @@ private fun BoardLineCard(line: Line, towards: String?) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                stringResource(R.string.ring_board, line.nameFa),
+                stringResource(R.string.ring_board, line.shown()),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
