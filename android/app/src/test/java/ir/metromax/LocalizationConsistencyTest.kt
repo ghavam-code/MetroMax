@@ -14,6 +14,10 @@ class LocalizationConsistencyTest {
         check(File(repo, "android/app/src/main/res/values"), File(repo, "android/app/src/main/res/values-en"), missing)
         check(File(repo, "android/app/src/admin/res/values"), File(repo, "android/app/src/admin/res/values-en"), missing)
         check(File(repo, "android/app/src/user/res/values"), File(repo, "android/app/src/user/res/values-en"), missing)
+        val enSettings = File(repo, "android/app/src/main/res/values-en/strings_settings.xml").readText()
+        if (!enSettings.contains("زبان برنامه را انتخاب کنید")) missing += "values-en language_hint must stay Persian"
+        if (!enSettings.contains(">زبان<")) missing += "values-en language_title must stay Persian"
+        if (!enSettings.contains("ادامه / Continue")) missing += "language_continue_both missing"
         assertTrue(missing.joinToString("\n"), missing.isEmpty())
     }
 

@@ -140,7 +140,8 @@ internal class TripCityPlanning(
                     val now = System.currentTimeMillis()
                     val way = withContext(Dispatchers.Default) {
                         RouteAlternatives(
-                            ref.network, ref.lineTimes, ir.metromax.data.settings.AppLocale.current
+                            ref.network, ref.lineTimes, ir.metromax.data.settings.AppLocale.current,
+                            ir.metromax.data.settings.AppLocale.unknownStation,
                         ).preferred(
                             from,
                             to,

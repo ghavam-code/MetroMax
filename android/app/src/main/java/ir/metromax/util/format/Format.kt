@@ -2,6 +2,7 @@ package ir.metromax.util.format
 
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.model.AppLanguage
+import java.util.Locale
 
 private const val PERSIAN = "۰۱۲۳۴۵۶۷۸۹"
 
@@ -40,7 +41,7 @@ fun percent(p: Double): String {
 
 /** "۱۲۵٬۰۰۰" (a price in toman, with the Persian thousands separator) */
 fun toman(price: Long): String {
-    val grouped = "%,d".format(price)
+    val grouped = "%,d".format(Locale.US, price)
     return if (AppLocale.current == AppLanguage.PERSIAN) persianDigits(grouped).replace(',', '٬')
     else grouped
 }

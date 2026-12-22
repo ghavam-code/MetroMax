@@ -36,4 +36,17 @@ class DisplayNamesTest {
         assertEquals("تهران و کرج", DisplayNames.city(City.TEHRAN, AppLanguage.PERSIAN))
         assertEquals("Tehran and Karaj", DisplayNames.city(City.TEHRAN, AppLanguage.ENGLISH))
     }
+
+    @Test
+    fun blankAndWhitespaceNamesUseThePlaceholder() {
+        val empty = Station(1, "", "", null, null)
+        val spaces = Station(2, "  ", "\t", null, null)
+        assertEquals("Unknown station", DisplayNames.station(empty, AppLanguage.ENGLISH, "Unknown station"))
+        assertEquals("ایستگاه نامشخص", DisplayNames.station(spaces, AppLanguage.PERSIAN, "ایستگاه نامشخص"))
+        assertEquals("", DisplayNames.station(empty, AppLanguage.ENGLISH))
+        val line = Line("x", "1", " ", "", 0)
+        val route = Route("r", "x", "", "  ", emptyList())
+        assertEquals("Unknown line", DisplayNames.line(line, AppLanguage.ENGLISH, "Unknown line"))
+        assertEquals("مسیر نامشخص", DisplayNames.route(route, AppLanguage.PERSIAN, "مسیر نامشخص"))
+    }
 }

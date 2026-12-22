@@ -42,6 +42,8 @@ import java.io.File
 fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
     val gate = rememberPermissionGate()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val languageSaving by vm.languageSaving.collectAsStateWithLifecycle()
+    val languageError by vm.languageError.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
     val tracking by vm.tracking.collectAsStateWithLifecycle()
     val reference by vm.reference.collectAsStateWithLifecycle()
@@ -104,8 +106,12 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
             rideOn = trip != null || tracking.trackingOn
         ) { city -> vm.setCity(city); onCityChanged() }
 
-        LanguagePicker(AppLanguage.of(settings.language)) { language ->
-            vm.setLanguage(language) { activity?.recreate() }
+        LanguagePicker(
+            AppLanguage.of(settings.language),
+            saving = languageSaving,
+            error = languageError,
+        ) { language ->
+            vm.setLanguage(language) { recreate -> if (recreate) activity?.recreate() }
         }
 
         VersionCard(vm.appVersion)

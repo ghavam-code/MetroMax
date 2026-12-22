@@ -72,6 +72,8 @@ import ir.metromax.data.settings.shown
 internal fun MetroAppUi(vm: MainViewModel) {
     val showIntro by vm.showIntro.collectAsStateWithLifecycle()
     val showLanguage by vm.showLanguage.collectAsStateWithLifecycle()
+    val languageSaving by vm.languageSaving.collectAsStateWithLifecycle()
+    val languageError by vm.languageError.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val server by vm.serverSettings.collectAsStateWithLifecycle()
@@ -119,8 +121,10 @@ internal fun MetroAppUi(vm: MainViewModel) {
     }
     when {
         showIntro == null || showLanguage == null -> Unit  // settings not read yet: a blank frame, not a flash of the wrong screen
-        showLanguage == true -> LanguageScreen { language ->
-            vm.setLanguage(language) { activity?.recreate() }
+        showLanguage == true -> LanguageScreen(languageSaving, languageError) { language ->
+            vm.setLanguage(language, firstRun = true) { recreate ->
+                if (recreate) activity?.recreate()
+            }
         }
         // The server no longer accepts this version: only the update is offered.
         showIntro == true && alreadySetUp -> LaunchedEffect(Unit) { vm.finishIntro() }

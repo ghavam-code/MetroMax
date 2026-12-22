@@ -417,7 +417,7 @@ class LayoutAuditTest {
             Screen("_duel_reversi", false) { DuelDemo(DuelGame.REVERSI) },
             Screen("_duel_dots", false) { DuelDemo(DuelGame.DOTS) },
             Screen("_expired", false) { ExpiredScreen() },
-            Screen("_language", false) { ir.metromax.ui.intro.LanguageScreen {} },
+            Screen("_language", false) { ir.metromax.ui.intro.LanguageScreen(saving = false, error = false) {} },
             Screen("_intro_welcome", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 0) },
             Screen("_intro_city", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 1) },
             Screen("_intro_tour", false) { IntroScreen(City.TEHRAN, {}, {}, auditPage = 2) },

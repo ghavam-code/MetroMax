@@ -20,16 +20,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.model.AppLanguage
+import ir.metromax.model.DeviceLanguage
 import ir.metromax.ui.Logo
 import ir.metromax.ui.components.CenteredPage
 import ir.metromax.ui.components.ChoiceChip
-import java.util.Locale
 
 /**
  * Fresh-install language page, shown before the welcome. It stays bilingual so the passenger
@@ -37,10 +39,15 @@ import java.util.Locale
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LanguageScreen(onConfirm: (AppLanguage) -> Unit) {
+internal fun LanguageScreen(
+    saving: Boolean,
+    error: Boolean,
+    onConfirm: (AppLanguage) -> Unit,
+) {
     val activity = LocalActivity.current
+    val context = LocalContext.current
     var chosen by rememberSaveable {
-        mutableStateOf(AppLanguage.preselect(Locale.getDefault().language).tag)
+        mutableStateOf(DeviceLanguage.preselect(AppLocale.systemLanguageTag(context)).tag)
     }
     val language = AppLanguage.of(chosen)
     BackHandler { activity?.finish() }
@@ -51,14 +58,18 @@ internal fun LanguageScreen(onConfirm: (AppLanguage) -> Unit) {
             CenteredPage {
                 Logo(88)
                 Spacer(Modifier.height(24.dp))
-                Title(stringResource(R.string.language_title))
-                Text(
-                    stringResource(R.string.language_title_en),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Body(stringResource(R.string.language_hint))
-                Body(stringResource(R.string.language_hint_en))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Title(stringResource(R.string.language_title))
+                    Body(stringResource(R.string.language_hint))
+                }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text(
+                        stringResource(R.string.language_title_en),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Body(stringResource(R.string.language_hint_en))
+                }
                 Spacer(Modifier.height(16.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
@@ -66,25 +77,39 @@ internal fun LanguageScreen(onConfirm: (AppLanguage) -> Unit) {
                     ChoiceChip(
                         selected = language == AppLanguage.PERSIAN,
                         onClick = { chosen = AppLanguage.PERSIAN.tag },
-                        label = stringResource(R.string.language_persian)
+                        label = stringResource(R.string.language_persian),
+                        enabled = !saving
                     )
                     ChoiceChip(
                         selected = language == AppLanguage.ENGLISH,
                         onClick = { chosen = AppLanguage.ENGLISH.tag },
-                        label = stringResource(R.string.language_english)
+                        label = stringResource(R.string.language_english),
+                        enabled = !saving
                     )
                 }
                 Spacer(Modifier.height(24.dp))
                 Button(
                     onClick = { onConfirm(language) },
-                    Modifier.fillMaxWidth()
+                    enabled = !saving,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        stringResource(
-                            if (language == AppLanguage.ENGLISH) R.string.language_continue_en
-                            else R.string.language_continue
-                        )
-                    )
+                    Text(stringResource(R.string.language_continue_both))
+                }
+                if (error) {
+                    Spacer(Modifier.height(16.dp))
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Body(stringResource(R.string.language_save_error))
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Body(stringResource(R.string.language_save_error_en))
+                    }
+                    Button(
+                        onClick = { onConfirm(language) },
+                        enabled = !saving,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.language_retry))
+                    }
                 }
             }
         }

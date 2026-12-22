@@ -10,8 +10,9 @@ class RouteAlternatives(
     private val network: MetroNetwork,
     times: Map<String, LineTiming>,
     language: AppLanguage = AppLanguage.Default,
+    unknownStation: String = "",
 ) {
-    private val planner = TripPlanner(network, times, language = language)
+    private val planner = TripPlanner(network, times, language = language, unknownStation = unknownStation)
 
     /** For a station on the other network, include the walk from its actual location. */
     private fun endpoint(place: Place, mode: TransitMode): Place {

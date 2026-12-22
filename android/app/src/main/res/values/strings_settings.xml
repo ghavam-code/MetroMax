@@ -219,12 +219,17 @@
     <string name="settings_speak_note">اعلام نام ایستگاه فعلاً به فارسی پخش می‌شود.</string>
     <string name="language_title">زبان</string>
     <string name="language_title_en">Language</string>
-    <string name="language_hint">زبان برنامه را انتخاب کنید. بعداً می‌توانید آن را در تنظیمات عوض کنید.</string>
-    <string name="language_hint_en">Choose the app language. You can change it later in Settings.</string>
+    <string name="language_hint">زبان برنامه را انتخاب کنید</string>
+    <string name="language_hint_en">Choose your app language</string>
     <string name="language_persian">فارسی</string>
     <string name="language_english">English</string>
     <string name="language_continue">ادامه</string>
     <string name="language_continue_en">Continue</string>
+    <string name="language_continue_both">ادامه / Continue</string>
+    <string name="language_save_error">زبان ذخیره نشد. دوباره تلاش کنید.</string>
+    <string name="language_save_error_en">The language could not be saved. Try again.</string>
+    <string name="language_retry">تلاش دوباره / Try again</string>
+    <string name="language_retry_hint">دوباره زبان را انتخاب کنید.</string>
     <string name="jalali_month_1">فروردین</string>
     <string name="jalali_month_2">اردیبهشت</string>
     <string name="jalali_month_3">خرداد</string>
@@ -238,4 +243,8 @@
     <string name="jalali_month_11">بهمن</string>
     <string name="jalali_month_12">اسفند</string>
     <string name="name_missing">نام موجود نیست</string>
+    <string name="name_unknown_station">ایستگاه نامشخص</string>
+    <string name="name_unknown_line">خط نامشخص</string>
+    <string name="name_unknown_route">مسیر نامشخص</string>
+    <string name="name_unknown_city">شهر نامشخص</string>
 </resources>

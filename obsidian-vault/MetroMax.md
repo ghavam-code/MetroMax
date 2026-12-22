@@ -39,7 +39,7 @@ git diff --stat
 |دسترسی|[`docs/DATABASE_DESIGN.md`](../docs/DATABASE_DESIGN.md)|[`android/app/src/main/java/ir/metromax/profile/AccessPolicy.kt`](../android/app/src/main/java/ir/metromax/profile/AccessPolicy.kt)|پیش‌فرض قابل تغییر با سیاست سرور|
 |سفر و هشدار|[[#تشخیص سفر]]|[`android/app/src/main/java/ir/metromax/tracking/TrackingService.kt`](../android/app/src/main/java/ir/metromax/tracking/TrackingService.kt)|نیازمند آزمون میدانی|
 |معماری ماژولار|[`docs/ARCHITECTURE_MODULARITY.md`](../docs/ARCHITECTURE_MODULARITY.md)|[`android/app/src/test/java/ir/metromax/ArchitectureBoundaryTest.kt`](../android/app/src/test/java/ir/metromax/ArchitectureBoundaryTest.kt)|مرز Domain و Android|
-|زبان رابط|[`docs/ANDROID_LOCALIZATION.md`](../docs/ANDROID_LOCALIZATION.md)|[`android/app/src/main/java/ir/metromax/data/settings/AppLocale.kt`](../android/app/src/main/java/ir/metromax/data/settings/AppLocale.kt)|فارسی پیش‌فرض، انگلیسی در values-en|
+|زبان رابط|[`docs/ANDROID_LOCALIZATION.md`](../docs/ANDROID_LOCALIZATION.md)|[`android/app/src/main/java/ir/metromax/data/settings/AppLocale.kt`](../android/app/src/main/java/ir/metromax/data/settings/AppLocale.kt)|زبان سیستم برای پیش‌انتخاب، مهاجرت یک‌باره، صفحهٔ زبان دوزبانه|
 |ضبط و آموزش|[[#ضبط و پردازش]]|[`tools/metro_tools/intake.py`](../tools/metro_tools/intake.py)|آزمون محدود محلی|
 |قرارداد صف|[`docs/REVIEW_legacy_queue.md`](../docs/REVIEW_legacy_queue.md)|[`tools/publish/sync_v2_migration.sql`](../tools/publish/sync_v2_migration.sql)|نیازمند تأیید استقرار|
 |تاریخچهٔ نتایج|[`docs/REVIEW_13_FIXES.md`](../docs/REVIEW_13_FIXES.md)|[`tools/publish/test_sync_isolated.py`](../tools/publish/test_sync_isolated.py)|اجرای قبلی روی محیط ایزوله|

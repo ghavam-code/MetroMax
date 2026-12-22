@@ -140,10 +140,13 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val settings = vm.settings.value
             if (!settings.languageConfirmed) return@launch
-            val override = AppLocale.systemOverride(this@MainActivity) ?: return@launch
-            if (override.tag != settings.language) {
-                vm.setLanguage(override) { recreate() }
+            val override = AppLocale.systemOverride(this@MainActivity)
+            if (override != null && override.tag != settings.language) {
+                vm.setLanguage(override) { recreate -> if (recreate) recreate() }
+                return@launch
             }
+            val ui = AppLanguage.of(resources.configuration.locales[0].language)
+            if (AppLanguage.of(settings.language) != ui) recreate()
         }
     }
 

@@ -67,7 +67,8 @@ internal class AutomaticRerouting {
         val target = guided?.takeIf { it.way.rides.isNotEmpty() }?.to
             ?: Place(end.shown(), end.lat ?: 0.0, end.lon ?: 0.0, end.id)
         val planner = TripPlanner(
-            ref.network, ref.lineTimes, language = ir.metromax.data.settings.AppLocale.current
+            ref.network, ref.lineTimes, language = ir.metromax.data.settings.AppLocale.current,
+            unknownStation = ir.metromax.data.settings.AppLocale.unknownStation,
         )
         val way = planner.plan(origin, target, TehranClock.secondOfDay(now), boardHere = true)
             ?: return null

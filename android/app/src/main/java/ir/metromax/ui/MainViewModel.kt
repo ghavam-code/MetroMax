@@ -15,6 +15,7 @@ import ir.metromax.engine.Trip
 import ir.metromax.engine.TripLeg
 import ir.metromax.model.AppLanguage
 import ir.metromax.model.City
+import ir.metromax.model.LanguageSaveGate
 import ir.metromax.planner.FavouriteTrip
 import ir.metromax.planner.FavouriteTrips
 import ir.metromax.planner.GuidedWay
@@ -32,6 +33,8 @@ import ir.metromax.tracking.contract.TrackingMode
 import ir.metromax.ui.trip.AutomaticTripSearch
 import ir.metromax.ui.trip.TripCityPlanning
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -103,11 +106,38 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
         viewModelScope.launch { container.settings.update { it.copy(introDone = true) } }
     }
 
-    /** Stores the confirmed language, then [after] (usually recreate) so resources and direction match. */
-    fun setLanguage(language: AppLanguage, after: () -> Unit = {}) {
+    private val languageGate = LanguageSaveGate()
+    private val _languageSaving = MutableStateFlow(false)
+    val languageSaving: StateFlow<Boolean> = _languageSaving
+    private val _languageError = MutableStateFlow(false)
+    val languageError: StateFlow<Boolean> = _languageError
+
+    /**
+     * Stores the confirmed language, then [after] if the activity must be recreated.
+     * A second tap while a save is running is ignored. The first confirmation of Persian still writes.
+     */
+    fun setLanguage(language: AppLanguage, firstRun: Boolean = false, after: (Boolean) -> Unit = {}) {
+        if (!languageGate.tryBegin()) return
+        _languageSaving.value = true
+        _languageError.value = false
         viewModelScope.launch {
-            container.settings.setLanguage(language)
-            after()
+            try {
+                val now = container.settings.current()
+                if (!firstRun && now.languageConfirmed && AppLanguage.of(now.language) == language) {
+                    after(false)
+                    return@launch
+                }
+                val recreate = container.settings.setLanguage(language)
+                after(recreate)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("AppLanguage", "Could not save language: " + e.javaClass.simpleName)
+                _languageError.value = true
+            } finally {
+                languageGate.end()
+                _languageSaving.value = false
+            }
         }
     }
 

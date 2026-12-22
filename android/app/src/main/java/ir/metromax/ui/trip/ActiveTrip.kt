@@ -90,7 +90,10 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
                 null, from, destination, selected, nowS / 60
             ) {
                 if (selected == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                    TripPlanner(network, ref.lineTimes, language = ir.metromax.data.settings.AppLocale.current)
+                    TripPlanner(
+                        network, ref.lineTimes, language = ir.metromax.data.settings.AppLocale.current,
+                        unknownStation = ir.metromax.data.settings.AppLocale.unknownStation,
+                    )
                         .plan(from, destination, nowS)
                 }
             }

@@ -217,14 +217,19 @@
     <string name="settings_language">Language</string>
     <string name="settings_language_hint">App language. Stations and lines are shown in this language if a name in that language exists.</string>
     <string name="settings_speak_note">Station announcements are currently in Persian.</string>
-    <string name="language_title">Language</string>
+    <string name="language_title">زبان</string>
     <string name="language_title_en">Language</string>
-    <string name="language_hint">Choose the app language. You can change it later in Settings.</string>
-    <string name="language_hint_en">Choose the app language. You can change it later in Settings.</string>
+    <string name="language_hint">زبان برنامه را انتخاب کنید</string>
+    <string name="language_hint_en">Choose your app language</string>
     <string name="language_persian">فارسی</string>
     <string name="language_english">English</string>
-    <string name="language_continue">Continue</string>
+    <string name="language_continue">ادامه</string>
     <string name="language_continue_en">Continue</string>
+    <string name="language_continue_both">ادامه / Continue</string>
+    <string name="language_save_error">زبان ذخیره نشد. دوباره تلاش کنید.</string>
+    <string name="language_save_error_en">The language could not be saved. Try again.</string>
+    <string name="language_retry">تلاش دوباره / Try again</string>
+    <string name="language_retry_hint">Choose the language again.</string>
     <string name="jalali_month_1">Farvardin</string>
     <string name="jalali_month_2">Ordibehesht</string>
     <string name="jalali_month_3">Khordad</string>
@@ -238,4 +243,8 @@
     <string name="jalali_month_11">Bahman</string>
     <string name="jalali_month_12">Esfand</string>
     <string name="name_missing">Name not available</string>
+    <string name="name_unknown_station">Unknown station</string>
+    <string name="name_unknown_line">Unknown line</string>
+    <string name="name_unknown_route">Unknown route</string>
+    <string name="name_unknown_city">Unknown city</string>
 </resources>

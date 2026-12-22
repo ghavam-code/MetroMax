@@ -14,10 +14,14 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import ir.metromax.model.AppLanguage
 import ir.metromax.model.City
+import ir.metromax.model.LanguageMigration
+import ir.metromax.model.LocaleSync
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -120,6 +124,7 @@ class SettingsRepository(private val context: Context) {
         val deviceLock = booleanPreferencesKey("device_lock")
         val language = stringPreferencesKey("app_language")
         val languageConfirmed = booleanPreferencesKey("language_confirmed")
+        val languageMigrationDone = booleanPreferencesKey("language_migration_v1_done")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -127,41 +132,77 @@ class SettingsRepository(private val context: Context) {
     private val migratedFlag = MutableStateFlow(false)
     /** True after [migrate] has finished, so the language page is not shown to a previous install. */
     val migrated: Flow<Boolean> = migratedFlag
+    private val languageLock = Mutex()
 
     /**
-     * Run once per install: writes the default pre-alarm (one stop before, owner Dec 2026). An install that already
-     * ran it keeps what it has.
+     * Run once per start: writes the default pre-alarm (one stop before, owner Dec 2026), then
+     * migrates language once (`language_migration_v1_done`). The Android locale override is read
+     * before anything is written back to the system.
      */
     suspend fun migrate() {
-        try {
-            context.dataStore.edit { p ->
-                if (p[Keys.alarmDefaultV2] != true) {
-                    p[Keys.alarmStopsBefore] = AppSettings().alarmStopsBefore
-                    p[Keys.alarmDefaultV2] = true
+        languageLock.withLock {
+            try {
+                context.dataStore.edit { p ->
+                    if (p[Keys.alarmDefaultV2] != true) {
+                        p[Keys.alarmStopsBefore] = AppSettings().alarmStopsBefore
+                        p[Keys.alarmDefaultV2] = true
+                    }
+                    val decision = LanguageMigration.decide(
+                        LanguageMigration.Input(
+                            migrationDone = p[Keys.languageMigrationDone] == true,
+                            languageConfirmed = p[Keys.languageConfirmed],
+                            languageTag = p[Keys.language],
+                            introDone = p[Keys.introDone] == true,
+                            hasCity = p[Keys.city] != null,
+                            hasTheme = p[Keys.themeMode] != null,
+                            hasDeviceLock = p[Keys.deviceLock] != null,
+                        )
+                    )
+                    if (decision.markDone) p[Keys.languageMigrationDone] = true
+                    if (decision.confirmed) {
+                        p[Keys.language] = decision.language.tag
+                        p[Keys.languageConfirmed] = true
+                    }
                 }
-                // Previous installs keep Persian and skip the new language page. A fresh install has none of these keys.
-                if (p[Keys.languageConfirmed] != true && previousInstall(p)) {
-                    p[Keys.language] = AppLanguage.Default.tag
-                    p[Keys.languageConfirmed] = true
-                }
+                val now = current()
+                AppLocale.persist(context, AppLanguage.of(now.language), now.languageConfirmed)
+                val override = AppLocale.systemOverride(context)
+                val sync = LocaleSync.onStart(
+                    LocaleSync.Input(
+                        confirmed = now.languageConfirmed,
+                        stored = AppLanguage.of(now.language),
+                        systemOverride = override,
+                    )
+                )
+                if (sync.adoptOverride) applyLanguageLocked(sync.language)
+            } finally {
+                migratedFlag.value = true
             }
-            val now = current()
-            AppLocale.persist(context, AppLanguage.of(now.language), now.languageConfirmed)
-            if (now.languageConfirmed) AppLocale.applySystemLocales(context, AppLanguage.of(now.language))
-            val override = AppLocale.systemOverride(context)
-            if (now.languageConfirmed && override != null && override.tag != now.language) {
-                setLanguage(override)
-            }
-        } finally {
-            migratedFlag.value = true
         }
     }
 
-    /** Another city is not involved: language is its own setting. */
-    suspend fun setLanguage(language: AppLanguage) {
-        update { it.copy(language = language.tag, languageConfirmed = true) }
+    /**
+     * Another city is not involved: language is its own setting.
+     * Returns true when the activity must be recreated by the caller.
+     */
+    suspend fun setLanguage(language: AppLanguage): Boolean = languageLock.withLock {
+        applyLanguageLocked(language)
+    }
+
+    private suspend fun applyLanguageLocked(language: AppLanguage): Boolean {
+        val now = current()
+        if (now.languageConfirmed && AppLanguage.of(now.language) == language) {
+            AppLocale.persist(context, language, confirmed = true)
+            return false
+        }
+        context.dataStore.edit { p ->
+            p[Keys.language] = language.tag
+            p[Keys.languageConfirmed] = true
+            p[Keys.languageMigrationDone] = true
+        }
         AppLocale.persist(context, language, confirmed = true)
-        AppLocale.applySystemLocales(context, language)
+        val sync = LocaleSync.afterInAppChoice(language)
+        return if (sync.writeSystemLocales) AppLocale.applySystemLocales(context, language) else true
     }
 
     suspend fun current(): AppSettings = settings.first()
@@ -178,6 +219,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
+        languageLock.withLock {
         var saved = AppSettings()
         context.dataStore.edit { p ->
             val new = transform(p.toSettings())
@@ -217,6 +259,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.languageConfirmed] = new.languageConfirmed
         }
         AppLocale.persist(context, AppLanguage.of(saved.language), saved.languageConfirmed)
+        }
     }
 
     private fun Preferences.toSettings(): AppSettings {
@@ -257,16 +300,6 @@ class SettingsRepository(private val context: Context) {
             languageConfirmed = this[Keys.languageConfirmed] ?: d.languageConfirmed,
         )
     }
-
-    /**
-     * True when this DataStore already holds a previous MetroMax install. [Keys.alarmDefaultV2] alone
-     * is not enough: [migrate] writes it on a fresh install too.
-     */
-    private fun previousInstall(p: Preferences): Boolean =
-        p[Keys.introDone] == true ||
-            p[Keys.city] != null ||
-            p[Keys.themeMode] != null ||
-            p[Keys.deviceLock] != null
 
     /** Random per-install id; identifies this phone's exports without any personal data. */
     /**

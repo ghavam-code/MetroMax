@@ -2,7 +2,8 @@ package ir.metromax.model
 
 /**
  * Picks the station, line, route or city name for the UI language, with a fallback to the other
- * language when the preferred one is missing. Never invents a name and never returns a blank.
+ * language when the preferred one is missing. Never invents a name. A blank result means the
+ * display layer must substitute a translated placeholder; search and routing keep the raw names.
  */
 object DisplayNames {
     fun pick(primary: String?, secondary: String?, missing: String): String {
@@ -10,24 +11,24 @@ object DisplayNames {
         if (first.isNotEmpty()) return first
         val second = secondary?.trim().orEmpty()
         if (second.isNotEmpty()) return second
-        return missing
+        return missing.trim()
     }
 
-    fun station(station: Station, language: AppLanguage, missing: String = station.nameFa.ifBlank { station.nameEn }): String =
+    fun station(station: Station, language: AppLanguage, missing: String = ""): String =
         if (language == AppLanguage.ENGLISH) pick(station.nameEn, station.nameFa, missing)
         else pick(station.nameFa, station.nameEn, missing)
 
-    fun line(line: Line, language: AppLanguage, missing: String = line.nameFa.ifBlank { line.nameEn }): String =
+    fun line(line: Line, language: AppLanguage, missing: String = ""): String =
         if (language == AppLanguage.ENGLISH) pick(line.nameEn, line.nameFa, missing)
         else pick(line.nameFa, line.nameEn, missing)
 
-    fun route(route: Route, language: AppLanguage, missing: String = route.nameFa.ifBlank { route.nameEn }): String =
+    fun route(route: Route, language: AppLanguage, missing: String = ""): String =
         if (language == AppLanguage.ENGLISH) pick(route.nameEn, route.nameFa, missing)
         else pick(route.nameFa, route.nameEn, missing)
 
-    fun city(city: City, language: AppLanguage): String =
-        if (language == AppLanguage.ENGLISH) pick(city.nameEn, city.nameFa, city.nameFa)
-        else pick(city.nameFa, city.nameEn, city.nameFa)
+    fun city(city: City, language: AppLanguage, missing: String = ""): String =
+        if (language == AppLanguage.ENGLISH) pick(city.nameEn, city.nameFa, missing)
+        else pick(city.nameFa, city.nameEn, missing)
 
     /** The other language's name, or null when it is blank or the same as [shown]. */
     fun secondary(shown: String, other: String?): String? {

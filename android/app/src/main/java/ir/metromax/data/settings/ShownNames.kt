@@ -14,13 +14,13 @@ import ir.metromax.profile.Tier
 import ir.metromax.schedule.JalaliDate
 
 /** Station, line, route and city names in the language currently applied on this process. */
-fun Station.shown(): String = DisplayNames.station(this, AppLocale.current)
+fun Station.shown(): String = DisplayNames.station(this, AppLocale.current, AppLocale.unknownStation)
 
-fun Line.shown(): String = DisplayNames.line(this, AppLocale.current)
+fun Line.shown(): String = DisplayNames.line(this, AppLocale.current, AppLocale.unknownLine)
 
-fun Route.shown(): String = DisplayNames.route(this, AppLocale.current)
+fun Route.shown(): String = DisplayNames.route(this, AppLocale.current, AppLocale.unknownRoute)
 
-fun City.shown(): String = DisplayNames.city(this, AppLocale.current)
+fun City.shown(): String = DisplayNames.city(this, AppLocale.current, AppLocale.unknownCity)
 
 fun Station.shownSecondary(): String? = DisplayNames.stationSecondary(this, AppLocale.current)
 

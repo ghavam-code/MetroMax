@@ -97,11 +97,11 @@ fun ChoiceRow(
 
 /** One of a few options as a chip; the chosen one is ringed in yellow so it is seen at once. */
 @Composable
-fun ChoiceChip(selected: Boolean, onClick: () -> Unit, label: String) {
+fun ChoiceChip(selected: Boolean, onClick: () -> Unit, label: String, enabled: Boolean = true) {
     FilterChip(
-        selected = selected, onClick = onClick, label = { Text(label) },
+        selected = selected, onClick = onClick, enabled = enabled, label = { Text(label) },
         border = if (selected) BorderStroke(2.dp, MetroYellow)
-        else FilterChipDefaults.filterChipBorder(enabled = true, selected = false),
+        else FilterChipDefaults.filterChipBorder(enabled = enabled, selected = false),
     )
 }
 

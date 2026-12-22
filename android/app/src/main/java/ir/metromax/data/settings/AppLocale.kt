@@ -3,8 +3,10 @@ package ir.metromax.data.settings
 import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
+import ir.metromax.R
 import ir.metromax.model.AppLanguage
 import java.util.Locale
 
@@ -12,6 +14,7 @@ import java.util.Locale
  * Applies the confirmed app language. DataStore is the source of truth; this SharedPreferences
  * mirror exists only because [android.app.Application.attachBaseContext] cannot wait for DataStore.
  * On API 33+ the same choice is written to [LocaleManager] so the system per-app language matches.
+ * [localized] builds a Context for one read; it does not change [Locale.getDefault].
  */
 object AppLocale {
     private const val PREFS = "locale_apply"
@@ -22,15 +25,28 @@ object AppLocale {
     var current: AppLanguage = AppLanguage.Default
         private set
 
+    @Volatile
+    var unknownStation: String = ""
+        private set
+
+    @Volatile
+    var unknownLine: String = ""
+        private set
+
+    @Volatile
+    var unknownRoute: String = ""
+        private set
+
+    @Volatile
+    var unknownCity: String = ""
+        private set
+
     fun wrap(base: Context): Context {
         val language = read(base)
         current = language
-        val locale = Locale.forLanguageTag(language.tag)
-        Locale.setDefault(locale)
-        val config = Configuration(base.resources.configuration)
-        config.setLocale(locale)
-        config.setLayoutDirection(locale)
-        return base.createConfigurationContext(config)
+        val wrapped = configurationContext(base, language)
+        loadUnknowns(wrapped)
+        return wrapped
     }
 
     fun read(context: Context): AppLanguage {
@@ -46,17 +62,22 @@ object AppLocale {
         prefs(context).edit()
             .putString(KEY_LANGUAGE, language.tag)
             .putBoolean(KEY_CONFIRMED, confirmed)
-            .apply()
+            .commit()
         if (confirmed) current = language
     }
 
-    fun applySystemLocales(context: Context, language: AppLanguage) {
-        if (Build.VERSION.SDK_INT < 33) return
-        val manager = context.getSystemService(LocaleManager::class.java) ?: return
+    /**
+     * Writes the per-app language. Returns true when the caller must recreate the activity:
+     * before API 33 always, and on API 33+ only when the system list already matched so Android
+     * will not recreate on its own.
+     */
+    fun applySystemLocales(context: Context, language: AppLanguage): Boolean {
+        if (Build.VERSION.SDK_INT < 33) return true
+        val manager = context.getSystemService(LocaleManager::class.java) ?: return true
         val wanted = LocaleList.forLanguageTags(language.tag)
-        if (manager.applicationLocales.toLanguageTags() != wanted.toLanguageTags()) {
-            manager.applicationLocales = wanted
-        }
+        val already = manager.applicationLocales.toLanguageTags() == wanted.toLanguageTags()
+        if (!already) manager.applicationLocales = wanted
+        return already
     }
 
     /**
@@ -71,7 +92,43 @@ object AppLocale {
         return AppLanguage.of(tags[0].language)
     }
 
-    fun localized(context: Context): Context = wrap(context.applicationContext ?: context)
+    /**
+     * The phone language, not the app override and not [Locale.getDefault] after [wrap].
+     * API 33+: [LocaleManager.systemLocales]. Older APIs: the system resources locale list.
+     */
+    fun systemLanguageTag(context: Context): String {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val manager = context.getSystemService(LocaleManager::class.java)
+            val locales = manager?.systemLocales
+            if (locales != null && !locales.isEmpty) return locales[0].toLanguageTag()
+        }
+        val configuration = Resources.getSystem().configuration
+        return if (Build.VERSION.SDK_INT >= 24) configuration.locales[0].toLanguageTag()
+        else {
+            @Suppress("DEPRECATION")
+            configuration.locale.toLanguageTag()
+        }
+    }
+
+    fun localized(context: Context): Context {
+        val app = context.applicationContext ?: context
+        return configurationContext(app, read(app))
+    }
+
+    private fun configurationContext(base: Context, language: AppLanguage): Context {
+        val locale = Locale.forLanguageTag(language.tag)
+        val config = Configuration(base.resources.configuration)
+        config.setLocale(locale)
+        config.setLayoutDirection(locale)
+        return base.createConfigurationContext(config)
+    }
+
+    private fun loadUnknowns(context: Context) {
+        unknownStation = context.getString(R.string.name_unknown_station)
+        unknownLine = context.getString(R.string.name_unknown_line)
+        unknownRoute = context.getString(R.string.name_unknown_route)
+        unknownCity = context.getString(R.string.name_unknown_city)
+    }
 
     private fun prefs(context: Context) =
         (context.applicationContext ?: context).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
