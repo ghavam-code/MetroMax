@@ -620,7 +620,7 @@ class TrackingService : LifecycleService(), RideHost {
         val ref = reference
         if (active != null && tripOn && !alarm.isRinging && ref != null &&
             rerouting.correct(active, decision, ride != null, legs.route, ref,
-                dependencies.tripSession, controller, now)
+                dependencies.tripSession.get(), controller, now)
         ) {
             val station = decision.station ?: return
             if (decision.mode == TransitMode.METRO) eng.confirmDetected(station)

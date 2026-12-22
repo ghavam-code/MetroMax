@@ -194,9 +194,16 @@ class PlaceLinksTest {
     }
 
     @Test
+    fun parseReadsPlacesAndMarksShortLinksWithoutTheNetworkResolver() {
+        assertEquals(51.4012, found("35.7006, 51.4012").lon, 1e-6)
+        assertTrue(PlaceLinks.parse("https://maps.app.goo.gl/AbCd123") is LinkResult.Short)
+        assertTrue(PlaceLinks::class.java.methods.none { it.name == "resolve" })
+    }
+
+    @Test
     fun resolveRefusesAnythingButAnHttpsShortLinkWithoutOpeningTheNetwork() {
-        assertNull(PlaceLinks.resolve("http://maps.app.goo.gl/AbCd123"))
-        assertNull(PlaceLinks.resolve("https://example.com/page"))
+        assertNull(PlaceLinkResolve.resolve("http://maps.app.goo.gl/AbCd123"))
+        assertNull(PlaceLinkResolve.resolve("https://example.com/page"))
         assertNull(PlaceLinkResolve.resolve("not a url"))
     }
 

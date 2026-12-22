@@ -7,6 +7,7 @@ import ir.metromax.data.guide.StoryBook
 import ir.metromax.data.reference.MetroCatalog
 import ir.metromax.data.reference.ReferenceData
 import ir.metromax.planner.LinkResult
+import ir.metromax.planner.PlaceLinkResolve
 import ir.metromax.planner.PlaceLinks
 import ir.metromax.profile.AdminAccess
 import ir.metromax.profile.Profile
@@ -65,7 +66,7 @@ class AppSession(private val container: AppContainer) {
     /** The place in [text] (a link, shared text or coordinates); short links are followed first. */
     suspend fun placeFrom(text: String): LinkResult.Found? = when (val r = PlaceLinks.parse(text)) {
         is LinkResult.Found -> r
-        is LinkResult.Short -> withContext(Dispatchers.IO) { PlaceLinks.resolve(r.url) }
+        is LinkResult.Short -> withContext(Dispatchers.IO) { PlaceLinkResolve.resolve(r.url) }
         LinkResult.None -> null
     }
 

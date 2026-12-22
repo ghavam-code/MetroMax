@@ -55,6 +55,7 @@ import ir.metromax.profile.access
 import ir.metromax.profile.realAccess
 import ir.metromax.radio.CellScanner
 import ir.metromax.session.AppSession
+import ir.metromax.tracking.LazyTripSession
 import ir.metromax.tracking.TrackingController
 import ir.metromax.tracking.TrackingServiceDependencies
 import ir.metromax.wallet.LocalWalletService
@@ -117,7 +118,7 @@ class AppContainer(context: Context) {
     /** Supplies only the repositories and application actions used by the foreground tracking service. */
     internal fun trackingServiceDependencies() = TrackingServiceDependencies(
         tracking, journal, history, settings, reference, scanner, baseSettings, appScope,
-        tripSession = session.tripSession,
+        tripSession = LazyTripSession { session.tripSession },
         rideClosed = { val owner = serverAccount.captureOwner(); { id -> rideClosed(id, owner) } }, checkRank = { checkRank() },
     )
 

@@ -8,7 +8,7 @@ sealed interface LinkResult {
     /** A point (and a name, when the link carries one). */
     data class Found(val lat: Double, val lon: Double, val name: String? = null) : LinkResult
 
-    /** A short link: the point is behind its redirect (see [PlaceLinkResolve.resolve]). */
+    /** A short link: the point is behind its redirect, followed outside this parser. */
     data class Short(val url: String) : LinkResult
 
     /** Nothing that is a place. */
@@ -17,8 +17,8 @@ sealed interface LinkResult {
 
 /**
  * Reads places out of what map apps share: Google Maps (full links, `geo:` URIs), Neshan, Balad,
- * Waze, OpenStreetMap and plain "lat, lon" text. Pure parsing; short-link redirects are
- * [PlaceLinkResolve], and only for the hosts in [SHORT_HOSTS].
+ * Waze, OpenStreetMap and plain "lat, lon" text. Pure parsing: a short link is only recognised
+ * here, for the hosts in [SHORT_HOSTS]; following its redirect is not this object's job.
  */
 object PlaceLinks {
     /** Hosts whose short links are followed to find the place. */
@@ -145,7 +145,4 @@ object PlaceLinks {
         }
         return (lat.first + lat.second) / 2 to (lon.first + lon.second) / 2
     }
-
-    /** Same entry as before: short-link redirects stay behind [PlaceLinkResolve]. */
-    fun resolve(url: String): LinkResult.Found? = PlaceLinkResolve.resolve(url)
 }

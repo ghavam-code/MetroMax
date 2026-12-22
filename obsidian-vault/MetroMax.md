@@ -253,7 +253,7 @@ python website/tools/prepare_download.py
 
 ## معماری ماژولار
 
-مرجع جاری مرز Domain و Android [`docs/ARCHITECTURE_MODULARITY.md`](../docs/ARCHITECTURE_MODULARITY.md) است. هستهٔ `engine/` و `model/` مشاهده را به‌صورت `RadioSnapshot` و `GpsFix` می‌گیرد و نباید به Android وابسته شود. قابلیت جدید اگر ذاتاً مستقل از پلتفرم است، اول در همان لایه‌ها نوشته شود؛ آداپتر اندروید جدا بماند. تست مرز: `ArchitectureBoundaryTest`. ماژول Gradle جدید و KMP در این مرحله ساخته نشده است.
+مرجع جاری مرز Domain و Android [`docs/ARCHITECTURE_MODULARITY.md`](../docs/ARCHITECTURE_MODULARITY.md) است. هستهٔ `engine/` و `model/` مشاهده را به‌صورت `RadioSnapshot` و `GpsFix` می‌گیرد و نباید به Android وابسته شود. `PlaceLinks.parse` متن را می‌خواند؛ دنبال کردن لینک کوتاه کار `PlaceLinkResolve` است و `AppSession` آن را صدا می‌زند. نشست سفر برای سرویس ردیابی lazy می‌ماند. قابلیت جدید اگر ذاتاً مستقل از پلتفرم است، اول در همان لایه‌ها نوشته شود؛ آداپتر اندروید جدا بماند. تست مرز: `ArchitectureBoundaryTest`. موفقیت آن تست به‌تنهایی سازگاری Kotlin Common را اثبات نمی‌کند. ماژول Gradle جدید و KMP در این مرحله ساخته نشده است.
 
 ## تصمیم‌ها و شواهد
 

@@ -2,7 +2,7 @@
 
 مرجع جاری مرز Domain و Android. رفتار محصول، آستانه‌ها، Schema و سیاست دسترسی در این سند عوض نمی‌شوند. تصمیم مالک بر متن این فایل مقدم است.
 
-مبنای ثبت: شاخهٔ `main`، کامیت پایه `7a9f01c`، نسخهٔ کاری `1.1.153` (`versionCode` 158). ماژول Gradle همچنان فقط `:app` است.
+مبنای ثبت: شاخهٔ `main`، کامیت `1fd345b` (`SV_1.1.153`)، نسخهٔ کاری `1.1.153` (`versionCode` 158). ماژول Gradle همچنان فقط `:app` است. بازبینی مستقل همین نسخه چهار نقص مرز را مشخص کرد؛ اصلاح همان دامنه است.
 
 ## ۱. معماری فعلی
 
@@ -55,7 +55,7 @@ flowchart TD
 - JVM پذیرفته: `PriorityQueue`، `Math.toRadians`، `HashMap.merge`، `java.time`، `HijrahDate`، `kotlinx.serialization`، `java.net` در `PlaceLinks`.
 - Android: `radio/`، GPS و فشار، `TrackingService`، بیشتر `notify/`، Room، DataStore، WorkManager، Keystore، Compose.
 - ذخیره‌سازی دامنه: `FavouriteTripStore`، `ProfileRepository`، `data/history`.
-- شبکه: `PlaceLinks.resolve`، `online/`.
+- شبکه: `PlaceLinkResolve`، `online/`.
 - حساس امنیتی: `security/SecretBox`، `AppAccount`، شاهکار سمت سرور.
 
 درصد قابلیت انتقال گزارش نمی‌شود: ماژول KMP و روش اندازه‌گیری بازتولیدپذیر وجود ندارد.
@@ -141,7 +141,7 @@ flowchart TD
 
 `TrackingService` سرویس پیش‌زمینه است: lifecycle، wake lock، مجوز، شنونده. موتور و هلپرهای خالص تصمیم می‌گیرند. `scanOnce` هنوز ترتیب محصول را نگه می‌دارد (تماس، تشخیص وسیله، هشدار نزدیکی، reroute، تحویل پای ترکیبی، GPS جایگزین در تماس). استخراج آن به تست مشخصه‌سازی کافی نیاز دارد و انجام نشده.
 
-`TrackingServiceDependencies` مرز ساخت وابستگی سرویس است و `tripSession` را هم می‌دهد. `scanOnce` دیگر `MetroApp.container` را برای نشست سفر نمی‌خواند.
+`TrackingServiceDependencies` مرز ساخت وابستگی سرویس است و `tripSession` را به‌صورت `LazyTripSession` می‌دهد. ساختن این نگهدارنده `AppSession` را باز نمی‌کند. `scanOnce` نشست را فقط داخل همان شرط قبلی reroute می‌خواند: سفر فعال، ردیابی روشن، زنگ خاموش، دادهٔ مرجع موجود.
 
 BRT با GPS تنها دنبال می‌شود (`BrtTracker`). سلول خیابان نگه داشته یا برچسب نمی‌شود.
 
@@ -157,7 +157,9 @@ flowchart TD
   Resolve["PlaceLinkResolve.resolve"] --> Session
 ```
 
-`TripPlanner` و `MetroNetwork.plan` از `PriorityQueue` استفاده می‌کنند. این به‌تنهایی ایراد نیست و جایگزین دستی نشده. `FavouriteTrips` قواعد خالص است؛ `FavouriteTripStore` آداپتر Room/DataStore است. `PlaceLinks.parse` متن را می‌خواند؛ `PlaceLinkResolve` فقط لینک کوتاه را دنبال می‌کند. `PlaceLinks.resolve` همان ورودی قبلی را نگه داشته است. `AutomaticRerouting.correctedRoute` از اعمال روی session جداست.
+جهت مجاز: `AppSession` به `PlaceLinks` و `PlaceLinkResolve`؛ `PlaceLinkResolve` به `PlaceLinks`. جهت ممنوع: `PlaceLinks` به `PlaceLinkResolve`. `PlaceLinks.kt` بدون فایل resolver و بدون HTTP کامپایل می‌شود.
+
+`TripPlanner` و `MetroNetwork.plan` از `PriorityQueue` استفاده می‌کنند. این به‌تنهایی ایراد نیست و جایگزین دستی نشده. `FavouriteTrips` قواعد خالص است؛ `FavouriteTripStore` آداپتر Room/DataStore است. `PlaceLinks.parse` متن را می‌خواند؛ `PlaceLinkResolve` لینک کوتاه را با HTTPS، میزبان مجاز، حداکثر ۵ پرش و timeout شش ثانیه دنبال می‌کند و مختصات را با `PlaceLinks` می‌خواند. `AppSession.placeFrom` پس از `Short` همان resolve را روی `Dispatchers.IO` اجرا می‌کند. Facade روی `PlaceLinks` نماند چون مصرف‌کنندهٔ محصول فقط `AppSession` است. `AutomaticRerouting.correctedRoute` از اعمال روی session جداست.
 
 ## ۱۱. اعلان‌ها و خروجی‌های پلتفرمی
 
@@ -181,7 +183,7 @@ Schema، نسخهٔ Room، نام فایل، کلید و فرمت ضبط عوض 
 
 ## ۱۳. مرز شبکه و Supabase
 
-قرارداد RPC و سیاست سرور دست نخورده است. منطق امنیتی سرور به کلاینت نیامده. کلاینت با مهمان و کلید publishable حرف می‌زند. صف `outbox` مالک ارسال سفر تمام‌شده است. `PlaceLinks.parse` از شبکه جداست؛ `resolve` تنها فراخوانی شبکهٔ برنامه‌ریز است.
+قرارداد RPC و سیاست سرور دست نخورده است. منطق امنیتی سرور به کلاینت نیامده. کلاینت با مهمان و کلید publishable حرف می‌زند. صف `outbox` مالک ارسال سفر تمام‌شده است. `PlaceLinks.parse` از شبکه جداست؛ `PlaceLinkResolve.resolve` تنها فراخوانی شبکهٔ برنامه‌ریز است.
 
 ## ۱۴. مدیریت قابلیت‌های دستگاه
 
@@ -223,13 +225,15 @@ cd android
 
 پوشه‌ها: `engine/`، `model/`، `schedule/`، `games/`، `history/`، `tracking/alarm/`، `tracking/contract/`.
 
-فایل‌های اضافه: planner خالص فهرست‌شده، `PlaceLinks.kt`، هلپرهای tracking خالص، `notify/RideNotices.kt`.
+فایل‌های اضافه: planner خالص فهرست‌شده، `PlaceLinks.kt`، هلپرهای tracking خالص، `sensors/WalkSensor.kt`، `notify/RideNotices.kt`.
 
-ممنوع: `android.`، `androidx.`، `ir.metromax.ui`، `TrackingService`، `R.string`، `ir.metromax.R`، `androidx.room`، importی که به `Dao` ختم شود.
+ممنوع: `android.`، `androidx.`، `ir.metromax.ui`، `TrackingService`، `R.string`، `ir.metromax.R`، `androidx.room`، importی که به `Dao` ختم شود، به‌علاوهٔ آداپترهای مستقیم `PlaceLinkResolve`، `FavouriteTripStore`، `CellScanner`، `GpsTracker`، `DestinationAlarm`، `LiveNotification`، `OverlayBanner`، `JournalDatabase`، `HistoryDatabase`، `ReferenceDatabase`، `EncryptedDatabases`.
+
+پکیج‌های مخلوط مثل `sensors/` و `planner/` یکجا ممنوع نیستند. `WalkReading` و `PlaceLinks` مجاز می‌مانند. ممنوعیت کلی `androidx.*` برای همین مجموعهٔ اسکن عمدی است؛ امروز هیچ‌کدام از این فایل‌ها AndroidX ندارند. اگر بعداً فقط annotation لازم شود، مثبت کاذب ممکن است.
 
 `java.*` ممنوع نیست. `profile/` و `missions/` با این قاعده بسته نشده‌اند چون `@StringRes` آنجا عمدی است.
 
-محدودیت اسکن متنی: کامپایلر نیست؛ نام ساخته‌شده با reflection دیده نمی‌شود؛ رشتهٔ داخل کد اگر `android.` داشته باشد مثبت کاذب می‌دهد؛ کامنت پس از حذف دیگر خطا نمی‌سازد. مسیر از `metromax.repo` یا بالا رفتن از working directory پیدا می‌شود، بدون مسیر مطلق ویندوز. فایل تولیدی بررسی نمی‌شود.
+اسکن متنی است، نه کامپایلر. کامنت خطی، بلوکی تودرتو و KDoc حذف می‌شوند. متن داخل رشته و کاراکتر وابستگی نیست. عبارت داخل `${...}` و `$name` کد است و بررسی می‌شود. نام ساخته‌شده با reflection دیده نمی‌شود. فقط وابستگی مستقیم دیده می‌شود، نه زنجیرهٔ غیرمستقیم. مسیر از `metromax.repo` یا بالا رفتن از working directory پیدا می‌شود، بدون مسیر مطلق ویندوز. فایل تولیدی بررسی نمی‌شود. Fixtureهای مثبت و منفی داخل همان تست هستند و سورس واقعی را خراب نمی‌کنند.
 
 ## ۱۹. وابستگی‌های پذیرفته‌شدهٔ JVM
 
@@ -240,10 +244,10 @@ cd android
 - `@Volatile` در `GpsPositioning`
 - `java.time` و `HijrahDate` در `schedule/` و آنالیز
 - `kotlinx.serialization`
-- `java.net.URI` در `PlaceLinks.parse`
+- `java.net.URI` و `URLDecoder` در `PlaceLinks.parse`
 - `HttpURLConnection` در `PlaceLinkResolve`
 
-جایگزینی این‌ها فقط هنگام مهاجرت واقعی چندسکویی.
+این‌ها استقلال از Android را نمی‌شکنند، ولی سازگاری Kotlin Common را هم ثابت نمی‌کنند. جایگزینی‌شان فقط هنگام مهاجرت واقعی چندسکویی است.
 
 ## ۲۰. مواردی که عمداً به آینده موکول شده‌اند
 
@@ -273,7 +277,7 @@ flowchart TD
 3. آداپتر مشاهده و اعلان برای پلتفرم جدید.
 4. UI جدا بماند مگر Compose Multiplatform جداگانه تصویب شود.
 
-تا آن روز ماژول `shared` ساخته نمی‌شود.
+موفقیت `ArchitectureBoundaryTest` به‌تنهایی سازگاری Kotlin Common / KMP را اثبات نمی‌کند. آن تست فقط نبود وابستگی مستقیم Android و آداپترهای نام‌برده را در مجموعهٔ اسکن‌شده نشان می‌دهد. تا روز مهاجرت، ماژول `shared` ساخته نمی‌شود.
 
 ## ۲۲. بخش‌هایی که در آینده به پیاده‌سازی اختصاصی iOS نیاز دارند
 
