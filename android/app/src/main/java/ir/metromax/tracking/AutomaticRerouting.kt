@@ -30,10 +30,7 @@ internal class AutomaticRerouting {
         ref: ReferenceData, session: TripSession, controller: TrackingController, now: Long,
     ): Boolean {
         val station = decision.station ?: return false
-        if (!decision.confirmed || (decision.mode == TransitMode.BRT) == bus) return false
-        val nextLeg = route?.let { it.legs.getOrNull(it.active + 1) }
-        if (nextLeg != null && station in nextLeg.stationIds &&
-            (nextLeg.mode == TransitMode.METRO || station != nextLeg.toId)) return false
+        if (!eligible(decision, bus, route)) return false
         if (station == lastStation && now - lastAttempt < RETRY_MS) return false
         lastStation = station
         lastAttempt = now
@@ -45,6 +42,17 @@ internal class AutomaticRerouting {
             !controller.state.value.trackingOn || controller.state.value.alarmRinging) return false
         session.guidedWay.value = replacement.second
         controller.setTrip(replacement.first)
+        return true
+    }
+
+    /** Shared with offline replay so the transfer guard is exercised before any new plan is built. */
+    internal fun eligible(decision: DetectionDecision, bus: Boolean, route: MixedRoute?): Boolean {
+        val station = decision.station ?: return false
+        if (!decision.confirmed || (decision.mode == TransitMode.BRT) == bus) return false
+        if (route?.atTransfer(station) == true) return false
+        val nextLeg = route?.let { it.legs.getOrNull(it.active + 1) }
+        if (nextLeg != null && station in nextLeg.stationIds &&
+            (nextLeg.mode == TransitMode.METRO || station != nextLeg.toId)) return false
         return true
     }
 

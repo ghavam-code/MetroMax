@@ -4,6 +4,9 @@ import ir.metromax.engine.TripLeg
 
 /** The full itinerary and a snapshot of the tracker cursor, including during a handover without a fix. */
 data class MixedRoute(val legs: List<TripLeg>, val active: Int) {
+    /** The platform just left remains detectable while walking to the next boarding point. */
+    fun atTransfer(station: Int): Boolean = legs.getOrNull(active - 1)?.toId == station
+
     val destination get() = legs.last().toId
 
     /** Only an observed station on this leg can move its marker. A planned origin is not a fix. */

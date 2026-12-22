@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="recordings_save">ذخیرهٔ نسخهٔ JSON</string>
+    <string name="recordings_saved">فایل در محل انتخاب‌شده ذخیره شد.</string>
+    <string name="recordings_save_error">ذخیره انجام نشد. فضای آزاد و پوشهٔ مقصد را بررسی کنید.</string>
     <string name="recordings_title">فایل‌های ذخیره‌شده روی گوشی</string>
     <string name="recordings_none">هنوز فایلی ذخیره نشده است. با «شروع ثبت داده» یا خروجی گرفتن، فایل JSON اینجا می‌آید.</string>
     <string name="recordings_line">%1$s کیلوبایت · %2$s · %3$s</string>

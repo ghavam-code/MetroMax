@@ -39,7 +39,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     }
 
     private suspend fun upload(): Result {
-        if (!BuildConfig.ADMIN_EDITION || !OnlineDatabase.configured) return Result.success()
+        if (!BuildConfig.ADMIN_EDITION) return Result.success()
         val container = (applicationContext as MetroApp).container
         val recordings = RecordingFiles(applicationContext)
         val dir = recordings.dir
@@ -60,6 +60,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             referenceDataVersion = referenceVersion,
             activeSessionId = container.tracking.state.value.sessionId,
         ) != null) kotlinx.coroutines.yield()
+        if (!OnlineDatabase.configured) return Result.success()
         val files = dir.listFiles { f -> f.extension == "json" }?.sortedBy { it.name } ?: return Result.retry()
         // A file the server refuses (too large) must not keep the later ones on the phone: it is passed over and tried
         // again next time. Only a failure of the connection itself stops the run.
@@ -128,12 +129,12 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             )
         }
 
-        /** A ride or survey just ended: send it as soon as there is a network. */
+        /** A ride or survey just ended: export locally even offline; retry failed uploads. */
         fun uploadSoon(context: Context) {
             if (!BuildConfig.ADMIN_EDITION) return
             WorkManager.getInstance(context).enqueueUniqueWork(
                 NOW_WORK_NAME, ExistingWorkPolicy.REPLACE,
-                OneTimeWorkRequestBuilder<UploadWorker>().setConstraints(online).build(),
+                OneTimeWorkRequestBuilder<UploadWorker>().build(),
             )
         }
     }

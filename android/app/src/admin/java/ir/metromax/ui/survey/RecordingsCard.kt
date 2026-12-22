@@ -74,6 +74,7 @@ internal fun RecordingsCard(recordingOn: Boolean) {
             )
         }
         files.forEach { recording ->
+            androidx.compose.runtime.key(recording.file.name) { SaveRecording(recording.file) }
             Row(
                 Modifier
                     .fillMaxWidth()

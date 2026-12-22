@@ -15,6 +15,18 @@ class RideLegTransitionsTest {
     private val metro = TripLeg(TransitMode.METRO, listOf(142, 141, 140))
     private val tracker = RideLegTransitions()
 
+    @Test fun previousPlatformCannotUndoPlannedHandover() {
+        val otherBus = TripLeg(TransitMode.BRT, listOf(5070, 5071))
+        for ((first, second) in listOf(metro to bus, bus to metro, bus to otherBus)) {
+            tracker.reset(Trip(second.toId, 1, first.fromId, listOf(first, second)))
+            tracker.arrived(first.toId, second.toId)
+            val route = requireNotNull(tracker.route)
+            assertTrue(route.atTransfer(first.toId))
+            assertFalse(route.atTransfer(first.fromId))
+            assertEquals(second.toId, route.destination)
+        }
+    }
+
     @Test fun displayRetainsTheWholeWayAcrossTheTransferAndClearsWithTheTrip() {
         tracker.reset(Trip(140, 2, 5063, listOf(bus, metro)))
         val first = requireNotNull(tracker.route)

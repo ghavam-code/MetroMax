@@ -3,6 +3,14 @@
 Read `CLAUDE.md` in full before changing anything: its rules are binding (Persian user text, no commits, version stays 1.1.x,
 no endless animations, no main-thread work, no DB password or service key in code, never touch `data/` or `database-connection.txt`).
 
+## Read the tools guide at the start of every task
+Read [tools/README.md](tools/README.md) after `CLAUDE.md`. It lists the existing scripts for builds, phone checks,
+recording analysis and ride replay. Reuse them before writing new scripts.
+
+For an authorized ride replay, use `python tools/ride_check.py` with the options in the guide.
+After a successful run, read `work/ride-replay/<edition>/summary.json` first (`admin` or `user`).
+Open `report.html` or `report.md` in the same folder for the timeline. A failed run can leave an older report in place.
+
 ## How to write code here (the owner reviews it as Claude's handwriting; Claude approves or rejects your diff)
 - Small, plain Kotlin. One job per file/class; pure logic (no Android types) in its own class so a JVM unit test can cover it.
 - Every non-trivial class and function has a KDoc `/** ... */` saying what it is for and WHY, in one or two sentences. No noise comments.
