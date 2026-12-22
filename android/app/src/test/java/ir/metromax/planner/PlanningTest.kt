@@ -194,6 +194,13 @@ class PlaceLinksTest {
     }
 
     @Test
+    fun resolveRefusesAnythingButAnHttpsShortLinkWithoutOpeningTheNetwork() {
+        assertNull(PlaceLinks.resolve("http://maps.app.goo.gl/AbCd123"))
+        assertNull(PlaceLinks.resolve("https://example.com/page"))
+        assertNull(PlaceLinkResolve.resolve("not a url"))
+    }
+
+    @Test
     fun plainCoordinatesAndNonsense() {
         assertEquals(51.4012, found("35.7006, 51.4012").lon, 1e-6)
         assertEquals(LinkResult.None, PlaceLinks.parse("سلام، حالتون چطوره؟"))

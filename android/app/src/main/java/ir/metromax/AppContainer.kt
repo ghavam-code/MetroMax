@@ -117,6 +117,7 @@ class AppContainer(context: Context) {
     /** Supplies only the repositories and application actions used by the foreground tracking service. */
     internal fun trackingServiceDependencies() = TrackingServiceDependencies(
         tracking, journal, history, settings, reference, scanner, baseSettings, appScope,
+        tripSession = session.tripSession,
         rideClosed = { val owner = serverAccount.captureOwner(); { id -> rideClosed(id, owner) } }, checkRank = { checkRank() },
     )
 

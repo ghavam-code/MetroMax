@@ -8,7 +8,7 @@
 
 ## فهرست مطالب
 
-[[#شروع سریع]] · [[#نقشه مخزن]] · [[#مسیر کاربر]] · [[#تشخیص سفر]] · [[#ضبط و پردازش]] · [[#پایگاه داده و صف]] · [[#ساخت و آزمون]] · [[#وب و توزیع]] · [[#تصمیم‌ها و شواهد]] · [[#نگهداری]]
+[[#شروع سریع]] · [[#نقشه مخزن]] · [[#مسیر کاربر]] · [[#تشخیص سفر]] · [[#ضبط و پردازش]] · [[#پایگاه داده و صف]] · [[#ساخت و آزمون]] · [[#وب و توزیع]] · [[#معماری ماژولار]] · [[#تصمیم‌ها و شواهد]] · [[#نگهداری]]
 
 ## شروع سریع
 
@@ -38,6 +38,7 @@ git diff --stat
 |حساب|[`docs/LOGIN_V3.md`](../docs/LOGIN_V3.md)|[`android/app/src/main/java/ir/metromax/online/PassengerLogin.kt`](../android/app/src/main/java/ir/metromax/online/PassengerLogin.kt)|تحویل پیامک نامشخص|
 |دسترسی|[`docs/DATABASE_DESIGN.md`](../docs/DATABASE_DESIGN.md)|[`android/app/src/main/java/ir/metromax/profile/AccessPolicy.kt`](../android/app/src/main/java/ir/metromax/profile/AccessPolicy.kt)|پیش‌فرض قابل تغییر با سیاست سرور|
 |سفر و هشدار|[[#تشخیص سفر]]|[`android/app/src/main/java/ir/metromax/tracking/TrackingService.kt`](../android/app/src/main/java/ir/metromax/tracking/TrackingService.kt)|نیازمند آزمون میدانی|
+|معماری ماژولار|[`docs/ARCHITECTURE_MODULARITY.md`](../docs/ARCHITECTURE_MODULARITY.md)|[`android/app/src/test/java/ir/metromax/ArchitectureBoundaryTest.kt`](../android/app/src/test/java/ir/metromax/ArchitectureBoundaryTest.kt)|مرز Domain و Android|
 |ضبط و آموزش|[[#ضبط و پردازش]]|[`tools/metro_tools/intake.py`](../tools/metro_tools/intake.py)|آزمون محدود محلی|
 |قرارداد صف|[`docs/REVIEW_legacy_queue.md`](../docs/REVIEW_legacy_queue.md)|[`tools/publish/sync_v2_migration.sql`](../tools/publish/sync_v2_migration.sql)|نیازمند تأیید استقرار|
 |تاریخچهٔ نتایج|[`docs/REVIEW_13_FIXES.md`](../docs/REVIEW_13_FIXES.md)|[`tools/publish/test_sync_isolated.py`](../tools/publish/test_sync_isolated.py)|اجرای قبلی روی محیط ایزوله|
@@ -249,6 +250,10 @@ python website/tools/prepare_download.py
 ```
 
 فرمان دوم خروجی سایت را تغییر می‌دهد و فقط در مرحلهٔ آماده‌سازی انتشار استفاده می‌شود. Python 3.12 به بالا، JDK 17 و Build Tools 36.0.0 طبق راهنمای سایت لازم‌اند. برای Object Storage آروان محتویات پوشهٔ سایت را به ریشهٔ باکت ببرید. ابتدا فایل نسخه‌دار `website/site/download/` و دارایی‌ها، سپس `index.html` و `404.html` منتشر می‌شوند. خواندن عمومی فایل‌ها کافی است. فهرست باکت و نوشتن عمومی لازم نیست. کش HTML را کوتاه نگه دارید، فایل پیشین را تا انقضای کش حفظ و لینک دامنه و MIME فایل را آزمایش کنید. برای انتشار خودکار فقط پس از اجازهٔ مالک، طبق راهنمای سایت از `website/tools/publish_arvan.py` استفاده کنید. ابزار بستهٔ پیوندشده را پیش از HTML بارگذاری می‌کند و اندازهٔ آن را در مقصد می‌سنجد. پیوست‌های عمومی در هر دو مرحله نیازمند `--include` هستند. ترتیب دارایی‌ها در `website/tools/public_files.txt` است. اجرای ابزار محلی گواه انتشار روی آروان نیست.
+
+## معماری ماژولار
+
+مرجع جاری مرز Domain و Android [`docs/ARCHITECTURE_MODULARITY.md`](../docs/ARCHITECTURE_MODULARITY.md) است. هستهٔ `engine/` و `model/` مشاهده را به‌صورت `RadioSnapshot` و `GpsFix` می‌گیرد و نباید به Android وابسته شود. قابلیت جدید اگر ذاتاً مستقل از پلتفرم است، اول در همان لایه‌ها نوشته شود؛ آداپتر اندروید جدا بماند. تست مرز: `ArchitectureBoundaryTest`. ماژول Gradle جدید و KMP در این مرحله ساخته نشده است.
 
 ## تصمیم‌ها و شواهد
 
