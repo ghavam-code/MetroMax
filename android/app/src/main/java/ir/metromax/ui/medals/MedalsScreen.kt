@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,7 +73,7 @@ internal fun MedalsContent(
             stringResource(R.string.collection_total, persianDigits(stamped), persianDigits(all)),
             style = MaterialTheme.typography.titleMedium
         )
-        Text(confirmed?.let { stringResource(R.string.standing_medals, persianDigits(it)) }
+        Text(confirmed?.let { pluralStringResource(R.plurals.standing_medals, it, persianDigits(it)) }
             ?: stringResource(R.string.standing_pending),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)

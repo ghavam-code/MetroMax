@@ -8,10 +8,13 @@
     <string name="watch_trip_title">3. Alerts and a test</string>
     <string name="watch_trip">In the phone notification settings, enable MetroMax notifications and the station arrival, approaching and destination alarm categories. In MetroMax settings also turn the alarm notification on. If the test message appeared only on the phone, check the watch connection, Do Not Disturb, and background running of the watch companion app.</string>
     <string name="watch_title">Smartwatch</string>
-    <string name="watch_guide">Connect the watch to the phone. In the watch companion app, allow notifications and showing MetroMax notifications. For destination and line-change alerts, turn the alarm notification on in MetroMax.\nSound, vibration and the stop button depend on the watch model and settings. If the quiz is on, stop the alarm from the phone. Clearing the notification does not stop the alarm sound.</string>
-    <string name="watch_approach">Near destination or line change (400 m)</string>
+    <string name="watch_guide">Connect the watch to the phone. In the watch companion app, allow notifications and showing MetroMax notifications. For destination and transfer alerts, turn the alarm notification on in MetroMax.\nSound, vibration and the stop button depend on the watch model and settings. If the quiz is on, stop the alarm from the phone. Clearing the notification does not stop the alarm sound.</string>
+    <string name="watch_approach">Near destination or transfer (400 m)</string>
     <string name="watch_test_hint">After tapping the button you have 10 seconds to lock the phone. Some watches stay silent while you use the phone.</string>
-    <string name="watch_countdown">Sending in %1$s seconds</string>
+        <plurals name="watch_countdown">
+        <item quantity="one">Sending in %1$s second</item>
+        <item quantity="other">Sending in %1$s seconds</item>
+    </plurals>
     <string name="watch_test">Send test notification</string>
     <string name="watch_sample">MetroMax notification test</string>
     <string name="watch_sample_text">If you see this message on the watch, the test notification reached the watch.</string>

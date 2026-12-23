@@ -123,6 +123,8 @@ class MapViewState(showNames: Boolean = true) {
 
     /** Zooms in to at least [wanted] (the first fix of the position, the follow button); never zooms out. */
     fun zoomInTo(wanted: Float) {
+        // Before the first fit, changing only the scale would skip [open] and leave the camera unplaced.
+        if (scale <= 0f) return
         scale = scale.coerceAtLeast(wanted)
     }
 

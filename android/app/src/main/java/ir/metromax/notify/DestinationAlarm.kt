@@ -17,6 +17,7 @@ import ir.metromax.model.MetroNetwork
 import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.tracking.alarm.AlarmSpec
 import ir.metromax.tracking.contract.TrackingActions
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.shown
 
@@ -41,11 +42,16 @@ class DestinationAlarm(
         private set
 
     fun preAlarm(network: MetroNetwork, destinationId: Int, stopsLeft: Int, settings: AppSettings) {
-        val dest = network.stationById[destinationId]?.shown() ?: return
+        val dest = network.stationById[destinationId]?.shown()?.let(::bidiIsolate) ?: return
         // Said plainly: a pre-alarm right at the stop before the destination was taken for the
         // arrival itself and the user got off one station early (Ahang, Nov 2026).
         val text = if (stopsLeft == 1) context.getString(R.string.prealarm_text_one, dest)
-        else context.getString(R.string.prealarm_text, persianDigits(stopsLeft), dest)
+        else context.resources.getQuantityString(
+            R.plurals.prealarm_text,
+            stopsLeft,
+            persianDigits(stopsLeft),
+            dest,
+        )
         notify(context.getString(R.string.prealarm_title), text, fullScreen = false)
         if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.PRE_ALARM, alarm = true)
     }

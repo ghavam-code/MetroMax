@@ -351,9 +351,18 @@ private fun DrawScope.drawStations(f: MapFrame) = with(f) {
             val big = metroNames[id]
             val layout = (if (emphasised) boldWorldLabels[id] else big ?: names[id]) ?: continue
             val ratio = labels.ratio(id, f.scale)
-            val o = toScreen(placement.anchoredOrigin(geometry.points.getValue(id), ratio))
             val k = stationLabelScale(big != null, isBrt, geographic)
             val labelScale = f.scale * ratio
+            var o = toScreen(placement.anchoredOrigin(geometry.points.getValue(id), ratio))
+            // Keep a horizontal name on the map without moving the station itself.
+            if (placement.rotationDeg == 0f) {
+                val w = placement.plate.width * labelScale
+                val h = placement.plate.height * labelScale
+                o = Offset(
+                    o.x.coerceIn(0f, (size.width - w).coerceAtLeast(0f)),
+                    o.y.coerceIn(0f, (size.height - h).coerceAtLeast(0f)),
+                )
+            }
             withTransform({
                 translate(o.x, o.y)
                 rotate(placement.rotationDeg, pivot = Offset.Zero)

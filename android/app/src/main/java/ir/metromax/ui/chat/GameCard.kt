@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -212,15 +213,20 @@ private fun Playing(state: GameState.Playing, now: Long, onAnswer: (Int) -> Unit
     Spacer(Modifier.height(4.dp))
     Text(
         when {
-            reveal && state.myAnswer == q.correct -> stringResource(
-                R.string.quiz_won,
+            reveal && state.myAnswer == q.correct -> pluralStringResource(
+                R.plurals.quiz_won,
+                QuizQuestion.share(1),
                 persianDigits(QuizQuestion.share(1))
             )
 
             reveal && state.myAnswer != null -> stringResource(R.string.quiz_lost)
             reveal -> stringResource(R.string.game_no_answer)
             state.myAnswer != null -> stringResource(R.string.quiz_answered)
-            else -> stringResource(R.string.quiz_rules, persianDigits(QuizQuestion.POOL))
+            else -> pluralStringResource(
+                R.plurals.quiz_rules,
+                QuizQuestion.POOL,
+                persianDigits(QuizQuestion.POOL),
+            )
         } + " • " + stringResource(
             R.string.game_score,
             persianDigits(state.score),
@@ -241,7 +247,7 @@ private fun Header(title: String, secondsLeft: Int) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            stringResource(R.string.quiz_seconds_left, persianDigits(secondsLeft)),
+            pluralStringResource(R.plurals.quiz_seconds_left, secondsLeft, persianDigits(secondsLeft)),
             style = MaterialTheme.typography.labelMedium,
             color = OnBoardMuted
         )

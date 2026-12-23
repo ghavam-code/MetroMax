@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,6 +31,7 @@ import ir.metromax.model.MetroNetwork
 import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.tracking.contract.MissedStops
 import ir.metromax.ui.components.ActionRow
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.shown
 
@@ -38,7 +40,7 @@ internal fun MissedScreen(
     missed: MissedStops, network: MetroNetwork?, stopsBefore: Int,
     onApplyAdvice: (Int) -> Unit, onAnswer: (Boolean) -> Unit,
 ) {
-    fun name(id: Int?) = id?.let { network?.stationById?.get(it)?.shown() }.orEmpty()
+    fun name(id: Int?) = bidiIsolate(id?.let { network?.stationById?.get(it)?.shown() }.orEmpty())
     // The trip screen offers 0 to 2 stops before, so the advice stays within that.
     val advice = (stopsBefore + missed.passed.size).coerceIn(1, 2)
     var applied by remember { mutableStateOf(false) }
@@ -63,22 +65,25 @@ internal fun MissedScreen(
                         name(missed.alarmStationId)
                     )
 
-                    wrongWay -> stringResource(
-                        R.string.missed_text_wrong_way,
+                    wrongWay -> pluralStringResource(
+                        R.plurals.missed_text_wrong_way,
+                        missed.passed.size,
                         name(missed.alarmStationId),
                         persianDigits(missed.passed.size),
                         passedNames
                     )
 
-                    missed.atDestination -> stringResource(
-                        R.string.missed_text_destination,
+                    missed.atDestination -> pluralStringResource(
+                        R.plurals.missed_text_destination,
+                        missed.passed.size,
                         name(missed.alarmStationId),
                         persianDigits(missed.passed.size),
                         passedNames
                     )
 
-                    else -> stringResource(
-                        R.string.missed_text_transfer,
+                    else -> pluralStringResource(
+                        R.plurals.missed_text_transfer,
+                        missed.passed.size,
                         name(missed.alarmStationId),
                         persianDigits(missed.passed.size),
                         passedNames
@@ -88,7 +93,7 @@ internal fun MissedScreen(
             )
             if (missed.atDestination) {
                 Text(
-                    stringResource(R.string.missed_advice, persianDigits(advice)),
+                    pluralStringResource(R.plurals.missed_advice, advice, persianDigits(advice)),
                     style = MaterialTheme.typography.bodyLarge
                 )
                 OutlinedButton(
@@ -97,8 +102,10 @@ internal fun MissedScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        stringResource(
-                            if (applied) R.string.missed_advice_done else R.string.missed_advice_apply,
+                        if (applied) stringResource(R.string.missed_advice_done)
+                        else pluralStringResource(
+                            R.plurals.missed_advice_apply,
+                            advice,
                             persianDigits(advice)
                         )
                     )

@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -132,8 +133,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                     Text(
                         profile.displayName.ifEmpty { stringResource(R.string.profile_guest) },
                         color = OnBoardMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     if (profile.access().pro) {
@@ -142,14 +142,14 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    stringResource(R.string.rank_points, persianDigits(points)),
+                    pluralStringResource(R.plurals.rank_points, points, persianDigits(points)),
                     style = MaterialTheme.typography.titleLarge,
                     color = OnBoard
                 )
                 // The server's count is the final one; the phone's waits for its rides to be sent and checked.
                 standing?.ridesInReview?.takeIf { it > 0 }?.let { n ->
                     Text(
-                        stringResource(R.string.standing_in_review, persianDigits(n)),
+                        pluralStringResource(R.plurals.standing_in_review, n, persianDigits(n)),
                         style = MaterialTheme.typography.bodySmall,
                         color = OnBoardMuted,
                         textAlign = TextAlign.Center
@@ -157,8 +157,16 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 }
                 Text(
                     when {
-                        pending > 0 -> stringResource(R.string.standing_waiting, persianDigits(pending))
-                        standing != null -> stringResource(R.string.standing_confirmed, persianDigits(standing?.points ?: 0))
+                        pending > 0 -> pluralStringResource(
+                            R.plurals.standing_waiting,
+                            pending,
+                            persianDigits(pending),
+                        )
+                        standing != null -> pluralStringResource(
+                            R.plurals.standing_confirmed,
+                            standing?.points ?: 0,
+                            persianDigits(standing?.points ?: 0),
+                        )
                         else -> stringResource(R.string.standing_pending)
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -176,8 +184,9 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     p.next?.let {
-                        stringResource(
-                            R.string.rank_to_next,
+                        pluralStringResource(
+                            R.plurals.rank_to_next,
+                            p.pointsToNext,
                             persianDigits(p.pointsToNext),
                             it.shownTitle()
                         )
@@ -234,7 +243,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                     stats.stations * Points.STATION + stats.distinctStations * Points.NEW_STATION + stats.trips * Points.TRIP -
                             (stats.ridePoints ?: Int.MAX_VALUE)
                 if (capped > 0) Text(
-                    stringResource(R.string.stat_daily_cap, persianDigits(capped)),
+                    pluralStringResource(R.plurals.stat_daily_cap, capped, persianDigits(capped)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)
@@ -285,7 +294,11 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    stringResource(R.string.rank_points, persianDigits(row.points)),
+                                    pluralStringResource(
+                                        R.plurals.rank_points,
+                                        row.points,
+                                        persianDigits(row.points),
+                                    ),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -327,7 +340,11 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                         Column(Modifier.weight(1f)) {
                             Text(r.shownTitle(), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                stringResource(R.string.rank_points, persianDigits(r.minPoints)),
+                                pluralStringResource(
+                                    R.plurals.rank_points,
+                                    r.minPoints,
+                                    persianDigits(r.minPoints),
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -383,7 +400,11 @@ private fun ExchangeCard(serverBalance: Int?, note: Int?, onExchange: () -> Unit
     val balance = serverBalance ?: 0
     SectionCard(stringResource(R.string.exchange_title)) {
         Text(
-            stringResource(R.string.exchange_rate, persianDigits(PointsExchange.POINTS_PER_DAY)),
+            pluralStringResource(
+                R.plurals.exchange_rate,
+                PointsExchange.POINTS_PER_DAY,
+                persianDigits(PointsExchange.POINTS_PER_DAY),
+            ),
             style = MaterialTheme.typography.bodyMedium
         )
         Text(serverBalance?.let { stringResource(R.string.exchange_balance, persianDigits(it)) }
@@ -404,15 +425,17 @@ private fun ExchangeCard(serverBalance: Int?, note: Int?, onExchange: () -> Unit
                 .padding(top = 10.dp)
         ) {
             Text(
-                stringResource(
-                    R.string.exchange_action,
-                    persianDigits(PointsExchange.POINTS_PER_DAY)
+                pluralStringResource(
+                    R.plurals.exchange_action,
+                    PointsExchange.POINTS_PER_DAY,
+                    persianDigits(PointsExchange.POINTS_PER_DAY),
                 ), textAlign = TextAlign.Center
             )
         }
         if (serverBalance != null && balance < PointsExchange.POINTS_PER_DAY) Text(
-            stringResource(
-                R.string.exchange_short,
+            pluralStringResource(
+                R.plurals.exchange_short,
+                PointsExchange.POINTS_PER_DAY - balance,
                 persianDigits(PointsExchange.POINTS_PER_DAY - balance)
             ),
             style = MaterialTheme.typography.bodySmall,

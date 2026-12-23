@@ -37,7 +37,17 @@ internal fun RoomTabs(items: List<RoomSection>, selected: RoomSection, running: 
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items.forEach { section ->
-            FilterChip(selected == section, { select(section) }, label = { Text(stringResource(section.label) + if (running && section == RoomSection.GROUP) " •" else "") })
+            FilterChip(
+                selected == section,
+                { select(section) },
+                label = {
+                    Text(
+                        stringResource(section.label) + if (running && section == RoomSection.GROUP) " •" else "",
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                },
+            )
         }
     }
 }

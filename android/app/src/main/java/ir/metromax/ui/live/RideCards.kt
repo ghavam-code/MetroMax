@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -39,6 +40,7 @@ import ir.metromax.model.MetroNetwork
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.components.TextDisc
 import ir.metromax.ui.theme.lineColor
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import kotlinx.coroutines.delay
 import ir.metromax.data.settings.shown
@@ -54,14 +56,18 @@ fun TransferCard(
     walking: Boolean = false,
     summary: Boolean = false,
 ) {
-    val station = network.stationById[t.stationId]?.shown() ?: return
+    val station = bidiIsolate(network.stationById[t.stationId]?.shown() ?: return)
     // Keep the transfer warning on the folded board without covering the map with later steps.
     if (summary) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                 Text(stringResource(R.string.transfer_title, station), style = MaterialTheme.typography.titleSmall)
                 if (stopsUntil != null && stopsUntil > 0) Text(
-                    stringResource(R.string.transfer_stops_until, persianDigits(stopsUntil)),
+                    pluralStringResource(
+                        R.plurals.transfer_stops_until,
+                        stopsUntil,
+                        persianDigits(stopsUntil),
+                    ),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -70,8 +76,8 @@ fun TransferCard(
     }
     val from = t.fromLineId?.let { network.lineById[it] }
     val to = network.lineById[t.toLineId] ?: return
-    val towards = t.towardsStationId?.let { network.stationById[it]?.shown() }
-    val nextStop = t.nextStopId?.let { network.stationById[it]?.shown() }
+    val towards = t.towardsStationId?.let { network.stationById[it]?.shown() }?.let(::bidiIsolate)
+    val nextStop = t.nextStopId?.let { network.stationById[it]?.shown() }?.let(::bidiIsolate)
     val toColor = lineColor(to.color)
     Card(
         Modifier.fillMaxWidth(),
@@ -87,7 +93,11 @@ fun TransferCard(
             )
             if (!here && stopsUntil != null && stopsUntil > 0) {
                 Text(
-                    stringResource(R.string.transfer_stops_until, persianDigits(stopsUntil)),
+                    pluralStringResource(
+                        R.plurals.transfer_stops_until,
+                        stopsUntil,
+                        persianDigits(stopsUntil),
+                    ),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -199,14 +209,14 @@ fun NotesCard(count: Int, onSend: (String) -> Boolean, waitSeconds: () -> Int) {
         }
         if (wait > 0) {
             Text(
-                stringResource(R.string.chat_wait, persianDigits(wait)),
+                pluralStringResource(R.plurals.chat_wait, wait, persianDigits(wait)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary
             )
         }
         if (count > 0) {
             Text(
-                stringResource(R.string.notes_count, persianDigits(count)),
+                pluralStringResource(R.plurals.notes_count, count, persianDigits(count)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

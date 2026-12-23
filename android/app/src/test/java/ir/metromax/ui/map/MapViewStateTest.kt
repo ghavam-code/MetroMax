@@ -169,6 +169,9 @@ class MapViewStateTest {
         assertEquals(4f, s.scale, 0f)
         s.zoomInTo(2f)
         assertEquals(4f, s.scale, 0f)
+        val unfitted = state(scale = 0f)
+        unfitted.zoomInTo(4f)
+        assertEquals(0f, unfitted.scale, 0f)
     }
 
     @Test

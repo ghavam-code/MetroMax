@@ -99,7 +99,10 @@
     <string name="admin_pending">Shops awaiting approval • %1$s</string>
     <string name="admin_local">Until the server is live, only shops registered on this phone appear here.</string>
     <string name="admin_none">Nothing to review.</string>
-    <string name="admin_products">%1$s products</string>
+        <plurals name="admin_products">
+        <item quantity="one">%1$s product</item>
+        <item quantity="other">%1$s products</item>
+    </plurals>
     <string name="admin_owner">Seller ID: %1$s</string>
     <string name="admin_approve">Approve and show</string>
     <string name="admin_reject">Reject</string>
@@ -164,7 +167,10 @@
     <string name="seller_removed_note">Removed; payment is not possible</string>
     <string name="vendors_edit">Edit stall</string>
     <string name="vendors_lines">Lines you work on (none = all lines)</string>
-    <string name="vendors_stations">Fixed stations (up to %1$s)</string>
+    <plurals name="vendors_stations">
+        <item quantity="one">Fixed station (up to %1$s)</item>
+        <item quantity="other">Fixed stations (up to %1$s)</item>
+    </plurals>
     <string name="vendors_add_station">+ Add station</string>
     <string name="mybiz_title">My shop / stall</string>
     <string name="mybiz_shop">My shop</string>

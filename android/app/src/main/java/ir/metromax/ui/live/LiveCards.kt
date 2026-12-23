@@ -43,6 +43,7 @@ import ir.metromax.ui.components.SectionTitle
 import ir.metromax.ui.components.rememberNow
 import ir.metromax.ui.trip.JourneyHero
 import ir.metromax.ui.trip.JourneyTimes
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.shown
 
@@ -61,7 +62,7 @@ private fun LabeledName(label: String, name: String) {
 @Composable
 private fun ConfirmCard(stationName: String, onYes: () -> Unit, onNo: () -> Unit) {
     Banner(
-        stringResource(R.string.feedback_question, stationName),
+        stringResource(R.string.feedback_question, bidiIsolate(stationName)),
         MaterialTheme.colorScheme.secondaryContainer
     ) {
         FlowRow(
@@ -86,7 +87,7 @@ internal fun TripSummary(
         SectionCard(
             stringResource(
                 R.string.trip_to,
-                network.stationById[trip.trip.destinationId]?.shown().orEmpty()
+                bidiIsolate(network.stationById[trip.trip.destinationId]?.shown().orEmpty())
             )
         ) {
             Text(stringResource(R.string.waiting_first_station))

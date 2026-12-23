@@ -44,17 +44,25 @@
     <string name="profile_avatars_hint">دو آواتار رایگان است؛ ۹۸ قهرمان ایرانی و جهانی، ورزشکاران و موجودات افسانه‌ای برای اشتراک Pro.</string>
     <string name="profile_avatar_pro_only">این آواتار ویژه اشتراک Pro است.</string>
     <string name="pro_title">حمایت از مترومکس</string>
-    <string name="pro_active_until">Pro شما تا %1$s فعال است (%2$s روز مانده)</string>
+        <plurals name="pro_active_until">
+        <item quantity="other">Pro شما تا %1$s فعال است (%2$s روز مانده)</item>
+    </plurals>
     <string name="pro_feature_avatars">۹۸ آواتار ویژه: رستم، آرش، کاوه، گردآفرید، سیمرغ، ابرقهرمان‌ها، نینجا، اژدها و …</string>
     <string name="pro_feature_badge">نشان رنگین‌کمانی PRO کنار نام شما</string>
     <string name="pro_feature_icon">آیکون برنامه با نشان PRO روی صفحه گوشی</string>
     <string name="pro_feature_support">حمایت از توسعه مترومکس</string>
-    <string name="pro_plan">%1$s ماهه • %2$s تومان</string>
+        <plurals name="pro_plan">
+        <item quantity="other">%1$s ماهه • %2$s تومان</item>
+    </plurals>
     <string name="pro_admin_on">ادمین: فعال‌سازی آزمایشی Pro (۳۰ روز)</string>
     <string name="pro_admin_off">ادمین: لغو Pro آزمایشی</string>
     <string name="rank_level_points">رتبه %1$s از ۱۰۰ • %2$s امتیاز</string>
-    <string name="rank_points">%1$s امتیاز</string>
-    <string name="rank_to_next">%1$s امتیاز تا لقب «%2$s»</string>
+        <plurals name="rank_points">
+        <item quantity="other">%1$s امتیاز</item>
+    </plurals>
+        <plurals name="rank_to_next">
+        <item quantity="other">%1$s امتیاز تا لقب «%2$s»</item>
+    </plurals>
     <string name="rank_top">به بالاترین لقب رسیده‌اید!</string>
     <string name="rank_my_record">رکورد من</string>
     <string name="rank_leaderboard_offline">جدول رده‌بندی همه مسافران پس از راه‌اندازی سرور فعال می‌شود؛ تا آن زمان رکورد خودتان را می‌بینید.</string>
@@ -74,15 +82,23 @@
     <string name="profile_change_avatar">تغییر آواتار</string>
     <string name="profile_wallet_hint">موجودی، پرداخت و تراکنش‌ها</string>
     <string name="exchange_title">تبدیل امتیاز به اشتراک</string>
-    <string name="exchange_rate">هر %1$s امتیاز = ۱ روز اشتراک پرو. رتبهٔ شما با تبدیل امتیاز کم نمی‌شود.</string>
+    <plurals name="exchange_rate">
+        <item quantity="other">هر %1$s امتیاز = ۱ روز اشتراک پرو. رتبهٔ شما با تبدیل امتیاز کم نمی‌شود.</item>
+    </plurals>
     <string name="exchange_balance">امتیاز قابل تبدیل: %1$s</string>
-    <string name="exchange_action">تبدیل %1$s امتیاز به ۱ روز اشتراک</string>
-    <string name="exchange_short">%1$s امتیاز دیگر تا ۱ روز اشتراک</string>
+    <plurals name="exchange_action">
+        <item quantity="other">تبدیل %1$s امتیاز به ۱ روز اشتراک</item>
+    </plurals>
+        <plurals name="exchange_short">
+        <item quantity="other">%1$s امتیاز دیگر تا ۱ روز اشتراک</item>
+    </plurals>
     <string name="exchange_waiting">امتیاز قابل تبدیل پس از اتصال به اینترنت و تأیید سفرها نشان داده می‌شود.</string>
     <string name="exchange_done">یک روز اشتراک پرو اضافه شد.</string>
     <string name="exchange_offline">برای تبدیل امتیاز به اینترنت وصل شوید.</string>
     <string name="exchange_not_enough">امتیاز تأییدشده کافی نیست.</string>
-    <string name="stat_daily_cap">سقف روزانهٔ امتیاز سفر: %1$s امتیاز از سطرهای بالا حساب نشد.</string>
+    <plurals name="stat_daily_cap">
+        <item quantity="other">سقف روزانهٔ امتیاز سفر: %1$s امتیاز از سطرهای بالا حساب نشد.</item>
+    </plurals>
     <string name="invite_desc">دوستانتان را معرفی کنید: وقتی دوستتان با لینک یا کد شما ثبت‌نام کند و اشتراک پرو بخرد، %1$s امتیاز به همراه %2$s روز اشتراک پرو هدیه می‌گیرید و در بخش اعلان‌ها خبرش را می‌بینید.</string>
     <string name="invite_your_code">کد معرف شما</string>
     <string name="invite_share">ارسال دعوت</string>
@@ -115,13 +131,21 @@
     <string name="game_round">مرحله %1$s از %2$s</string>
     <string name="game_score">امتیاز این بازی: %1$s از %2$s</string>
     <string name="game_no_answer">پاسخی داده نشد</string>
-    <string name="quiz_seconds_left">%1$s ثانیه</string>
-    <string name="quiz_rules">%1$s امتیاز بین همه کسانی که درست جواب بدهند تقسیم می‌شود (حداقل ۱)</string>
+        <plurals name="quiz_seconds_left">
+        <item quantity="other">%1$s ثانیه</item>
+    </plurals>
+    <plurals name="quiz_rules">
+        <item quantity="other">%1$s امتیاز بین همه کسانی که درست جواب بدهند تقسیم می‌شود (حداقل ۱)</item>
+    </plurals>
     <string name="quiz_answered">جواب ثبت شد؛ منتظر اعلام نتیجه…</string>
-    <string name="quiz_won">درست بود! +%1$s امتیاز</string>
+        <plurals name="quiz_won">
+        <item quantity="other">درست بود! +%1$s امتیاز</item>
+    </plurals>
     <string name="quiz_lost">این بار نه؛ سؤال بعدی!</string>
     <string name="quiz_total">امتیاز مسابقه شما: %1$s</string>
-    <string name="chat_wait">پیام بعدی تا %1$s ثانیه دیگر</string>
+        <plurals name="chat_wait">
+        <item quantity="other">پیام بعدی تا %1$s ثانیه دیگر</item>
+    </plurals>
     <string name="fb_title">با ما در ارتباط باشید</string>
     <string name="fb_desc">هر پیشنهاد، انتقاد یا خطایی دیدید بنویسید؛ همه را می‌خوانیم.</string>
     <string name="fb_suggestion">پیشنهاد</string>
@@ -162,12 +186,16 @@
     <string name="level_locked_open_profile">رفتن به پروفایل</string>
     <string name="missions_title">ماموریت‌ها و اکتشافات</string>
     <string name="missions_hint">با کارهای ساده در برنامه امتیاز بگیرید. هر ماموریت پس از تکمیل، یک بار در هر دوره قابل دریافت است.</string>
-    <string name="missions_points_total">امتیاز دریافت‌شده از ماموریت‌ها: %1$s</string>
+        <plurals name="missions_points_total">
+        <item quantity="other">امتیاز دریافت‌شده از ماموریت‌ها: %1$s</item>
+    </plurals>
     <string name="missions_period_daily">روزانه</string>
     <string name="missions_period_weekly">هفتگی</string>
     <string name="missions_period_once">یک‌بار</string>
     <string name="mission_progress">%1$s از %2$s</string>
-    <string name="mission_points">%1$s امتیاز</string>
+        <plurals name="mission_points">
+        <item quantity="other">%1$s امتیاز</item>
+    </plurals>
     <string name="mission_claim">دریافت امتیاز</string>
     <string name="mission_claimed">دریافت شد</string>
     <string name="mission_soon">به‌زودی (نیازمند سرور)</string>
@@ -210,7 +238,9 @@
     <string name="inbox_joined_text">%1$s با لینک دعوت شما به مترومکس پیوست. اگر اشتراک پرو بخرد، امتیاز و روزهای اشتراک پرو هدیه می‌گیرید.</string>
     <string name="inbox_bought_title">دوست دعوت‌شده اشتراک گرفت</string>
     <string name="inbox_bought_text">%1$s که با لینک شما آمده بود اشتراک پرو خرید. %2$s روز اشتراک پرو و %3$s امتیاز به شما هدیه داده شد.</string>
-    <string name="pro_invite_credit">تخفیف دعوت: %1$s روز، روی خرید بعدی اعمال می‌شود</string>
+    <plurals name="pro_invite_credit">
+        <item quantity="other">تخفیف دعوت: %1$s روز، روی خرید بعدی اعمال می‌شود</item>
+    </plurals>
     <string name="rank_up_title">تبریک! یک رتبه بالاتر رفتید</string>
     <string name="rank_up_text">لقب تازهٔ شما: «%1$s» (رتبه %2$s از ۱۰۰، سطح %3$s)</string>
     <string name="rank_up_cheer">تبریک!</string>
@@ -235,7 +265,9 @@
     <string name="duel_easy">آسان</string>
     <string name="duel_medium">متوسط</string>
     <string name="duel_hard">سخت</string>
-    <string name="duel_points">%1$s امتیاز</string>
+        <plurals name="duel_points">
+        <item quantity="other">%1$s امتیاز</item>
+    </plurals>
     <string name="duel_won">%1$s برنده شد!</string>
     <string name="duel_draw">مساوی شد</string>
     <string name="duel_turn">نوبت %1$s</string>
@@ -246,7 +278,9 @@
     <string name="duel_reset">از اول</string>
     <string name="duel_cross_wins">ضربدر · %1$s برد</string>
     <string name="duel_circle_wins">دایره · %1$s برد</string>
-    <string name="duel_draws">دورهای مساوی: %1$s</string>
+        <plurals name="duel_draws">
+        <item quantity="other">دورهای مساوی: %1$s</item>
+    </plurals>
     <string name="duel_pieces">در دست %1$s · روی صفحه %2$s</string>
     <string name="duel_place">%1$s: یک مهره بگذارید</string>
     <string name="duel_move">%1$s: یک مهره را بزنید و جابه‌جا کنید</string>
@@ -257,8 +291,12 @@
     <string name="duel_reversi_hint">مهره‌های حریف را بین مهره‌های خود گیر بیندازید و برگردانید</string>
     <string name="duel_dots">نقطه و خط</string>
     <string name="duel_dots_hint">خط بکشید و مربع‌ها را مال خود کنید</string>
-    <string name="duel_pieces_count">%1$s مهره</string>
-    <string name="duel_boxes_count">%1$s مربع</string>
+        <plurals name="duel_pieces_count">
+        <item quantity="other">%1$s مهره</item>
+    </plurals>
+        <plurals name="duel_boxes_count">
+        <item quantity="other">%1$s مربع</item>
+    </plurals>
     <string name="duel_passed">%1$s حرکتی ندارد؛ نوبت دوبارهٔ %2$s</string>
     <string name="duel_draw_line">%1$s: یک خط بکشید</string>
     <string name="duel_size">%1$s خانه‌ای</string>
@@ -274,7 +312,9 @@
     <string name="travel_distinct">ایستگاه متفاوت</string>
     <string name="travel_time">زمان در راه</string>
     <string name="travel_longest">ایستگاه در طولانی‌ترین سفر</string>
-    <string name="travel_minutes">%1$s دقیقه</string>
+        <plurals name="travel_minutes">
+        <item quantity="other">%1$s دقیقه</item>
+    </plurals>
     <string name="travel_hours">%1$s ساعت و %2$s دقیقه</string>
     <string name="travel_top_stations">پرتکرارترین ایستگاه‌ها</string>
     <string name="travel_top_ways">پرتکرارترین مسیرها</string>
@@ -286,16 +326,24 @@
     <string name="travel_km">%1$s کیلومتر</string>
     <string name="travel_average_time">میانگین زمان هر سفر</string>
     <string name="travel_average_stations">میانگین ایستگاه هر سفر</string>
-    <string name="travel_last_month">ماه قبل: %1$s سفر</string>
-    <string name="travel_last_year">سال قبل: %1$s سفر</string>
+        <plurals name="travel_last_month">
+        <item quantity="other">ماه قبل: %1$s سفر</item>
+    </plurals>
+        <plurals name="travel_last_year">
+        <item quantity="other">سال قبل: %1$s سفر</item>
+    </plurals>
     <string name="travel_lines">سهم هر خط</string>
-    <string name="travel_share">%1$s ایستگاه (%2$s٪)</string>
+        <plurals name="travel_share">
+        <item quantity="other">%1$s ایستگاه (%2$s٪)</item>
+    </plurals>
     <string name="travel_records">رکوردهای من</string>
     <string name="travel_longest_time">طولانی‌ترین زمان سفر</string>
     <string name="travel_active_days">روزهای دارای سفر</string>
     <string name="travel_streak">بیشترین روزهای پشت سر هم</string>
     <string name="travel_recent">سفرهای اخیر</string>
-    <string name="travel_recent_detail">%1$s • %2$s ایستگاه • %3$s</string>
+        <plurals name="travel_recent_detail">
+        <item quantity="other">%1$s • %2$s ایستگاه • %3$s</item>
+    </plurals>
     <string-array name="travel_weekday_names">
         <item>شنبه</item>
         <item>یکشنبه</item>
@@ -347,10 +395,18 @@
     <string name="access_kyc_none">انجام نشده</string>
     <string name="access_kyc_level">مرحلهٔ %1$s</string>
     <string name="competition_unverified">سفرهای شما ثبت می‌شود و امتیاز می‌گیرد، ولی تا احراز هویت نکنید در رقابت واقعی و جوایز شرکت داده نمی‌شوید.</string>
-    <string name="standing_confirmed">امتیاز اصلی همان %1$s امتیاز تأییدشده در سرور است.</string>
-    <string name="standing_waiting">در انتظار ارسال: %1$s امتیاز</string>
-    <string name="standing_in_review">%1$s سفر در انتظار بررسی؛ امتیازشان پس از تأیید حساب می‌شود.</string>
-    <string name="standing_medals">تأییدشده در سرور: %1$s مدال</string>
+    <plurals name="standing_confirmed">
+        <item quantity="other">امتیاز اصلی همان %1$s امتیاز تأییدشده در سرور است.</item>
+    </plurals>
+        <plurals name="standing_waiting">
+        <item quantity="other">در انتظار ارسال: %1$s امتیاز</item>
+    </plurals>
+        <plurals name="standing_in_review">
+        <item quantity="other">%1$s سفر در انتظار بررسی؛ امتیازشان پس از تأیید حساب می‌شود.</item>
+    </plurals>
+        <plurals name="standing_medals">
+        <item quantity="other">تأییدشده در سرور: %1$s مدال</item>
+    </plurals>
     <string name="standing_pending">امتیاز و مدال‌ها پس از ارسال سفرها به سرور تأیید می‌شوند.</string>
     <string name="kyc1_explain">کد ملی و شمارهٔ موبایل با هم از سامانهٔ شاهکار استعلام می‌شوند؛ اگر سیم‌کارت به نام همین کد ملی باشد، احراز شما کامل می‌شود و با تمام شدن اشتراک هم می‌ماند. پس از احراز، کد ملی و شمارهٔ موبایل دیگر عوض نمی‌شوند. روزی تا سه بار می‌توانید امتحان کنید. این دو فقط برای استعلام به سرور مترومکس فرستاده و رمزشده نگه داشته می‌شوند.</string>
     <string name="kyc1_needs_pro">برای انجام احراز هویت، اشتراک پرو خریداری‌شده با پول لازم است (روزهای هدیه و پرو گرفته‌شده با امتیاز کافی نیست). پس از احراز، با تمام شدن اشتراک هم احراز شما می‌ماند.</string>
@@ -400,7 +456,9 @@
     <string name="profile_reset">رمز را فراموش کرده‌اید؟ با پیامک وارد شوید.</string>
     <string name="profile_single">با ورود روی این گوشی، نشست گوشی قبلی بسته می‌شود. بدون ورود می‌توانید از امکانات رایگان برنامه استفاده کنید.</string>
     <string name="profile_otp_rule">کد پیامکی ۵ دقیقه اعتبار دارد. پس از تأیید کد، مالکیت شماره با شاهکار بررسی می‌شود.</string>
-    <string name="profile_pro_days">%1$s روز پرو</string>
+        <plurals name="profile_pro_days">
+        <item quantity="other">%1$s روز پرو</item>
+    </plurals>
     <string name="profile_check_progress">در حال بررسی درخواست تأیید هویت…</string>
     <string name="profile_unknown_delivery">نتیجهٔ سرویس مشخص نیست. تا بررسی پشتیبانی درخواست را تکرار نکنید.</string>
     <string name="profile_step_identity">۱ · اطلاعات هویتی</string>

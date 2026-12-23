@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import ir.metromax.planner.PlannedWay
 import ir.metromax.schedule.TehranClock
 import ir.metromax.ui.components.LineBadge
 import ir.metromax.ui.components.SectionCard
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.shown
 import ir.metromax.data.settings.shownWalk
@@ -85,8 +87,8 @@ fun RoutePlanView(
                         Text(
                             stringResource(
                                 R.string.route_walk,
-                                shownWalk(leg.from, network),
-                                shownWalk(leg.to, network),
+                                bidiIsolate(shownWalk(leg.from, network)),
+                                bidiIsolate(shownWalk(leg.to, network)),
                                 persianDigits(leg.meters),
                                 persianDigits((leg.seconds + 59) / 60)
                             ),
@@ -96,16 +98,17 @@ fun RoutePlanView(
 
                     is Leg.Ride -> {
                         val line = network.lineById[leg.lineId]
-                        val first = network.stationById[leg.stations.first()]?.shown().orEmpty()
-                        val last = network.stationById[leg.stations.last()]?.shown().orEmpty()
+                        val first = bidiIsolate(network.stationById[leg.stations.first()]?.shown().orEmpty())
+                        val last = bidiIsolate(network.stationById[leg.stations.last()]?.shown().orEmpty())
                         Row(verticalAlignment = Alignment.Top) {
                             line?.let { LineBadge(it, 26) }
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    (line?.let { lineName(it) }.orEmpty()) + " • " + stringResource(
-                                        R.string.route_stops,
-                                        persianDigits(leg.stops)
+                                    (line?.let { lineName(it) }.orEmpty()) + " • " + pluralStringResource(
+                                        R.plurals.route_stops,
+                                        leg.stops,
+                                        persianDigits(leg.stops),
                                     ),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,

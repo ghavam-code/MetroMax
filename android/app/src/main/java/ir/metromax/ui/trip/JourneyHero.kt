@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -37,6 +38,7 @@ import ir.metromax.ui.theme.BoardInkSoft
 import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.shown
 
@@ -50,7 +52,7 @@ fun JourneyHero(
     stopsLeft: Int?,
     modifier: Modifier = Modifier
 ) {
-    val dest = network.stationById[destinationId]?.shown().orEmpty()
+    val dest = bidiIsolate(network.stationById[destinationId]?.shown().orEmpty())
     Column(
         modifier
             .fillMaxWidth()
@@ -120,10 +122,17 @@ fun JourneyHero(
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill(stringResource(R.string.route_stops, persianDigits(stopsLeft ?: times.stops)))
             Pill(
-                if (times.transfers == 0) stringResource(R.string.jv_no_transfer) else stringResource(
-                    R.string.jv_transfers,
+                pluralStringResource(
+                    R.plurals.route_stops,
+                    stopsLeft ?: times.stops,
+                    persianDigits(stopsLeft ?: times.stops),
+                )
+            )
+            Pill(
+                if (times.transfers == 0) stringResource(R.string.jv_no_transfer) else pluralStringResource(
+                    R.plurals.jv_transfers,
+                    times.transfers,
                     persianDigits(times.transfers)
                 )
             )

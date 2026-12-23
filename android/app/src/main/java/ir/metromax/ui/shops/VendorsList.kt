@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -261,9 +262,10 @@ internal fun VendorForm(
                     }
                 }
                 Text(
-                    stringResource(
-                        R.string.vendors_stations,
-                        persianDigits(VendorEntity.MAX_STATIONS)
+                    pluralStringResource(
+                        R.plurals.vendors_stations,
+                        VendorEntity.MAX_STATIONS,
+                        persianDigits(VendorEntity.MAX_STATIONS),
                     ), style = MaterialTheme.typography.labelLarge
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

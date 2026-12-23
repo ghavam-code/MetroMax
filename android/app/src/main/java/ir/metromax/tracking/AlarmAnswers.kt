@@ -73,8 +73,9 @@ class AlarmAnswers(
                 val context = ir.metromax.data.settings.AppLocale.localized(host.context)
                 alarm.notifyMissed(
                     context.getString(R.string.missed_notify_title),
-                    context.getString(
-                        R.string.missed_notify_text,
+                    context.resources.getQuantityString(
+                        R.plurals.missed_notify_text,
+                        outcome.missed.passed.size,
                         persianDigits(outcome.missed.passed.size)
                     )
                 )

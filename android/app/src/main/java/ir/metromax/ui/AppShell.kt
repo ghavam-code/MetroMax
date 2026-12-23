@@ -184,8 +184,9 @@ private fun MainUi(vm: MainViewModel) {
                 UiEvent.NothingToExport -> snackbar.showSnackbar(resources.getString(R.string.settings_export_none))
                 is UiEvent.Deleted ->
                     snackbar.showSnackbar(
-                        resources.getString(
-                            R.string.settings_deleted,
+                        resources.getQuantityString(
+                            R.plurals.settings_deleted,
+                            event.sessions,
                             persianDigits(event.sessions)
                         )
                     )

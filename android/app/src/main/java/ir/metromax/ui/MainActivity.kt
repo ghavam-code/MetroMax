@@ -41,8 +41,11 @@ import ir.metromax.ui.components.ProvideReducedMotion
 import ir.metromax.ui.theme.MetroTheme
 import ir.metromax.update.Integrity
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import ir.metromax.MetroApp
+import ir.metromax.R
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -58,6 +61,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        paintWindowBackground()
         // Language rebuild: skip the default window animation so the cover is not followed by a flash.
         if (vm.languageSaving.value) {
             @Suppress("DEPRECATION")
@@ -101,6 +105,7 @@ class MainActivity : ComponentActivity() {
                     Color.TRANSPARENT
                 )
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                paintWindowBackground(dark)
                 onDispose {}
             }
             // Trial over: nothing but the update notice (checked at every start).
@@ -194,9 +199,21 @@ class MainActivity : ComponentActivity() {
 
     /** Rebuilds this activity for a language change without the default transition animation. */
     internal fun recreateForLanguage() {
+        paintWindowBackground()
         recreate()
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
+    }
+
+    /** Fills the window with the theme colour so a recreate does not flash the system black. */
+    private fun paintWindowBackground(dark: Boolean? = null) {
+        val colour = when (dark) {
+            true -> NIGHT_WINDOW
+            false -> DAY_WINDOW
+            null -> ContextCompat.getColor(this, R.color.window_background)
+        }
+        window.setBackgroundDrawable(ColorDrawable(colour))
+        window.decorView.setBackgroundColor(colour)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -244,5 +261,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** If the system does not rebuild the activity after a language write, do it ourselves. */
         private const val LANGUAGE_RECREATE_WAIT_MS = 1_200L
+        private const val DAY_WINDOW = 0xFFF6F5F1.toInt()
+        private const val NIGHT_WINDOW = 0xFF0E0E0E.toInt()
     }
 }

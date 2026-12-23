@@ -28,7 +28,9 @@
     <string name="about_text">مترومکس همسفر هوشمند شما در مترو است: ایستگاه‌ها را اعلام می‌کند، نزدیک مقصد خبرتان می‌کند و شهر را از دریچهٔ ایستگاه‌هایش نشانتان می‌دهد.</string>
     <string name="about_version">نسخهٔ %1$s</string>
     <string name="about_access_all">همهٔ دسترسی‌های لازم داده شده است.</string>
-    <string name="about_access_missing">%1$s دسترسی هنوز داده نشده است.</string>
+        <plurals name="about_access_missing">
+        <item quantity="other">%1$s دسترسی هنوز داده نشده است.</item>
+    </plurals>
     <string name="about_enter_app">ورود به اپ</string>
     <string name="about_give_access">دادن دسترسی‌های مانده</string>
 </resources>

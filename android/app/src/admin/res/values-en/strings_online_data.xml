@@ -33,9 +33,15 @@
     <string name="online_data_no">No</string>
     <string name="online_data_null">—</string>
     <string name="online_data_ellipsis">…</string>
-    <string name="review_title">Doubtful rides waiting for a decision: %1$s</string>
+    <plurals name="review_title">
+        <item quantity="one">Doubtful ride waiting for a decision: %1$s</item>
+        <item quantity="other">Doubtful rides waiting for a decision: %1$s</item>
+    </plurals>
     <string name="review_none">No ride is waiting for a decision.</string>
-    <string name="review_ride">User %1$s • %2$s • %3$s stations</string>
+        <plurals name="review_ride">
+        <item quantity="one">User %1$s • %2$s • %3$s station</item>
+        <item quantity="other">User %1$s • %2$s • %3$s stations</item>
+    </plurals>
     <string name="review_approve">Approve (award points)</string>
     <string name="review_reject">Reject</string>
     <string name="online_admin_email">Admin account email</string>

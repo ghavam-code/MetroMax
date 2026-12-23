@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +50,7 @@ import ir.metromax.ui.components.LineBadge
 import ir.metromax.ui.theme.BoardInk
 import ir.metromax.ui.theme.MetroTheme
 import ir.metromax.ui.theme.lineColor
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.shown
 
@@ -109,13 +111,18 @@ internal fun RingScreen(
         else -> stringResource(R.string.ring_get_off)
     }
     val detail = when {
-        passedIt -> stringResource(
-            R.string.alarm_passed_text,
-            destination?.shown().orEmpty(),
+        passedIt -> pluralStringResource(
+            R.plurals.alarm_passed_text,
+            overshoot.size,
+            bidiIsolate(destination?.shown().orEmpty()),
             persianDigits(overshoot.size)
         )
 
-        away -> stringResource(R.string.alarm_away_text, persianDigits(overshoot.size))
+        away -> pluralStringResource(
+            R.plurals.alarm_away_text,
+            overshoot.size,
+            persianDigits(overshoot.size)
+        )
         ahead -> text
         shown != null && look == RingLook.DESTINATION -> stringResource(R.string.ring_destination_detail)
         // The line card below says it better than the sentence.

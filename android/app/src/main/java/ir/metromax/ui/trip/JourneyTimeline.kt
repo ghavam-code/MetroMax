@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ import ir.metromax.ui.components.LineBadge
 import ir.metromax.ui.components.rememberPulse
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.ui.theme.lineColor
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.shown
 
@@ -93,7 +95,7 @@ fun JourneyTimeline(
                     Text(
                         stringResource(
                             R.string.jv_destination,
-                            network.stationById[last.alight]?.shown().orEmpty()
+                            bidiIsolate(network.stationById[last.alight]?.shown().orEmpty())
                         ), style = MaterialTheme.typography.titleMedium
                     )
                     Text(
@@ -117,7 +119,7 @@ private fun LegCard(
     first: Boolean
 ) {
     val color = lineColor(leg.line.color)
-    val towards = leg.towardsId?.let { network.stationById[it]?.shown() }
+    val towards = leg.towardsId?.let { bidiIsolate(network.stationById[it]?.shown().orEmpty()) }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(1.dp, color.copy(alpha = 0.6f))
@@ -142,8 +144,9 @@ private fun LegCard(
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        stringResource(
-                            R.string.jv_leg_info,
+                        pluralStringResource(
+                            R.plurals.jv_leg_info,
+                            (leg.stops.size - 1).coerceAtLeast(0),
                             persianDigits(leg.stops.size - 1),
                             persianDigits(((leg.arriveS - leg.departS + 59) / 60).coerceAtLeast(1))
                         ),
@@ -275,8 +278,8 @@ private fun TransferCard(
     here: Boolean,
     walking: Boolean
 ) {
-    val station = network.stationById[to.board]?.shown().orEmpty()
-    val towards = to.towardsId?.let { network.stationById[it]?.shown() }
+    val station = bidiIsolate(network.stationById[to.board]?.shown().orEmpty())
+    val towards = to.towardsId?.let { bidiIsolate(network.stationById[it]?.shown().orEmpty()) }
     val fromColor = lineColor(from.line.color)
     val toColor = lineColor(to.line.color)
     val shape = RoundedCornerShape(18.dp)

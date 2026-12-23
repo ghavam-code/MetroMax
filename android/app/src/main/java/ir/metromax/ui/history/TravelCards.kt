@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
@@ -63,9 +64,9 @@ internal fun HeroCard(view: PeriodView, period: Period) {
         )
         view.previousTrips?.let { before ->
             val label =
-                if (period == Period.MONTH) R.string.travel_last_month else R.string.travel_last_year
+                if (period == Period.MONTH) R.plurals.travel_last_month else R.plurals.travel_last_year
             Text(
-                stringResource(label, persianDigits(before)),
+                pluralStringResource(label, before, persianDigits(before)),
                 style = MaterialTheme.typography.bodySmall,
                 color = OnBoardMuted
             )
@@ -160,7 +161,7 @@ internal fun LinesCard(s: TravelStats, line: (String) -> Line?) {
             val share = (count * 100f / total).roundToInt()
             BarRow(
                 l.shown(),
-                stringResource(R.string.travel_share, persianDigits(count), persianDigits(share)),
+                pluralStringResource(R.plurals.travel_share, count, persianDigits(count), persianDigits(share)),
                 count.toFloat() / most,
                 lineColor(l.color)
             )
@@ -243,8 +244,9 @@ internal fun RecentCard(rides: List<Ride>, name: (Int) -> String?) {
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    stringResource(
-                        R.string.travel_recent_detail,
+                    pluralStringResource(
+                        R.plurals.travel_recent_detail,
+                        ride.visits.size,
                         persianDigits(TravelAnalytics.dateOf(ride.startedAt).uiLabel()),
                         persianDigits(ride.visits.size),
                         durationText(ride.durationMs / 60_000)
@@ -260,7 +262,11 @@ internal fun RecentCard(rides: List<Ride>, name: (Int) -> String?) {
 /** "۳ ساعت و ۱۲ دقیقه" */
 @Composable
 internal fun durationText(minutes: Long): String =
-    if (minutes < 60) stringResource(R.string.travel_minutes, persianDigits(minutes.toInt()))
+    if (minutes < 60) pluralStringResource(
+        R.plurals.travel_minutes,
+        minutes.toInt(),
+        persianDigits(minutes.toInt()),
+    )
     else stringResource(
         R.string.travel_hours,
         persianDigits((minutes / 60).toInt()),

@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import ir.metromax.R
 import ir.metromax.notify.Notifications
@@ -68,7 +69,11 @@ internal fun WatchSettings(guide: Boolean = false) {
                 }
             }
         }) {
-            Text(if (remaining > 0) stringResource(R.string.watch_countdown, persianDigits(remaining))
+            Text(if (remaining > 0) pluralStringResource(
+                R.plurals.watch_countdown,
+                remaining,
+                persianDigits(remaining),
+            )
                 else stringResource(R.string.watch_test))
         }
         sent?.let {

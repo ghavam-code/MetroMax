@@ -53,6 +53,8 @@ internal fun TerminalClockLayer(
     labels: MapLabels?,
     scale: Float,
     offsetNow: () -> Offset,
+    /** Keep the countdown off the GPS dot so the time stays readable. */
+    gpsPoint: Offset? = null,
 ) {
     val now by rememberNow(1_000)
     val days = ServiceDays.at(now)
@@ -143,9 +145,14 @@ internal fun TerminalClockLayer(
                 shiftRight = (rule?.nudgeRightDp ?: 0f).dp.toPx() * k
             )
             val clearOfSigns = options.filter { o -> taken.none { it.overlaps(o.bounds) } }
+            val gpsBox = gpsPoint?.let { g ->
+                val c = g * scale + o0
+                val r = 18.dp.toPx()
+                Rect(c.x - r, c.y - r, c.x + r, c.y + r)
+            }
             val clearOfNames = clearOfSigns.filter { o ->
                 val box = world(o.bounds)
-                nameBoxes.none { it.overlaps(box) }
+                nameBoxes.none { it.overlaps(box) } && (gpsBox == null || !gpsBox.overlaps(o.bounds))
             }
             val placed = clearOfNames.firstOrNull { o -> !onTrack(world(o.bounds), tracks) }
                 ?: clearOfNames.firstOrNull() ?: clearOfSigns.firstOrNull() ?: continue

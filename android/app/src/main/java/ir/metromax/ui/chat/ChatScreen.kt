@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -373,8 +374,9 @@ fun ChatScreen(vm: ChatViewModel) {
                 enabled = room != null && canSend,
                 placeholder = {
                     Text(
-                        if (wait > 0) stringResource(
-                            R.string.chat_wait,
+                        if (wait > 0) pluralStringResource(
+                            R.plurals.chat_wait,
+                            wait,
                             persianDigits(wait)
                         ) else stringResource(R.string.chat_placeholder)
                     )

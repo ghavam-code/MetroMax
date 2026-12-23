@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -158,7 +159,7 @@ fun AdminScreen(vm: CommerceViewModel) {
                         s.location.takeIf { it.isNotBlank() }).joinToString(" • ")
                 )
                 Text(
-                    stringResource(R.string.admin_products, persianDigits(s.products)),
+                    pluralStringResource(R.plurals.admin_products, s.products, persianDigits(s.products)),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(

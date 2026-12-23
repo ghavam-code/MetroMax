@@ -6,6 +6,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
@@ -34,7 +35,7 @@ internal fun RouteSearchStatus(vm: MainViewModel) {
         val remaining = (start + ROUTE_SEARCH_TIMEOUT_MS - now).coerceAtLeast(0)
         val seconds = ((remaining + SECOND_MS - 1) / SECOND_MS).toInt()
         Banner(if (now - start >= INITIAL_SEARCH_MS) stringResource(R.string.trip_search_signal)
-            else stringResource(R.string.trip_search_remaining, persianDigits(seconds))) {
+            else pluralStringResource(R.plurals.trip_search_remaining, seconds, persianDigits(seconds))) {
             TextButton(onClick = vm::cancelRouteSearch) { Text(stringResource(R.string.common_cancel)) }
         }
     } else if (expired) {

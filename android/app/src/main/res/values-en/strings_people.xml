@@ -44,17 +44,29 @@
     <string name="profile_avatars_hint">Two avatars are free; 98 Iranian and world heroes, athletes and legendary creatures are for a Pro subscription.</string>
     <string name="profile_avatar_pro_only">This avatar is for a Pro subscription.</string>
     <string name="pro_title">Support MetroMax</string>
-    <string name="pro_active_until">Your Pro is active until %1$s (%2$s days left)</string>
+        <plurals name="pro_active_until">
+        <item quantity="one">Your Pro is active until %1$s (%2$s day left)</item>
+        <item quantity="other">Your Pro is active until %1$s (%2$s days left)</item>
+    </plurals>
     <string name="pro_feature_avatars">98 special avatars: Rostam, Arash, Kaveh, Gordafarid, Simurgh, superheroes, ninja, dragon and more</string>
     <string name="pro_feature_badge">A rainbow PRO badge next to your name</string>
     <string name="pro_feature_icon">App icon with a PRO badge on the phone home screen</string>
     <string name="pro_feature_support">Support MetroMax development</string>
-    <string name="pro_plan">%1$s months • %2$s toman</string>
+        <plurals name="pro_plan">
+        <item quantity="one">%1$s month • %2$s toman</item>
+        <item quantity="other">%1$s months • %2$s toman</item>
+    </plurals>
     <string name="pro_admin_on">Admin: turn on trial Pro (30 days)</string>
     <string name="pro_admin_off">Admin: cancel trial Pro</string>
     <string name="rank_level_points">Rank %1$s of 100 • %2$s points</string>
-    <string name="rank_points">%1$s points</string>
-    <string name="rank_to_next">%1$s points to the title \"%2$s\"</string>
+        <plurals name="rank_points">
+        <item quantity="one">%1$s point</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
+        <plurals name="rank_to_next">
+        <item quantity="one">%1$s point to the title "%2$s"</item>
+        <item quantity="other">%1$s points to the title "%2$s"</item>
+    </plurals>
     <string name="rank_top">You have reached the highest title!</string>
     <string name="rank_my_record">My record</string>
     <string name="rank_leaderboard_offline">The leaderboard of all passengers turns on after the server is running; until then you see your own record.</string>
@@ -74,15 +86,27 @@
     <string name="profile_change_avatar">Change avatar</string>
     <string name="profile_wallet_hint">Balance, payment and transactions</string>
     <string name="exchange_title">Turn points into a subscription</string>
-    <string name="exchange_rate">Every %1$s points = 1 day of Pro. Your rank does not drop when you convert points.</string>
+    <plurals name="exchange_rate">
+        <item quantity="one">Every %1$s point = 1 day of Pro. Your rank does not drop when you convert points.</item>
+        <item quantity="other">Every %1$s points = 1 day of Pro. Your rank does not drop when you convert points.</item>
+    </plurals>
     <string name="exchange_balance">Points you can convert: %1$s</string>
-    <string name="exchange_action">Convert %1$s points to 1 day of subscription</string>
-    <string name="exchange_short">%1$s more points until 1 day of subscription</string>
+    <plurals name="exchange_action">
+        <item quantity="one">Convert %1$s point to 1 day of subscription</item>
+        <item quantity="other">Convert %1$s points to 1 day of subscription</item>
+    </plurals>
+        <plurals name="exchange_short">
+        <item quantity="one">%1$s more point until 1 day of subscription</item>
+        <item quantity="other">%1$s more points until 1 day of subscription</item>
+    </plurals>
     <string name="exchange_waiting">Convertible points are shown after you connect to the internet and trips are confirmed.</string>
     <string name="exchange_done">One day of Pro was added.</string>
     <string name="exchange_offline">Connect to the internet to convert points.</string>
     <string name="exchange_not_enough">Not enough confirmed points.</string>
-    <string name="stat_daily_cap">Daily trip-points cap: %1$s points from the rows above were not counted.</string>
+    <plurals name="stat_daily_cap">
+        <item quantity="one">Daily trip-points cap: %1$s point from the rows above was not counted.</item>
+        <item quantity="other">Daily trip-points cap: %1$s points from the rows above were not counted.</item>
+    </plurals>
     <string name="invite_desc">Invite your friends: when a friend signs up with your link or code and buys Pro, you get %1$s points and %2$s days of Pro as a gift, and you will see the news in Notifications.</string>
     <string name="invite_your_code">Your invite code</string>
     <string name="invite_share">Send invite</string>
@@ -115,13 +139,25 @@
     <string name="game_round">Round %1$s of %2$s</string>
     <string name="game_score">Score for this game: %1$s of %2$s</string>
     <string name="game_no_answer">No answer was given</string>
-    <string name="quiz_seconds_left">%1$s seconds</string>
-    <string name="quiz_rules">%1$s points are split among everyone who answers correctly (at least 1)</string>
+        <plurals name="quiz_seconds_left">
+        <item quantity="one">%1$s second</item>
+        <item quantity="other">%1$s seconds</item>
+    </plurals>
+    <plurals name="quiz_rules">
+        <item quantity="one">%1$s point is split among everyone who answers correctly (at least 1)</item>
+        <item quantity="other">%1$s points are split among everyone who answers correctly (at least 1)</item>
+    </plurals>
     <string name="quiz_answered">Answer saved; waiting for the result…</string>
-    <string name="quiz_won">Correct! +%1$s points</string>
+        <plurals name="quiz_won">
+        <item quantity="one">Correct! +%1$s point</item>
+        <item quantity="other">Correct! +%1$s points</item>
+    </plurals>
     <string name="quiz_lost">Not this time; next question!</string>
     <string name="quiz_total">Your contest score: %1$s</string>
-    <string name="chat_wait">Next message in %1$s seconds</string>
+        <plurals name="chat_wait">
+        <item quantity="one">Next message in %1$s second</item>
+        <item quantity="other">Next message in %1$s seconds</item>
+    </plurals>
     <string name="fb_title">Get in touch</string>
     <string name="fb_desc">Write any suggestion, criticism or error you see; we read them all.</string>
     <string name="fb_suggestion">Suggestion</string>
@@ -162,12 +198,18 @@
     <string name="level_locked_open_profile">Go to profile</string>
     <string name="missions_title">Missions and discoveries</string>
     <string name="missions_hint">Earn points with simple actions in the app. Each mission can be claimed once per period after it is completed.</string>
-    <string name="missions_points_total">Points claimed from missions: %1$s</string>
+        <plurals name="missions_points_total">
+        <item quantity="one">Points claimed from missions: %1$s</item>
+        <item quantity="other">Points claimed from missions: %1$s</item>
+    </plurals>
     <string name="missions_period_daily">Daily</string>
     <string name="missions_period_weekly">Weekly</string>
     <string name="missions_period_once">Once</string>
     <string name="mission_progress">%1$s of %2$s</string>
-    <string name="mission_points">%1$s points</string>
+        <plurals name="mission_points">
+        <item quantity="one">%1$s point</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
     <string name="mission_claim">Claim points</string>
     <string name="mission_claimed">Claimed</string>
     <string name="mission_soon">Coming soon (needs the server)</string>
@@ -210,7 +252,10 @@
     <string name="inbox_joined_text">%1$s joined MetroMax with your invite link. If they buy Pro, you get points and Pro days as a gift.</string>
     <string name="inbox_bought_title">An invited friend got Pro</string>
     <string name="inbox_bought_text">%1$s, who came with your link, bought Pro. %2$s days of Pro and %3$s points were given to you as a gift.</string>
-    <string name="pro_invite_credit">Invite discount: %1$s days, applied on the next purchase</string>
+    <plurals name="pro_invite_credit">
+        <item quantity="one">Invite discount: %1$s day, applied on the next purchase</item>
+        <item quantity="other">Invite discount: %1$s days, applied on the next purchase</item>
+    </plurals>
     <string name="rank_up_title">Congratulations! You went up a rank</string>
     <string name="rank_up_text">Your new title: \"%1$s\" (rank %2$s of 100, level %3$s)</string>
     <string name="rank_up_cheer">Congratulations!</string>
@@ -235,7 +280,10 @@
     <string name="duel_easy">Easy</string>
     <string name="duel_medium">Medium</string>
     <string name="duel_hard">Hard</string>
-    <string name="duel_points">%1$s points</string>
+        <plurals name="duel_points">
+        <item quantity="one">%1$s point</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
     <string name="duel_won">%1$s won!</string>
     <string name="duel_draw">Draw</string>
     <string name="duel_turn">%1$s\'s turn</string>
@@ -246,7 +294,10 @@
     <string name="duel_reset">Start over</string>
     <string name="duel_cross_wins">Cross · %1$s won</string>
     <string name="duel_circle_wins">Circle · %1$s won</string>
-    <string name="duel_draws">Drawn rounds: %1$s</string>
+        <plurals name="duel_draws">
+        <item quantity="one">Drawn rounds: %1$s</item>
+        <item quantity="other">Drawn rounds: %1$s</item>
+    </plurals>
     <string name="duel_pieces">In hand %1$s · on the board %2$s</string>
     <string name="duel_place">%1$s: place a piece</string>
     <string name="duel_move">%1$s: tap a piece and move it</string>
@@ -257,8 +308,14 @@
     <string name="duel_reversi_hint">Trap the opponent\'s pieces between yours and flip them</string>
     <string name="duel_dots">Dots and boxes</string>
     <string name="duel_dots_hint">Draw lines and claim the squares</string>
-    <string name="duel_pieces_count">%1$s pieces</string>
-    <string name="duel_boxes_count">%1$s squares</string>
+        <plurals name="duel_pieces_count">
+        <item quantity="one">%1$s piece</item>
+        <item quantity="other">%1$s pieces</item>
+    </plurals>
+        <plurals name="duel_boxes_count">
+        <item quantity="one">%1$s square</item>
+        <item quantity="other">%1$s squares</item>
+    </plurals>
     <string name="duel_passed">%1$s has no move; %2$s plays again</string>
     <string name="duel_draw_line">%1$s: draw a line</string>
     <string name="duel_size">%1$s-square board</string>
@@ -274,7 +331,10 @@
     <string name="travel_distinct">Distinct stations</string>
     <string name="travel_time">Time on the way</string>
     <string name="travel_longest">Stations on the longest trip</string>
-    <string name="travel_minutes">%1$s minutes</string>
+        <plurals name="travel_minutes">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
     <string name="travel_hours">%1$s hours and %2$s minutes</string>
     <string name="travel_top_stations">Most frequent stations</string>
     <string name="travel_top_ways">Most frequent routes</string>
@@ -286,16 +346,28 @@
     <string name="travel_km">%1$s km</string>
     <string name="travel_average_time">Average time per trip</string>
     <string name="travel_average_stations">Average stations per trip</string>
-    <string name="travel_last_month">Last month: %1$s trips</string>
-    <string name="travel_last_year">Last year: %1$s trips</string>
+        <plurals name="travel_last_month">
+        <item quantity="one">Last month: %1$s trip</item>
+        <item quantity="other">Last month: %1$s trips</item>
+    </plurals>
+        <plurals name="travel_last_year">
+        <item quantity="one">Last year: %1$s trip</item>
+        <item quantity="other">Last year: %1$s trips</item>
+    </plurals>
     <string name="travel_lines">Share of each line</string>
-    <string name="travel_share">%1$s stations (%2$s%%)</string>
+        <plurals name="travel_share">
+        <item quantity="one">%1$s station (%2$s%%)</item>
+        <item quantity="other">%1$s stations (%2$s%%)</item>
+    </plurals>
     <string name="travel_records">My records</string>
     <string name="travel_longest_time">Longest trip time</string>
     <string name="travel_active_days">Days with a trip</string>
     <string name="travel_streak">Longest streak of days</string>
     <string name="travel_recent">Recent trips</string>
-    <string name="travel_recent_detail">%1$s • %2$s stations • %3$s</string>
+        <plurals name="travel_recent_detail">
+        <item quantity="one">%1$s • %2$s station • %3$s</item>
+        <item quantity="other">%1$s • %2$s stations • %3$s</item>
+    </plurals>
     <string-array name="travel_weekday_names">
         <item>Saturday</item>
         <item>Sunday</item>
@@ -347,10 +419,22 @@
     <string name="access_kyc_none">Not done</string>
     <string name="access_kyc_level">Step %1$s</string>
     <string name="competition_unverified">Your trips are recorded and earn points, but until you complete identity verification you are not entered in the real competition and prizes.</string>
-    <string name="standing_confirmed">The main score is the %1$s points confirmed on the server.</string>
-    <string name="standing_waiting">Waiting to send: %1$s points</string>
-    <string name="standing_in_review">%1$s trips waiting for review; their points are counted after approval.</string>
-    <string name="standing_medals">Confirmed on the server: %1$s medals</string>
+    <plurals name="standing_confirmed">
+        <item quantity="one">The main score is the %1$s point confirmed on the server.</item>
+        <item quantity="other">The main score is the %1$s points confirmed on the server.</item>
+    </plurals>
+        <plurals name="standing_waiting">
+        <item quantity="one">Waiting to send: %1$s point</item>
+        <item quantity="other">Waiting to send: %1$s points</item>
+    </plurals>
+        <plurals name="standing_in_review">
+        <item quantity="one">%1$s trip waiting for review; their points are counted after approval.</item>
+        <item quantity="other">%1$s trips waiting for review; their points are counted after approval.</item>
+    </plurals>
+        <plurals name="standing_medals">
+        <item quantity="one">Confirmed on the server: %1$s medal</item>
+        <item quantity="other">Confirmed on the server: %1$s medals</item>
+    </plurals>
     <string name="standing_pending">Points and medals are confirmed after trips are sent to the server.</string>
     <string name="kyc1_explain">The national ID and mobile number are checked together with Shahkar; if the number is registered to this national ID, your identity verification is complete and stays even when the subscription ends. After verification, the national ID and mobile number no longer change. You can try up to three times a day. These two are sent to the MetroMax server only for the lookup and are kept encrypted.</string>
     <string name="kyc1_needs_pro">Identity verification needs a Pro subscription bought with money (gift days and Pro taken with points are not enough). After verification, your identity verification stays even when the subscription ends.</string>
@@ -400,7 +484,10 @@
     <string name="profile_reset">Forgot your password? Sign in with SMS.</string>
     <string name="profile_single">Signing in on this phone closes the session on the previous phone. Without signing in you can use the free features of the app.</string>
     <string name="profile_otp_rule">The SMS code is valid for 5 minutes. After the code is confirmed, ownership of the number is checked with Shahkar.</string>
-    <string name="profile_pro_days">%1$s days of Pro</string>
+        <plurals name="profile_pro_days">
+        <item quantity="one">%1$s day of Pro</item>
+        <item quantity="other">%1$s days of Pro</item>
+    </plurals>
     <string name="profile_check_progress">Checking the identity verification request…</string>
     <string name="profile_unknown_delivery">The service result is not known. Do not repeat the request until support has checked.</string>
     <string name="profile_step_identity">1 · Identity details</string>

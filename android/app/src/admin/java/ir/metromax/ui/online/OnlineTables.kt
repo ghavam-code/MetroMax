@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import ir.metromax.R
@@ -37,7 +38,11 @@ internal fun LazyListScope.onlineTables(
     // Odd rides earn nothing until decided here (owner, Dec 2026).
     item {
         Text(
-            stringResource(R.string.review_title, persianDigits(state.review.size)),
+            pluralStringResource(
+                R.plurals.review_title,
+                state.review.size,
+                persianDigits(state.review.size),
+            ),
             style = MaterialTheme.typography.titleMedium
         )
         if (state.review.isEmpty()) Text(
@@ -48,8 +53,9 @@ internal fun LazyListScope.onlineTables(
     items(state.review, key = { it.rideId }) { ride ->
         SectionCard {
             Text(
-                stringResource(
-                    R.string.review_ride,
+                pluralStringResource(
+                    R.plurals.review_ride,
+                    ride.visits,
                     persianDigits(ride.userId.toString()),
                     ride.startedAt,
                     persianDigits(ride.visits)

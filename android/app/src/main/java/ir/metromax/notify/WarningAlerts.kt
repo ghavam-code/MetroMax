@@ -5,6 +5,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import ir.metromax.R
 import ir.metromax.model.MetroNetwork
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.shown
@@ -23,8 +24,8 @@ class WarningAlerts(private val raw: Context) {
         wrongDirection: Boolean,
         boarded: Boolean
     ) {
-        val here = network.stationById[stationId]?.shown().orEmpty()
-        val expected = expectedNextId?.let { network.stationById[it]?.shown() }
+        val here = bidiIsolate(network.stationById[stationId]?.shown().orEmpty())
+        val expected = expectedNextId?.let { network.stationById[it]?.shown() }?.let(::bidiIsolate)
         if (!boarded) {
             if (expected != null) show(context.getString(R.string.warn_platform_title),
                 context.getString(R.string.warn_platform, here, expected), Haptics.PRE_ALARM)
@@ -47,7 +48,7 @@ class WarningAlerts(private val raw: Context) {
 
     /** Minutes after leaving, the next station has not come and nothing here is known: maybe the wrong train. */
     fun overdue(network: MetroNetwork, expectedNextId: Int) {
-        val expected = network.stationById[expectedNextId]?.shown().orEmpty()
+        val expected = bidiIsolate(network.stationById[expectedNextId]?.shown().orEmpty())
         show(
             context.getString(R.string.warn_overdue_title),
             context.getString(R.string.warn_overdue_text, expected),
@@ -57,10 +58,11 @@ class WarningAlerts(private val raw: Context) {
 
     /** Walking at a station that is neither the destination nor the line change. */
     fun gotOffEarly(network: MetroNetwork, stationId: Int, destinationId: Int, stopsLeft: Int?) {
-        val here = network.stationById[stationId]?.shown().orEmpty()
-        val dest = network.stationById[destinationId]?.shown().orEmpty()
-        val text = if (stopsLeft != null && stopsLeft > 0) context.getString(
-            R.string.warn_got_off_text,
+        val here = bidiIsolate(network.stationById[stationId]?.shown().orEmpty())
+        val dest = bidiIsolate(network.stationById[destinationId]?.shown().orEmpty())
+        val text = if (stopsLeft != null && stopsLeft > 0) context.resources.getQuantityString(
+            R.plurals.warn_got_off_text,
+            stopsLeft,
             here,
             dest,
             persianDigits(stopsLeft)
@@ -89,7 +91,11 @@ class WarningAlerts(private val raw: Context) {
 
     fun scanStalled(seconds: Long) = show(
         context.getString(R.string.warn_stalled_title),
-        context.getString(R.string.warn_stalled_text, persianDigits(seconds.toInt())),
+        context.resources.getQuantityString(
+            R.plurals.warn_stalled_text,
+            seconds.toInt(),
+            persianDigits(seconds.toInt()),
+        ),
         Haptics.SHORT,
     )
 

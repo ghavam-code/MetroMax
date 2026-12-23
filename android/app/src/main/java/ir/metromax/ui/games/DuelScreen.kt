@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -194,8 +195,8 @@ private fun SudokuPlay(vm: GamesViewModel) {
         return
     }
     ScoreBar(
-        stringResource(R.string.duel_points, persianDigits(duel.scoreFirst)),
-        stringResource(R.string.duel_points, persianDigits(duel.scoreSecond)),
+        pluralStringResource(R.plurals.duel_points, duel.scoreFirst, persianDigits(duel.scoreFirst)),
+        pluralStringResource(R.plurals.duel_points, duel.scoreSecond, persianDigits(duel.scoreSecond)),
         duel.turn.takeUnless { duel.over },
     )
     val winner = duel.winner
@@ -247,7 +248,7 @@ private fun TicTacToePlay(vm: GamesViewModel) {
             game.play(it)
     }
     Text(
-        stringResource(R.string.duel_draws, persianDigits(game.draws)),
+        pluralStringResource(R.plurals.duel_draws, game.draws, persianDigits(game.draws)),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -321,8 +322,16 @@ private fun MorrisPlay(vm: GamesViewModel) {
 private fun ReversiPlay(vm: GamesViewModel) {
     val game = vm.reversi
     ScoreBar(
-        stringResource(R.string.duel_pieces_count, persianDigits(game.count(Player.FIRST))),
-        stringResource(R.string.duel_pieces_count, persianDigits(game.count(Player.SECOND))),
+        pluralStringResource(
+            R.plurals.duel_pieces_count,
+            game.count(Player.FIRST),
+            persianDigits(game.count(Player.FIRST)),
+        ),
+        pluralStringResource(
+            R.plurals.duel_pieces_count,
+            game.count(Player.SECOND),
+            persianDigits(game.count(Player.SECOND)),
+        ),
         game.turn.takeUnless { game.over },
     )
     val winner = game.winner
@@ -363,8 +372,16 @@ private fun ReversiPlay(vm: GamesViewModel) {
 private fun DotsPlay(vm: GamesViewModel) {
     val game = vm.dots
     ScoreBar(
-        stringResource(R.string.duel_boxes_count, persianDigits(game.count(Player.FIRST))),
-        stringResource(R.string.duel_boxes_count, persianDigits(game.count(Player.SECOND))),
+        pluralStringResource(
+            R.plurals.duel_boxes_count,
+            game.count(Player.FIRST),
+            persianDigits(game.count(Player.FIRST)),
+        ),
+        pluralStringResource(
+            R.plurals.duel_boxes_count,
+            game.count(Player.SECOND),
+            persianDigits(game.count(Player.SECOND)),
+        ),
         game.turn.takeUnless { game.over },
     )
     val winner = game.winner

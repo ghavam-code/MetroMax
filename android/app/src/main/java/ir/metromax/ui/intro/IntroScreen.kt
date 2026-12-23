@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
@@ -152,8 +153,9 @@ internal fun IntroScreen(
                     Title(stringResource(R.string.intro_ready_title))
                     Body(stringResource(R.string.intro_ready_text))
                     if (skipped > 0) Body(
-                        stringResource(
-                            R.string.intro_ready_missing,
+                        pluralStringResource(
+                            R.plurals.intro_ready_missing,
+                            skipped,
                             persianDigits(skipped)
                         )
                     )

@@ -7,7 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.profile.ProDays
@@ -22,7 +22,7 @@ internal fun SubscriptionBadge(profile: Profile) {
     val days = ProDays.left(profile.proEnd(), now)
     if (!profile.isPro(now) || days <= 0) return
     Text(
-        stringResource(R.string.profile_pro_days, persianDigits(days)),
+        pluralStringResource(R.plurals.profile_pro_days, days, persianDigits(days)),
         modifier = Modifier.padding(top = 4.dp)
             .background(BoardAccent.copy(alpha = 0.14f), CircleShape)
             .padding(horizontal = 10.dp, vertical = 3.dp),

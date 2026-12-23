@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ir.metromax.BuildConfig
@@ -80,8 +81,10 @@ fun AboutScreen(onEnter: () -> Unit) {
                 )
                 val missing = AccessSteps.missing(context).size
                 Body(
-                    stringResource(
-                        if (missing == 0) R.string.about_access_all else R.string.about_access_missing,
+                    if (missing == 0) stringResource(R.string.about_access_all)
+                    else pluralStringResource(
+                        R.plurals.about_access_missing,
+                        missing,
                         persianDigits(missing)
                     )
                 )

@@ -187,7 +187,8 @@ fun MetroMap(
     }
     // The scale at which names can be read.
     val readableScale = with(density) { COMFORT_NAME_HEIGHT.toPx() } / WORLD_NAME_HEIGHT
-    if (view.scale == 0f && coreScale > 0f) {
+    fun openIfNeeded() {
+        if (!mapReadyToOpen(view.scale, view.size, coreScale)) return
         view.open(
             openingView(
                 view.size,
@@ -205,6 +206,20 @@ fun MetroMap(
                 readableScale,
             ),
         )
+    }
+    openIfNeeded()
+    // Size often arrives after the first composition. Open again from an effect so a map that
+    // stayed at scale 0 (zoom and pan then do nothing) is fitted as soon as the card is laid out.
+    LaunchedEffect(view.size, coreScale, fitBounds, cityKey, geographic) { openIfNeeded() }
+    var fittedSize by remember(view) { mutableStateOf(Size.Zero) }
+    LaunchedEffect(view.size) {
+        val size = view.size
+        if (size.width <= 0f || size.height <= 0f) return@LaunchedEffect
+        if (mapSizeChanged(fittedSize, size) && view.scale > 0f) {
+            view.refit()
+            openIfNeeded()
+        }
+        fittedSize = size
     }
     // In follow mode the marker is kept in the centre; otherwise the user's pan applies.
     // A function, called while drawing and in gestures, so it reads the latest values.
@@ -259,7 +274,7 @@ fun MetroMap(
     var shownStyle by remember { mutableStateOf(geographic) }
     LaunchedEffect(geographic) {
         if (shownStyle != geographic) {
-            motion.stop(); shownStyle = geographic; view.refit()
+            motion.stop(); shownStyle = geographic; view.refit(); openIfNeeded()
         }
     }
 
@@ -436,7 +451,8 @@ fun MetroMap(
                     geometry,
                     labels.takeIf { view.showNames },
                     recordScale,
-                    layerOffset
+                    layerOffset,
+                    gpsPoint,
                 )
             }
 

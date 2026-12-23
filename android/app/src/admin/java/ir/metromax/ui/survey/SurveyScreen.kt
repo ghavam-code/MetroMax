@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -146,7 +147,7 @@ fun SurveyScreen(vm: MainViewModel) {
             if (state.stalls > 0) {
                 Spacer(Modifier.height(6.dp))
                 Banner(
-                    stringResource(R.string.survey_stalls, persianDigits(state.stalls)),
+                    pluralStringResource(R.plurals.survey_stalls, state.stalls, persianDigits(state.stalls)),
                     MaterialTheme.colorScheme.errorContainer
                 )
             }

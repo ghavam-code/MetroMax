@@ -10,6 +10,7 @@ import ir.metromax.tracking.contract.TrackingActions
 import ir.metromax.tracking.contract.TrackingMode
 import ir.metromax.tracking.contract.TrackingProblem
 import ir.metromax.tracking.contract.TrackingState
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.shown
@@ -58,10 +59,10 @@ class LiveNotification(private val raw: Context) {
             state.problem == TrackingProblem.AIRPLANE -> context.getString(R.string.warn_airplane_title)
             station != null && !estimate.stationStops -> context.getString(
                 R.string.live_passing,
-                station.shown()
+                bidiIsolate(station.shown())
             )
 
-            station != null -> context.getString(R.string.live_station, station.shown())
+            station != null -> context.getString(R.string.live_station, bidiIsolate(station.shown()))
             !state.hasCellData -> context.getString(R.string.live_no_cell_data)
             else -> context.getString(R.string.live_searching)
         }
@@ -71,16 +72,24 @@ class LiveNotification(private val raw: Context) {
                 return@buildList
             }
             trip?.stopsLeft?.let { left ->
-                val dest = network?.stationById?.get(trip.trip.destinationId)?.shown().orEmpty()
-                add(context.getString(R.string.live_stops_left, persianDigits(left), dest))
+                val dest = bidiIsolate(network?.stationById?.get(trip.trip.destinationId)?.shown().orEmpty())
+                add(
+                    context.resources.getQuantityString(
+                        R.plurals.live_stops_left,
+                        left,
+                        persianDigits(left),
+                        dest,
+                    )
+                )
             }
             state.schedule?.journey?.arriveS?.let {
                 add(context.getString(R.string.live_eta, persianDigits(TehranClock.hhmm(it))))
             }
             if (state.mode == TrackingMode.SURVEY) {
                 add(
-                    context.getString(
-                        R.string.live_survey_count,
+                    context.resources.getQuantityString(
+                        R.plurals.live_survey_count,
+                        state.recordedScans,
                         persianDigits(state.recordedScans)
                     )
                 )

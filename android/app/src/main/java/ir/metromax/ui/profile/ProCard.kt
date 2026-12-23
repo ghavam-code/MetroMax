@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -66,8 +67,9 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile) {
                     .toLocalDate()
                 val days = ProDays.left(profile.proEnd(), System.currentTimeMillis())
                 Text(
-                    stringResource(
-                        R.string.pro_active_until,
+                    pluralStringResource(
+                        R.plurals.pro_active_until,
+                        days,
                         persianDigits(JalaliDate.of(until).uiLabel()),
                         persianDigits(days)
                     ),
@@ -95,8 +97,9 @@ internal fun ProCard(vm: ProfileViewModel, profile: Profile) {
                             profile.inviteCreditDays
                         ).first
                         Text(
-                            stringResource(
-                                R.string.pro_plan,
+                            pluralStringResource(
+                                R.plurals.pro_plan,
+                                plan.months,
                                 persianDigits(plan.months),
                                 toman(shown)
                             ), color = OnBoard

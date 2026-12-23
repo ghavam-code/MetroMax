@@ -10,7 +10,9 @@
     <string name="warn_airplane_text">در حالت پرواز دقت GPS گوشی کم می‌شود و ایستگاه‌ها ممکن است دیر یا اشتباه اعلام شوند. برای سفر بهتر، حالت پرواز را خاموش کنید.</string>
     <string name="warn_location_off_text">بدون آن مترومکس ایستگاه‌ها را دنبال نمی‌کند. برنامه در حال اجرا می‌ماند و با روشن کردن موقعیت، خودکار ادامه می‌دهد.</string>
     <string name="warn_stalled_title">سیستم گوشی اسکن را متوقف کرد</string>
-    <string name="warn_stalled_text">اسکن %1$s ثانیه متوقف ماند. در تنظیمات اپ، «اجرا در پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</string>
+        <plurals name="warn_stalled_text">
+        <item quantity="other">اسکن %1$s ثانیه متوقف ماند. در تنظیمات اپ، «اجرا در پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</item>
+    </plurals>
     <string name="live_passing">در حال عبور از %1$s</string>
     <string name="live_eta">رسیدن حدود %1$s</string>
     <string name="sched_title">قطار شما (طبق برنامه رسمی)</string>
@@ -61,7 +63,9 @@
     <string name="route_minutes">دقیقه تا مقصد</string>
     <string name="route_arrive">رسیدن حدود %1$s</string>
     <string name="route_walk">پیاده از «%1$s» تا «%2$s» • %3$s متر (حدود %4$s دقیقه)</string>
-    <string name="route_stops">%1$s ایستگاه</string>
+        <plurals name="route_stops">
+        <item quantity="other">%1$s ایستگاه</item>
+    </plurals>
     <string name="route_ride_from_to">از «%1$s» تا «%2$s»</string>
     <string name="route_ride_times">انتظار حدود %1$s دقیقه • در راه %2$s دقیقه</string>
     <string name="route_estimate_note">زمان‌ها تخمینی‌اند (میانگین انتظار و زمان هر ایستگاه).</string>
@@ -84,11 +88,17 @@
     <string name="live_no_cell_data">اعلام خودکار ایستگاه در این شهر هنوز آماده نیست</string>
     <string name="live_no_permission">دسترسی موقعیت داده نشده است</string>
     <string name="live_next">بعدی: %1$s</string>
-    <string name="live_stops_left">%1$s ایستگاه تا %2$s</string>
-    <string name="live_survey_count">ثبت داده: %1$s نمونه</string>
+        <plurals name="live_stops_left">
+        <item quantity="other">%1$s ایستگاه تا %2$s</item>
+    </plurals>
+        <plurals name="live_survey_count">
+        <item quantity="other">ثبت داده: %1$s نمونه</item>
+    </plurals>
     <string name="arrival_title">ایستگاه %1$s</string>
     <string name="prealarm_title">هنوز پیاده نشوید</string>
-    <string name="prealarm_text">%1$s ایستگاه دیگر تا مقصد (%2$s). آماده باشید.</string>
+        <plurals name="prealarm_text">
+        <item quantity="other">%1$s ایستگاه دیگر تا مقصد (%2$s). آماده باشید.</item>
+    </plurals>
     <string name="prealarm_text_one">ایستگاه بعدی مقصد شماست: %1$s. اینجا پیاده نشوید.</string>
     <string name="alarm_title">به %1$s رسیدید</string>
     <string name="alarm_text">ایستگاه مقصد شماست؛ پیاده شوید.</string>
@@ -131,7 +141,9 @@
     <string name="trip_origin_auto">تشخیص خودکار</string>
     <string name="trip_alarm_before">هشدار قبل از مقصد</string>
     <string name="trip_alarm_at_destination">فقط در مقصد</string>
-    <string name="trip_alarm_n_before">%1$s ایستگاه قبل</string>
+        <plurals name="trip_alarm_n_before">
+        <item quantity="other">%1$s ایستگاه قبل</item>
+    </plurals>
     <string name="trip_cancel">لغو سفر</string>
     <string name="trip_no_route">مسیری بین این دو ایستگاه پیدا نشد.</string>
     <string name="trip_choose">انتخاب</string>
@@ -139,7 +151,9 @@
     <string name="transfer_now_towards">تعویض خط: پیاده شوید ← %1$s، سکوی «به سمت %2$s»</string>
     <string name="transfer_title">تعویض خط در %1$s</string>
     <string name="transfer_here_title">اینجا خط عوض کنید: %1$s</string>
-    <string name="transfer_stops_until">%1$s ایستگاه تا تعویض خط</string>
+        <plurals name="transfer_stops_until">
+        <item quantity="other">%1$s ایستگاه تا تعویض خط</item>
+    </plurals>
     <string name="transfer_step_off">از %1$s در ایستگاه %2$s پیاده شوید</string>
     <string name="transfer_step_walk">تابلوهای %1$s را دنبال کنید</string>
     <string name="transfer_step_platform">سکوی «به سمت %1$s»</string>
@@ -150,7 +164,9 @@
     <string name="notes_hint">هر چیزی در مسیر دیدید یا شنیدید بنویسید؛ با ساعت و ایستگاه ثبت و همراه سفر اکسپورت می‌شود.</string>
     <string name="notes_placeholder">مثلاً: بلندگوی قطار گفت ایستگاه بعد زمزم است</string>
     <string name="notes_send">ثبت</string>
-    <string name="notes_count">%1$s یادداشت ثبت شد</string>
+        <plurals name="notes_count">
+        <item quantity="other">%1$s یادداشت ثبت شد</item>
+    </plurals>
     <string name="note_doors_open">قطار ایستاد / درها باز شد</string>
     <string name="note_departed">قطار حرکت کرد</string>
     <string name="note_no_stop">قطار اینجا توقف نکرد</string>
@@ -159,7 +175,9 @@
     <string name="note_got_off">پیاده شدم</string>
     <string name="note_wrong">تشخیص ایستگاه اشتباه است</string>
     <string name="warn_got_off_title">اینجا مقصد شما نیست!</string>
-    <string name="warn_got_off_text">انگار در %1$s پیاده شدید. مقصد شما %2$s است، %3$s ایستگاه دیگر.</string>
+        <plurals name="warn_got_off_text">
+        <item quantity="other">انگار در %1$s پیاده شدید. مقصد شما %2$s است، %3$s ایستگاه دیگر.</item>
+    </plurals>
     <string name="warn_got_off_text_short">انگار در %1$s پیاده شدید. مقصد شما %2$s است.</string>
     <string name="walk_transfer">در حال رفتن به سکوی %1$s</string>
     <string name="motion_train_still">قطار ایستاده</string>
@@ -187,12 +205,16 @@
     <string name="jv_to">سفر به %1$s</string>
     <string name="jv_arrive_label">رسیدن</string>
     <string name="jv_around">حدود %1$s</string>
-    <string name="jv_transfers">%1$s تعویض خط</string>
+        <plurals name="jv_transfers">
+        <item quantity="other">%1$s تعویض خط</item>
+    </plurals>
     <string name="jv_no_transfer">بدون تعویض خط</string>
     <string name="jv_board">سوار</string>
     <string name="jv_board_next">سپس سوار</string>
     <string name="jv_towards">به سمت %1$s</string>
-    <string name="jv_leg_info">%1$s ایستگاه • حدود %2$s دقیقه</string>
+        <plurals name="jv_leg_info">
+        <item quantity="other">%1$s ایستگاه • حدود %2$s دقیقه</item>
+    </plurals>
     <string name="jv_you_are_here">شما اینجایید</string>
     <string name="jv_transfer_title">تعویض خط</string>
     <string name="jv_transfer_now">همین‌جا خط عوض کنید</string>
@@ -226,10 +248,18 @@
     <string name="alarm_quiz_title">برای قطع آلارم جواب درست را بزنید</string>
     <string name="alarm_quiz_wrong">نادرست بود؛ سؤال بعدی</string>
     <string name="missed_title">چند ایستگاه رد شدید</string>
-    <string name="missed_text_destination">آلارم مقصد (%1$s) پخش شد و تا قطع شدنش %2$s ایستگاه رد شدید: %3$s.</string>
-    <string name="missed_text_transfer">آلارم تعویض خط (%1$s) پخش شد و تا قطع شدنش %2$s ایستگاه رد شدید: %3$s.</string>
-    <string name="missed_advice">در سفرهای بعدی هشدار را %1$s ایستگاه قبل از مقصد بزنید تا زودتر بیدار شوید.</string>
-    <string name="missed_advice_apply">هشدار را روی %1$s ایستگاه قبل بگذار</string>
+        <plurals name="missed_text_destination">
+        <item quantity="other">آلارم مقصد (%1$s) پخش شد و تا قطع شدنش %2$s ایستگاه رد شدید: %3$s.</item>
+    </plurals>
+        <plurals name="missed_text_transfer">
+        <item quantity="other">آلارم تعویض خط (%1$s) پخش شد و تا قطع شدنش %2$s ایستگاه رد شدید: %3$s.</item>
+    </plurals>
+        <plurals name="missed_advice">
+        <item quantity="other">در سفرهای بعدی هشدار را %1$s ایستگاه قبل از مقصد بزنید تا زودتر بیدار شوید.</item>
+    </plurals>
+        <plurals name="missed_advice_apply">
+        <item quantity="other">هشدار را روی %1$s ایستگاه قبل بگذار</item>
+    </plurals>
     <string name="missed_advice_done">تنظیم شد</string>
     <string name="missed_reroute_question">می‌خواهید از %1$s تا %2$s دوباره مسیریابی کنم؟</string>
     <string name="missed_yes">بله، مسیریابی کن</string>
@@ -263,22 +293,32 @@
     <string name="transfer_reminder">باید سوار %1$s شوید. تابلوی سکو را نگاه کنید.</string>
     <string name="warn_overdue_title">شاید جهت را اشتباه رفته‌اید</string>
     <string name="warn_overdue_text">چند دقیقه گذشته و هنوز به ایستگاه %1$s نرسیده‌ایم. تابلوی ایستگاه را نگاه کنید؛ شاید سوار قطار جهت مخالف شده‌اید.</string>
-    <string name="alarm_passed_text">مقصد شما «%1$s» بود و %2$s ایستگاه از آن دور شده‌اید.</string>
+        <plurals name="alarm_passed_text">
+        <item quantity="other">مقصد شما «%1$s» بود و %2$s ایستگاه از آن دور شده‌اید.</item>
+    </plurals>
     <string name="alarm_wrong_way_title">مسیر را اشتباه رفته‌اید</string>
     <string name="alarm_wrong_way_text">الان در «%1$s» هستید؛ این ایستگاه در مسیر شما نیست.</string>
     <string name="alarm_wrong_way_text_next">الان در «%1$s» هستید؛ ایستگاه بعدی شما باید «%2$s» می‌بود.</string>
-    <string name="alarm_away_text">%1$s ایستگاه از مسیرتان دور شده‌اید.</string>
+        <plurals name="alarm_away_text">
+        <item quantity="other">%1$s ایستگاه از مسیرتان دور شده‌اید.</item>
+    </plurals>
     <string name="missed_title_wrong_way">از مسیر خارج شدید</string>
-    <string name="missed_text_wrong_way">در «%1$s» از مسیر خارج شدید و تا قطع آلارم %2$s ایستگاه دیگر رفتید: %3$s.</string>
+        <plurals name="missed_text_wrong_way">
+        <item quantity="other">در «%1$s» از مسیر خارج شدید و تا قطع آلارم %2$s ایستگاه دیگر رفتید: %3$s.</item>
+    </plurals>
     <string name="missed_text_wrong_way_none">در «%1$s» از مسیر خارج شدید.</string>
     <string name="missed_notify_title">آلارم بی‌جواب ماند</string>
-    <string name="missed_notify_text">%1$s ایستگاه رد شد. برای مسیریابی دوباره بزنید.</string>
+        <plurals name="missed_notify_text">
+        <item quantity="other">%1$s ایستگاه رد شد. برای مسیریابی دوباره بزنید.</item>
+    </plurals>
     <string name="favourite_add">اضافه کردن سفر منتخب</string>
     <string name="favourite_title">سفرهای منتخب</string>
     <string name="favourite_name">اسم سفر (حداکثر %1$s حرف)</string>
     <string name="favourite_save">ذخیره</string>
     <string name="favourite_delete">حذف سفر منتخب %1$s</string>
-    <string name="favourite_full">حداکثر %1$s سفر منتخب می‌توانید داشته باشید.</string>
+        <plurals name="favourite_full">
+        <item quantity="other">حداکثر %1$s سفر منتخب می‌توانید داشته باشید.</item>
+    </plurals>
     <string name="favourite_delete_title">حذف سفر منتخب</string>
     <string name="favourite_delete_text">این سفر از فهرست منتخب‌ها حذف شود؟</string>
     <string name="favourite_delete_yes">حذف شود</string>
@@ -293,7 +333,9 @@
     <string name="trip_start_needs_gps">برای شروع سفر با مبدأ خودکار، مکان‌یابی گوشی را روشن کنید.</string>
     <string name="trip_start_airplane">برای پیدا کردن مبدأ، حالت پرواز را خاموش کنید و دوباره شروع سفر را بزنید.</string>
     <string name="trip_start_waiting">در حال یافتن مبدأ و مسیر… لغو</string>
-    <string name="trip_search_remaining">در حال یافتن مبدأ و مسیر · %1$s ثانیه باقی‌مانده</string>
+        <plurals name="trip_search_remaining">
+        <item quantity="other">در حال یافتن مبدأ و مسیر · %1$s ثانیه باقی‌مانده</item>
+    </plurals>
     <string name="trip_search_expired">مبدأ یا مسیر خودکار مشخص نشد. مقصد حفظ شده است. مبدأ را انتخاب کنید.</string>
     <string name="ride_board_line_towards">سوار %1$s به‌سمت %2$s شوید</string>
     <string name="ride_depart_from">حرکت برنامه‌ریزی‌شده از %1$s، ساعت %2$s</string>

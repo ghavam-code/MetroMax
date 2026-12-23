@@ -99,7 +99,9 @@
     <string name="admin_pending">فروشگاه‌های در انتظار تأیید • %1$s</string>
     <string name="admin_local">تا راه‌اندازی سرور فقط فروشگاه‌های ثبت‌شده روی همین گوشی اینجا دیده می‌شوند.</string>
     <string name="admin_none">موردی برای بررسی نیست.</string>
-    <string name="admin_products">%1$s محصول</string>
+        <plurals name="admin_products">
+        <item quantity="other">%1$s محصول</item>
+    </plurals>
     <string name="admin_owner">شناسه فروشنده: %1$s</string>
     <string name="admin_approve">تأیید و نمایش</string>
     <string name="admin_reject">رد</string>
@@ -164,7 +166,9 @@
     <string name="seller_removed_note">حذف شده؛ امکان پرداخت نیست</string>
     <string name="vendors_edit">ویرایش دست‌فروشی</string>
     <string name="vendors_lines">خطوطی که در آن کار می‌کنید (هیچ = همه خطوط)</string>
-    <string name="vendors_stations">ایستگاه‌های ثابت (حداکثر %1$s)</string>
+    <plurals name="vendors_stations">
+        <item quantity="other">ایستگاه‌های ثابت (حداکثر %1$s)</item>
+    </plurals>
     <string name="vendors_add_station">+ افزودن ایستگاه</string>
     <string name="mybiz_title">فروشگاه / دست‌فروشی من</string>
     <string name="mybiz_shop">فروشگاه من</string>

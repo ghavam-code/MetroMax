@@ -48,6 +48,7 @@ import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.Banner
 import ir.metromax.ui.components.permissions.rememberPermissionGate
 import ir.metromax.ui.components.rememberConfirm
+import ir.metromax.util.format.bidiIsolate
 import ir.metromax.ui.map.StationFocus
 import ir.metromax.ui.trip.placeOfStation
 import ir.metromax.data.settings.shown
@@ -202,7 +203,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                             if (departure != null) Text(
                                 stringResource(
                                     R.string.ride_depart_from,
-                                    network.stationById.getValue(originId).shown(),
+                                    bidiIsolate(network.stationById.getValue(originId).shown()),
                                     ir.metromax.util.format.persianDigits(
                                         ir.metromax.schedule.TehranClock.hhmm(
                                             departure.departS
@@ -251,7 +252,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                             state.mixedRoute?.let { route ->
                                 TripHeading(network.stationById[route.destination]?.shown().orEmpty()) { confirmCancel(vm::cancelTrip) }
                                 MixedJourney(route, network, guided, state.estimate.stationId, summary = false)
-                                Text(stringResource(R.string.trip_active_segment, network.stationById[route.legs[route.active].toId]?.shown().orEmpty()))
+                                Text(stringResource(R.string.trip_active_segment, bidiIsolate(network.stationById[route.legs[route.active].toId]?.shown().orEmpty())))
                             }
                             state.estimate.trip?.let { TripSummary(it, network, state.schedule?.journey, onCancel = { confirmCancel(vm::cancelTrip) }) }
                             state.schedule?.let { info ->

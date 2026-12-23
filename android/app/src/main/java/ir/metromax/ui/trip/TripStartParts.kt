@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,8 +53,9 @@ internal fun AlarmBeforeCard(selected: Int, onSelect: (Int) -> Unit) {
         // The chosen warning is yellow, so it reads at a glance; one under the other when they do not fit side by side.
         ChoiceRow(
             options = (0..2).map { n ->
-                if (n == 0) stringResource(R.string.trip_alarm_at_destination) else stringResource(
-                    R.string.trip_alarm_n_before,
+                if (n == 0) stringResource(R.string.trip_alarm_at_destination) else pluralStringResource(
+                    R.plurals.trip_alarm_n_before,
+                    n,
                     persianDigits(n)
                 )
             },

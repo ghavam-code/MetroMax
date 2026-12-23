@@ -13,6 +13,7 @@ import ir.metromax.model.MetroNetwork
 import ir.metromax.tracking.contract.TrackingActions
 import ir.metromax.util.Permissions
 import ir.metromax.data.settings.shown
+import ir.metromax.util.format.bidiIsolate
 
 /** The "pop-up" shown each time a station is reached: heads-up, vibration, optional overlay. */
 class ArrivalAlerts(
@@ -38,12 +39,12 @@ class ArrivalAlerts(
             line?.let {
                 context.getString(
                     R.string.feedback_question_line,
-                    station.shown(),
+                    bidiIsolate(station.shown()),
                     it.shown()
                 )
             }
-                ?: context.getString(R.string.feedback_question, station.shown())
-        } else context.getString(R.string.arrival_title, station.shown())
+                ?: context.getString(R.string.feedback_question, bidiIsolate(station.shown()))
+        } else context.getString(R.string.arrival_title, bidiIsolate(station.shown()))
             .let { if (bus) context.getString(R.string.arrival_title_brt, it) else it }
         // Only the station reached is shown; the next station is not (a transfer instruction still is, when there is one).
         val text = instruction.orEmpty()
@@ -102,7 +103,7 @@ class ArrivalAlerts(
      */
     fun onNear(network: MetroNetwork, stationId: Int, settings: AppSettings, getOff: Boolean) {
         val station = network.stationById[stationId] ?: return
-        val title = context.getString(R.string.near_title, station.shown())
+        val title = context.getString(R.string.near_title, bidiIsolate(station.shown()))
         if (getOff) {
             notice(
                 network,

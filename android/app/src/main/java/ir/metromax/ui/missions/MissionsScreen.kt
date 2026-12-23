@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,8 +48,9 @@ fun MissionsScreen(vm: MissionsViewModel, commerce: CommerceViewModel = viewMode
         item { Banner(stringResource(R.string.missions_hint)) }
         item {
             Text(
-                stringResource(
-                    R.string.missions_points_total,
+                pluralStringResource(
+                    R.plurals.missions_points_total,
+                    profile.missionPoints,
                     persianDigits(profile.missionPoints)
                 ),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
@@ -92,7 +94,7 @@ private fun MissionCard(v: MissionView, access: ir.metromax.profile.Access, onCl
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.mission_points, persianDigits(v.def.points)),
+                pluralStringResource(R.plurals.mission_points, v.def.points, persianDigits(v.def.points)),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )

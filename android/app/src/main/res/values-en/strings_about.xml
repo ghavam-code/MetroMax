@@ -2,7 +2,7 @@
 <resources>
     <string name="tab_about">About</string>
     <string name="tour_ride_title">Set the destination, we do the rest</string>
-    <string name="tour_ride_text">Choose only the destination station and board. MetroMax announces stations one by one and warns you before a line change and the destination, so you can watch a film, listen to music, read, or even nap.</string>
+    <string name="tour_ride_text">Choose only the destination station and board. MetroMax announces stations one by one and warns you before a transfer and the destination, so you can watch a film, listen to music, read, or even nap.</string>
     <string name="tour_route_title">The best way</string>
     <string name="tour_route_text">We suggest a way by metro, BRT and walking. You can leave the origin empty to use your current place, and save regular trips with a name so they start with one tap.</string>
     <string name="tour_map_title">Map and trains</string>
@@ -25,7 +25,10 @@
     <string name="about_text">MetroMax is your smart metro companion: it announces stations, warns you near the destination, and shows the city through its stations.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_access_all">Every required access has been given.</string>
-    <string name="about_access_missing">%1$s access is still missing.</string>
+        <plurals name="about_access_missing">
+        <item quantity="one">%1$s access is still missing.</item>
+        <item quantity="other">%1$s accesses are still missing.</item>
+    </plurals>
     <string name="about_enter_app">Enter the app</string>
     <string name="about_give_access">Give the remaining accesses</string>
 </resources>

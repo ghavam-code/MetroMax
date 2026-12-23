@@ -62,7 +62,9 @@
     <string name="oem_hint_subtitle">بعد هر سه را روشن بگذارید: %1$s ← تأیید</string>
     <string name="perm_background_restricted">سیستم گوشی اجرای مترومکس در پس‌زمینه را محدود کرده است؛ «اجرای پس‌زمینه» را از همین ردیف باز کنید.</string>
     <string name="perm_oem_background">اجرای پس‌زمینه: در صفحه‌ای که باز می‌شود کلید «مدیریت خودکار» مترومکس را خاموش کنید و هر سه گزینه را روشن بگذارید</string>
-    <string name="survey_stalls">سیستم گوشی %1$s بار اسکن را متوقف کرد. در تب تنظیمات، «اجرای پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</string>
+        <plurals name="survey_stalls">
+        <item quantity="other">سیستم گوشی %1$s بار اسکن را متوقف کرد. در تب تنظیمات، «اجرای پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</item>
+    </plurals>
     <string name="search_station">جستجوی ایستگاه…</string>
     <string name="survey_title">ثبت داده آنتن‌ها</string>
     <string name="survey_explain">در هر ایستگاه وقتی قطار ایستاد، ایستگاه را انتخاب و دکمه «الان اینجا هستم» را بزنید. اپ آنتن‌های هر دو سیم‌کارت را ثبت می‌کند تا بعداً روی کامپیوتر پردازش شود.</string>
@@ -102,7 +104,9 @@
     <string name="settings_export_none">داده جدیدی برای خروجی وجود ندارد (جلسه در حال اجرا بعد از توقف خروجی گرفته می‌شود).</string>
     <string name="settings_export_done">فایل ذخیره شد: %1$s</string>
     <string name="settings_delete_exported">پاک کردن داده‌های خروجی‌گرفته‌شده</string>
-    <string name="settings_deleted">%1$s جلسه پاک شد</string>
+        <plurals name="settings_deleted">
+        <item quantity="other">%1$s جلسه پاک شد</item>
+    </plurals>
     <string name="settings_version">نسخه %1$s</string>
     <string name="settings_version_card_title">درباره‌ی مترومکس</string>
     <string name="settings_trial_until">این نسخه تا %1$s کار می‌کند</string>
@@ -183,7 +187,9 @@
     <string name="intro_oem_important">این تنظیم مهم است: با آن مترومکس در پس‌زمینه کار می‌کند و شما در طول سفر می‌توانید با گوشی‌تان هر کاری که می‌خواهید بکنید. فیلم زیر را ببینید، تنظیمات را باز کنید و بعد «انجام دادم» را بزنید.</string>
     <string name="intro_ready_title">همه چیز آماده است</string>
     <string name="intro_ready_text">حالا مقصدتان را انتخاب کنید و سفر را شروع کنید.</string>
-    <string name="intro_ready_missing">%1$s دسترسی داده نشد؛ هر وقت خواستید از تنظیمات می‌توانید بدهید.</string>
+        <plurals name="intro_ready_missing">
+        <item quantity="other">%1$s دسترسی داده نشد؛ هر وقت خواستید از تنظیمات می‌توانید بدهید.</item>
+    </plurals>
     <string name="intro_enter">ورود به مترومکس</string>
     <string name="theme_auto">خودکار (مثل گوشی)</string>
     <string name="theme_dark">تاریک</string>

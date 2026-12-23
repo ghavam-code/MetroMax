@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -138,7 +139,7 @@ fun ProfileScreen(
     ) {
         ProfileHeader(profile, progress) { choosingAvatar = true }
         if (pending > 0) Text(
-            stringResource(R.string.standing_waiting, persianDigits(pending)),
+            pluralStringResource(R.plurals.standing_waiting, pending, persianDigits(pending)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

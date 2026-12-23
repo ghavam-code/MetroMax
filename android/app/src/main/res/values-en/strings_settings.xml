@@ -5,11 +5,11 @@
     <string name="gate_title">Permission needed</string>
     <string name="gate_reason_position">MetroMax needs Location to know where you are on the metro network and announce stations on time. This information stays only on your phone.</string>
     <string name="gate_reason_phone">MetroMax needs Phone status to check the phone and work correctly. This access is used only on your phone. You can tap Later for now.</string>
-    <string name="gate_reason_notifications">MetroMax needs Notifications to show the current station in the notification bar and to warn you when you reach the destination or change lines.</string>
+    <string name="gate_reason_notifications">MetroMax needs Notifications to show the current station in the notification bar and to warn you when you reach the destination or need to transfer.</string>
     <string name="gate_reason_switch">The phone\'s Location must be on. Turn it on on the next screen and come back.</string>
     <string name="gate_reason_alarm">To show the destination warning on the lock screen as well, allow Full-screen alerts.</string>
     <string name="gate_reason_battery">So the search is not cut off when the screen turns off, tap Allow on the next screen.</string>
-    <string name="gate_reason_overlay">So the destination or line-change warning stays visible while another app is open.</string>
+    <string name="gate_reason_overlay">So the destination or transfer warning stays visible while another app is open.</string>
     <string name="gate_reason_refused">MetroMax cannot work without this access. You can give it in the phone settings.</string>
     <string name="gate_reason_location">MetroMax needs Location to find your position and set it as the origin. Your position is used only on the phone.</string>
     <string name="gate_continue">Continue</string>
@@ -62,7 +62,10 @@
     <string name="oem_hint_subtitle">Then leave all three on: %1$s ← confirm</string>
     <string name="perm_background_restricted">The phone system has limited MetroMax running in the background; open Background running from this row.</string>
     <string name="perm_oem_background">Background running: on the screen that opens, turn MetroMax\'s "Manage automatically" switch off and leave all three options on</string>
-    <string name="survey_stalls">The phone system paused the search %1$s times. In the Settings tab, turn on Background running and No battery restriction.</string>
+        <plurals name="survey_stalls">
+        <item quantity="one">The phone system paused the search %1$s time. In the Settings tab, turn on Background running and No battery restriction.</item>
+        <item quantity="other">The phone system paused the search %1$s times. In the Settings tab, turn on Background running and No battery restriction.</item>
+    </plurals>
     <string name="search_station">Search stations…</string>
     <string name="survey_title">Record survey data</string>
     <string name="survey_explain">At each station when the train has stopped, choose the station and tap "I am here now". The app records the data so it can be processed later on a computer.</string>
@@ -102,10 +105,13 @@
     <string name="settings_export_none">There is no new data to export (a running session is exported after it stops).</string>
     <string name="settings_export_done">File saved: %1$s</string>
     <string name="settings_delete_exported">Delete exported data</string>
-    <string name="settings_deleted">%1$s sessions deleted</string>
+        <plurals name="settings_deleted">
+        <item quantity="one">%1$s session deleted</item>
+        <item quantity="other">%1$s sessions deleted</item>
+    </plurals>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_version_card_title">About MetroMax</string>
-    <string name="settings_trial_until">This version works until %1$s</string>
+    <string name="settings_trial_until">This version is valid until %1$s</string>
     <string name="settings_trial_pro">In this version everyone has a Pro subscription.</string>
     <string name="expired_title">This version has expired</string>
     <string name="expired_text">This version has expired. To continue, install the new MetroMax version.</string>
@@ -113,7 +119,7 @@
     <string name="unsafe_title">Safe running is not possible</string>
     <string name="unsafe_text">To protect your information, MetroMax does not run on this device or in this state. If Developer options are on, turn them off and open the app again.</string>
     <string name="share_export">Send MetroMax data file</string>
-    <string name="settings_alarm">Destination / line change</string>
+    <string name="settings_alarm">Destination / transfer</string>
     <string name="settings_alarm_current">Sound: %1$s</string>
     <string name="settings_alarm_default">Phone default alarm</string>
     <string name="settings_alarm_pick_ringtone">Choose ringtone</string>
@@ -129,17 +135,17 @@
     <string name="settings_group_stations_hint">When you reach each intermediate station.</string>
     <string name="settings_sound">Sound</string>
     <string name="settings_speak">Speak the station name</string>
-    <string name="settings_alarm_hint">When you reach the destination and when you change lines. Sound and vibration play even when the phone is silent.</string>
+    <string name="settings_alarm_hint">When you reach the destination and when you transfer. Sound and vibration play even when the phone is silent.</string>
     <string name="settings_voice_test">Test the station-name voice</string>
     <string name="gate_reason_oem">So the search is not cut off when the screen turns off: on the next screen find "MetroMax" and turn on automatic and background running.</string>
     <string name="settings_station_volume">Station volume: %1$s%%</string>
     <string name="settings_alarm_quiz">Alarm with an alertness check</string>
     <string name="settings_alarm_quiz_hint">To stop the alarm you must give the correct answer to a simple math problem (two one-digit numbers).</string>
     <string name="settings_alarm_screen_test">Test the alarm screen</string>
-    <string name="settings_transfer_reminder">Direction reminder at a line change</string>
-    <string name="settings_transfer_reminder_hint">Five minutes after you reach a line-change station, if you are still there, it tells you once more which line to board and which way to go.</string>
+    <string name="settings_transfer_reminder">Direction reminder at a transfer</string>
+    <string name="settings_transfer_reminder_hint">Five minutes after you reach a transfer station, if you are still there, it tells you once more which line to board and which way to go.</string>
     <string name="perm_overlay">Show over other apps (station name bar)</string>
-    <string name="update_check">Check for a new version</string>
+    <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking…</string>
     <string name="update_none">This is the latest version.</string>
     <string name="update_failed">The check did not finish. Check the internet and try again.</string>
@@ -152,7 +158,7 @@
     <string name="update_bad_file">The received file was not intact and was set aside. Try again.</string>
     <string name="tampered_title">This version is not valid</string>
     <string name="tampered_text">This app is not the original MetroMax or has been changed. Please install the original version.</string>
-    <string name="settings_city">Metro city</string>
+    <string name="settings_city">Metro network</string>
     <string name="settings_city_hint">The map, stations, routing and station announcements are for this city\'s metro.</string>
     <string name="settings_city_new">Automatic station announcements in this city will fill in over time; the map and routing are ready now.</string>
     <string name="settings_city_confirm_title">Switch to %1$s metro</string>
@@ -176,14 +182,17 @@
     <string name="intro_later">Later</string>
     <string name="intro_why_notifications">To announce stations and ring when you reach the destination.</string>
     <string name="intro_why_full_screen">So the destination alarm is also seen on the lock screen.</string>
-    <string name="intro_why_overlay">So the destination or line-change warning stays visible while another app is open.</string>
+    <string name="intro_why_overlay">So the destination or transfer warning stays visible while another app is open.</string>
     <string name="intro_why_battery">So routing continues when the screen turns off or another app is opened.</string>
     <string name="intro_access_context">These accesses keep the trip going and announce stations on time. You can change each one later in Settings.</string>
     <string name="intro_oem_title">Background running</string>
     <string name="intro_oem_important">This setting matters: with it MetroMax works in the background and you can do whatever you like with your phone during the trip. Watch the video below, open settings, then tap "I did it".</string>
     <string name="intro_ready_title">Everything is ready</string>
     <string name="intro_ready_text">Now choose your destination and start the trip.</string>
-    <string name="intro_ready_missing">%1$s accesses were not given; you can give them from Settings whenever you like.</string>
+        <plurals name="intro_ready_missing">
+        <item quantity="one">%1$s access was not given; you can give them from Settings whenever you like.</item>
+        <item quantity="other">%1$s accesses were not given; you can give them from Settings whenever you like.</item>
+    </plurals>
     <string name="intro_enter">Enter MetroMax</string>
     <string name="theme_auto">Automatic (like the phone)</string>
     <string name="theme_dark">Dark</string>
@@ -195,7 +204,7 @@
     <string name="server_chat_off">Chat is closed for now; you can still see the messages.</string>
     <string name="server_wallet_off">The wallet is not available for now.</string>
     <string name="device_lock_title">App lock</string>
-    <string name="device_lock_toggle">Unlock with the phone lock</string>
+    <string name="device_lock_toggle">Use device authentication</string>
     <string name="device_lock_hint">Wallet, profile and the sections opened from them ask for the phone PIN, pattern or fingerprint. Turning this option off also asks for the lock.</string>
     <string name="device_lock_set_one">Your phone has no screen lock. First set a PIN, pattern or fingerprint in the phone settings, then turn this option on.</string>
     <string name="device_lock_prompt">Confirm with the phone lock</string>

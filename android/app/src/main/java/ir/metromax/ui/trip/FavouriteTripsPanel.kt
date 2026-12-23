@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -132,7 +133,11 @@ internal fun FavouriteList(
             Text(stringResource(R.string.favourite_add), textAlign = TextAlign.Center)
         }
         if (full) Text(
-            stringResource(R.string.favourite_full, persianDigits(FavouriteTrips.MAX_PER_CITY)),
+            pluralStringResource(
+                R.plurals.favourite_full,
+                FavouriteTrips.MAX_PER_CITY,
+                persianDigits(FavouriteTrips.MAX_PER_CITY),
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
