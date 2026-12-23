@@ -74,7 +74,6 @@ internal fun MetroAppUi(vm: MainViewModel) {
     val showLanguage by vm.showLanguage.collectAsStateWithLifecycle()
     val languageSaving by vm.languageSaving.collectAsStateWithLifecycle()
     val languageError by vm.languageError.collectAsStateWithLifecycle()
-    val languageTarget by vm.languageTarget.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val server by vm.serverSettings.collectAsStateWithLifecycle()
@@ -122,7 +121,11 @@ internal fun MetroAppUi(vm: MainViewModel) {
     }
     when {
         showIntro == null || showLanguage == null -> Unit  // settings not read yet: a blank frame, not a flash of the wrong screen
-        showLanguage == true -> LanguageScreen(languageSaving, languageError, languageTarget) { language ->
+        showLanguage == true -> LanguageScreen(
+            languageSaving,
+            languageError,
+            onSelectionChanged = { vm.clearLanguageFailure() },
+        ) { language ->
             vm.setLanguage(language, firstRun = true) { recreate ->
                 if (recreate) (activity as? MainActivity)?.recreateForLanguage() ?: activity?.recreate()
             }

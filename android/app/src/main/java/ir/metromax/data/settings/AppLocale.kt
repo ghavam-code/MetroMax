@@ -83,16 +83,32 @@ object AppLocale {
     /**
      * Writes the mirror used at the next process start. Does not recreate any activity.
      * Memory values after a failed commit are not treated as a durable write.
+     * A failed commit also invalidates the last successful values, so a later revert
+     * still rewrites memory and disk.
      * Returns false when the disk write failed; [current] and the unknown-name strings stay as they were.
      */
     fun persist(context: Context, language: AppLanguage, confirmed: Boolean): Boolean {
         val prefs = prefs(context)
-        if (MirrorCommit.needsWrite(language.tag, confirmed, committedLanguage, committedConfirmed)) {
+        val memoryLanguage = prefs.getString(KEY_LANGUAGE, null)
+        val memoryConfirmed = if (prefs.contains(KEY_CONFIRMED)) prefs.getBoolean(KEY_CONFIRMED, false) else null
+        if (MirrorCommit.needsWrite(
+                language.tag,
+                confirmed,
+                committedLanguage,
+                committedConfirmed,
+                memoryLanguage,
+                memoryConfirmed,
+            )
+        ) {
             val written = prefs.edit()
                 .putString(KEY_LANGUAGE, language.tag)
                 .putBoolean(KEY_CONFIRMED, confirmed)
                 .commit()
-            if (!written) return false
+            if (!written) {
+                committedLanguage = null
+                committedConfirmed = null
+                return false
+            }
             committedLanguage = language.tag
             committedConfirmed = confirmed
         }

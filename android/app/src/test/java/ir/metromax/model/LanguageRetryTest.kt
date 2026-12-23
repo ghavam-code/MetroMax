@@ -108,6 +108,117 @@ class LanguageRetryTest {
         )
     }
 
+    @Test
+    fun firstRunEnglishFailureRetriesEnglish() {
+        val page = FakeFirstRun()
+        page.select(AppLanguage.ENGLISH)
+        page.confirm(fails = true)
+        page.retry()
+        assertEquals(AppLanguage.ENGLISH, page.applied)
+        assertEquals(AppLanguage.ENGLISH, page.lastConfirm)
+    }
+
+    @Test
+    fun firstRunPersianFailureRetriesPersian() {
+        val page = FakeFirstRun()
+        page.select(AppLanguage.PERSIAN)
+        page.confirm(fails = true)
+        page.retry()
+        assertEquals(AppLanguage.PERSIAN, page.applied)
+    }
+
+    @Test
+    fun firstRunEnglishFailureThenPersianAppliesPersian() {
+        val page = FakeFirstRun()
+        page.select(AppLanguage.ENGLISH)
+        page.confirm(fails = true)
+        page.select(AppLanguage.PERSIAN)
+        page.retry()
+        assertEquals(AppLanguage.PERSIAN, page.lastConfirm)
+        page.confirm()
+        assertEquals(AppLanguage.PERSIAN, page.applied)
+    }
+
+    @Test
+    fun firstRunPersianFailureThenEnglishAppliesEnglish() {
+        val page = FakeFirstRun()
+        page.select(AppLanguage.PERSIAN)
+        page.confirm(fails = true)
+        page.select(AppLanguage.ENGLISH)
+        page.confirm()
+        assertEquals(AppLanguage.ENGLISH, page.applied)
+    }
+
+    @Test
+    fun firstRunSeveralSelectionChangesKeepTheLastVisibleChoice() {
+        val page = FakeFirstRun()
+        page.select(AppLanguage.ENGLISH)
+        page.confirm(fails = true)
+        page.select(AppLanguage.PERSIAN)
+        page.select(AppLanguage.ENGLISH)
+        page.select(AppLanguage.PERSIAN)
+        page.retry()
+        assertEquals(AppLanguage.PERSIAN, page.lastConfirm)
+        assertEquals(page.displayed, page.lastConfirm)
+    }
+
+    @Test
+    fun firstRunRotationAfterErrorKeepsTheFailedVisibleChoice() {
+        val page = FakeFirstRun()
+        page.select(AppLanguage.ENGLISH)
+        page.confirm(fails = true)
+        val rotated = page.copyForRotation()
+        assertTrue(rotated.error)
+        assertEquals(AppLanguage.ENGLISH, rotated.displayed)
+        rotated.retry()
+        assertEquals(AppLanguage.ENGLISH, rotated.lastConfirm)
+        assertFalse(rotated.error)
+    }
+
+    @Test
+    fun firstRunRotationAfterSelectionChangeKeepsTheNewChoice() {
+        val page = FakeFirstRun()
+        page.select(AppLanguage.ENGLISH)
+        page.confirm(fails = true)
+        page.select(AppLanguage.PERSIAN)
+        val rotated = page.copyForRotation()
+        rotated.confirm()
+        assertEquals(AppLanguage.PERSIAN, rotated.applied)
+        assertFalse(rotated.error)
+    }
+
+    @Test
+    fun firstRunSuccessClearsTheError() {
+        val page = FakeFirstRun()
+        page.select(AppLanguage.ENGLISH)
+        page.confirm(fails = true)
+        page.retry()
+        assertFalse(page.error)
+        assertEquals(AppLanguage.ENGLISH, page.applied)
+    }
+
+    @Test
+    fun firstRunConcurrentConfirmIsIgnoredWhileSaving() {
+        val page = FakeFirstRun()
+        page.saving = true
+        page.select(AppLanguage.ENGLISH)
+        page.confirm()
+        assertEquals(null, page.applied)
+        assertEquals(0, page.writes)
+    }
+
+    @Test
+    fun firstRunCompleteReselectDoesNotWriteOrRecreate() {
+        val page = FakeFirstRun()
+        page.select(AppLanguage.ENGLISH)
+        page.confirm()
+        val writes = page.writes
+        val recreates = page.recreates
+        page.confirm()
+        assertEquals(writes, page.writes)
+        assertEquals(recreates, page.recreates)
+    }
+
     private class FakeSession {
         var stored = AppLanguage.PERSIAN
         var mirror = AppLanguage.PERSIAN
@@ -165,6 +276,54 @@ class LanguageRetryTest {
             } finally {
                 saving = false
             }
+        }
+    }
+
+    /** First-run page: continue and retry both apply the visible chip. */
+    private class FakeFirstRun {
+        var displayed = AppLanguage.PERSIAN
+        var applied: AppLanguage? = null
+        var lastConfirm: AppLanguage? = null
+        var error = false
+        var saving = false
+        var writes = 0
+        var recreates = 0
+
+        fun select(language: AppLanguage) {
+            if (saving) return
+            if (displayed != language) {
+                displayed = language
+                error = false
+            }
+        }
+
+        fun retry() = confirm()
+
+        fun confirm(fails: Boolean = false) {
+            if (saving) return
+            lastConfirm = displayed
+            if (applied == displayed && !error) return
+            saving = true
+            try {
+                if (fails) error("save")
+                applied = displayed
+                writes++
+                recreates++
+                error = false
+            } catch (e: IllegalStateException) {
+                error = true
+            } finally {
+                saving = false
+            }
+        }
+
+        fun copyForRotation() = FakeFirstRun().also {
+            it.displayed = displayed
+            it.applied = applied
+            it.lastConfirm = lastConfirm
+            it.error = error
+            it.writes = writes
+            it.recreates = recreates
         }
     }
 }

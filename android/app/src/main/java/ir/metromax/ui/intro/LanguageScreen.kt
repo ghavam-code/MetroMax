@@ -29,7 +29,6 @@ import ir.metromax.R
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.model.AppLanguage
 import ir.metromax.model.DeviceLanguage
-import ir.metromax.model.LanguageRetry
 import ir.metromax.ui.Logo
 import ir.metromax.ui.components.CenteredPage
 import ir.metromax.ui.components.ChoiceChip
@@ -43,7 +42,7 @@ import ir.metromax.ui.components.ChoiceChip
 internal fun LanguageScreen(
     saving: Boolean,
     error: Boolean,
-    retryLanguage: AppLanguage? = null,
+    onSelectionChanged: () -> Unit = {},
     onConfirm: (AppLanguage) -> Unit,
 ) {
     val activity = LocalActivity.current
@@ -52,6 +51,11 @@ internal fun LanguageScreen(
         mutableStateOf(DeviceLanguage.preselect(AppLocale.systemLanguageTag(context)).tag)
     }
     val language = AppLanguage.of(chosen)
+    fun choose(next: AppLanguage) {
+        if (chosen == next.tag) return
+        chosen = next.tag
+        onSelectionChanged()
+    }
     BackHandler { activity?.finish() }
     CompositionLocalProvider(
         LocalLayoutDirection provides if (language.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -78,13 +82,13 @@ internal fun LanguageScreen(
                 ) {
                     ChoiceChip(
                         selected = language == AppLanguage.PERSIAN,
-                        onClick = { chosen = AppLanguage.PERSIAN.tag },
+                        onClick = { choose(AppLanguage.PERSIAN) },
                         label = stringResource(R.string.language_persian),
                         enabled = !saving
                     )
                     ChoiceChip(
                         selected = language == AppLanguage.ENGLISH,
-                        onClick = { chosen = AppLanguage.ENGLISH.tag },
+                        onClick = { choose(AppLanguage.ENGLISH) },
                         label = stringResource(R.string.language_english),
                         enabled = !saving
                     )
@@ -106,7 +110,7 @@ internal fun LanguageScreen(
                         Body(stringResource(R.string.language_save_error_en))
                     }
                     Button(
-                        onClick = { onConfirm(LanguageRetry.target(retryLanguage, language)) },
+                        onClick = { onConfirm(language) },
                         enabled = !saving,
                         modifier = Modifier.fillMaxWidth()
                     ) {

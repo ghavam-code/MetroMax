@@ -181,6 +181,16 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
         _languageSaving.value = false
     }
 
+    /**
+     * First-run chips changed after a failed save. Drop the stale retry target so the
+     * visible choice is the language the next confirm or retry will apply.
+     */
+    fun clearLanguageFailure() {
+        if (_languageSaving.value) return
+        _languageError.value = false
+        _languageTarget.value = null
+    }
+
     /** True when DataStore, the mirror and LocaleManager already hold [language]. */
     fun languageFullyApplied(settings: AppSettings, language: AppLanguage): Boolean =
         container.settings.applyComplete(settings, language)
