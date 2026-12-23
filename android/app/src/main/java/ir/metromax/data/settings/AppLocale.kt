@@ -103,7 +103,7 @@ object AppLocale {
         if (!already) {
             manager.applicationLocales = wanted
             if (manager.applicationLocales.toLanguageTags() != wanted.toLanguageTags()) {
-                throw IllegalStateException("locale manager")
+                throw LocaleManagerException()
             }
         }
         return already

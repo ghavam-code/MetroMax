@@ -111,6 +111,7 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
             AppLanguage.of(settings.language),
             saving = languageSaving,
             error = languageError,
+            applyComplete = vm.languageFullyApplied(settings, AppLanguage.of(settings.language)),
         ) { language ->
             vm.setLanguage(language) { recreate ->
                 if (recreate) (activity as? MainActivity)?.recreateForLanguage()

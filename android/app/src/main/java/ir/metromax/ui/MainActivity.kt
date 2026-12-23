@@ -31,6 +31,7 @@ import ir.metromax.BuildExpiry
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.ThemeMode
 import ir.metromax.model.AppLanguage
+import ir.metromax.model.LanguageApply
 import ir.metromax.notify.Notifications
 import ir.metromax.online.SyncWorker
 import ir.metromax.profile.Invites
@@ -170,8 +171,13 @@ class MainActivity : ComponentActivity() {
                     Triple(ready, settings, saving)
                 }.collect { (ready, settings, saving) ->
                         if (!ready || !settings.languageConfirmed || saving) return@collect
+                        val stored = AppLanguage.of(settings.language)
                         val override = AppLocale.systemOverride(this@MainActivity)
-                        if (override != null && override.tag != settings.language) {
+                        // Unfinished in-app apply: do not adopt a stale system list as a Settings change.
+                        if (settings.languageApplyPending) return@collect
+                        if (override != null &&
+                            LanguageApply.adoptSystemOverride(false, stored, override)
+                        ) {
                             vm.setLanguage(override) { recreate -> if (recreate) recreateForLanguage() }
                             return@collect
                         }

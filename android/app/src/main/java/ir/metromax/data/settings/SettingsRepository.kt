@@ -2,6 +2,7 @@ package ir.metromax.data.settings
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.provider.Settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -14,6 +15,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import ir.metromax.model.AppLanguage
 import ir.metromax.model.City
+import ir.metromax.model.LanguageApply
 import ir.metromax.model.LanguageMigration
 import ir.metromax.model.LocaleSync
 import kotlinx.coroutines.Dispatchers
@@ -82,6 +84,11 @@ data class AppSettings(
     val language: String = AppLanguage.Default.tag,
     /** The first-run language page was confirmed. Separate from [introDone]. */
     val languageConfirmed: Boolean = false,
+    /**
+     * DataStore already holds a language whose mirror or LocaleManager apply has not finished.
+     * Missing on older installs: treated as false.
+     */
+    val languageApplyPending: Boolean = false,
 )
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -128,6 +135,7 @@ class SettingsRepository(private val context: Context) {
         val language = stringPreferencesKey("app_language")
         val languageConfirmed = booleanPreferencesKey("language_confirmed")
         val languageMigrationDone = booleanPreferencesKey("language_migration_v1_done")
+        val languageApplyPending = booleanPreferencesKey("language_apply_pending")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -168,18 +176,24 @@ class SettingsRepository(private val context: Context) {
                     }
                 }
                 val now = current()
-                val override = AppLocale.systemOverride(context)
-                val sync = LocaleSync.onStart(
-                    LocaleSync.Input(
-                        confirmed = now.languageConfirmed,
-                        stored = AppLanguage.of(now.language),
-                        systemOverride = override,
+                val stored = AppLanguage.of(now.language)
+                // An unfinished in-app apply must finish from DataStore, not adopt a stale system list.
+                if (now.languageApplyPending && now.languageConfirmed) {
+                    applyLanguageLocked(stored)
+                } else {
+                    val override = AppLocale.systemOverride(context)
+                    val sync = LocaleSync.onStart(
+                        LocaleSync.Input(
+                            confirmed = now.languageConfirmed,
+                            stored = stored,
+                            systemOverride = override,
+                        )
                     )
-                )
-                // wrap already follows a confirmed Android override; do not write the stale
-                // stored language over AppLocale.current and the unknown-name strings.
-                if (sync.adoptOverride) applyLanguageLocked(sync.language)
-                else persistMirror(AppLanguage.of(now.language), now.languageConfirmed)
+                    // wrap already follows a confirmed Android override; do not write the stale
+                    // stored language over AppLocale.current and the unknown-name strings.
+                    if (sync.adoptOverride) applyLanguageLocked(sync.language)
+                    else persistMirror(stored, now.languageConfirmed)
+                }
             } finally {
                 migratedFlag.value = true
             }
@@ -196,24 +210,44 @@ class SettingsRepository(private val context: Context) {
 
     private suspend fun applyLanguageLocked(language: AppLanguage): Boolean {
         val now = current()
-        if (now.languageConfirmed && AppLanguage.of(now.language) == language) {
-            persistMirror(language, confirmed = true)
-            return false
-        }
-        context.dataStore.edit { p ->
-            p[Keys.language] = language.tag
-            p[Keys.languageConfirmed] = true
-            p[Keys.languageMigrationDone] = true
+        val same = now.languageConfirmed && AppLanguage.of(now.language) == language
+        if (same && applyComplete(now, language)) return false
+        if (!same) {
+            context.dataStore.edit { p ->
+                p[Keys.language] = language.tag
+                p[Keys.languageConfirmed] = true
+                p[Keys.languageMigrationDone] = true
+                p[Keys.languageApplyPending] = true
+            }
+        } else if (!now.languageApplyPending) {
+            context.dataStore.edit { it[Keys.languageApplyPending] = true }
         }
         persistMirror(language, confirmed = true)
         val sync = LocaleSync.afterInAppChoice(language)
-        return if (sync.writeSystemLocales) AppLocale.applySystemLocales(context, language) else true
+        val recreate = if (sync.writeSystemLocales) AppLocale.applySystemLocales(context, language) else true
+        context.dataStore.edit { it[Keys.languageApplyPending] = false }
+        return recreate
     }
+
+    /** True when DataStore, the mirror and, on API 33+, LocaleManager already match [language]. */
+    fun applyComplete(settings: AppSettings, language: AppLanguage): Boolean =
+        LanguageApply.complete(applyState(settings, language))
+
+    /** Snapshot used to decide whether a language choice is already fully applied. */
+    fun applyState(settings: AppSettings, language: AppLanguage = AppLanguage.of(settings.language)): LanguageApply.State =
+        LanguageApply.State(
+            stored = AppLanguage.of(settings.language),
+            confirmed = settings.languageConfirmed,
+            mirrorMatches = AppLocale.mirrorMatches(context, language, confirmed = settings.languageConfirmed),
+            systemOverride = AppLocale.systemOverride(context),
+            checksSystemLocales = Build.VERSION.SDK_INT >= 33,
+            pending = settings.languageApplyPending,
+        )
 
     /** DataStore is already the source of truth; a failed mirror write is retried on the next start. */
     private suspend fun persistMirror(language: AppLanguage, confirmed: Boolean) {
         val written = withContext(Dispatchers.IO) { AppLocale.persist(context, language, confirmed) }
-        if (!written) throw IllegalStateException("locale mirror")
+        if (!written) throw LocaleMirrorException()
     }
 
     suspend fun current(): AppSettings = settings.first()
@@ -270,6 +304,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.deviceLock] = new.deviceLock
             p[Keys.language] = AppLanguage.of(new.language).tag
             p[Keys.languageConfirmed] = new.languageConfirmed
+            p[Keys.languageApplyPending] = new.languageApplyPending
         }
         if (saved.language != before.language || saved.languageConfirmed != before.languageConfirmed) {
             persistMirror(AppLanguage.of(saved.language), saved.languageConfirmed)
@@ -313,6 +348,7 @@ class SettingsRepository(private val context: Context) {
             deviceLock = this[Keys.deviceLock] ?: d.deviceLock,
             language = AppLanguage.of(this[Keys.language] ?: d.language).tag,
             languageConfirmed = this[Keys.languageConfirmed] ?: d.languageConfirmed,
+            languageApplyPending = this[Keys.languageApplyPending] == true,
         )
     }
 

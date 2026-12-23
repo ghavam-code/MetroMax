@@ -15,6 +15,7 @@ import ir.metromax.engine.Trip
 import ir.metromax.engine.TripLeg
 import ir.metromax.model.AppLanguage
 import ir.metromax.model.City
+import ir.metromax.model.LanguageApply
 import ir.metromax.model.LanguageSaveGate
 import ir.metromax.planner.FavouriteTrip
 import ir.metromax.planner.FavouriteTrips
@@ -109,8 +110,10 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val showLanguage: StateFlow<Boolean?> = combine(
         container.settings.settings,
         container.settings.migrated,
-    ) { s, ready -> if (!ready) null else !s.languageConfirmed }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    ) { s, ready ->
+        if (!ready) null
+        else LanguageApply.showFirstRunPage(s.languageConfirmed, s.languageApplyPending, s.introDone)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** True after language migration has finished, so the activity can align its resources. */
     val languageReady: StateFlow<Boolean> =
@@ -141,9 +144,11 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
             var switching = false
             try {
                 val now = container.settings.current()
-                val app = getApplication<Application>()
-                if (!firstRun && now.languageConfirmed && AppLanguage.of(now.language) == language &&
-                    AppLocale.mirrorMatches(app, language, confirmed = true)
+                if (LanguageApply.skipRedundantChoice(
+                        language,
+                        firstRun,
+                        container.settings.applyState(now, language),
+                    )
                 ) {
                     after(false)
                     return@launch
@@ -173,6 +178,10 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
         _languageTarget.value = null
         _languageSaving.value = false
     }
+
+    /** True when DataStore, the mirror and LocaleManager already hold [language]. */
+    fun languageFullyApplied(settings: AppSettings, language: AppLanguage): Boolean =
+        container.settings.applyComplete(settings, language)
 
     /**
      * Stored trip ends keep the name from the moment they were chosen. After a language

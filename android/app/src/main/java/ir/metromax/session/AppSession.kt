@@ -1,9 +1,12 @@
 package ir.metromax.session
 
+import android.util.Log
 import ir.metromax.AppContainer
 import ir.metromax.BuildConfig
 import ir.metromax.data.guide.GuideData
 import ir.metromax.data.guide.StoryBook
+import ir.metromax.data.settings.LocaleManagerException
+import ir.metromax.data.settings.LocaleMirrorException
 import ir.metromax.data.reference.MetroCatalog
 import ir.metromax.data.reference.ReferenceData
 import ir.metromax.planner.LinkResult
@@ -73,8 +76,14 @@ class AppSession(private val container: AppContainer) {
     init {
         scope.launch {
             // Language migration must see the DataStore before the install id is written.
-            container.settings.migrate()
-            _deviceId.value = container.settings.deviceId()
+            _deviceId.value = SessionStart.loadDeviceId(
+                migrate = { container.settings.migrate() },
+                deviceId = { container.settings.deviceId() },
+                languageApplyFailure = { it is LocaleMirrorException || it is LocaleManagerException },
+                onLanguageApplyFailure = {
+                    Log.w("AppSession", "Language apply failed at start: " + it.javaClass.simpleName)
+                },
+            )
         }
         scope.launch(Dispatchers.IO) {
             if (container.hasReference()) reloadReference()
