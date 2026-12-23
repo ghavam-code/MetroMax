@@ -13,6 +13,7 @@ import ir.metromax.tracking.contract.TrackingState
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.shown
+import ir.metromax.tracking.RunHealth
 
 /**
  * The ongoing notification of the tracking service ("live" station display).
@@ -34,6 +35,7 @@ class LiveNotification(private val raw: Context) {
             e.trip?.trip?.destinationId, e.trip?.stopsLeft, e.trip?.totalStops,
             state.schedule?.journey?.arriveS?.div(60),
             if (state.mode == TrackingMode.SURVEY) state.recordedScans else null,
+            AppLocale.current,
         )
     }
 
@@ -102,7 +104,7 @@ class LiveNotification(private val raw: Context) {
             .addAction(
                 0, context.getString(if (checking) R.string.health_stop else R.string.action_stop_tracking),
                 Notifications.serviceIntent(context,
-                    if (checking) ir.metromax.tracking.RunHealth.CANCEL else TrackingActions.ACTION_STOP, 1)
+                    if (checking) RunHealth.CANCEL else TrackingActions.ACTION_STOP, 1)
             )
             .setRequestPromotedOngoing(true)
         station?.let { builder.setShortCriticalText(it.shown().take(14)) }

@@ -16,14 +16,17 @@ import ir.metromax.model.AppLanguage
 import ir.metromax.model.City
 import ir.metromax.model.LanguageMigration
 import ir.metromax.model.LocaleSync
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.util.UUID
+import ir.metromax.planner.RecentOrigins
 
 data class AppSettings(
     /** Seconds between two radio scans while tracking. */
@@ -165,7 +168,6 @@ class SettingsRepository(private val context: Context) {
                     }
                 }
                 val now = current()
-                AppLocale.persist(context, AppLanguage.of(now.language), now.languageConfirmed)
                 val override = AppLocale.systemOverride(context)
                 val sync = LocaleSync.onStart(
                     LocaleSync.Input(
@@ -174,7 +176,10 @@ class SettingsRepository(private val context: Context) {
                         systemOverride = override,
                     )
                 )
+                // wrap already follows a confirmed Android override; do not write the stale
+                // stored language over AppLocale.current and the unknown-name strings.
                 if (sync.adoptOverride) applyLanguageLocked(sync.language)
+                else persistMirror(AppLanguage.of(now.language), now.languageConfirmed)
             } finally {
                 migratedFlag.value = true
             }
@@ -192,7 +197,7 @@ class SettingsRepository(private val context: Context) {
     private suspend fun applyLanguageLocked(language: AppLanguage): Boolean {
         val now = current()
         if (now.languageConfirmed && AppLanguage.of(now.language) == language) {
-            AppLocale.persist(context, language, confirmed = true)
+            persistMirror(language, confirmed = true)
             return false
         }
         context.dataStore.edit { p ->
@@ -200,9 +205,15 @@ class SettingsRepository(private val context: Context) {
             p[Keys.languageConfirmed] = true
             p[Keys.languageMigrationDone] = true
         }
-        AppLocale.persist(context, language, confirmed = true)
+        persistMirror(language, confirmed = true)
         val sync = LocaleSync.afterInAppChoice(language)
         return if (sync.writeSystemLocales) AppLocale.applySystemLocales(context, language) else true
+    }
+
+    /** DataStore is already the source of truth; a failed mirror write is retried on the next start. */
+    private suspend fun persistMirror(language: AppLanguage, confirmed: Boolean) {
+        val written = withContext(Dispatchers.IO) { AppLocale.persist(context, language, confirmed) }
+        if (!written) throw IllegalStateException("locale mirror")
     }
 
     suspend fun current(): AppSettings = settings.first()
@@ -220,9 +231,11 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
         languageLock.withLock {
+        var before = AppSettings()
         var saved = AppSettings()
         context.dataStore.edit { p ->
-            val new = transform(p.toSettings())
+            before = p.toSettings()
+            val new = transform(before)
             saved = new
             p[Keys.scanInterval] = new.scanIntervalSeconds.coerceIn(1, 30)
             p[Keys.recordTrips] = new.recordTrips
@@ -250,7 +263,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.alarmVolume] = new.alarmVolume.coerceIn(10, 100)
             p[Keys.alarmVibrate] = new.alarmVibrate
             p[Keys.pinsOrigin] = new.pinnedOrigins.take(3).joinToString(",")
-            p[Keys.recentOrigins] = ir.metromax.planner.RecentOrigins.encode(new.recentOrigins)
+            p[Keys.recentOrigins] = RecentOrigins.encode(new.recentOrigins)
             p[Keys.pinsDestination] = new.pinnedDestinations.take(3).joinToString(",")
             p[Keys.city] = City.of(new.city).id
             p[Keys.introDone] = new.introDone
@@ -258,7 +271,9 @@ class SettingsRepository(private val context: Context) {
             p[Keys.language] = AppLanguage.of(new.language).tag
             p[Keys.languageConfirmed] = new.languageConfirmed
         }
-        AppLocale.persist(context, AppLanguage.of(saved.language), saved.languageConfirmed)
+        if (saved.language != before.language || saved.languageConfirmed != before.languageConfirmed) {
+            persistMirror(AppLanguage.of(saved.language), saved.languageConfirmed)
+        }
         }
     }
 
@@ -290,7 +305,7 @@ class SettingsRepository(private val context: Context) {
             alarmVibrate = this[Keys.alarmVibrate] ?: d.alarmVibrate,
             pinnedOrigins = this[Keys.pinsOrigin].orEmpty().split(',')
                 .mapNotNull { it.toIntOrNull() }.take(3),
-            recentOrigins = ir.metromax.planner.RecentOrigins.decode(this[Keys.recentOrigins].orEmpty()),
+            recentOrigins = RecentOrigins.decode(this[Keys.recentOrigins].orEmpty()),
             pinnedDestinations = this[Keys.pinsDestination].orEmpty().split(',')
                 .mapNotNull { it.toIntOrNull() }.take(3),
             city = City.of(this[Keys.city]).id,

@@ -230,6 +230,7 @@
     <string name="language_save_error_en">The language could not be saved. Try again.</string>
     <string name="language_retry">تلاش دوباره / Try again</string>
     <string name="language_retry_hint">Choose the language again.</string>
+    <string name="language_changing">Changing language…</string>
     <string name="jalali_month_1">Farvardin</string>
     <string name="jalali_month_2">Ordibehesht</string>
     <string name="jalali_month_3">Khordad</string>

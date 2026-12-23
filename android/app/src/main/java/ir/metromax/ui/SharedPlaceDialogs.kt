@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
 import ir.metromax.model.distanceM
 import ir.metromax.planner.Place
+import ir.metromax.data.settings.shown
 import ir.metromax.ui.trip.pointPlace
 import ir.metromax.util.format.persianDigits
 import java.util.Locale
@@ -56,7 +57,7 @@ fun SharedPlaceDialogs(vm: MainViewModel, onTrip: () -> Unit) {
             title = { Text(stringResource(R.string.shared_title)) },
             text = {
                 Column {
-                    Text(place.name)
+                    Text(network?.let { place.shown(it) } ?: place.name)
                     Text(
                         stringResource(
                             R.string.coord_pair,

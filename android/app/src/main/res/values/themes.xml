@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Compose draws the UI; this theme only covers the window before Compose starts. -->
     <style name="Theme.MetroMax" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <!-- Recreating for a language change otherwise flashes the system splash (often black). -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_blank</item>
+        <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="31">0</item>
     </style>
 </resources>

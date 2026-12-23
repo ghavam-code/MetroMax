@@ -35,6 +35,8 @@ import ir.metromax.planner.LinkResult
 import ir.metromax.planner.Place
 import ir.metromax.ui.components.StationSearchDialog
 import ir.metromax.data.settings.shown
+import androidx.annotation.StringRes
+import androidx.compose.runtime.LaunchedEffect
 
 fun placeOfStation(station: Station): Place =
     Place(station.shown(), station.lat ?: 0.0, station.lon ?: 0.0, station.id)
@@ -70,7 +72,7 @@ fun pointPlace(network: MetroNetwork, found: LinkResult.Found, base: String, nea
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlaceField(
-    @androidx.annotation.StringRes label: Int,
+    @StringRes label: Int,
     place: Place?,
     network: MetroNetwork,
     plane: MapPlane,
@@ -87,7 +89,7 @@ fun PlaceField(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     var onMap by rememberSaveable { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(onOpenRequested != null) {
+    LaunchedEffect(onOpenRequested != null) {
         if (onOpenRequested != null) {
             open = true
             onOpenRequested()
@@ -113,7 +115,10 @@ fun PlaceField(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(place?.name ?: emptyText, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        place?.shown(network) ?: emptyText,
+                        style = MaterialTheme.typography.titleMedium
+                    )
                 }
                 if (place != null) TextButton(onClick = { onPick(null) }) { Text("\u2715") }
             }

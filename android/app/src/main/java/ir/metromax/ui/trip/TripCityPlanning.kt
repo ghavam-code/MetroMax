@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ir.metromax.data.settings.AppLocale
+import kotlinx.coroutines.flow.Flow
 
 /** Owns city decisions and offline previews for trips, including checks once tracking starts. */
 internal class TripCityPlanning(
@@ -36,6 +38,7 @@ internal class TripCityPlanning(
     private val setCity: (City) -> Unit,
     private val clearTrip: () -> Unit,
     private val stopTracking: () -> Unit,
+    private val language: Flow<String>,
 ) {
     private val _offlineRoute = MutableStateFlow<OfflineRoute?>(null)
     val offlineRoute: StateFlow<OfflineRoute?> = _offlineRoute
@@ -130,8 +133,9 @@ internal class TripCityPlanning(
             combine(
                 session.offlineTripCity,
                 session.tripPlaces,
-                reference
-            ) { city, places, ref -> Triple(city, places, ref) }
+                reference,
+                language,
+            ) { city, places, ref, _ -> Triple(city, places, ref) }
                 .collectLatest { (city, places, ref) ->
                     _offlineRoute.value = null
                     val from = places.origin ?: return@collectLatest
@@ -140,8 +144,8 @@ internal class TripCityPlanning(
                     val now = System.currentTimeMillis()
                     val way = withContext(Dispatchers.Default) {
                         RouteAlternatives(
-                            ref.network, ref.lineTimes, ir.metromax.data.settings.AppLocale.current,
-                            ir.metromax.data.settings.AppLocale.unknownStation,
+                            ref.network, ref.lineTimes, AppLocale.current,
+                            AppLocale.unknownStation,
                         ).preferred(
                             from,
                             to,

@@ -30,6 +30,7 @@ import ir.metromax.ui.components.LineBadge
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.util.format.persianDigits
 import ir.metromax.data.settings.shown
+import ir.metromax.data.settings.shownWalk
 
 /** "مترو خط ۳" or "BRT خط ۲". */
 @Composable
@@ -84,8 +85,8 @@ fun RoutePlanView(
                         Text(
                             stringResource(
                                 R.string.route_walk,
-                                leg.from,
-                                leg.to,
+                                shownWalk(leg.from, network),
+                                shownWalk(leg.to, network),
                                 persianDigits(leg.meters),
                                 persianDigits((leg.seconds + 59) / 60)
                             ),

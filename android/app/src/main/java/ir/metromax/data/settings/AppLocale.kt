@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.LocaleList
 import ir.metromax.R
 import ir.metromax.model.AppLanguage
+import ir.metromax.model.LocaleLaunch
 import java.util.Locale
 
 /**
@@ -42,7 +43,11 @@ object AppLocale {
         private set
 
     fun wrap(base: Context): Context {
-        val language = read(base)
+        val language = LocaleLaunch.wrapLanguage(
+            confirmed = confirmed(base),
+            mirror = AppLanguage.of(prefs(base).getString(KEY_LANGUAGE, AppLanguage.Default.tag)),
+            systemOverride = systemOverride(base),
+        )
         current = language
         val wrapped = configurationContext(base, language)
         loadUnknowns(wrapped)
@@ -57,13 +62,32 @@ object AppLocale {
 
     fun confirmed(context: Context): Boolean = prefs(context).getBoolean(KEY_CONFIRMED, false)
 
-    /** Writes the mirror used at the next process start. Does not recreate any activity. */
-    fun persist(context: Context, language: AppLanguage, confirmed: Boolean) {
-        prefs(context).edit()
-            .putString(KEY_LANGUAGE, language.tag)
-            .putBoolean(KEY_CONFIRMED, confirmed)
-            .commit()
+    fun mirrorMatches(context: Context, language: AppLanguage, confirmed: Boolean): Boolean {
+        val prefs = prefs(context)
+        val mirror = AppLanguage.of(prefs.getString(KEY_LANGUAGE, AppLanguage.Default.tag))
+        return !LocaleLaunch.mirrorNeedsWrite(
+            language, confirmed, mirror, prefs.getBoolean(KEY_CONFIRMED, false)
+        )
+    }
+
+    /**
+     * Writes the mirror used at the next process start. Does not recreate any activity.
+     * Returns false when the disk write failed; [current] and the unknown-name strings stay as they were.
+     */
+    fun persist(context: Context, language: AppLanguage, confirmed: Boolean): Boolean {
+        val prefs = prefs(context)
+        val same = prefs.getString(KEY_LANGUAGE, null) == language.tag &&
+            prefs.getBoolean(KEY_CONFIRMED, false) == confirmed
+        if (!same) {
+            val written = prefs.edit()
+                .putString(KEY_LANGUAGE, language.tag)
+                .putBoolean(KEY_CONFIRMED, confirmed)
+                .commit()
+            if (!written) return false
+        }
         if (confirmed) current = language
+        loadUnknowns(configurationContext(context.applicationContext ?: context, if (confirmed) language else AppLanguage.Default))
+        return true
     }
 
     /**
@@ -76,7 +100,12 @@ object AppLocale {
         val manager = context.getSystemService(LocaleManager::class.java) ?: return true
         val wanted = LocaleList.forLanguageTags(language.tag)
         val already = manager.applicationLocales.toLanguageTags() == wanted.toLanguageTags()
-        if (!already) manager.applicationLocales = wanted
+        if (!already) {
+            manager.applicationLocales = wanted
+            if (manager.applicationLocales.toLanguageTags() != wanted.toLanguageTags()) {
+                throw IllegalStateException("locale manager")
+            }
+        }
         return already
     }
 
@@ -112,7 +141,8 @@ object AppLocale {
 
     fun localized(context: Context): Context {
         val app = context.applicationContext ?: context
-        return configurationContext(app, read(app))
+        val language = LocaleLaunch.wrapLanguage(confirmed(app), read(app), systemOverride(app))
+        return configurationContext(app, language)
     }
 
     private fun configurationContext(base: Context, language: AppLanguage): Context {

@@ -8,17 +8,24 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import ir.metromax.BuildExpiry
 import ir.metromax.data.settings.AppLocale
@@ -32,6 +39,9 @@ import ir.metromax.security.Risk
 import ir.metromax.ui.components.ProvideReducedMotion
 import ir.metromax.ui.theme.MetroTheme
 import ir.metromax.update.Integrity
+import android.graphics.Color
+import androidx.lifecycle.Lifecycle
+import ir.metromax.MetroApp
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -42,13 +52,19 @@ class MainActivity : ComponentActivity() {
 
     /** Counts every return to the app, so the device is checked again (developer options may have been switched off). */
     private var resumes by mutableIntStateOf(0)
+    private var aligningLanguage = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Language rebuild: skip the default window animation so the cover is not followed by a flash.
+        if (vm.languageSaving.value) {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
         lifecycleScope.launch {
-            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                (application as ir.metromax.MetroApp).container.login.monitor()
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                (application as MetroApp).container.login.monitor()
             }
         }
         // A ride still being tracked when the trial ends is stopped.
@@ -56,6 +72,19 @@ class MainActivity : ComponentActivity() {
         if (BuildExpiry.expired(this) || !genuine) vm.stopTracking()
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
+            val languageReady by vm.languageReady.collectAsStateWithLifecycle()
+            val languageSaving by vm.languageSaving.collectAsStateWithLifecycle()
+            val languageTarget by vm.languageTarget.collectAsStateWithLifecycle()
+            // Until migration finishes, direction follows wrap (confirmed override or the mirror),
+            // not the default AppSettings() whose language is still Persian and unconfirmed.
+            // While a switch is in flight, keep this activity's current language so the cover
+            // is not drawn over a half-flipped layout.
+            val uiLanguage = AppLanguage.of(resources.configuration.locales[0].language)
+            val language = when {
+                languageSaving -> uiLanguage
+                languageReady && settings.languageConfirmed -> AppLanguage.of(settings.language)
+                else -> AppLocale.current
+            }
             val mode =
                 runCatching { ThemeMode.valueOf(settings.themeMode) }.getOrDefault(ThemeMode.SYSTEM)
             val dark = when (mode) {
@@ -65,10 +94,10 @@ class MainActivity : ComponentActivity() {
             }
             // Status and navigation bar icons follow the app's theme, not only the phone's.
             DisposableEffect(dark) {
-                val style = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
                 else SystemBarStyle.light(
-                    android.graphics.Color.TRANSPARENT,
-                    android.graphics.Color.TRANSPARENT
+                    Color.TRANSPARENT,
+                    Color.TRANSPARENT
                 )
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
@@ -85,14 +114,41 @@ class MainActivity : ComponentActivity() {
             var opening by androidx.compose.runtime.saveable.rememberSaveable {
                 mutableStateOf(savedInstanceState == null)
             }
-            MetroTheme(mode, AppLanguage.of(settings.language)) {
-                when {
-                    !genuine -> ExpiredScreen(tampered = true)
-                    expired -> ExpiredScreen()
-                    refused == null -> UnsafeDeviceScreen(checking = true)
-                    refused!!.isNotEmpty() -> UnsafeDeviceScreen(checking = false)
-                    opening -> OpeningScreen { opening = false }
-                    else -> ProvideReducedMotion { MetroAppUi(vm) }
+            LaunchedEffect(languageSaving) {
+                if (languageSaving) opening = false
+            }
+            LaunchedEffect(
+                languageSaving, languageTarget, languageReady, settings.language, settings.languageConfirmed
+            ) {
+                val wanted = languageTarget ?: return@LaunchedEffect
+                if (!languageSaving || !languageReady || !settings.languageConfirmed) return@LaunchedEffect
+                if (AppLanguage.of(settings.language) != wanted) return@LaunchedEffect
+                val ui = AppLanguage.of(resources.configuration.locales[0].language)
+                if (wanted == ui) {
+                    withFrameNanos { }
+                    vm.finishLanguageSwitch()
+                } else {
+                    delay(LANGUAGE_RECREATE_WAIT_MS)
+                    if (vm.languageSaving.value &&
+                        AppLanguage.of(resources.configuration.locales[0].language) != wanted &&
+                        !aligningLanguage
+                    ) {
+                        aligningLanguage = true
+                        recreateForLanguage()
+                    }
+                }
+            }
+            MetroTheme(mode, language) {
+                Box(Modifier.fillMaxSize()) {
+                    when {
+                        !genuine -> ExpiredScreen(tampered = true)
+                        expired -> ExpiredScreen()
+                        refused == null -> UnsafeDeviceScreen(checking = true)
+                        refused!!.isNotEmpty() -> UnsafeDeviceScreen(checking = false)
+                        opening && !languageSaving -> OpeningScreen { opening = false }
+                        else -> ProvideReducedMotion { MetroAppUi(vm) }
+                    }
+                    if (languageSaving) LanguageSwitchCover()
                 }
             }
         }
@@ -100,6 +156,40 @@ class MainActivity : ComponentActivity() {
         readInvite(intent)
         // The intent that started the activity is read once, not again after a rotation.
         if (savedInstanceState == null) readPlace(intent)
+        alignLanguage()
+    }
+
+    /**
+     * After migration, keep resources and direction on the confirmed language. Recreate only when
+     * this activity's configuration still shows another language.
+     */
+    private fun alignLanguage() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(vm.languageReady, vm.settings, vm.languageSaving) { ready, settings, saving ->
+                    Triple(ready, settings, saving)
+                }.collect { (ready, settings, saving) ->
+                        if (!ready || !settings.languageConfirmed || saving) return@collect
+                        val override = AppLocale.systemOverride(this@MainActivity)
+                        if (override != null && override.tag != settings.language) {
+                            vm.setLanguage(override) { recreate -> if (recreate) recreateForLanguage() }
+                            return@collect
+                        }
+                        val ui = AppLanguage.of(resources.configuration.locales[0].language)
+                        if (AppLanguage.of(settings.language) != ui && !aligningLanguage) {
+                            aligningLanguage = true
+                            recreateForLanguage()
+                        }
+                    }
+            }
+        }
+    }
+
+    /** Rebuilds this activity for a language change without the default transition animation. */
+    internal fun recreateForLanguage() {
+        recreate()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -137,21 +227,15 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumes++
-        lifecycleScope.launch {
-            val settings = vm.settings.value
-            if (!settings.languageConfirmed) return@launch
-            val override = AppLocale.systemOverride(this@MainActivity)
-            if (override != null && override.tag != settings.language) {
-                vm.setLanguage(override) { recreate -> if (recreate) recreate() }
-                return@launch
-            }
-            val ui = AppLanguage.of(resources.configuration.locales[0].language)
-            if (AppLanguage.of(settings.language) != ui) recreate()
-        }
     }
 
     override fun onStop() {
         super.onStop()
         vm.applyLauncherIcon()
+    }
+
+    companion object {
+        /** If the system does not rebuild the activity after a language write, do it ourselves. */
+        private const val LANGUAGE_RECREATE_WAIT_MS = 1_200L
     }
 }

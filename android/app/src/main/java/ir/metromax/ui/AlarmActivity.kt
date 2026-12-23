@@ -19,6 +19,7 @@ import ir.metromax.model.TransitMode
 import ir.metromax.notify.AlarmScreenArgs
 import ir.metromax.ui.theme.MetroTheme
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.SideEffect
 
 /**
  * The full-screen alarm: shown over the lock screen and over anything the phone is doing, it rings
@@ -44,9 +45,11 @@ class AlarmActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         read(intent)
         setContent {
-            MetroTheme(language = AppLanguage.of(
-                vm.settings.collectAsStateWithLifecycle().value.language
-            )) {
+            val languageReady by vm.languageReady.collectAsStateWithLifecycle()
+            val settingsForTheme by vm.settings.collectAsStateWithLifecycle()
+            val language = if (languageReady && settingsForTheme.languageConfirmed)
+                AppLanguage.of(settingsForTheme.language) else AppLocale.current
+            MetroTheme(language = language) {
                 val server by vm.serverSettings.collectAsStateWithLifecycle()
                 if (server.requiresUpdate()) {
                     ExpiredScreen(outdated = true)
@@ -59,7 +62,7 @@ class AlarmActivity : ComponentActivity() {
                 val latest by rememberUpdatedState(tracking)
                 var lastRing by androidx.compose.runtime.remember { mutableStateOf(tracking) }
                 if (tracking.alarmRinging && tracking.alarmKind != null) {
-                    androidx.compose.runtime.SideEffect { lastRing = tracking }
+                    SideEffect { lastRing = tracking }
                 }
                 val shown = if (tracking.alarmKind != null) tracking else lastRing
                 val missed = tracking.missed

@@ -37,6 +37,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -44,6 +45,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import ir.metromax.data.settings.shown
+import android.util.Log
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.planner.PlaceNames
+import ir.metromax.ui.trip.MixedPreview
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
 
 /** One-off results the UI reacts to (snackbar, share sheet). */
 sealed interface UiEvent {
@@ -60,26 +70,26 @@ sealed interface UiEvent {
 class MainViewModel(application: Application) : MetroViewModel(application) {
     /** Reopen existing data offline, including a package installed concurrently by the sync worker. */
     suspend fun activateReference(): ReferenceIssue? =
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             try {
                 val issue = container.referenceUpdates.check(initial = true)
                 if (issue != null && !container.hasReference()) return@withContext issue
                 session.reloadReference()
                 null
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w("ReferenceActivation", "Could not open routes: " + e.javaClass.simpleName)
+                Log.w("ReferenceActivation", "Could not open routes: " + e.javaClass.simpleName)
                 ReferenceIssue.LOCAL
             }
         }
 
     /** Claims the daily version reminder away from the UI thread, using Tehran's calendar day. */
     suspend fun claimUpdateReminder(minimum: String?) =
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             container.baseSettings.claimReminder(
                 BuildConfig.VERSION_NAME, minimum,
-                java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tehran")).toString()
+                LocalDate.now(ZoneId.of("Asia/Tehran")).toString()
             )
         }
 
@@ -96,11 +106,15 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
      * Whether the fresh-install language page is to be shown. Null until [SettingsRepository.migrate]
      * has finished, so a previous install is not flashed the page.
      */
-    val showLanguage: StateFlow<Boolean?> = kotlinx.coroutines.flow.combine(
+    val showLanguage: StateFlow<Boolean?> = combine(
         container.settings.settings,
         container.settings.migrated,
     ) { s, ready -> if (!ready) null else !s.languageConfirmed }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** True after language migration has finished, so the activity can align its resources. */
+    val languageReady: StateFlow<Boolean> =
+        container.settings.migrated.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun finishIntro() {
         viewModelScope.launch { container.settings.update { it.copy(introDone = true) } }
@@ -109,6 +123,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     private val languageGate = LanguageSaveGate()
     private val _languageSaving = MutableStateFlow(false)
     val languageSaving: StateFlow<Boolean> = _languageSaving
+    private val _languageTarget = MutableStateFlow<AppLanguage?>(null)
+    val languageTarget: StateFlow<AppLanguage?> = _languageTarget
     private val _languageError = MutableStateFlow(false)
     val languageError: StateFlow<Boolean> = _languageError
 
@@ -119,25 +135,63 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     fun setLanguage(language: AppLanguage, firstRun: Boolean = false, after: (Boolean) -> Unit = {}) {
         if (!languageGate.tryBegin()) return
         _languageSaving.value = true
+        _languageTarget.value = language
         _languageError.value = false
         viewModelScope.launch {
+            var switching = false
             try {
                 val now = container.settings.current()
-                if (!firstRun && now.languageConfirmed && AppLanguage.of(now.language) == language) {
+                val app = getApplication<Application>()
+                if (!firstRun && now.languageConfirmed && AppLanguage.of(now.language) == language &&
+                    AppLocale.mirrorMatches(app, language, confirmed = true)
+                ) {
                     after(false)
                     return@launch
                 }
                 val recreate = container.settings.setLanguage(language)
+                relocalizeTripNames()
+                switching = true
                 after(recreate)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w("AppLanguage", "Could not save language: " + e.javaClass.simpleName)
+                Log.w("AppLanguage", "Could not save language: " + e.javaClass.simpleName)
                 _languageError.value = true
             } finally {
                 languageGate.end()
-                _languageSaving.value = false
+                // Keep the cover until the rebuilt activity has drawn the new language.
+                if (!switching) {
+                    _languageTarget.value = null
+                    _languageSaving.value = false
+                }
             }
+        }
+    }
+
+    /** Clears the language cover once the activity configuration matches the saved language. */
+    fun finishLanguageSwitch() {
+        _languageTarget.value = null
+        _languageSaving.value = false
+    }
+
+    /**
+     * Stored trip ends keep the name from the moment they were chosen. After a language
+     * change those labels (and planned walks) are rewritten for the new language.
+     */
+    private fun relocalizeTripNames() {
+        val network = reference.value?.network ?: return
+        val language = AppLocale.current
+        val missing = AppLocale.unknownStation
+        tripSession.tripPlaces.update { places ->
+            places.copy(
+                origin = places.origin?.let { PlaceNames.relocalize(it, network, language, missing) },
+                destination = places.destination?.let {
+                    PlaceNames.relocalize(it, network, language, missing)
+                },
+            )
+        }
+        tripSession.guidedWay.value = tripSession.guidedWay.value?.let {
+            PlaceNames.relocalize(it, network, language, missing)
         }
     }
 
@@ -155,7 +209,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val guide: StateFlow<GuideData?> = session.guide
     val stories: StateFlow<StoryBook?> = session.stories
 
-    internal val mixedPreview = ir.metromax.ui.trip.MixedPreview(viewModelScope)
+    internal val mixedPreview = MixedPreview(viewModelScope)
     private val tripSession = session.tripSession
 
     // --- The trip's two places, and a place shared in from another app ---
@@ -212,6 +266,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     private val tripCity = TripCityPlanning(
         application, reference, tripSession, tracking, trip, cityLocation, ::setCity,
         clearTrip = { container.tracking.setTrip(null) }, stopTracking = ::stopTracking,
+        language = container.settings.settings.map { it.language }.distinctUntilChanged(),
     )
     private val routeSearch = AutomaticTripSearch(
         application, viewModelScope, reference, tripSession, tracking, trip, cityLocation,
@@ -389,7 +444,7 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     fun export() {
         if (!BuildConfig.ADMIN_EDITION) return
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 // The app's own storage: other apps cannot browse it; shared only through FileProvider.
                 val dir = RecordingFiles(getApplication()).dir
@@ -405,10 +460,10 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                 // Nothing new to write (the automatic export after a stop already did): share the latest recording instead.
                 val toShare = file ?: RecordingFiles(getApplication()).list().firstOrNull()?.file
                 _events.send(if (toShare != null) UiEvent.Exported(toShare) else UiEvent.NothingToExport)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                android.util.Log.w("Recordings", "Export failed: ${error.javaClass.simpleName}")
+                Log.w("Recordings", "Export failed: ${error.javaClass.simpleName}")
                 _events.send(UiEvent.ExportFailed)
             }
         }

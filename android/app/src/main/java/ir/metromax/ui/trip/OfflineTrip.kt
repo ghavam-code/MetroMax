@@ -12,6 +12,7 @@ import ir.metromax.model.MetroNetwork
 import ir.metromax.planner.GuidedWay
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.Banner
+import ir.metromax.data.settings.shown
 
 /** Shows the planned route and lets the traveler start it explicitly. */
 @Composable
@@ -51,7 +52,7 @@ internal fun OfflineJourney(way: GuidedWay, network: MetroNetwork, route: RouteV
     }
     val destination = times.legs.lastOrNull()?.alight
     if (destination == null) {
-        Text(stringResource(R.string.trip_to, way.to.name))
+        Text(stringResource(R.string.trip_to, way.to.shown(network)))
         return
     }
     JourneyHero(times, network, destination, times.stops, null)

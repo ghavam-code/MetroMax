@@ -123,7 +123,7 @@ internal fun MetroAppUi(vm: MainViewModel) {
         showIntro == null || showLanguage == null -> Unit  // settings not read yet: a blank frame, not a flash of the wrong screen
         showLanguage == true -> LanguageScreen(languageSaving, languageError) { language ->
             vm.setLanguage(language, firstRun = true) { recreate ->
-                if (recreate) activity?.recreate()
+                if (recreate) (activity as? MainActivity)?.recreateForLanguage() ?: activity?.recreate()
             }
         }
         // The server no longer accepts this version: only the update is offered.

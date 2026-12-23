@@ -48,6 +48,8 @@ import ir.metromax.ui.components.SectionTitle
 import ir.metromax.ui.components.rememberConfirm
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.shown
+import ir.metromax.model.MetroNetwork
 
 /** The saved trips of this city and the button that adds one. */
 @Composable
@@ -60,7 +62,7 @@ internal fun FavouriteTripsPanel(vm: MainViewModel, ref: ReferenceData) {
     var adding by rememberSaveable { mutableStateOf(false) }
     FavouriteList(
         FavouriteTrips.of(all, settings.city), FavouriteTrips.isFull(all, settings.city),
-        onAdd = { adding = true }, onUse = vm::useFavourite, onDelete = vm::removeFavourite,
+        ref.network, onAdd = { adding = true }, onUse = vm::useFavourite, onDelete = vm::removeFavourite,
     )
     if (adding) {
         FavouriteDialog(vm, ref, onDismiss = { adding = false }) { name, origin, destination ->
@@ -74,6 +76,7 @@ internal fun FavouriteTripsPanel(vm: MainViewModel, ref: ReferenceData) {
 internal fun FavouriteList(
     trips: List<FavouriteTrip>,
     full: Boolean,
+    network: MetroNetwork,
     onAdd: () -> Unit,
     onUse: (FavouriteTrip) -> Unit,
     onDelete: (Long) -> Unit,
@@ -100,8 +103,9 @@ internal fun FavouriteList(
                         Text(
                             stringResource(
                                 R.string.travel_way,
-                                trip.origin?.name ?: stringResource(R.string.trip_origin_auto),
-                                trip.destination.name
+                                trip.origin?.toPlace()?.shown(network)
+                                    ?: stringResource(R.string.trip_origin_auto),
+                                trip.destination.toPlace().shown(network)
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.activity.compose.LocalActivity
+import ir.metromax.ui.MainActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -111,7 +112,10 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
             saving = languageSaving,
             error = languageError,
         ) { language ->
-            vm.setLanguage(language) { recreate -> if (recreate) activity?.recreate() }
+            vm.setLanguage(language) { recreate ->
+                if (recreate) (activity as? MainActivity)?.recreateForLanguage()
+                    ?: activity?.recreate()
+            }
         }
 
         VersionCard(vm.appVersion)

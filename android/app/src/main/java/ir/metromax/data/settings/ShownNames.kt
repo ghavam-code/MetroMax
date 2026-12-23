@@ -4,8 +4,11 @@ import ir.metromax.model.AppLanguage
 import ir.metromax.model.City
 import ir.metromax.model.DisplayNames
 import ir.metromax.model.Line
+import ir.metromax.model.MetroNetwork
 import ir.metromax.model.Route
 import ir.metromax.model.Station
+import ir.metromax.planner.Place
+import ir.metromax.planner.PlaceNames
 import ir.metromax.profile.Avatar
 import ir.metromax.profile.AvatarTitles
 import ir.metromax.profile.Rank
@@ -15,6 +18,14 @@ import ir.metromax.schedule.JalaliDate
 
 /** Station, line, route and city names in the language currently applied on this process. */
 fun Station.shown(): String = DisplayNames.station(this, AppLocale.current, AppLocale.unknownStation)
+
+/** Station ends follow the current language; a link or GPS point keeps its stored label. */
+fun Place.shown(network: MetroNetwork): String =
+    PlaceNames.shown(this, network, AppLocale.current, AppLocale.unknownStation)
+
+/** A planned walk end that is a station name, in the current language. */
+fun shownWalk(text: String, network: MetroNetwork): String =
+    PlaceNames.walkLabel(text, network, AppLocale.current, AppLocale.unknownStation)
 
 fun Line.shown(): String = DisplayNames.line(this, AppLocale.current, AppLocale.unknownLine)
 

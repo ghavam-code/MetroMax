@@ -7,15 +7,20 @@ import ir.metromax.planner.RouteAlternatives
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.model.AppLanguage
+import ir.metromax.model.TransitMode
 
 /** A single preview survives tab disposal. A different station pair never inherits the old itinerary. */
 internal class MixedPreview(private val scope: CoroutineScope) {
     class Snapshot(
         val ref: ReferenceData, val from: Place, val to: Place, val way: PlannedWay?,
         val metro: PlannedWay? = null, val bus: PlannedWay? = null,
+        val language: AppLanguage = AppLocale.current,
     ) {
         fun matches(data: ReferenceData, origin: Place, destination: Place) =
-            ref === data && from == origin && to == destination
+            ref === data && from == origin && to == destination &&
+                language == AppLocale.current
     }
 
     private val latest = MutableStateFlow<Snapshot?>(null)
@@ -31,12 +36,15 @@ internal class MixedPreview(private val scope: CoroutineScope) {
         job = scope.launch {
             val snapshot = withContext(Dispatchers.Default) {
                 val routes = RouteAlternatives(
-                    ref.network, ref.lineTimes, ir.metromax.data.settings.AppLocale.current,
-                    ir.metromax.data.settings.AppLocale.unknownStation,
+                    ref.network, ref.lineTimes, AppLocale.current,
+                    AppLocale.unknownStation,
                 )
-                val metro = routes.only(from, to, clock.nowS, ir.metromax.model.TransitMode.METRO)
-                val bus = routes.only(from, to, clock.nowS, ir.metromax.model.TransitMode.BRT)
-                Snapshot(ref, from, to, routes.preferred(from, to, clock.nowS, metro), metro, bus)
+                val metro = routes.only(from, to, clock.nowS, TransitMode.METRO)
+                val bus = routes.only(from, to, clock.nowS, TransitMode.BRT)
+                Snapshot(
+                    ref, from, to, routes.preferred(from, to, clock.nowS, metro), metro, bus,
+                    AppLocale.current,
+                )
             }
             minute = requested
             latest.value = snapshot

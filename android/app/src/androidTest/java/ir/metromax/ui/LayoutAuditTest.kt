@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -147,6 +151,9 @@ class LayoutAuditTest {
         val screens = allScreens().filter { only == null || it.key in only }
         val shots = args.getString("shots") != "false"
         val theme = if (args.getString("theme") == "light") ThemeMode.LIGHT else ThemeMode.DARK
+        val language =
+            if (args.getString("language") == "en") ir.metromax.model.AppLanguage.ENGLISH
+            else ir.metromax.model.AppLanguage.PERSIAN
         var case by mutableStateOf(runCases.first())
         var current by mutableStateOf(screens.first())
         rule.setContent {
@@ -160,8 +167,21 @@ class LayoutAuditTest {
                                 )
                             ),
                 ) {
-                    MetroTheme(theme) {
-                        CompositionLocalProvider(LocalReducedMotion provides true) {
+                    val localized = remember(language) {
+                        val locale = java.util.Locale.forLanguageTag(language.tag)
+                        val config = android.content.res.Configuration(rule.activity.resources.configuration)
+                        config.setLocale(locale)
+                        config.setLayoutDirection(locale)
+                        rule.activity.createConfigurationContext(config)
+                    }
+                    MetroTheme(theme, language) {
+                        CompositionLocalProvider(
+                            LocalContext provides localized,
+                            LocalConfiguration provides localized.resources.configuration,
+                            LocalActivityResultRegistryOwner provides rule.activity,
+                            LocalLifecycleOwner provides rule.activity,
+                            LocalReducedMotion provides true,
+                        ) {
                             Surface(
                                 Modifier.fillMaxSize(),
                                 color = MaterialTheme.colorScheme.background
@@ -313,6 +333,7 @@ class LayoutAuditTest {
     @Composable
     private fun FavouritesDemo() {
         val place = SavedPlace("فرودگاه مهرآباد ترمینال‌های ۴ و ۶", 35.7, 51.3, 1)
+        val network = remember { runBlocking { app.container.reference.get().network } }
         Column(Modifier
             .verticalScroll(rememberScrollState())
             .padding(16.dp)) {
@@ -324,7 +345,7 @@ class LayoutAuditTest {
                     place,
                     place
                 )
-            }, full = false, {}, {}, {})
+            }, full = false, network, {}, {}, {})
         }
     }
 

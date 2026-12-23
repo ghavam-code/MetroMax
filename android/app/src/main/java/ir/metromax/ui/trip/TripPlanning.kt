@@ -35,6 +35,9 @@ import ir.metromax.ui.components.permissions.rememberPermissionGate
 import ir.metromax.util.Permissions
 import kotlinx.coroutines.launch
 import ir.metromax.data.settings.shown
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.engine.detection.GpsQuality
+import ir.metromax.planner.RecentOrigins
 
 /**
  * Planning a ride: the two ends, the start button right under them, the saved trips and then the preview. Metro
@@ -77,7 +80,7 @@ internal fun TripPlanning(
 
     val network = ref.network
     val accurate = automatic?.takeIf {
-        state.detection?.quality?.let { it >= ir.metromax.engine.detection.GpsQuality.GOOD } == true
+        state.detection?.quality?.let { it >= GpsQuality.GOOD } == true
     }
     val origin = places.planningOrigin(accurate ?: state.estimate.stationId?.takeIf { locatedByMetro }
         ?.let(network.stationById::get)?.let(::placeOfStation) ?: automatic)
@@ -160,7 +163,7 @@ internal fun TripEnds(
                 vm.updateSettings { current ->
                     current.copy(
                         recentOrigins =
-                            ir.metromax.planner.RecentOrigins.record(
+                            RecentOrigins.record(
                                 current.recentOrigins,
                                 ref.city.id,
                                 id
@@ -327,7 +330,8 @@ private fun MixedTripStart(
         return
     }
     val preview by vm.mixedPreview.result.collectAsStateWithLifecycle()
-    LaunchedEffect(ref, from, destination, route.now / MixedPreview.MINUTE_MS) {
+    val language = AppLocale.current
+    LaunchedEffect(ref, from, destination, route.now / MixedPreview.MINUTE_MS, language) {
         vm.mixedPreview.refresh(ref, from, destination, route)
     }
     val current = preview?.takeIf { it.matches(ref, from, destination) } ?: return

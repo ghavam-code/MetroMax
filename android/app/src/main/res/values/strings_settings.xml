@@ -230,6 +230,7 @@
     <string name="language_save_error_en">The language could not be saved. Try again.</string>
     <string name="language_retry">تلاش دوباره / Try again</string>
     <string name="language_retry_hint">دوباره زبان را انتخاب کنید.</string>
+    <string name="language_changing">در حال تغییر زبان…</string>
     <string name="jalali_month_1">فروردین</string>
     <string name="jalali_month_2">اردیبهشت</string>
     <string name="jalali_month_3">خرداد</string>

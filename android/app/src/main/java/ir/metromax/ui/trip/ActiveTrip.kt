@@ -20,6 +20,10 @@ import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.components.rememberConfirm
 import ir.metromax.data.settings.shown
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.planner.PlannedWay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The ride being followed: where it goes, the stations to come and, for a mixed way, the whole of it. */
 @Composable
@@ -32,7 +36,8 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
     val origin = places.origin
     val destination = places.destination
     val nowS = route.nowS
-    val destinationName = network.stationById[active.destinationId]?.shown().orEmpty()
+    val destinationName = network.stationById[active.destinationId]?.shown()
+        ?: destination?.shown(network).orEmpty()
 
     TripHeading(destinationName) { confirmCancel(vm::cancelTrip) }
     if (state.detection?.mode == null && state.transit == TransitMode.BRT && state.trackingOn) {
@@ -57,7 +62,7 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
     val mixed = destination != null && (!isMetroOnly(network, origin, destination) ||
         guided?.way?.rides?.any { network.lineById[it.lineId]?.mode == TransitMode.BRT } == true)
     if (mixed) Text(
-        stringResource(R.string.trip_final_destination, destination.name),
+        stringResource(R.string.trip_final_destination, destination.shown(network)),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -86,13 +91,14 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
                 ?: guided?.from ?: origin
         if (from != null) {
             val selected = guided?.takeIf { it.way.rides.isNotEmpty() }
-            val fallback = androidx.compose.runtime.produceState<ir.metromax.planner.PlannedWay?>(
-                null, from, destination, selected, nowS / 60
+            val language = AppLocale.current
+            val fallback = androidx.compose.runtime.produceState<PlannedWay?>(
+                null, from, destination, selected, nowS / 60, language
             ) {
-                if (selected == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                if (selected == null) value = withContext(Dispatchers.Default) {
                     TripPlanner(
-                        network, ref.lineTimes, language = ir.metromax.data.settings.AppLocale.current,
-                        unknownStation = ir.metromax.data.settings.AppLocale.unknownStation,
+                        network, ref.lineTimes, language = language,
+                        unknownStation = AppLocale.unknownStation,
                     )
                         .plan(from, destination, nowS)
                 }
