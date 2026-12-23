@@ -1,9 +1,12 @@
 package ir.metromax.quiz
 
 import ir.metromax.data.guide.GuideData
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.data.settings.shown
+import ir.metromax.data.settings.shownName
+import ir.metromax.model.AppLanguage
 import ir.metromax.model.MetroNetwork
 import kotlin.random.Random
-import ir.metromax.data.settings.shown
 
 /**
  * The train quiz: one multiple-choice question a minute in the ride's chat room. Questions
@@ -61,7 +64,7 @@ class QuizMaker(private val network: MetroNetwork, private val guide: GuideData?
         return QuizQuestion(minute, d.text, options, options.indexOf(d.right))
     }
 
-    private val english get() = ir.metromax.data.settings.AppLocale.current == ir.metromax.model.AppLanguage.ENGLISH
+    private val english get() = AppLocale.current == AppLanguage.ENGLISH
 
     private fun name(id: Int) = network.stationById[id]?.shown()
     private fun stops(lineId: String) =
@@ -139,8 +142,8 @@ class QuizMaker(private val network: MetroNetwork, private val guide: GuideData?
     private fun sightNear(rnd: Random): Draft? {
         val g = guide ?: return null
         val station = g.byStation.keys.randomOrNull(rnd) ?: return null
-        val right = g.byStation[station]!!.random(rnd).name
-        val wrong = g.places.filter { it.stationId != station }.map { it.name }
+        val right = g.byStation[station]!!.random(rnd).shownName()
+        val wrong = g.places.filter { it.stationId != station }.map { it.shownName() }
         return Draft(
             if (english) "Which sight is near station \"${name(station)}\"?"
             else "کدام جای دیدنی نزدیک ایستگاه «${name(station)}» است؟",
@@ -152,11 +155,12 @@ class QuizMaker(private val network: MetroNetwork, private val guide: GuideData?
         val g = guide ?: return null
         val place = g.places.randomOrNull(rnd) ?: return null
         // Places sharing the name at two stations would make two answers right.
-        if (g.places.count { it.name == place.name } > 1) return null
+        val sight = place.shownName()
+        if (g.places.count { it.shownName() == sight } > 1) return null
         val wrong = g.byStation.keys.filter { it != place.stationId }.mapNotNull(::name)
         return Draft(
-            if (english) "Which metro station is \"${place.name}\" near?"
-            else "«${place.name}» نزدیک کدام ایستگاه مترو است؟",
+            if (english) "Which metro station is \"$sight\" near?"
+            else "«$sight» نزدیک کدام ایستگاه مترو است؟",
             name(place.stationId) ?: return null,
             wrong
         )

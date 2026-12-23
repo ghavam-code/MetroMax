@@ -16,6 +16,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.data.guide.StationStory
+import ir.metromax.data.settings.shownStory
+import ir.metromax.data.settings.shownWhere
 import ir.metromax.ui.components.SectionCard
 
 /** The station's story: its history first, the surroundings after it is opened. */
@@ -23,8 +25,10 @@ import ir.metromax.ui.components.SectionCard
 internal fun StoryCard(story: StationStory) {
     var open by rememberSaveable(story.s) { mutableStateOf(false) }
     SectionCard(stringResource(R.string.story_title)) {
-        val first = story.story.ifEmpty { story.where }
-        if (story.story.isNotEmpty()) Heading(R.string.story_history)
+        val history = story.shownStory()
+        val surroundings = story.shownWhere()
+        val first = history.ifEmpty { surroundings }
+        if (history.isNotEmpty()) Heading(R.string.story_history)
         else Heading(R.string.story_where)
         // Closed, only the first lines show; the button says there is more.
         Text(
@@ -34,10 +38,10 @@ internal fun StoryCard(story: StationStory) {
             overflow = TextOverflow.Ellipsis
         )
         if (open) {
-            if (story.story.isNotEmpty()) {
+            if (history.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 Heading(R.string.story_where)
-                Text(story.where, style = MaterialTheme.typography.bodyMedium)
+                Text(surroundings, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(8.dp))
         }

@@ -83,7 +83,9 @@ internal fun MapStationSearch(
                 network,
                 coordinates,
                 areas.orEmpty(),
-                guide?.places.orEmpty().map { it.s to it.n })
+                guide?.places.orEmpty().flatMap { place ->
+                    listOf(place.n, place.nEn).filter { it.isNotBlank() }.distinct().map { place.s to it }
+                })
         }
     }
     val hits by key(query, active, index, preferred) {

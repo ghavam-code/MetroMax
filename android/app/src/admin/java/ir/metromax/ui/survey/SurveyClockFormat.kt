@@ -1,8 +1,11 @@
 package ir.metromax.ui.survey
 
-import ir.metromax.schedule.JalaliDate
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.model.AppLanguage
+import ir.metromax.schedule.DateDisplay
 import ir.metromax.schedule.TehranClock
 import ir.metromax.util.format.persianDigits
+import ir.metromax.util.format.uiDigits
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -10,18 +13,10 @@ import java.util.Locale
 internal object SurveyClockFormat {
     private val timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US)
 
-    /** Uses Persian digits and the Jalali date so a rider can read the timestamp directly. */
+    /** Tehran time; Persian keeps the Jalali day and digits, English uses the Gregorian day. */
     fun at(epochMillis: Long): String {
         val time = TehranClock.at(epochMillis)
-        val date = JalaliDate.of(time.toLocalDate())
-        val text = String.format(
-            Locale.US,
-            "%04d/%02d/%02d %s",
-            date.year,
-            date.month,
-            date.day,
-            timeFormat.format(time)
-        )
-        return persianDigits(text)
+        val text = DateDisplay.dateTime(time.toLocalDate(), timeFormat.format(time), AppLocale.current)
+        return if (AppLocale.current == AppLanguage.PERSIAN) persianDigits(text) else uiDigits(text)
     }
 }

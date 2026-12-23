@@ -20,13 +20,13 @@
 
 نام ایستگاه، خط، مسیر و شهر از `model/DisplayNames` می‌آید. اگر هر دو نام خالی یا فاصله باشند لایهٔ نمایش جای‌نگهدار ترجمه‌شده می‌گذارد (`ایستگاه/خط/مسیر/شهر نامشخص` یا Unknown …). جای‌نگهدار وارد دادهٔ مرجع، کلید جست‌وجو، شناسه، هزینه یا مسیریابی نمی‌شود. `MetroCatalog.stationName` برای دادهٔ دفترچه همان `nameFa` می‌ماند. جست‌وجو هر دو نام را با `model/SearchText` یکسان می‌کند (ی/ک عربی، فاصله، رقم فارسی و عربی).
 
-رقم رابط در فارسی فارسی و در انگلیسی لاتین است. مختصات، موبایل، OTP و شمارهٔ نسخه چپ‌به‌راست می‌مانند. تقویم جلالی می‌ماند؛ فقط نام ماه ترجمه می‌شود.
+رقم رابط در فارسی فارسی و در انگلیسی لاتین است. مختصات، موبایل، OTP و شمارهٔ نسخه چپ‌به‌راست می‌مانند. تاریخ نمایشی در فارسی جلالی و در انگلیسی میلادی بریتانیایی است (`schedule/DateDisplay`)؛ ذخیره و آمار ماه ایرانی عوض نمی‌شود. نام ماه‌های نمودار سفر همان ماه جلالی می‌ماند چون سطل آمار ایرانی است.
 
 اعلان‌ها از `AppLocale.localized` منبع زبان تأییدشده را می‌خوانند. شناسهٔ کانال اعلان عوض یا پاک نمی‌شود. صدای اعلام ایستگاه فعلاً فارسی است؛ در تنظیمات انگلیسی همان را می‌گوید.
 
 ## آنچه فارسی می‌ماند
 
-راهنمای ایستگاه و داستان‌ها تا منبع انگلیسی معتبر، اطلاعیه‌های سرور، و نام ایستگاه‌هایی که `nameEn` ندارند. پوشش نام انگلیسی را از دادهٔ مرجع ببینید؛ نام جعلی گذاشته نمی‌شود.
+اطلاعیه‌های سرور، و نام ایستگاه‌هایی که `nameEn` ندارند. راهنمای ایستگاه فیلدهای اختیاری انگلیسی دارد (`nEn`/`dEn`/`aEn`/`hEn` و برای خدمت `tEn`)؛ اگر خالی باشند فارسی نشان داده می‌شود. نام انگلیسی جعلی در دادهٔ مرجع گذاشته نمی‌شود. برچسب محله‌های نقشهٔ پایه در این مرحله فارسی می‌ماند.
 
 ## زبان بعدی
 
@@ -38,8 +38,10 @@
 $env:PYTHONIOENCODING='utf-8'
 python tools/check_localization.py
 python tools/test_check_localization.py
+python tools/check_english_data.py
+python tools/test_check_english_data.py
 ```
 
 ابزار کلید گم/اضافه/تکراری، متن خالی، نوع منبع، جای‌نگهدار، درصد بدون فرار، جمع، ارجاع منبع، `translatable=false` و فارسی باقی‌مانده در `values-en` را می‌بیند (جز برچسب‌های دوزبانهٔ صفحهٔ زبان).
 
-آزمون JVM: `LocalizationConsistencyTest` به‌همراه `AppLanguageTest`، `DeviceLanguageTest`، `LanguageMigrationTest`، `LocaleSyncTest`، `LocaleLaunchTest`، `LanguageSaveGateTest`، `LanguageApplyTest`، `LanguageRetryTest`، `MirrorCommitTest`، `LocaleOverrideReadTest`، `SessionStartTest`، `DisplayNamesTest`، `PlaceNamesTest` و `SearchTextTest`.
+آزمون JVM: `LocalizationConsistencyTest` به‌همراه `AppLanguageTest`، `DeviceLanguageTest`، `LanguageMigrationTest`، `LocaleSyncTest`، `LocaleLaunchTest`، `LanguageSaveGateTest`، `LanguageApplyTest`، `LanguageRetryTest`، `MirrorCommitTest`، `LocaleOverrideReadTest`، `SessionStartTest`، `DisplayNamesTest`، `PlaceNamesTest`، `SearchTextTest`، `DateDisplayTest` و `GuideEnglishTest`.

@@ -1,0 +1,949 @@
+{
+  "seed": {
+    "stations_tehran": {
+      "total": 145,
+      "name_fa": 145,
+      "valid_en": 145,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0,
+      "file": "data/seed/stations.csv"
+    },
+    "stations_karaj": {
+      "total": 7,
+      "name_fa": 7,
+      "valid_en": 0,
+      "empty_en": 7,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 7,
+      "coverage_pct": 0.0,
+      "file": "data/seed/karaj/stations.csv"
+    },
+    "stations_mashhad": {
+      "total": 38,
+      "name_fa": 38,
+      "valid_en": 0,
+      "empty_en": 38,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 38,
+      "coverage_pct": 0.0,
+      "file": "data/seed/cities/mashhad/stations.csv"
+    },
+    "stations_isfahan": {
+      "total": 20,
+      "name_fa": 20,
+      "valid_en": 0,
+      "empty_en": 20,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 20,
+      "coverage_pct": 0.0,
+      "file": "data/seed/cities/isfahan/stations.csv"
+    },
+    "stations_shiraz": {
+      "total": 25,
+      "name_fa": 25,
+      "valid_en": 0,
+      "empty_en": 25,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 25,
+      "coverage_pct": 0.0,
+      "file": "data/seed/cities/shiraz/stations.csv"
+    },
+    "stations_tabriz": {
+      "total": 17,
+      "name_fa": 17,
+      "valid_en": 0,
+      "empty_en": 17,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 17,
+      "coverage_pct": 0.0,
+      "file": "data/seed/cities/tabriz/stations.csv"
+    },
+    "stations_brt": {
+      "total": 244,
+      "name_fa": 244,
+      "valid_en": 0,
+      "empty_en": 244,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 12,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 244,
+      "coverage_pct": 0.0,
+      "file": "data/seed/brt/stations.csv"
+    },
+    "lines_tehran": {
+      "total": 10,
+      "name_fa": 10,
+      "valid_en": 10,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0
+    },
+    "lines_karaj": {
+      "total": 1,
+      "name_fa": 1,
+      "valid_en": 1,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0
+    },
+    "lines_mashhad": {
+      "total": 3,
+      "name_fa": 3,
+      "valid_en": 3,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0
+    },
+    "lines_isfahan": {
+      "total": 1,
+      "name_fa": 1,
+      "valid_en": 1,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0
+    },
+    "lines_shiraz": {
+      "total": 2,
+      "name_fa": 2,
+      "valid_en": 2,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0
+    },
+    "lines_tabriz": {
+      "total": 1,
+      "name_fa": 1,
+      "valid_en": 1,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0
+    },
+    "lines_brt": {
+      "total": 10,
+      "name_fa": 10,
+      "valid_en": 10,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0
+    },
+    "routes_tehran": {
+      "total": 20,
+      "name_fa": 20,
+      "valid_en": 20,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 2,
+      "dup_en_names": {
+        "towards Sadeghiyeh": 2,
+        "towards Golshahr": 2
+      },
+      "dup_fa": 2,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0,
+      "persian_route_samples": []
+    },
+    "routes_karaj": {
+      "total": 1,
+      "name_fa": 1,
+      "valid_en": 0,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 1,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [
+        [
+          "karaj-2-r",
+          "خط ۲ کرج",
+          "خط ۲ کرج",
+          "persian-in-en"
+        ]
+      ],
+      "incomplete": [
+        "karaj-2-r"
+      ],
+      "needs_review": 2,
+      "coverage_pct": 0.0,
+      "persian_route_samples": [
+        {
+          "id": "karaj-2-r",
+          "name_en": "خط ۲ کرج"
+        }
+      ]
+    },
+    "routes_mashhad": {
+      "total": 6,
+      "name_fa": 6,
+      "valid_en": 0,
+      "empty_en": 6,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 6,
+      "coverage_pct": 0.0,
+      "persian_route_samples": []
+    },
+    "routes_isfahan": {
+      "total": 2,
+      "name_fa": 2,
+      "valid_en": 0,
+      "empty_en": 2,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 2,
+      "coverage_pct": 0.0,
+      "persian_route_samples": []
+    },
+    "routes_shiraz": {
+      "total": 4,
+      "name_fa": 4,
+      "valid_en": 0,
+      "empty_en": 4,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 4,
+      "coverage_pct": 0.0,
+      "persian_route_samples": []
+    },
+    "routes_tabriz": {
+      "total": 2,
+      "name_fa": 2,
+      "valid_en": 0,
+      "empty_en": 2,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 0,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 2,
+      "coverage_pct": 0.0,
+      "persian_route_samples": []
+    },
+    "routes_brt": {
+      "total": 20,
+      "name_fa": 20,
+      "valid_en": 0,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 20,
+      "dup_en": 4,
+      "dup_en_names": {
+        "towards پایانه آزادی": 2,
+        "towards پایانه خاوران": 3,
+        "towards پایانه علم و صنعت جنوبی": 2,
+        "towards پایانه لاله": 2
+      },
+      "dup_fa": 4,
+      "suspicious": [
+        [
+          "brt-1:a",
+          "به سمت چهارراه تهرانپارس",
+          "towards چهارراه تهرانپارس",
+          "persian-in-en"
+        ],
+        [
+          "brt-1:b",
+          "به سمت پایانه آزادی",
+          "towards پایانه آزادی",
+          "persian-in-en"
+        ],
+        [
+          "brt-2:a",
+          "به سمت پایانه خاوران",
+          "towards پایانه خاوران",
+          "persian-in-en"
+        ],
+        [
+          "brt-2:b",
+          "به سمت پایانه آزادی",
+          "towards پایانه آزادی",
+          "persian-in-en"
+        ],
+        [
+          "brt-3:a",
+          "به سمت پایانه علم و صنعت جنوبی",
+          "towards پایانه علم و صنعت جنوبی",
+          "persian-in-en"
+        ],
+        [
+          "brt-3:b",
+          "به سمت پایانه خاوران",
+          "towards پایانه خاوران",
+          "persian-in-en"
+        ],
+        [
+          "brt-4:a",
+          "به سمت روغن نباتی",
+          "towards روغن نباتی",
+          "persian-in-en"
+        ],
+        [
+          "brt-4:b",
+          "به سمت شهید افشار",
+          "towards شهید افشار",
+          "persian-in-en"
+        ],
+        [
+          "brt-5:a",
+          "به سمت پایانه علم و صنعت جنوبی",
+          "towards پایانه علم و صنعت جنوبی",
+          "persian-in-en"
+        ],
+        [
+          "brt-5:b",
+          "به سمت پایانه بیهقی",
+          "towards پایانه بیهقی",
+          "persian-in-en"
+        ],
+        [
+          "brt-6:a",
+          "به سمت پایانه لاله",
+          "towards پایانه لاله",
+          "persian-in-en"
+        ],
+        [
+          "brt-6:b",
+          "به سمت پایانه شهید افشار",
+          "towards پایانه شهید افشار",
+          "persian-in-en"
+        ],
+        [
+          "brt-7:a",
+          "به سمت پایانه معین",
+          "towards پایانه معین",
+          "persian-in-en"
+        ],
+        [
+          "brt-7:b",
+          "به سمت پایانه تجریش میدان راه آهن",
+          "towards پایانه تجریش میدان راه آهن",
+          "persian-in-en"
+        ],
+        [
+          "brt-8:a",
+          "به سمت پایانه خاوران",
+          "towards پایانه خاوران",
+          "persian-in-en"
+        ],
+        [
+          "brt-8:b",
+          "به سمت پایانه جنوب",
+          "towards پایانه جنوب",
+          "persian-in-en"
+        ],
+        [
+          "brt-9:a",
+          "به سمت پایانه متروی جوانمرد قصاب",
+          "towards پایانه متروی جوانمرد قصاب",
+          "persian-in-en"
+        ],
+        [
+          "brt-9:b",
+          "به سمت پایانه لاله",
+          "towards پایانه لاله",
+          "persian-in-en"
+        ],
+        [
+          "brt-10:a",
+          "به سمت مترو آزادگان",
+          "towards مترو آزادگان",
+          "persian-in-en"
+        ],
+        [
+          "brt-10:b",
+          "به سمت دانشگاه آزاد علوم تحقیقات",
+          "towards دانشگاه آزاد علوم تحقیقات",
+          "persian-in-en"
+        ]
+      ],
+      "incomplete": [
+        "brt-1:a",
+        "brt-1:b",
+        "brt-2:a",
+        "brt-2:b",
+        "brt-3:a",
+        "brt-3:b",
+        "brt-4:a",
+        "brt-4:b",
+        "brt-5:a",
+        "brt-5:b",
+        "brt-6:a",
+        "brt-6:b",
+        "brt-7:a",
+        "brt-7:b",
+        "brt-8:a",
+        "brt-8:b",
+        "brt-9:a",
+        "brt-9:b",
+        "brt-10:a",
+        "brt-10:b"
+      ],
+      "needs_review": 40,
+      "coverage_pct": 0.0,
+      "persian_route_samples": [
+        {
+          "id": "brt-1:a",
+          "name_en": "towards چهارراه تهرانپارس"
+        },
+        {
+          "id": "brt-1:b",
+          "name_en": "towards پایانه آزادی"
+        },
+        {
+          "id": "brt-2:a",
+          "name_en": "towards پایانه خاوران"
+        },
+        {
+          "id": "brt-2:b",
+          "name_en": "towards پایانه آزادی"
+        },
+        {
+          "id": "brt-3:a",
+          "name_en": "towards پایانه علم و صنعت جنوبی"
+        },
+        {
+          "id": "brt-3:b",
+          "name_en": "towards پایانه خاوران"
+        },
+        {
+          "id": "brt-4:a",
+          "name_en": "towards روغن نباتی"
+        },
+        {
+          "id": "brt-4:b",
+          "name_en": "towards شهید افشار"
+        }
+      ]
+    }
+  },
+  "metro_db": {
+    "station_by_city": {
+      "tehran": {
+        "total": 145,
+        "name_fa": 145,
+        "valid_en": 145,
+        "empty_en": 0,
+        "whitespace_en": 0,
+        "persian_en": 0,
+        "dup_en": 0,
+        "dup_en_names": {},
+        "dup_fa": 0,
+        "suspicious": [],
+        "incomplete": [],
+        "needs_review": 0,
+        "coverage_pct": 100.0
+      },
+      "karaj": {
+        "total": 7,
+        "name_fa": 7,
+        "valid_en": 0,
+        "empty_en": 7,
+        "whitespace_en": 0,
+        "persian_en": 0,
+        "dup_en": 0,
+        "dup_en_names": {},
+        "dup_fa": 0,
+        "suspicious": [],
+        "incomplete": [],
+        "needs_review": 7,
+        "coverage_pct": 0.0
+      },
+      "mashhad": {
+        "total": 38,
+        "name_fa": 38,
+        "valid_en": 0,
+        "empty_en": 38,
+        "whitespace_en": 0,
+        "persian_en": 0,
+        "dup_en": 0,
+        "dup_en_names": {},
+        "dup_fa": 0,
+        "suspicious": [],
+        "incomplete": [],
+        "needs_review": 38,
+        "coverage_pct": 0.0
+      },
+      "isfahan": {
+        "total": 20,
+        "name_fa": 20,
+        "valid_en": 0,
+        "empty_en": 20,
+        "whitespace_en": 0,
+        "persian_en": 0,
+        "dup_en": 0,
+        "dup_en_names": {},
+        "dup_fa": 0,
+        "suspicious": [],
+        "incomplete": [],
+        "needs_review": 20,
+        "coverage_pct": 0.0
+      },
+      "shiraz": {
+        "total": 25,
+        "name_fa": 25,
+        "valid_en": 0,
+        "empty_en": 25,
+        "whitespace_en": 0,
+        "persian_en": 0,
+        "dup_en": 0,
+        "dup_en_names": {},
+        "dup_fa": 0,
+        "suspicious": [],
+        "incomplete": [],
+        "needs_review": 25,
+        "coverage_pct": 0.0
+      },
+      "tabriz": {
+        "total": 17,
+        "name_fa": 17,
+        "valid_en": 0,
+        "empty_en": 17,
+        "whitespace_en": 0,
+        "persian_en": 0,
+        "dup_en": 0,
+        "dup_en_names": {},
+        "dup_fa": 0,
+        "suspicious": [],
+        "incomplete": [],
+        "needs_review": 17,
+        "coverage_pct": 0.0
+      },
+      "brt": {
+        "total": 243,
+        "name_fa": 243,
+        "valid_en": 0,
+        "empty_en": 243,
+        "whitespace_en": 0,
+        "persian_en": 0,
+        "dup_en": 0,
+        "dup_en_names": {},
+        "dup_fa": 12,
+        "suspicious": [],
+        "incomplete": [],
+        "needs_review": 243,
+        "coverage_pct": 0.0
+      }
+    },
+    "station": {
+      "total": 495,
+      "name_fa": 495,
+      "valid_en": 145,
+      "empty_en": 350,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 0,
+      "dup_en_names": {},
+      "dup_fa": 63,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 350,
+      "coverage_pct": 29.3
+    },
+    "line": {
+      "total": 28,
+      "name_fa": 28,
+      "valid_en": 28,
+      "empty_en": 0,
+      "whitespace_en": 0,
+      "persian_en": 0,
+      "dup_en": 3,
+      "dup_en_names": {
+        "Line 1": 5,
+        "Line 2": 3,
+        "Line 3": 2
+      },
+      "dup_fa": 3,
+      "suspicious": [],
+      "incomplete": [],
+      "needs_review": 0,
+      "coverage_pct": 100.0
+    },
+    "route": {
+      "total": 55,
+      "name_fa": 55,
+      "valid_en": 20,
+      "empty_en": 14,
+      "whitespace_en": 0,
+      "persian_en": 21,
+      "dup_en": 6,
+      "dup_en_names": {
+        "towards پایانه آزادی": 2,
+        "towards پایانه خاوران": 3,
+        "towards پایانه علم و صنعت جنوبی": 2,
+        "towards پایانه لاله": 2,
+        "towards Sadeghiyeh": 2,
+        "towards Golshahr": 2
+      },
+      "dup_fa": 6,
+      "suspicious": [
+        [
+          "brt-10:a",
+          "به سمت مترو آزادگان",
+          "towards مترو آزادگان",
+          "persian-in-en"
+        ],
+        [
+          "brt-10:b",
+          "به سمت دانشگاه آزاد علوم تحقیقات",
+          "towards دانشگاه آزاد علوم تحقیقات",
+          "persian-in-en"
+        ],
+        [
+          "brt-1:a",
+          "به سمت چهارراه تهرانپارس",
+          "towards چهارراه تهرانپارس",
+          "persian-in-en"
+        ],
+        [
+          "brt-1:b",
+          "به سمت پایانه آزادی",
+          "towards پایانه آزادی",
+          "persian-in-en"
+        ],
+        [
+          "brt-2:a",
+          "به سمت پایانه خاوران",
+          "towards پایانه خاوران",
+          "persian-in-en"
+        ],
+        [
+          "brt-2:b",
+          "به سمت پایانه آزادی",
+          "towards پایانه آزادی",
+          "persian-in-en"
+        ],
+        [
+          "brt-3:a",
+          "به سمت پایانه علم و صنعت جنوبی",
+          "towards پایانه علم و صنعت جنوبی",
+          "persian-in-en"
+        ],
+        [
+          "brt-3:b",
+          "به سمت پایانه خاوران",
+          "towards پایانه خاوران",
+          "persian-in-en"
+        ],
+        [
+          "brt-4:a",
+          "به سمت روغن نباتی",
+          "towards روغن نباتی",
+          "persian-in-en"
+        ],
+        [
+          "brt-4:b",
+          "به سمت شهید افشار",
+          "towards شهید افشار",
+          "persian-in-en"
+        ],
+        [
+          "brt-5:a",
+          "به سمت پایانه علم و صنعت جنوبی",
+          "towards پایانه علم و صنعت جنوبی",
+          "persian-in-en"
+        ],
+        [
+          "brt-5:b",
+          "به سمت پایانه بیهقی",
+          "towards پایانه بیهقی",
+          "persian-in-en"
+        ],
+        [
+          "brt-6:a",
+          "به سمت پایانه لاله",
+          "towards پایانه لاله",
+          "persian-in-en"
+        ],
+        [
+          "brt-6:b",
+          "به سمت پایانه شهید افشار",
+          "towards پایانه شهید افشار",
+          "persian-in-en"
+        ],
+        [
+          "brt-7:a",
+          "به سمت پایانه معین",
+          "towards پایانه معین",
+          "persian-in-en"
+        ],
+        [
+          "brt-7:b",
+          "به سمت پایانه تجریش میدان راه آهن",
+          "towards پایانه تجریش میدان راه آهن",
+          "persian-in-en"
+        ],
+        [
+          "brt-8:a",
+          "به سمت پایانه خاوران",
+          "towards پایانه خاوران",
+          "persian-in-en"
+        ],
+        [
+          "brt-8:b",
+          "به سمت پایانه جنوب",
+          "towards پایانه جنوب",
+          "persian-in-en"
+        ],
+        [
+          "brt-9:a",
+          "به سمت پایانه متروی جوانمرد قصاب",
+          "towards پایانه متروی جوانمرد قصاب",
+          "persian-in-en"
+        ],
+        [
+          "brt-9:b",
+          "به سمت پایانه لاله",
+          "towards پایانه لاله",
+          "persian-in-en"
+        ],
+        [
+          "karaj-2-r",
+          "خط ۲ کرج",
+          "خط ۲ کرج",
+          "persian-in-en"
+        ]
+      ],
+      "incomplete": [
+        "brt-10:a",
+        "brt-10:b",
+        "brt-1:a",
+        "brt-1:b",
+        "brt-2:a",
+        "brt-2:b",
+        "brt-3:a",
+        "brt-3:b",
+        "brt-4:a",
+        "brt-4:b",
+        "brt-5:a",
+        "brt-5:b",
+        "brt-6:a",
+        "brt-6:b",
+        "brt-7:a",
+        "brt-7:b",
+        "brt-8:a",
+        "brt-8:b",
+        "brt-9:a",
+        "brt-9:b",
+        "karaj-2-r"
+      ],
+      "needs_review": 56,
+      "coverage_pct": 36.4
+    }
+  },
+  "guide": {
+    "attractions": 626,
+    "place_keys": {
+      "s": 626,
+      "n": 626,
+      "c": 626,
+      "d": 626,
+      "a": 81,
+      "src": 626,
+      "h": 62
+    },
+    "categories": {
+      "bazaar": 51,
+      "religious": 139,
+      "palace": 9,
+      "science": 1,
+      "music": 1,
+      "park": 45,
+      "nature": 6,
+      "bridge": 2,
+      "culture": 20,
+      "art": 1,
+      "historic_house": 82,
+      "museum": 39,
+      "cafe": 8,
+      "fun": 5,
+      "theater": 13,
+      "tower": 2,
+      "lake": 1,
+      "waterpark": 2,
+      "mall": 2,
+      "dolphin": 1,
+      "other": 27,
+      "office": 52,
+      "hospital": 47,
+      "school": 19,
+      "sport": 16,
+      "hotel": 1,
+      "social": 14,
+      "court": 3,
+      "media": 2,
+      "embassy": 10,
+      "public": 5
+    },
+    "empty_name": 0,
+    "empty_desc": 519,
+    "empty_access": 0,
+    "duplicate_place_names": {},
+    "places_with_en_fields": 0,
+    "facilities": 121,
+    "facility_kinds": {
+      "wc": 54,
+      "bike": 67
+    },
+    "facility_with_text": 121,
+    "stories": 23,
+    "story_keys": {
+      "s": 23,
+      "n": 23,
+      "where": 23,
+      "story": 22
+    },
+    "stories_with_en": 0
+  },
+  "basemap": {
+    "isfahan.bin": {
+      "ok": true,
+      "places": -588826667,
+      "persian": 0,
+      "latin": 0,
+      "samples_fa": [],
+      "samples_en": [],
+      "bytes": 681950
+    },
+    "mashhad.bin": {
+      "ok": false,
+      "error": "index out of range",
+      "bytes": 429274,
+      "offset": 429337
+    },
+    "shiraz.bin": {
+      "ok": true,
+      "places": -1432469611,
+      "persian": 0,
+      "latin": 0,
+      "samples_fa": [],
+      "samples_en": [],
+      "bytes": 375241
+    },
+    "tabriz.bin": {
+      "ok": true,
+      "places": -136380423,
+      "persian": 0,
+      "latin": 0,
+      "samples_fa": [],
+      "samples_en": [],
+      "bytes": 238934
+    },
+    "tehran.bin": {
+      "ok": false,
+      "error": "offset -10283700816 out of range for 2041999-byte buffer",
+      "bytes": 2041999,
+      "offset": -10283700816
+    }
+  }
+}

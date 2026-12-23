@@ -1,6 +1,8 @@
 package ir.metromax.data.reference
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.util.Log
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
@@ -56,6 +58,46 @@ abstract class ReferenceDatabase : RoomDatabase() {
         private const val PREFS = "reference_db"
         private const val INSTALLED = "installed_data_version"
         private const val ACTIVE = "encrypted_filename"
+        private const val DEBUG_NAME = "reference-debug.db"
+        private const val DEBUG_ASSET = "database/debug-reference.db"
+        private const val TAG = "ReferenceDatabase"
+
+        /**
+         * Debug copies the bundled reference only on first open. Recopy when the APK's data_version
+         * changes so new English names appear without wiping the person's other databases.
+         */
+        private fun refreshDebugReference(context: Context) {
+            val dest = context.getDatabasePath(DEBUG_NAME)
+            val bundled = bundledDataVersion(context) ?: return
+            if (dest.isFile && fileDataVersion(dest) == bundled) return
+            context.deleteDatabase(DEBUG_NAME)
+        }
+
+        private fun bundledDataVersion(context: Context): String? {
+            val tmp = java.io.File(context.cacheDir, "debug-reference-check.db")
+            return try {
+                context.assets.open(DEBUG_ASSET).use { input ->
+                    tmp.outputStream().use { input.copyTo(it) }
+                }
+                fileDataVersion(tmp)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not read the bundled debug reference version", e)
+                null
+            } finally {
+                tmp.delete()
+            }
+        }
+
+        private fun fileDataVersion(file: java.io.File): String? = try {
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.rawQuery("SELECT value FROM meta WHERE key='data_version'", null).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read reference data_version from ${file.name}", e)
+            null
+        }
 
         fun installedVersion(context: Context): Long? =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(INSTALLED, null)
@@ -78,14 +120,17 @@ abstract class ReferenceDatabase : RoomDatabase() {
         }
 
         fun open(context: Context): ReferenceDatabase {
-            if (BuildConfig.DEBUG) return Room.databaseBuilder(
-                context,
-                ReferenceDatabase::class.java,
-                "reference-debug.db"
-            )
-                .createFromAsset("database/debug-reference.db")
-                .setJournalMode(JournalMode.TRUNCATE)
-                .build()
+            if (BuildConfig.DEBUG) {
+                refreshDebugReference(context)
+                return Room.databaseBuilder(
+                    context,
+                    ReferenceDatabase::class.java,
+                    DEBUG_NAME
+                )
+                    .createFromAsset(DEBUG_ASSET)
+                    .setJournalMode(JournalMode.TRUNCATE)
+                    .build()
+            }
             val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString(ACTIVE, LEGACY_NAME)!!
             check(available(context)) { "Reference activation required" }

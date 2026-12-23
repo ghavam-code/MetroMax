@@ -70,6 +70,8 @@ python tools/ride_check.py --file "D:\Recording\ride.json" --session 0 --origin 
 | tour_scenes_build.py | ساخت تصاویر معرفی برنامه |
 | check_localization.py | پوشش کلیدهای انگلیسی، متن خالی، جای‌نگهدار، جمع و فارسی باقی‌مانده در values-en |
 | test_check_localization.py | آزمون ابزار بومی‌سازی با منبع موقت؛ ورودی نامعتبر باید خروج غیرصفر بدهد |
+| check_english_data.py | نام انگلیسی ایستگاه و مسیر در seed، و فیلدهای انگلیسی راهنما و داستان |
+| test_check_english_data.py | آزمون ابزار دادهٔ انگلیسی؛ نام خالی یا فارسی باید خروج غیرصفر بدهد |
 
 ## زیرپوشه‌ها
 

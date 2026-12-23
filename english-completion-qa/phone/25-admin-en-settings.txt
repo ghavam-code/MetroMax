@@ -1,0 +1,26 @@
+App lock
+Use device authentication
+Wallet, profile and the sections opened from them ask for the phone PIN, pattern or fingerprint. Turning this option off also asks for the lock.
+Metro network
+The map, stations, routing and station announcements are for this city's metro.
+Tehran and Karaj
+Mashhad
+Isfahan
+Shiraz
+Tabriz
+Language
+App language. Stations and lines are shown in this language if a name in that language exists.
+فارسی
+English
+Station announcements are currently in Persian.
+About MetroMax
+MetroMax Admin
+Version 1.1.156
+PRO
+This version is valid until 4 March 2027
+In this version everyone has a Pro subscription.
+Check for updates
+Menu
+MetroMax Admin
+PRO
+Settings

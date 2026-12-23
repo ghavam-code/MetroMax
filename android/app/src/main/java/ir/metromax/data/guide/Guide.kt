@@ -33,6 +33,10 @@ data class Attraction(
     val a: String? = null,
     /** Source keys. */
     val src: String = "",
+    val nEn: String = "",
+    val dEn: String = "",
+    val hEn: String? = null,
+    val aEn: String? = null,
 ) {
     val stationId get() = s
     val name get() = n
@@ -41,7 +45,7 @@ data class Attraction(
 
 /** A service at a station (owner's workbook, Nov 2026): [k] = "wc" (toilet) or "bike" (bike parking), [t] where. */
 @Serializable
-data class Facility(val s: Int, val k: String, val t: String = "")
+data class Facility(val s: Int, val k: String, val t: String = "", val tEn: String = "")
 
 /** The services the guide can filter stations by. */
 enum class FacilityKind(val key: String) { WC("wc"), BIKE("bike") }

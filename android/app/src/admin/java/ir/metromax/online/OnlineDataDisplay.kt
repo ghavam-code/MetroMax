@@ -1,6 +1,6 @@
 package ir.metromax.online
 
-import ir.metromax.schedule.JalaliDate
+import ir.metromax.schedule.DateDisplay
 import ir.metromax.schedule.TehranClock
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.model.AppLanguage
@@ -40,7 +40,7 @@ object OnlineDataDisplay {
 
     /** Uses the timetable's Tehran zone, independent of the phone's timezone. */
     fun loadedAt(epochMillis: Long): String =
-        persianDigits(timeFormat.format(TehranClock.at(epochMillis)))
+        ir.metromax.util.format.uiDigits(timeFormat.format(TehranClock.at(epochMillis)))
 
     /** Bounds grid layout work on IO while retaining the full formatted value for selection. */
     fun preview(value: JsonElement, labels: OnlineCellLabels): OnlineCell {
@@ -66,15 +66,7 @@ object OnlineDataDisplay {
             return text
         }
         val tehran = timestamp.atZoneSameInstant(TehranClock.zone)
-        val date = JalaliDate.of(tehran.toLocalDate())
-        val formatted = String.format(
-            Locale.US,
-            "%04d/%02d/%02d %s",
-            date.year,
-            date.month,
-            date.day,
-            timeFormat.format(tehran)
-        )
-        return persianDigits(formatted)
+        val formatted = DateDisplay.dateTime(tehran.toLocalDate(), timeFormat.format(tehran), AppLocale.current)
+        return if (AppLocale.current == AppLanguage.PERSIAN) persianDigits(formatted) else formatted
     }
 }

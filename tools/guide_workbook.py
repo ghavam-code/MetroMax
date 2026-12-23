@@ -162,9 +162,26 @@ def run(path: str, write: bool) -> dict:
     DOUBTFUL.write_text("\n".join(lines_out) + "\n", encoding="utf-8")
 
     if write:
-        guide["places"] = [{**x, "c": recategorize(x)} for x in guide["places"] + added]
+        previous = {(p["s"], p["n"]): p for p in guide["places"]}
+        kept = []
+        for place in guide["places"] + added:
+            item = {**place, "c": recategorize(place)}
+            old = previous.get((item["s"], item["n"]))
+            if old:
+                for key in ("nEn", "dEn", "aEn", "hEn"):
+                    if old.get(key):
+                        item[key] = old[key]
+            kept.append(item)
+        guide["places"] = kept
         guide["sources"][SOURCE_KEY] = SOURCE
-        guide["facilities"] = [{k: f[k] for k in ("s", "k", "t")} for f in facilities]
+        old_fac = {(f["s"], f["k"], f.get("t", "")): f for f in guide.get("facilities", [])}
+        guide["facilities"] = []
+        for f in facilities:
+            row = {k: f[k] for k in ("s", "k", "t")}
+            prev = old_fac.get((row["s"], row["k"], row["t"]))
+            if prev and prev.get("tEn"):
+                row["tEn"] = prev["tEn"]
+            guide["facilities"].append(row)
         guide["version"] = guide.get("version", 1) + 1
         GUIDE.write_text(json.dumps(guide, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         with FACILITIES_CSV.open("w", encoding="utf-8", newline="") as f:

@@ -267,6 +267,39 @@ def city_seed(slug: str, st: dict, feats: list) -> dict[str, list[dict]]:
     return {"stations": stations, "lines": lines, "routes": routes, "route_stops": stops, "geo_tracks": tracks}
 
 
+def keep_english(slug: str, city: dict[str, list[dict]]) -> None:
+    """A re-import rewrites the city seed; keep any English names already filled in."""
+    folder = SEED / "cities" / slug
+    old_stations = {
+        int(r["id"]): r.get("name_en", "")
+        for r in (read(folder / "stations.csv") if (folder / "stations.csv").exists() else [])
+    }
+    old_routes = {
+        r["id"]: r.get("name_en", "")
+        for r in (read(folder / "routes.csv") if (folder / "routes.csv").exists() else [])
+    }
+    by_id = {int(s["id"]): s for s in city["stations"]}
+    for station in city["stations"]:
+        kept = (old_stations.get(int(station["id"])) or "").strip()
+        if kept:
+            station["name_en"] = kept
+    stops = {}
+    for stop in city["route_stops"]:
+        stops.setdefault(stop["route_id"], []).append(stop)
+    for route in city["routes"]:
+        kept = (old_routes.get(route["id"]) or "").strip()
+        if kept:
+            route["name_en"] = kept
+            continue
+        seq = sorted(stops.get(route["id"], []), key=lambda s: int(s["seq"]))
+        if not seq:
+            continue
+        terminus = by_id.get(int(seq[-1]["station_id"]))
+        en = (terminus or {}).get("name_en", "").strip()
+        if en:
+            route["name_en"] = f"towards {en}"
+
+
 FIELDS = {
     "stations": ["id", "name_fa", "name_en", "lat", "lon", "underground", "osm_ids"],
     "lines": ["id", "ref", "network", "name_fa", "name_en", "color"],
@@ -296,6 +329,7 @@ def run(stations_csv: str, lines_geojson: str, write_files: bool) -> None:
     print(f"  tracks: {len({(r['line_id'], r['station_a'], r['station_b']) for r in tracks})} hops")
     cities = {slug: city_seed(slug, st, feats) for slug in CITIES}
     for slug, c in cities.items():
+        keep_english(slug, c)
         print(f"{slug}: {len(c['stations'])} stations, {len(c['lines'])} lines, "
               f"{len({(r['line_id'], r['station_a'], r['station_b']) for r in c['geo_tracks']})} hops")
     if not write_files:

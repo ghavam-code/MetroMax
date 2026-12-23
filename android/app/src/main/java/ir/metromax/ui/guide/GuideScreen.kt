@@ -53,7 +53,9 @@ import ir.metromax.ui.theme.OnBoard
 import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.theme.lineColor
 import ir.metromax.util.format.persianDigits
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.shown
+import ir.metromax.model.SearchText
 
 /**
  * Station guide: what is worth seeing near each station (curated from published guides),
@@ -109,8 +111,16 @@ private fun GuideHome(
 
     // Resolve the query once, even when many attractions share one station.
     val q = query.trim()
-    val found = remember(network, q) {
-        if (q.isEmpty()) null else network.search(q, ir.metromax.data.settings.AppLocale.current).mapTo(HashSet()) { it.id }
+    val found = remember(network, data, q) {
+        if (q.isEmpty()) null else {
+            val ids = network.search(q, AppLocale.current).mapTo(HashSet()) { it.id }
+            val key = SearchText.normalize(q)
+            data.places.filter {
+                SearchText.normalize(it.n).contains(key) ||
+                    SearchText.normalize(it.nEn).contains(key)
+            }.forEach { ids += it.s }
+            ids
+        }
     }
     LazyColumn(
         contentPadding = PaddingValues(16.dp),

@@ -15,7 +15,15 @@ import kotlinx.serialization.json.Json
 
 /** [s] station id, [n] its name (checked by a test), [where] the surroundings, [story] their history. */
 @Serializable
-data class StationStory(val s: Int, val n: String, val where: String, val story: String = "")
+data class StationStory(
+    val s: Int,
+    val n: String,
+    val where: String,
+    val story: String = "",
+    val nEn: String = "",
+    val whereEn: String = "",
+    val storyEn: String = "",
+)
 
 @Serializable
 data class StoryBook(val source: GuideSource, val stories: List<StationStory>) {

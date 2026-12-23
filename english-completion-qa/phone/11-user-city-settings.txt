@@ -1,0 +1,16 @@
+Test the alarm screen
+Test the station-name voice
+Smartwatch
+Connect the watch to the phone. In the watch companion app, allow notifications and showing MetroMax notifications. For destination and transfer alerts, turn the alarm notification on in MetroMax.
+Sound, vibration and the stop button depend on the watch model and settings. If the quiz is on, stop the alarm from the phone. Clearing the notification does not stop the alarm sound.
+After tapping the button you have 10 seconds to lock the phone. Some watches stay silent while you use the phone.
+Send test notification
+Phone notification settings
+App lock
+Use device authentication
+Wallet, profile and the sections opened from them ask for the phone PIN, pattern or fingerprint. Turning this option off also asks for the lock.
+Metro network
+Menu
+MetroMax
+PRO
+Settings

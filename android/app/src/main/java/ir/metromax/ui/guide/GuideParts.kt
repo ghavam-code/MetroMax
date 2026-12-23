@@ -57,6 +57,11 @@ import ir.metromax.ui.components.withFont
 import ir.metromax.ui.theme.BoardInk
 import ir.metromax.ui.theme.MetroYellow
 import ir.metromax.data.settings.shown
+import ir.metromax.data.settings.shownAccess
+import ir.metromax.data.settings.shownDesc
+import ir.metromax.data.settings.shownHours
+import ir.metromax.data.settings.shownName
+import ir.metromax.data.settings.shownWhere
 
 @Composable
 internal fun CategoryTile(c: AttractionCategory, selected: Boolean, onClick: () -> Unit) {
@@ -130,7 +135,7 @@ internal fun StationRow(
                         }
                 }
                 if (places.isNotEmpty()) Text(
-                    places.joinToString(" • ") { it.name },
+                    places.joinToString(" • ") { it.shownName() },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -171,7 +176,7 @@ internal fun AttractionCard(
             ) { Image(painterResource(c.icon), null, Modifier.size(48.dp)) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(a.name, style = MaterialTheme.typography.titleMedium)
+                Text(a.shownName(), style = MaterialTheme.typography.titleMedium)
                 Text(
                     stringResource(c.label) + if (showStation) " • " + stringResource(
                         R.string.guide_station_of,
@@ -180,14 +185,15 @@ internal fun AttractionCard(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                if (a.d.isNotBlank()) {
+                val desc = a.shownDesc()
+                if (desc.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
-                    Text(a.d, style = MaterialTheme.typography.bodyMedium)
+                    Text(desc, style = MaterialTheme.typography.bodyMedium)
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    a.a?.let { InfoPill(Icons.AutoMirrored.Filled.DirectionsWalk, it) }
-                    a.h?.let { InfoPill(Icons.Default.Schedule, it) }
+                    a.shownAccess()?.let { InfoPill(Icons.AutoMirrored.Filled.DirectionsWalk, it) }
+                    a.shownHours()?.let { InfoPill(Icons.Default.Schedule, it) }
                 }
             }
         }
@@ -251,8 +257,9 @@ internal fun FacilityCard(facilities: List<Facility>) {
                                 stringResource(facilityLabel(k)),
                                 style = MaterialTheme.typography.titleSmall
                             )
-                            if (f.t.isNotBlank()) Text(
-                                f.t, style = MaterialTheme.typography.bodySmall,
+                            val where = f.shownWhere()
+                            if (where.isNotBlank()) Text(
+                                where, style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
