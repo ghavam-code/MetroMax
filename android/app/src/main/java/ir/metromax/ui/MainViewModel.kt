@@ -165,8 +165,10 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
             } finally {
                 languageGate.end()
                 // Keep the cover until the rebuilt activity has drawn the new language.
+                // Keep the requested language after an error so retry does not fall back
+                // to the language still stored in DataStore.
                 if (!switching) {
-                    _languageTarget.value = null
+                    if (!_languageError.value) _languageTarget.value = null
                     _languageSaving.value = false
                 }
             }

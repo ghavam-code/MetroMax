@@ -11,6 +11,7 @@ class LanguageApplyTest {
         assertFalse(LanguageApply.complete(ready().copy(mirrorMatches = false)))
         assertFalse(LanguageApply.complete(ready().copy(systemOverride = AppLanguage.PERSIAN)))
         assertFalse(LanguageApply.complete(ready().copy(pending = true)))
+        assertFalse(LanguageApply.complete(ready().copy(systemReadFailed = true)))
     }
 
     @Test

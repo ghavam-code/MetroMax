@@ -172,11 +172,12 @@ class MainActivity : ComponentActivity() {
                 }.collect { (ready, settings, saving) ->
                         if (!ready || !settings.languageConfirmed || saving) return@collect
                         val stored = AppLanguage.of(settings.language)
-                        val override = AppLocale.systemOverride(this@MainActivity)
+                        val read = AppLocale.systemOverrideRead(this@MainActivity)
                         // Unfinished in-app apply: do not adopt a stale system list as a Settings change.
                         if (settings.languageApplyPending) return@collect
+                        val override = if (read.failed) null else read.language
                         if (override != null &&
-                            LanguageApply.adoptSystemOverride(false, stored, override)
+                            LanguageApply.adoptSystemOverride(false, stored, override, read.failed)
                         ) {
                             vm.setLanguage(override) { recreate -> if (recreate) recreateForLanguage() }
                             return@collect

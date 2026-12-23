@@ -181,7 +181,9 @@ class SettingsRepository(private val context: Context) {
                 if (now.languageApplyPending && now.languageConfirmed) {
                     applyLanguageLocked(stored)
                 } else {
-                    val override = AppLocale.systemOverride(context)
+                    val read = AppLocale.systemOverrideRead(context)
+                    // A getter failure is not an empty list and must not adopt or crash start.
+                    val override = if (read.failed) null else read.language
                     val sync = LocaleSync.onStart(
                         LocaleSync.Input(
                             confirmed = now.languageConfirmed,
@@ -234,15 +236,18 @@ class SettingsRepository(private val context: Context) {
         LanguageApply.complete(applyState(settings, language))
 
     /** Snapshot used to decide whether a language choice is already fully applied. */
-    fun applyState(settings: AppSettings, language: AppLanguage = AppLanguage.of(settings.language)): LanguageApply.State =
-        LanguageApply.State(
+    fun applyState(settings: AppSettings, language: AppLanguage = AppLanguage.of(settings.language)): LanguageApply.State {
+        val read = AppLocale.systemOverrideRead(context)
+        return LanguageApply.State(
             stored = AppLanguage.of(settings.language),
             confirmed = settings.languageConfirmed,
             mirrorMatches = AppLocale.mirrorMatches(context, language, confirmed = settings.languageConfirmed),
-            systemOverride = AppLocale.systemOverride(context),
+            systemOverride = if (read.failed) null else read.language,
             checksSystemLocales = Build.VERSION.SDK_INT >= 33,
             pending = settings.languageApplyPending,
+            systemReadFailed = read.failed,
         )
+    }
 
     /** DataStore is already the source of truth; a failed mirror write is retried on the next start. */
     private suspend fun persistMirror(language: AppLanguage, confirmed: Boolean) {

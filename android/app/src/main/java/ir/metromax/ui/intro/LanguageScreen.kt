@@ -29,6 +29,7 @@ import ir.metromax.R
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.model.AppLanguage
 import ir.metromax.model.DeviceLanguage
+import ir.metromax.model.LanguageRetry
 import ir.metromax.ui.Logo
 import ir.metromax.ui.components.CenteredPage
 import ir.metromax.ui.components.ChoiceChip
@@ -42,6 +43,7 @@ import ir.metromax.ui.components.ChoiceChip
 internal fun LanguageScreen(
     saving: Boolean,
     error: Boolean,
+    retryLanguage: AppLanguage? = null,
     onConfirm: (AppLanguage) -> Unit,
 ) {
     val activity = LocalActivity.current
@@ -104,7 +106,7 @@ internal fun LanguageScreen(
                         Body(stringResource(R.string.language_save_error_en))
                     }
                     Button(
-                        onClick = { onConfirm(language) },
+                        onClick = { onConfirm(LanguageRetry.target(retryLanguage, language)) },
                         enabled = !saving,
                         modifier = Modifier.fillMaxWidth()
                     ) {

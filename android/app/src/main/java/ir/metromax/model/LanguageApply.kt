@@ -13,11 +13,13 @@ object LanguageApply {
         val systemOverride: AppLanguage?,
         val checksSystemLocales: Boolean,
         val pending: Boolean,
+        val systemReadFailed: Boolean = false,
     )
 
     fun complete(state: State): Boolean {
         if (!state.confirmed || state.pending || !state.mirrorMatches) return false
         if (!state.checksSystemLocales) return true
+        if (state.systemReadFailed) return false
         val override = state.systemOverride ?: return true
         return override == state.stored
     }
@@ -34,8 +36,9 @@ object LanguageApply {
         pending: Boolean,
         stored: AppLanguage,
         systemOverride: AppLanguage?,
+        systemReadFailed: Boolean = false,
     ): Boolean {
-        if (pending) return false
+        if (pending || systemReadFailed) return false
         return systemOverride != null && systemOverride != stored
     }
 

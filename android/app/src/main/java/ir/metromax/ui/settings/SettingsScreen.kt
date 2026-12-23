@@ -45,6 +45,7 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val languageSaving by vm.languageSaving.collectAsStateWithLifecycle()
     val languageError by vm.languageError.collectAsStateWithLifecycle()
+    val languageTarget by vm.languageTarget.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
     val tracking by vm.tracking.collectAsStateWithLifecycle()
     val reference by vm.reference.collectAsStateWithLifecycle()
@@ -112,6 +113,7 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
             saving = languageSaving,
             error = languageError,
             applyComplete = vm.languageFullyApplied(settings, AppLanguage.of(settings.language)),
+            retryLanguage = languageTarget,
         ) { language ->
             vm.setLanguage(language) { recreate ->
                 if (recreate) (activity as? MainActivity)?.recreateForLanguage()

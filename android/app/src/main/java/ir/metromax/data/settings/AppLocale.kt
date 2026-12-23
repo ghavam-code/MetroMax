@@ -9,7 +9,10 @@ import android.os.LocaleList
 import ir.metromax.R
 import ir.metromax.model.AppLanguage
 import ir.metromax.model.LocaleLaunch
+import ir.metromax.model.LocaleOverrideRead
+import ir.metromax.model.MirrorCommit
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 
 /**
  * Applies the confirmed app language. DataStore is the source of truth; this SharedPreferences
@@ -42,11 +45,18 @@ object AppLocale {
     var unknownCity: String = ""
         private set
 
+    /** Last language whose mirror [android.content.SharedPreferences.Editor.commit] returned true. */
+    @Volatile
+    private var committedLanguage: String? = null
+
+    @Volatile
+    private var committedConfirmed: Boolean? = null
+
     fun wrap(base: Context): Context {
         val language = LocaleLaunch.wrapLanguage(
             confirmed = confirmed(base),
             mirror = AppLanguage.of(prefs(base).getString(KEY_LANGUAGE, AppLanguage.Default.tag)),
-            systemOverride = systemOverride(base),
+            systemOverride = wrapOverride(base),
         )
         current = language
         val wrapped = configurationContext(base, language)
@@ -72,18 +82,19 @@ object AppLocale {
 
     /**
      * Writes the mirror used at the next process start. Does not recreate any activity.
+     * Memory values after a failed commit are not treated as a durable write.
      * Returns false when the disk write failed; [current] and the unknown-name strings stay as they were.
      */
     fun persist(context: Context, language: AppLanguage, confirmed: Boolean): Boolean {
         val prefs = prefs(context)
-        val same = prefs.getString(KEY_LANGUAGE, null) == language.tag &&
-            prefs.getBoolean(KEY_CONFIRMED, false) == confirmed
-        if (!same) {
+        if (MirrorCommit.needsWrite(language.tag, confirmed, committedLanguage, committedConfirmed)) {
             val written = prefs.edit()
                 .putString(KEY_LANGUAGE, language.tag)
                 .putBoolean(KEY_CONFIRMED, confirmed)
                 .commit()
             if (!written) return false
+            committedLanguage = language.tag
+            committedConfirmed = confirmed
         }
         if (confirmed) current = language
         loadUnknowns(configurationContext(context.applicationContext ?: context, if (confirmed) language else AppLanguage.Default))
@@ -97,28 +108,49 @@ object AppLocale {
      */
     fun applySystemLocales(context: Context, language: AppLanguage): Boolean {
         if (Build.VERSION.SDK_INT < 33) return true
-        val manager = context.getSystemService(LocaleManager::class.java) ?: return true
-        val wanted = LocaleList.forLanguageTags(language.tag)
-        val already = manager.applicationLocales.toLanguageTags() == wanted.toLanguageTags()
-        if (!already) {
-            manager.applicationLocales = wanted
-            if (manager.applicationLocales.toLanguageTags() != wanted.toLanguageTags()) {
-                throw LocaleManagerException()
+        try {
+            val manager = localeManager(context) ?: throw LocaleManagerException()
+            val wanted = LocaleList.forLanguageTags(language.tag)
+            val already = manager.applicationLocales.toLanguageTags() == wanted.toLanguageTags()
+            if (!already) {
+                manager.applicationLocales = wanted
+                if (manager.applicationLocales.toLanguageTags() != wanted.toLanguageTags()) {
+                    throw LocaleManagerException()
+                }
             }
+            return already
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: LocaleManagerException) {
+            throw e
+        } catch (e: Exception) {
+            throw LocaleManagerException(e)
         }
-        return already
     }
 
     /**
      * If the passenger changed the app language in Android settings, adopt that choice.
      * An empty system list means the override was cleared: keep the in-app confirmed language.
+     * A failed read is reported separately so it is not treated as that empty list.
      */
+    fun systemOverrideRead(context: Context): LocaleOverrideRead {
+        if (Build.VERSION.SDK_INT < 33) return LocaleOverrideRead.UNSUPPORTED
+        return try {
+            val manager = localeManager(context) ?: return LocaleOverrideRead.FAILED
+            val tags = manager.applicationLocales
+            if (tags.isEmpty) LocaleOverrideRead.EMPTY
+            else LocaleOverrideRead.of(AppLanguage.of(tags[0].language))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LocaleOverrideRead.FAILED
+        }
+    }
+
+    /** Language from a successful non-empty read, otherwise null. Prefer [systemOverrideRead] to see failures. */
     fun systemOverride(context: Context): AppLanguage? {
-        if (Build.VERSION.SDK_INT < 33) return null
-        val manager = context.getSystemService(LocaleManager::class.java) ?: return null
-        val tags = manager.applicationLocales
-        if (tags.isEmpty) return null
-        return AppLanguage.of(tags[0].language)
+        val read = systemOverrideRead(context)
+        return if (read.failed) null else read.language
     }
 
     /**
@@ -127,9 +159,15 @@ object AppLocale {
      */
     fun systemLanguageTag(context: Context): String {
         if (Build.VERSION.SDK_INT >= 33) {
-            val manager = context.getSystemService(LocaleManager::class.java)
-            val locales = manager?.systemLocales
-            if (locales != null && !locales.isEmpty) return locales[0].toLanguageTag()
+            try {
+                val manager = localeManager(context)
+                val locales = manager?.systemLocales
+                if (locales != null && !locales.isEmpty) return locales[0].toLanguageTag()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Fall through to the system resources locale; do not crash composition.
+            }
         }
         val configuration = Resources.getSystem().configuration
         return if (Build.VERSION.SDK_INT >= 24) configuration.locales[0].toLanguageTag()
@@ -141,8 +179,19 @@ object AppLocale {
 
     fun localized(context: Context): Context {
         val app = context.applicationContext ?: context
-        val language = LocaleLaunch.wrapLanguage(confirmed(app), read(app), systemOverride(app))
+        val language = LocaleLaunch.wrapLanguage(confirmed(app), read(app), wrapOverride(app))
         return configurationContext(app, language)
+    }
+
+    /** Failed reads fall back to the mirror so [wrap] cannot crash a cold start. */
+    private fun wrapOverride(context: Context): AppLanguage? {
+        val read = systemOverrideRead(context)
+        return if (read.failed) null else read.language
+    }
+
+    private fun localeManager(context: Context): LocaleManager? {
+        if (Build.VERSION.SDK_INT < 33) return null
+        return context.getSystemService(LocaleManager::class.java)
     }
 
     private fun configurationContext(base: Context, language: AppLanguage): Context {

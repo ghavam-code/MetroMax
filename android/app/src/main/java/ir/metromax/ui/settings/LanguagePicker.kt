@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import ir.metromax.R
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.model.AppLanguage
+import ir.metromax.model.LanguageRetry
 import ir.metromax.ui.components.ChoiceChip
 import ir.metromax.ui.components.SectionCard
 
@@ -28,6 +29,7 @@ internal fun LanguagePicker(
     saving: Boolean,
     error: Boolean,
     applyComplete: Boolean,
+    retryLanguage: AppLanguage? = null,
     onChoose: (AppLanguage) -> Unit,
 ) {
     SectionCard(stringResource(R.string.settings_language)) {
@@ -65,7 +67,7 @@ internal fun LanguagePicker(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Button(
-                onClick = { onChoose(current) },
+                onClick = { onChoose(LanguageRetry.target(retryLanguage, current)) },
                 enabled = !saving,
                 modifier = Modifier.fillMaxWidth()
             ) {
