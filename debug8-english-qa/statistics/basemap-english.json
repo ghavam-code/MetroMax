@@ -1,0 +1,207 @@
+{
+  "tehran": {
+    "places": 1061,
+    "english": 729,
+    "fallback_persian": 332,
+    "bytes_before": 2041999,
+    "bytes_after": 2046427,
+    "sample": [
+      {
+        "fa": "تهران",
+        "en": "Tehran"
+      },
+      {
+        "fa": "کرج",
+        "en": "Karaj"
+      },
+      {
+        "fa": "هشتگرد",
+        "en": "Hashtgerd"
+      },
+      {
+        "fa": "ری",
+        "en": "Rey"
+      },
+      {
+        "fa": "لواسان",
+        "en": "Lavasan"
+      },
+      {
+        "fa": "محله چهارباغ",
+        "en": "Chaharbagh"
+      },
+      {
+        "fa": "اندیشه فاز سه",
+        "en": "Andishe Phase 3"
+      },
+      {
+        "fa": "کهریزک",
+        "en": "Kahrizak"
+      }
+    ]
+  },
+  "mashhad": {
+    "places": 226,
+    "english": 202,
+    "fallback_persian": 24,
+    "bytes_before": 429274,
+    "bytes_after": 430890,
+    "sample": [
+      {
+        "fa": "مشهد",
+        "en": "Mashhad"
+      },
+      {
+        "fa": "طرق",
+        "en": "Toroq"
+      },
+      {
+        "fa": "نوغان",
+        "en": "Nowghan"
+      },
+      {
+        "fa": "شادکان",
+        "en": "Shadkan Community"
+      },
+      {
+        "fa": "سناباد",
+        "en": "Sanabad"
+      },
+      {
+        "fa": "کوثر",
+        "en": "Kosar"
+      },
+      {
+        "fa": "رده",
+        "en": "Radeh"
+      },
+      {
+        "fa": "کوی طلاب",
+        "en": "Tollab"
+      }
+    ]
+  },
+  "isfahan": {
+    "places": 300,
+    "english": 209,
+    "fallback_persian": 91,
+    "bytes_before": 681950,
+    "bytes_after": 683668,
+    "sample": [
+      {
+        "fa": "اصفهان",
+        "en": "Isfahan"
+      },
+      {
+        "fa": "ابریشم",
+        "en": "Abrisham"
+      },
+      {
+        "fa": "منطقه ۱۵",
+        "en": "District 15"
+      },
+      {
+        "fa": "احمدآباد",
+        "en": "Ahmad Abad"
+      },
+      {
+        "fa": "سپاهان شهر",
+        "en": "Sepahan Shahr"
+      },
+      {
+        "fa": "کوی سپاهان",
+        "en": "Koy-e Sepahan"
+      },
+      {
+        "fa": "جی شیر",
+        "en": "Jishir"
+      },
+      {
+        "fa": "سنجوان مره",
+        "en": "Sanjovan Mareh"
+      }
+    ]
+  },
+  "shiraz": {
+    "places": 291,
+    "english": 134,
+    "fallback_persian": 157,
+    "bytes_before": 375241,
+    "bytes_after": 376515,
+    "sample": [
+      {
+        "fa": "شیراز",
+        "en": "Shiraz"
+      },
+      {
+        "fa": "دکتر حسابی - حسین آباد",
+        "en": "Dr. Hesabi - Hosein Abad"
+      },
+      {
+        "fa": "میدان دانشجو - میدان عَلَم",
+        "en": "Daneshjoo Square"
+      },
+      {
+        "fa": "میدان بوستان",
+        "en": "Bustan Square"
+      },
+      {
+        "fa": "چهارراه زرگری",
+        "en": "zargari Junction"
+      },
+      {
+        "fa": "چهارراه اصلاح نژاد",
+        "en": "Eslahnejad Cross"
+      },
+      {
+        "fa": "دروازه کازرون",
+        "en": "Darvazeye Kazeroun"
+      },
+      {
+        "fa": "شهرک گلدشت حافظ",
+        "en": "Shahrak Hafez"
+      }
+    ]
+  },
+  "tabriz": {
+    "places": 197,
+    "english": 161,
+    "fallback_persian": 36,
+    "bytes_before": 238934,
+    "bytes_after": 240380,
+    "sample": [
+      {
+        "fa": "تبریز",
+        "en": "Tabriz"
+      },
+      {
+        "fa": "سردرود",
+        "en": "Sardrud"
+      },
+      {
+        "fa": "فتح آباد",
+        "en": "Fathabad"
+      },
+      {
+        "fa": "کرکج",
+        "en": "Karkaj"
+      },
+      {
+        "fa": "رشدیه",
+        "en": "Roshdiyeh"
+      },
+      {
+        "fa": "ولی امر",
+        "en": "Vali ye Amr"
+      },
+      {
+        "fa": "قراملک",
+        "en": "Qara Malek"
+      },
+      {
+        "fa": "مرزداران",
+        "en": "Marzdaran"
+      }
+    ]
+  }
+}

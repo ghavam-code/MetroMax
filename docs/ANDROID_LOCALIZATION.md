@@ -26,7 +26,7 @@
 
 ## آنچه فارسی می‌ماند
 
-اطلاعیه‌های سرور، و نام ایستگاه‌هایی که `nameEn` ندارند. راهنمای ایستگاه فیلدهای اختیاری انگلیسی دارد (`nEn`/`dEn`/`aEn`/`hEn` و برای خدمت `tEn`)؛ اگر خالی باشند فارسی نشان داده می‌شود. نام انگلیسی جعلی در دادهٔ مرجع گذاشته نمی‌شود. برچسب محله‌های نقشهٔ پایه در این مرحله فارسی می‌ماند.
+اطلاعیه‌های سرور، و نام ایستگاه‌هایی که `nameEn` ندارند. راهنمای ایستگاه فیلدهای اختیاری انگلیسی دارد (`nEn`/`dEn`/`aEn`/`hEn` و برای خدمت `tEn`)؛ اگر خالی باشند فارسی نشان داده می‌شود. نام انگلیسی جعلی در دادهٔ مرجع گذاشته نمی‌شود. برچسب محله‌های نقشه در همان فایل فشرده است: فارسی از `name` و انگلیسی از `name:en` او‌اس‌ام؛ اگر انگلیسی نباشد فارسی نشان داده می‌شود. هندسهٔ جاده تکرار نمی‌شود.
 
 ## زبان بعدی
 
@@ -40,8 +40,10 @@ python tools/check_localization.py
 python tools/test_check_localization.py
 python tools/check_english_data.py
 python tools/test_check_english_data.py
+python tools/check_station_export.py
+python tools/test_check_station_export.py
 ```
 
 ابزار کلید گم/اضافه/تکراری، متن خالی، نوع منبع، جای‌نگهدار، درصد بدون فرار، جمع، ارجاع منبع، `translatable=false` و فارسی باقی‌مانده در `values-en` را می‌بیند (جز برچسب‌های دوزبانهٔ صفحهٔ زبان).
 
-آزمون JVM: `LocalizationConsistencyTest` به‌همراه `AppLanguageTest`، `DeviceLanguageTest`، `LanguageMigrationTest`، `LocaleSyncTest`، `LocaleLaunchTest`، `LanguageSaveGateTest`، `LanguageApplyTest`، `LanguageRetryTest`، `MirrorCommitTest`، `LocaleOverrideReadTest`، `SessionStartTest`، `DisplayNamesTest`، `PlaceNamesTest`، `SearchTextTest`، `DateDisplayTest` و `GuideEnglishTest`.
+آزمون JVM: `LocalizationConsistencyTest` به‌همراه `AppLanguageTest`، `DeviceLanguageTest`، `LanguageMigrationTest`، `LocaleSyncTest`، `LocaleLaunchTest`، `LanguageSaveGateTest`، `LanguageApplyTest`، `LanguageRetryTest`، `MirrorCommitTest`، `LocaleOverrideReadTest`، `SessionStartTest`، `DisplayNamesTest`، `PlaceNamesTest`، `SearchTextTest`، `DateDisplayTest`، `GuideEnglishTest` و `MapPlaceTest`.

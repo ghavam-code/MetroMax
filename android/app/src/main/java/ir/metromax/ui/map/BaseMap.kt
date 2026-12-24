@@ -24,8 +24,12 @@ import java.io.IOException
 import java.util.zip.InflaterInputStream
 import kotlin.math.floor
 
-/** A place name on the city map (a district, a town); [kind] 0 = city ... 4 = quarter. */
-class MapPlace(val kind: Int, val x: Float, val y: Float, val name: String)
+/** A place name on the city map (a district, a town); [kind] 0 = city ... 4 = quarter.
+ * [nameEn] is empty when OSM had no Latin label; English then falls back to [name]. */
+class MapPlace(val kind: Int, val x: Float, val y: Float, val name: String, val nameEn: String = "") {
+    fun shown(english: Boolean): String =
+        if (english && nameEn.isNotBlank()) nameEn else name
+}
 
 /**
  * The map under the metro: the city's roads in four layers (main roads first, then ever smaller
@@ -158,6 +162,18 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
 
         private fun readIntLE(inp: DataInputStream): Int = Integer.reverseBytes(inp.readInt())
 
+        /** Optional English labels after the Persian places. Older MBM1 files end here. */
+        private fun readEnglish(inp: DataInputStream, placeCount: Int): List<String> = try {
+            val count = readIntLE(inp)
+            if (count != placeCount) List(placeCount) { "" }
+            else List(count) {
+                val len = inp.readUnsignedByte()
+                ByteArray(len).also { inp.readFully(it) }.toString(Charsets.UTF_8)
+            }
+        } catch (_: IOException) {
+            List(placeCount) { "" }
+        }
+
         private fun read(inp: DataInputStream, placesOnly: Boolean): BaseMap {
             val magic = ByteArray(4).also { inp.readFully(it) }
             check(String(magic) == "MBM1") { "not a map file" }
@@ -198,13 +214,17 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
                 Layer(cells.mapValues { it.value.toArray() })
             }
             val placeCount = readIntLE(inp)
-            val places = List(placeCount) {
+            val packed = List(placeCount) {
                 val kind = inp.readUnsignedByte()
                 val x = readIntLE(inp)
                 val y = readIntLE(inp)
                 val len = inp.readUnsignedByte()
                 val name = ByteArray(len).also { inp.readFully(it) }.toString(Charsets.UTF_8)
                 MapPlace(kind, x.toFloat(), y.toFloat(), name)
+            }
+            val english = readEnglish(inp, placeCount)
+            val places = packed.mapIndexed { i, place ->
+                MapPlace(place.kind, place.x, place.y, place.name, english[i])
             }
             return BaseMap(layers, places)
         }

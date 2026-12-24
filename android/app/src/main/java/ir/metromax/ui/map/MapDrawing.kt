@@ -25,7 +25,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.engine.Estimate
+import ir.metromax.model.AppLanguage
 import ir.metromax.model.MetroNetwork
 import ir.metromax.schedule.TrainMatch
 import ir.metromax.schedule.TrainPosition
@@ -274,12 +276,13 @@ private fun DrawScope.drawCityBase(f: MapFrame) = with(f) {
         }
         val taken = mutableListOf<Rect>()
         var drawn = 0
+        val english = AppLocale.current == AppLanguage.ENGLISH
         for (place in baseMap.places) {
             if (drawn >= 40) break
             if (scale < PLACE_MIN_SCALE[place.kind.coerceIn(0, 4)]) continue
             val c = toScreen(Offset(place.x, place.y))
             if (c.x < 0 || c.y < 0 || c.x > size.width || c.y > size.height) continue
-            val layout = textMeasurer.measure(place.name, placeStyle)
+            val layout = textMeasurer.measure(place.shown(english), placeStyle)
             val box = Rect(
                 c.x - layout.size.width / 2f, c.y - layout.size.height / 2f,
                 c.x + layout.size.width / 2f, c.y + layout.size.height / 2f

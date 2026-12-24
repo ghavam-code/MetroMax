@@ -1,0 +1,497 @@
+station_id,city,network_type,name_fa,name_en,lat,lon
+1,tehran,metro,شهید قاسم سلیمانی,Hashtgerd (Shahid Qasem Soleimani),35.958830,50.719202
+2,tehran,metro,شهید فخری زاده,Mamut (Shahid Fakhrizadeh),35.917524,50.791506
+3,tehran,metro,گلشهر,Golshahr,35.824827,50.932762
+4,tehran,metro,محمد شهر,Mohammad Shahr,35.802254,50.964763
+5,tehran,metro,کرج (شهید سلطانی),Karaj,35.786659,51.002517
+6,tehran,metro,اتمسفر,Atmosfer,35.767405,51.045790
+7,tehran,metro,گرمدره,Garmdarreh,35.751696,51.081677
+8,tehran,metro,وردآورد,Vardavard,35.744126,51.150740
+9,tehran,metro,ایران خودرو,Iran Khodro,35.725178,51.196511
+10,tehran,metro,چیتگر,Chitgar,35.716880,51.243844
+11,tehran,metro,ورزشگاه آزادی,Varzeshgah-e Azadi,35.716491,51.281510
+12,tehran,metro,ارم سبز,Eram-e Sabz,35.717940,51.301863
+13,tehran,metro,صادقیه,Sadeghiyeh,35.717615,51.330941
+14,tehran,metro,علامه جعفری,Allameh Ja'fari,35.730860,51.306878
+15,tehran,metro,شهرک اکباتان,Sharak-e Ekbatan,35.706912,51.307365
+16,tehran,metro,بیمه,Bimeh,35.699343,51.320031
+17,tehran,metro,میدان آزادی,Meydan-e Azadi,35.699730,51.332637
+18,tehran,metro,استاد معین,Ostad Moein,35.699898,51.344971
+19,tehran,metro,دکتر حبیب اله,Doctor Habib-o-llah,35.700098,51.355828
+20,tehran,metro,شادمان,Shademan,35.700353,51.364728
+21,tehran,metro,توحید,Towhid,35.700657,51.378024
+22,tehran,metro,میدان انقلاب اسلامی,Meydan-e Enghelab-e Eslami,35.700940,51.391177
+23,tehran,metro,تئاترشهر,Teatr-e Shahr,35.701224,51.405151
+24,tehran,metro,فردوسی,Ferdowsi,35.701515,51.419479
+25,tehran,metro,دروازه دولت,Darvazeh Dowlat,35.701670,51.426050
+26,tehran,metro,دروازه شمیران,Darvazeh Shemiran,35.698933,51.437476
+27,tehran,metro,میدان شهدا,Meydan-e Shohada,35.690503,51.447413
+28,tehran,metro,ابن سینا,Ebne Sina,35.690162,51.457277
+29,tehran,metro,پیروزی,Piroozi,35.691072,51.467599
+30,tehran,metro,نبرد,Nabard,35.691857,51.477513
+31,tehran,metro,نیرو هوایی,Niru-ye-Havaei,35.692544,51.488287
+32,tehran,metro,شهید کلاهدوز,Shahid Kolahdooz,35.698385,51.500073
+33,tehran,metro,طرشت,Tarasht,35.716141,51.343526
+34,tehran,metro,دانشگاه شریف,Sharif University,35.705710,51.354128
+35,tehran,metro,شهید نواب صفوی,Shahid Navvab-e Safavi,35.695034,51.378394
+36,tehran,metro,میدان حر,Meydan-e Hor,35.690829,51.388497
+37,tehran,metro,دانشگاه امام علی ع,Daneshgah-e Imam Ali,35.687390,51.399134
+38,tehran,metro,حسن آباد,Hassan Abad,35.686096,51.410148
+39,tehran,metro,امام خمینی,Imam Khomeini,35.685848,51.420500
+40,tehran,metro,ملت,Mellat,35.688350,51.426718
+41,tehran,metro,بهارستان,Baharestan,35.691920,51.433127
+42,tehran,metro,امام حسین,Emam Hossein,35.702612,51.445819
+43,tehran,metro,شهید مدنی,Shahid Madani,35.709414,51.453329
+44,tehran,metro,سبلان,Sabalan,35.718730,51.464598
+45,tehran,metro,فدک,Fadak,35.726972,51.476156
+46,tehran,metro,جانبازان,Janbazan,35.733541,51.484613
+47,tehran,metro,سرسبز,Sarsabz,35.735642,51.495394
+48,tehran,metro,دانشگاه علم و صنعت,Daneshgah-e Elm-o San'at,35.734228,51.505569
+49,tehran,metro,شهید باقری,Shahid Bagheri,35.732874,51.516610
+50,tehran,metro,تهرانپارس,Tehranpars,35.730816,51.532389
+51,tehran,metro,فرهنگسرا,Farhangsara,35.730614,51.546607
+52,tehran,metro,تجریش,Tajrish,35.804677,51.433457
+53,tehran,metro,قیطریه,Gheytariyeh,35.793097,51.434807
+54,tehran,metro,شهید صدر,Shahid Sadr,35.785194,51.436032
+55,tehran,metro,قلهک,Gholhak,35.772917,51.438045
+56,tehran,metro,دکتر شریعتی,Doctor Shari'ati,35.763171,51.444153
+57,tehran,metro,میرداماد,Mirdamad,35.759765,51.433736
+58,tehran,metro,شهید حقانی,Shahid Haghani,35.756428,51.425996
+59,tehran,metro,شهید همت,Shahid Hemmat,35.747801,51.426392
+60,tehran,metro,مصلی امام خمینی (ره),Mosalla-ye Emam Khomeini,35.739675,51.426796
+61,tehran,metro,شهید بهشتی,Shahid Beheshti,35.730371,51.427163
+62,tehran,metro,شهید مفتح,Shahid Mofatteh,35.724024,51.427821
+63,tehran,metro,شهدای هفتم تیر,Shohada-ye Haftom-e Tir,35.715183,51.426001
+64,tehran,metro,طالقانی,Ayatollah Taleghani,35.707350,51.425674
+65,tehran,metro,سعدی,Sa'di,35.693842,51.424644
+66,tehran,metro,پانزده خرداد,Panzdah-e Khordad,35.678040,51.417243
+67,tehran,metro,خیام,Khayyam,35.673359,51.416573
+68,tehran,metro,میدان محمدیه,Meydan-e Mohammadiyeh,35.667664,51.415741
+69,tehran,metro,شوش,Shoush,35.657112,51.414475
+70,tehran,metro,پایانه جنوب,Payaneh Jonoub,35.651059,51.416300
+71,tehran,metro,شهید بخارایی,Shahid Bokharaei,35.640732,51.414749
+72,tehran,metro,علی آباد,Ali Abad,35.629507,51.415700
+73,tehran,metro,جوانمرد قصاب,Javanmard-e Ghassab,35.610143,51.419439
+74,tehran,metro,شهر ری,Shahr-e Rey,35.594985,51.422302
+75,tehran,metro,پالایشگاه,Palayeshgah,35.559842,51.399315
+76,tehran,metro,شاهد باقرشهر,Shahed-Bagher Shahr,35.547403,51.382602
+77,tehran,metro,حرم مطهر,Haram-e Motahar-e Imam Khomeini,35.545033,51.372977
+78,tehran,metro,کهریزک,Kahrizak,35.521570,51.368987
+79,tehran,metro,قائم,Ghaem,35.799007,51.521300
+80,tehran,metro,شهید محلاتی,Shahid Mahallati,35.797773,51.508161
+81,tehran,metro,اقدسیه,Aghdasiyeh,35.800632,51.484223
+82,tehran,metro,نوبنیاد,Nobonyad,35.790620,51.479612
+83,tehran,metro,حسین آباد,Hossein Abad,35.779164,51.478302
+84,tehran,metro,میدان هروی,Heravi Square,35.771789,51.473161
+85,tehran,metro,شهید زین الدین,Shahid Zeyn-e-ddin,35.759874,51.465554
+86,tehran,metro,خواجه عبدالله انصاری,Khajeh Abdollah-e Ansari,35.743402,51.462200
+87,tehran,metro,شهید صیاد شیرازی,Shahid Sayyad-e Shirazi,35.734439,51.458284
+88,tehran,metro,شهید قدوسی,Shahid Ghoddoosi,35.731319,51.445250
+89,tehran,metro,سهروردی,Sohrevardi,35.731131,51.436767
+90,tehran,metro,میرزای شیرازی,Mirza-ye Shirazi,35.728076,51.416967
+91,tehran,metro,میدان جهاد,Meydan-e Jahad,35.720918,51.408657
+92,tehran,metro,میدان حضرت ولیعصر,Hazrat Vali-e Asr Square,35.711606,51.406933
+93,tehran,metro,منیریه,Moniriyeh,35.681024,51.401573
+94,tehran,metro,مهدیه,Mahdiyeh,35.667098,51.399322
+95,tehran,metro,راه آهن,Rah Ahan,35.659220,51.397810
+96,tehran,metro,جوادیه,Javadiyeh,35.659327,51.387804
+97,tehran,metro,زمزم,Zamzam,35.652693,51.373590
+98,tehran,metro,شهرک شریعتی,Shahrak-e Shariati,35.644219,51.368437
+99,tehran,metro,عبدل آباد,Abdol Abad,35.638261,51.359817
+100,tehran,metro,نعمت آباد,Ne'mat Abad,35.633283,51.346793
+101,tehran,metro,آزادگان,Azadegan,35.627843,51.336143
+102,tehran,metro,آرمان علی وردی,Arman Aliverdi,35.770437,51.279177
+103,tehran,metro,شهدای کن,Shohada-ye Kan,35.763116,51.284153
+104,tehran,metro,شهران,Shahran,35.753295,51.287789
+105,tehran,metro,شهر زیبا,Shahr-e Ziba,35.745398,51.295166
+106,tehran,metro,آیت الله کاشانی,Ayatollah Kashani,35.740443,51.302966
+107,tehran,metro,شهید ستاری,Shahid Sattari,35.737305,51.319947
+108,tehran,metro,اشرفی اصفهانی,Ashrafi Esfahani,35.736114,51.331504
+109,tehran,metro,یادگار امام,Yadegar-e Emam,35.734746,51.346037
+110,tehran,metro,مرزداران,Marzdaran,35.734419,51.359468
+111,tehran,metro,شهرک آزمایش,Shahrak Azmayesh,35.731711,51.371409
+112,tehran,metro,دانشگاه تربیت مدرس,Tarbiat Modares University,35.724741,51.381239
+113,tehran,metro,کارگر,Kargar,35.715354,51.389515
+114,tehran,metro,بوستان لاله,Laleh Park,35.708300,51.395178
+115,tehran,metro,مریم مقدس,Maryam-e Moghaddas,35.715194,51.414438
+116,tehran,metro,بهار شیراز,Bahar Shiraz,35.715472,51.439345
+117,tehran,metro,متروی سرباز وطن,Sarbaz-e Vatan,35.709057,51.442937
+118,tehran,metro,امیر کبیر,Amir Kabir,35.682562,51.446868
+119,tehran,metro,میدان خراسان,Meydan-e Khorasan,35.665394,51.445612
+120,tehran,metro,شهید رضایی,Shahid Rezaei,35.652409,51.444624
+121,tehran,metro,بعثت,Be'sat,35.644688,51.444568
+122,tehran,metro,کیانشهر,Kiyan Shahr,35.632701,51.448542
+123,tehran,metro,شهدای دولت آباد,Shohadaye Dowlat Abad,35.618692,51.464240
+124,tehran,metro,شهر آفتاب,Shahr-e Aftab,35.540395,51.348453
+125,tehran,metro,فرودگاه امام خمینی,Imam Khomeini Airport,35.407704,51.154726
+126,tehran,metro,شهر پرند,Shahr-e Parand,35.463554,50.976198
+127,tehran,metro,میدان کتاب,Ketab Square,35.777327,51.355631
+128,tehran,metro,شهید دادمان,Shahid Dadman,35.766672,51.367006
+129,tehran,metro,میدان صنعت,San'at Square,35.754768,51.367481
+130,tehran,metro,برج میلاد تهران,Borj-e Milad-e Tehran,35.747516,51.379212
+131,tehran,metro,بوستان گفتگو,Goftegou Park,35.732876,51.383596
+132,tehran,metro,مدافعان سلامت,Modafean-e Salamat,35.705868,51.377672
+133,tehran,metro,رودکی,Roudaki,35.687764,51.379137
+134,tehran,metro,کمیل,Komeyl,35.681612,51.379659
+135,tehran,metro,بریانک,Beryanak,35.673170,51.380828
+136,tehran,metro,هلال احمر,Helal Ahmar,35.667814,51.387352
+137,tehran,metro,مولوی,Molavi,35.669259,51.428808
+138,tehran,metro,میدان قیام,Ghiyam Square,35.669732,51.436475
+139,tehran,metro,شهدای هفده شهریور,Shohada-ye Hefdah-e Shahrivar,35.668576,51.445672
+140,tehran,metro,چهل تن دولاب,Chehel Tan Dowlab,35.667913,51.462424
+141,tehran,metro,آهنگ,Ahang,35.669215,51.472199
+142,tehran,metro,بسیج,Basij,35.666638,51.490696
+143,tehran,metro,ورزشگاه تختی,Varzeshgah-e Takhti,35.664695,51.510405
+144,tehran,metro,فرودگاه مهرآباد ترمینال‌های ۱ و ۲,Mehrabad Airport Terminals 1 & 2,35.691961,51.322854
+145,tehran,metro,فرودگاه مهرآباد ترمینال‌های ۴ و ۶,Mehrabad Airport Terminals 4 & 6,35.688174,51.331591
+204,karaj,metro,چهل و پنج متری گلشهر,Chehel-o-Panj Metri Golshahr,35.836781,50.942989
+205,karaj,metro,میانجاده,Mianjaddeh,35.8344461,50.9504114
+206,karaj,metro,دهقان‌ویلا,Dehghan Villa,35.8316551,50.9594426
+207,karaj,metro,رجایی‌شهر,Rajaei Shahr,35.828841,50.968536
+208,karaj,metro,طالقانی,Taleghani,35.822142,50.988329
+209,karaj,metro,چهارراه مصباح,Mesbah Crossroads,35.8022364,50.9911683
+210,karaj,metro,میدان امام حسین,Imam Hossein Square,35.7975009,51.001571
+1001,mashhad,metro,فرودگاه,Hasheminejad Airport,36.228250,59.640581
+1002,mashhad,metro,بوستان ریحانه,Bustan-e Reyhaneh,36.243431,59.623420
+1003,mashhad,metro,غدیر,Ghadir,36.256236,59.619509
+1004,mashhad,metro,پروین اعتصامی,Parvin Etesami,36.261894,59.615062
+1005,mashhad,metro,هفده شهریور,Hefdah-e Shahrivar,36.267743,59.609259
+1006,mashhad,metro,بسیج,Basij,36.273842,59.603261
+1007,mashhad,metro,امام خمینی,Imam Khomeini,36.281378,59.595699
+1008,mashhad,metro,شریعتی,Shariati,36.291124,59.586039
+1009,mashhad,metro,قائم,Ghaem,36.294430,59.578430
+1010,mashhad,metro,طالقانی,Taleghani,36.297269,59.572891
+1011,mashhad,metro,فلسطین,Felestin,36.300107,59.563628
+1012,mashhad,metro,خیام,Khayyam,36.307147,59.552659
+1013,mashhad,metro,آزادی,Azadi,36.312895,59.544026
+1014,mashhad,metro,پارک ملت,Mellat Park,36.317272,59.534034
+1015,mashhad,metro,کوثر,Kowsar,36.320006,59.525245
+1016,mashhad,metro,سید رضی,Seyyed Razi,36.322744,59.516399
+1017,mashhad,metro,دانش آموز,Danesh Amuz,36.325162,59.508510
+1018,mashhad,metro,هفت تیر,Haft-e Tir,36.327627,59.500710
+1019,mashhad,metro,صدف,Sadaf,36.330157,59.492617
+1020,mashhad,metro,صیاد شیرازی,Sayyad Shirazi,36.332598,59.484775
+1021,mashhad,metro,اقبال لاهوری,Iqbal Lahouri,36.335999,59.473991
+1022,mashhad,metro,نمایشگاه,Namayeshgah,36.339565,59.462499
+1023,mashhad,metro,کوهستان پارک,Kuhestan Park,36.342982,59.451745
+1024,mashhad,metro,وکیل آباد,Vakilabad,36.344929,59.442463
+1025,mashhad,metro,فکوری,Shahid Fakouri,36.283772,59.542449
+1026,mashhad,metro,شهید کاوه,Shahid Kaveh,36.284561,59.550059
+1027,mashhad,metro,کوهسنگی,Kuhsangi,36.283734,59.563967
+1028,mashhad,metro,الندشت,Alandasht,36.287523,59.575739
+1029,mashhad,metro,سعدی,Saadi,36.295348,59.598223
+1030,mashhad,metro,شهدا,Shohada,36.298251,59.606562
+1031,mashhad,metro,راه آهن,Rah Ahan,36.303424,59.622918
+1032,mashhad,metro,مفتح,Shahid Mofatteh,36.301820,59.637845
+1033,mashhad,metro,نبوت,Nabovat,36.306015,59.644652
+1034,mashhad,metro,فجر,Fajr,36.312826,59.655398
+1035,mashhad,metro,ولایت,Velayat,36.317053,59.662209
+1036,mashhad,metro,طبرسی,Tabarsi,36.325093,59.675242
+1037,mashhad,metro,باب الجواد,Bab ol-Javad,36.285216,59.611193
+1038,mashhad,metro,پایانه مسافربری امام رضا,Imam Reza Passenger Terminal,36.260135,59.593349
+2001,isfahan,metro,دفاع مقدس,Defa-e Moqaddas,32.588626,51.669472
+2002,isfahan,metro,کوی امام,Kuy-e Imam,32.597893,51.668772
+2003,isfahan,metro,کارگر,Kargar,32.605236,51.664308
+2004,isfahan,metro,دانشگاه,Daneshgah,32.615549,51.663566
+2005,isfahan,metro,آزادی,Azadi,32.622575,51.664591
+2006,isfahan,metro,شریعتی,Shariati,32.628115,51.665343
+2007,isfahan,metro,سی و سه پل,Si-o-se Pol,32.640545,51.666985
+2008,isfahan,metro,انقلاب,Enqelab,32.648743,51.668079
+2009,isfahan,metro,امام حسین,Imam Hossein,32.658313,51.669349
+2010,isfahan,metro,تختی,Takhti,32.664194,51.670268
+2011,isfahan,metro,شهدا,Shohada,32.672240,51.671175
+2012,isfahan,metro,شهید باهنر,Shahid Bahonar,32.679457,51.672165
+2013,isfahan,metro,چمران,Shahid Chamran,32.687367,51.673239
+2014,isfahan,metro,پایانه کاوه,Kaveh Terminal,32.699985,51.670273
+2015,isfahan,metro,جابر,Jaber,32.708301,51.665726
+2016,isfahan,metro,شهید علیخانی,Shahid Alikhani,32.714804,51.659008
+2017,isfahan,metro,مفتح,Shahid Mofatteh,32.716261,51.645270
+2018,isfahan,metro,مترو گلستان,Golestan Metro,32.715486,51.631574
+2019,isfahan,metro,بهارستان,Baharestan,32.714962,51.621430
+2020,isfahan,metro,قدس,Qods,32.714892,51.603197
+3001,shiraz,metro,شهید دستغیب,Shahid Dastgheib,29.551758,52.599192
+3002,shiraz,metro,شهید دوران,Shahid Doran,29.558692,52.594567
+3003,shiraz,metro,فرصت شیرازی,Forsat-e Shirazi,29.564930,52.590409
+3004,shiraz,metro,جانبازان,Janbazan,29.572320,52.585306
+3005,shiraz,metro,غدیر,Ghadir,29.580669,52.579175
+3006,shiraz,metro,رازی,Razi,29.587456,52.574205
+3007,shiraz,metro,فضیلت,Fazilat,29.596127,52.567856
+3008,shiraz,metro,کاوه,Kaveh,29.602896,52.562878
+3009,shiraz,metro,ولیعصر,Valiasr,29.608229,52.558494
+3010,shiraz,metro,وکیل الرعایا,Vakil or-Roaya,29.612524,52.551590
+3011,shiraz,metro,زندیه,Zandiyeh,29.618973,52.540486
+3012,shiraz,metro,امام حسین,Imam Hossein,29.624099,52.531934
+3013,shiraz,metro,نمازی,Namazi,29.631391,52.519732
+3014,shiraz,metro,شهید آوینی,Shahid Avini,29.631457,52.511737
+3015,shiraz,metro,شهید مطهری,Shahid Motahari,29.637447,52.502780
+3016,shiraz,metro,قصردشت,Qasrodasht,29.654433,52.485578
+3017,shiraz,metro,شاهد,Shahed,29.666250,52.486433
+3018,shiraz,metro,میرزای شیرازی,Mirza-ye Shirazi,29.686602,52.473756
+3019,shiraz,metro,دکتر شریعتی,Doctor Shariati,29.682858,52.465308
+3020,shiraz,metro,احسان,Ehsan,29.678131,52.453960
+3021,shiraz,metro,امیرکبیر,Amir Kabir,29.603804,52.515681
+3022,shiraz,metro,رحمت,Rahmat,29.595714,52.509842
+3023,shiraz,metro,دولت,Dowlat,29.589165,52.508377
+3024,shiraz,metro,عدالت,Edalat,29.580670,52.506360
+3025,shiraz,metro,قهرمانان,Ghahramanan,29.570202,52.496500
+4001,tabriz,metro,ائل گؤلی,El Goli,38.020093,46.363656
+4002,tabriz,metro,سهند,Sahand,38.029986,46.360776
+4003,tabriz,metro,گلشهر,Golshahr,38.040119,46.355570
+4004,tabriz,metro,خیام,Khayyam,38.047033,46.351994
+4005,tabriz,metro,۲۹ بهمن,29 Bahman,38.054266,46.346969
+4006,tabriz,metro,استاد شهریار,Ostad Shahriar,38.060617,46.340965
+4007,tabriz,metro,دانشگاه,Daneshgah,38.064391,46.330147
+4008,tabriz,metro,آبرسان,Abresan,38.067171,46.320388
+4009,tabriz,metro,میدان قطب,Qotb Square,38.069419,46.312829
+4010,tabriz,metro,شهید بهشتی,Shahid Beheshti,38.071796,46.304785
+4011,tabriz,metro,میدان ساعت,Saat Square,38.074059,46.296931
+4012,tabriz,metro,میدان کهن,Kohan Square,38.076476,46.289085
+4013,tabriz,metro,گارزان,Garzan,38.067610,46.271388
+4014,tabriz,metro,لاله,Laleh,38.063264,46.261647
+4015,tabriz,metro,میدان امام حسین,Imam Hossein Square,38.056459,46.247934
+4016,tabriz,metro,شهیدباکری,Shahid Bakeri,38.053964,46.240117
+4017,tabriz,metro,نور,Nur,38.051738,46.231325
+5001,tehran,brt,پایانه آزادی,Azadi Terminal,35.702758,51.335554
+5002,tehran,brt,استاد معین,Ostad Moein,35.699960,51.347680
+5003,tehran,brt,دانشگاه صنعتی شریف,Sharif University of Technology,35.700088,51.353025
+5004,tehran,brt,بهبودی,Behboudi,35.700429,51.367891
+5005,tehran,brt,نواب,Navvab,35.700665,51.378470
+5006,tehran,brt,دکتر قریب,Doctor Gharib,35.700797,51.384753
+5007,tehran,brt,میدان انقلاب,Enqelab Square,35.700975,51.392540
+5008,tehran,brt,دانشگاه تهران,University of Tehran,35.701107,51.399947
+5009,tehran,brt,چهارراه ولیعصر,Valiasr Crossroads,35.701247,51.405587
+5010,tehran,brt,فردوسی,Ferdowsi,35.701546,51.420131
+5011,tehran,brt,دروازه دولت,Darvazeh Dowlat,35.701642,51.425217
+5012,tehran,brt,دکتر شریعتی (پیچ شمیران),Doctor Shariati (Shemiran Bend),35.701732,51.430026
+5013,tehran,brt,پل چوبی,Pol-e Choobi,35.701856,51.437590
+5014,tehran,brt,میدان امام حسین,Imam Hossein Square,35.701925,51.445509
+5015,tehran,brt,منتظری,Montazeri,35.703238,51.452577
+5016,tehran,brt,بوعلی,Bu Ali,35.704269,51.456103
+5017,tehran,brt,فتحنایی,Fath Naei,35.705342,51.459902
+5018,tehran,brt,فرودگاه,Forudgah,35.707127,51.466160
+5019,tehran,brt,سبلان,Sabalan,35.709143,51.472754
+5020,tehran,brt,وحیدیه,Vahidiyeh,35.711174,51.479254
+5021,tehran,brt,پل,Pol,35.712564,51.483840
+5022,tehran,brt,آیت,Ayat,35.714404,51.489808
+5023,tehran,brt,ابوریحان,Abu Reyhan,35.716051,51.495168
+5024,tehran,brt,خاقانی,Khaghani,35.718029,51.501551
+5025,tehran,brt,داریوش,Dariush,35.720381,51.509156
+5026,tehran,brt,چهارراه تهرانپارس,Tehranpars Crossroads,35.723560,51.520004
+5027,tehran,brt,هاشمی,Hashemi,35.688636,51.340576
+5028,tehran,brt,شهید بختیاری,Shahid Bakhtiari,35.677435,51.344104
+5029,tehran,brt,میدان شمشیری,Shamshiri Square,35.672099,51.348767
+5030,tehran,brt,سه راه آذری,Azari Junction,35.670506,51.353268
+5031,tehran,brt,فرهنگسرای قرآن,Quran Cultural Centre,35.668498,51.359835
+5032,tehran,brt,دوراهی قپان,Ghapan Junction,35.667032,51.369119
+5033,tehran,brt,امامزاده معصوم,Imamzadeh Masum,35.668035,51.373977
+5034,tehran,brt,کشاورز,Keshavarz,35.668379,51.377992
+5035,tehran,brt,عباسی,Abbasi,35.668021,51.385394
+5036,tehran,brt,میدان رازی,Razi Square,35.667222,51.395216
+5037,tehran,brt,ولیعصر,Valiasr,35.667147,51.399772
+5038,tehran,brt,وحدت اسلامی,Vahdat-e Eslami,35.667356,51.407031
+5039,tehran,brt,خیام,Khayyam,35.667674,51.415407
+5040,tehran,brt,میدان محمدیه,Mohammadiyeh Square,35.667162,51.415325
+5041,tehran,brt,سعادت,Saadat,35.668565,51.423487
+5042,tehran,brt,چهارراه مولوی,Molavi Crossroads,35.669299,51.429603
+5043,tehran,brt,میدان قیام,Ghiyam Square,35.669674,51.435565
+5044,tehran,brt,شهید مشهدی رحیم,Shahid Mashhadi Rahim,35.669008,51.441404
+5045,tehran,brt,زیبا,Ziba,35.666644,51.440566
+5046,tehran,brt,میدان خراسان,Khorasan Square,35.665389,51.446247
+5047,tehran,brt,مخبر,Mokhber,35.664194,51.451257
+5048,tehran,brt,امیر سلیمانی,Amir Soleymani,35.660693,51.456273
+5049,tehran,brt,نفیس,Nafis,35.659512,51.459645
+5050,tehran,brt,باسکول,Baskul,35.654501,51.465266
+5051,tehran,brt,اتابک,Atabak,35.657721,51.462324
+5052,tehran,brt,پمپ بنزین,Petrol Station,35.648039,51.471282
+5053,tehran,brt,فرهنگسرای خاوران,Khavaran Cultural Centre,35.650983,51.468561
+5054,tehran,brt,پایانه خاوران,Khavaran Terminal,35.642823,51.477546
+5055,tehran,brt,بسیج,Basij,35.640928,51.484348
+5056,tehran,brt,رحمانی,Rahmani,35.643192,51.484661
+5057,tehran,brt,ولیعصر,Valiasr,35.647226,51.485279
+5058,tehran,brt,آشوری,Ashuri,35.650522,51.486387
+5059,tehran,brt,بیست متری افسریه,Bist Metri-ye Afsariyeh,35.653790,51.487519
+5060,tehran,brt,آهنگ,Ahang,35.656782,51.485781
+5061,tehran,brt,رحیمی,Rahimi,35.661362,51.490130
+5062,tehran,brt,محلاتی,Mahallati,35.665993,51.491693
+5063,tehran,brt,قصر فیروزه,Ghasr-e Firuzeh,35.674325,51.492364
+5064,tehran,brt,ائمه اطهار,Aemmeh Athar,35.679692,51.492700
+5065,tehran,brt,پیروزی,Piroozi,35.695932,51.492296
+5066,tehran,brt,امامت,Emamat,35.707444,51.487252
+5067,tehran,brt,نیروی هوایی,Niru-ye Havaei,35.701712,51.489675
+5068,tehran,brt,تلفنخانه,Telefonkhaneh,35.720246,51.491804
+5069,tehran,brt,نبوت,Nabovat,35.727420,51.493208
+5070,tehran,brt,سرسبز,Sarsabz,35.734864,51.494662
+5071,tehran,brt,پایانه علم و صنعت جنوبی,South Elm-o Sanat Terminal,35.733809,51.506084
+5072,tehran,brt,شهید افشار,Shahid Afshar,35.791195,51.417400
+5073,tehran,brt,پمپ بنزین تابناک,Tabnak Petrol Station,35.793346,51.404478
+5074,tehran,brt,نمایشگاه بین المللی تهران,Tehran International Exhibition,35.792761,51.399423
+5075,tehran,brt,برج های آتی ساز,Ati Saz Towers,35.787487,51.391954
+5076,tehran,brt,پل مدیریت,Modiriyat Bridge,35.771040,51.387538
+5077,tehran,brt,ملاصدرا,Molla Sadra,35.756849,51.387172
+5078,tehran,brt,کوی نصر,Kuy-e Nasr,35.724819,51.381146
+5079,tehran,brt,باقرخان,Bagher Khan,35.710441,51.377490
+5080,tehran,brt,توحید,Towhid,35.706576,51.377483
+5081,tehran,brt,آزادی,Azadi,35.701116,51.377975
+5082,tehran,brt,جمهوری - ارومیه,Jomhuri - Urumiyeh,35.697692,51.378357
+5083,tehran,brt,آذربایجان,Azarbaijan,35.694247,51.378949
+5084,tehran,brt,امام خمینی,Imam Khomeini,35.687484,51.379346
+5085,tehran,brt,کمیل,Komeyl,35.680947,51.379906
+5086,tehran,brt,صفدری,Safdari,35.676185,51.380657
+5087,tehran,brt,بریانک,Beryanak,35.672263,51.381141
+5088,tehran,brt,قزوین,Qazvin,35.670929,51.381770
+5089,tehran,brt,هلال احمر,Helal Ahmar,35.669187,51.381387
+5090,tehran,brt,رباط کریم,Robat Karim,35.662182,51.387945
+5091,tehran,brt,پل جوادیه,Javadiyeh Bridge,35.653874,51.395263
+5092,tehran,brt,قالیشویی,Ghalishuyi,35.651176,51.397062
+5093,tehran,brt,میدان بهمن,Bahman Square,35.649865,51.398196
+5094,tehran,brt,شهید امامی,Shahid Emami,35.649126,51.402216
+5095,tehran,brt,شهید رجایی,Shahid Rajaei,35.647976,51.412117
+5096,tehran,brt,پایانه جنوب,South Terminal,35.651256,51.419327
+5097,tehran,brt,روغن نباتی,Roghan-e Nabati,35.646996,51.421033
+5098,tehran,brt,پایانه بیهقی,Beyhaghi Terminal,35.737664,51.416797
+5099,tehran,brt,مصلی امام خمینی,Mosalla-ye Imam Khomeini,35.740180,51.427777
+5100,tehran,brt,بهشت مادران,Behesht-e Madaran,35.742699,51.439162
+5101,tehran,brt,سیدخندان,Seyyed Khandan,35.741621,51.452246
+5102,tehran,brt,استاد حسن بنا,Ostad Hasan Bana,35.740255,51.467649
+5103,tehran,brt,اثنی عشری,Esna Ashari,35.739700,51.471626
+5104,tehran,brt,کرمان,Kerman,35.738113,51.479940
+5105,tehran,brt,میدان رسالت,Resalat Square,35.736930,51.487371
+5106,tehran,brt,آیت,Ayat,35.735547,51.495693
+5107,tehran,brt,پایانه شهید افشار,Shahid Afshar Terminal,35.791195,51.417400
+5108,tehran,brt,امانیه,Amaniyeh,35.788218,51.415599
+5109,tehran,brt,الهیه,Elahiyeh,35.784415,51.423244
+5110,tehran,brt,آفریقا,Africa,35.782666,51.424474
+5111,tehran,brt,دستور,Dastur,,
+5112,tehran,brt,بهار,Bahar,35.787076,51.447597
+5113,tehran,brt,قیطریه,Gheytariyeh,35.791576,51.456923
+5114,tehran,brt,دیباجی,Dibaji,35.792788,51.464320
+5115,tehran,brt,اختیاریه,Ekhtiariyeh,35.791277,51.470856
+5116,tehran,brt,شهرک شهید رجایی,Shahid Rajaei Town,35.787411,51.486764
+5117,tehran,brt,نوبنیاد,Nobonyad,35.790461,51.479889
+5118,tehran,brt,گلچین,Golchin,35.789277,51.491466
+5119,tehran,brt,اراج,Araj,35.801171,51.489981
+5120,tehran,brt,ازگل,Ozgol,35.800666,51.495910
+5121,tehran,brt,مینی سیتی,Mini City,35.797318,51.507672
+5122,tehran,brt,ایران خودرو,Iran Khodro,35.797218,51.510816
+5123,tehran,brt,شهرک شهید محلاتی,Shahid Mahallati Town,35.798025,51.506994
+5124,tehran,brt,سازمان جنگل‌ها و مراتع,Forests and Rangelands Organization,,
+5125,tehran,brt,دانشگاه اهل بیت,Ahl-e Beyt University,35.795217,51.519548
+5126,tehran,brt,ابوذر,Abuzar,35.795022,51.518194
+5127,tehran,brt,کوثر,Kowsar,35.794781,51.521798
+5128,tehran,brt,مرکز مخابرات شهید محلاتی,Shahid Mahallati Telecom Centre,,
+5129,tehran,brt,کوی یاس,Kuy-e Yas,35.793272,51.527828
+5130,tehran,brt,پایانه لاله,Laleh Terminal,35.791962,51.530955
+5131,tehran,brt,پایانه تجریش میدان راه آهن,Tajrish Terminal Rah Ahan Square,35.806755,51.428224
+5132,tehran,brt,کاظمی,Kazemi,35.806247,51.423460
+5133,tehran,brt,باغ فردوس,Bagh-e Ferdows,35.803863,51.420965
+5134,tehran,brt,پسیان,Pesyan,35.800701,51.419118
+5135,tehran,brt,همایونی,Homayuni,35.798292,51.418130
+5136,tehran,brt,محمودیه,Mahmudiyeh,35.794346,51.417021
+5137,tehran,brt,پارک وی,Parkway,35.789958,51.415983
+5138,tehran,brt,امانیه,Amaniyeh,35.787022,51.415337
+5139,tehran,brt,خبرنگاران,Khabarnegaran,35.783475,51.414562
+5140,tehran,brt,پارک ملت,Mellat Park,35.778101,51.413375
+5141,tehran,brt,نیایش,Niayesh,35.772124,51.412058
+5142,tehran,brt,ظفر,Zafar,35.768784,51.411325
+5143,tehran,brt,میرداماد,Mirdamad,35.763462,51.410157
+5144,tehran,brt,میدان ونک,Vanak Square,35.757884,51.409785
+5145,tehran,brt,پل همت,Hemmat Bridge,35.750185,51.411507
+5146,tehran,brt,توانیر,Tavanir,35.747615,51.411597
+5147,tehran,brt,سی و دوم,Si-o-dovom,35.741479,51.409933
+5148,tehran,brt,آبشار,Abshar,35.736617,51.409247
+5149,tehran,brt,پله سوم,Third Step,35.733191,51.410698
+5150,tehran,brt,پله اول,First Step,35.728631,51.412892
+5151,tehran,brt,شهید بهشتی,Shahid Beheshti,35.727201,51.413398
+5152,tehran,brt,شهید مطهری,Shahid Motahari,35.724713,51.411310
+5153,tehran,brt,قدس,Qods,35.719187,51.408238
+5154,tehran,brt,میدان ولیعصر,Valiasr Square,35.712285,51.407077
+5155,tehran,brt,دمشق,Dameshgh,35.709790,51.406610
+5156,tehran,brt,طالقانی,Taleghani,35.707001,51.406120
+5157,tehran,brt,انقلاب,Enqelab,35.700699,51.405007
+5158,tehran,brt,جمهوری,Jomhuri,35.695643,51.404120
+5159,tehran,brt,جامی,Jami,35.691440,51.403376
+5160,tehran,brt,امام خمینی,Imam Khomeini,35.687474,51.402683
+5161,tehran,brt,منیریه,Moniriyeh,35.681605,51.401652
+5162,tehran,brt,فرهنگ,Farhang,35.678827,51.401164
+5163,tehran,brt,پل امیر بهادر,Amir Bahador Bridge,35.675968,51.400660
+5164,tehran,brt,مدرس,Modarres,35.672368,51.400143
+5165,tehran,brt,مغز السلطان,Maghz ol-Soltan,,
+5166,tehran,brt,مولوی شمالی,Molavi North,35.666774,51.399227
+5167,tehran,brt,دلبخواه,Delkhah,35.663248,51.398650
+5168,tehran,brt,مختاری,Mokhtari,35.662585,51.398537
+5169,tehran,brt,میدان راه آهن,Rah Ahan Square,35.660056,51.398125
+5170,tehran,brt,شوش,Shush,35.659350,51.396941
+5171,tehran,brt,پایانه معین,Moein Terminal,35.660144,51.394508
+5172,tehran,brt,پارک بعثت,Besat Park,35.646067,51.428764
+5173,tehran,brt,هفده شهریور,Hefdah-e Shahrivar,35.645040,51.446509
+5174,tehran,brt,شهرک شاهد,Shahed Town,35.644957,51.457553
+5175,tehran,brt,شهرک شهید بروجردی,Shahid Borujerdi Town,35.641588,51.467007
+5176,tehran,brt,پایانه لاله,Laleh Terminal,35.791872,51.531722
+5177,tehran,brt,کوثر,Kowsar,35.794465,51.522105
+5178,tehran,brt,قائم,Ghaem,35.795423,51.517746
+5179,tehran,brt,شهرک شهید محلاتی جنوبی,Shahid Mahallati Town South,35.797283,51.508264
+5180,tehran,brt,شهرک شهید محلاتی شمالی,Shahid Mahallati Town North,35.798025,51.506994
+5181,tehran,brt,مینی سیتی,Mini City,35.797318,51.507672
+5182,tehran,brt,پیام نور,Payam-e Nur,35.799022,51.499843
+5183,tehran,brt,اوشان,Oshan,35.800428,51.495975
+5184,tehran,brt,ازگل,Ozgol,35.800666,51.495910
+5185,tehran,brt,اراج,Araj,35.801171,51.489981
+5186,tehran,brt,گلشن,Golshan,35.791570,51.491390
+5187,tehran,brt,لویزان,Lavizan,35.779027,51.490238
+5188,tehran,brt,شیان,Shiyan,35.775691,51.487875
+5189,tehran,brt,شعبانلو,Shabanlu,,
+5190,tehran,brt,مبارک آباد,Mobarak Abad,35.769660,51.486250
+5191,tehran,brt,مجیدیه,Majidiyeh,35.744953,51.483344
+5192,tehran,brt,فرجام,Farjam,35.741415,51.483960
+5193,tehran,brt,فدک شرقی,Fadak East,35.726875,51.474729
+5194,tehran,brt,حیدری,Heydari,,
+5195,tehran,brt,سبلان,Sabalan,35.720411,51.464523
+5196,tehran,brt,اکبرنژاد,Akbarnezhad,35.716185,51.458020
+5197,tehran,brt,مدنی,Madani,35.712318,51.456648
+5198,tehran,brt,دماوند,Damavand,35.704107,51.457672
+5199,tehran,brt,صفا,Safa,35.696317,51.456739
+5200,tehran,brt,پیروزی,Piroozi,35.690822,51.457070
+5201,tehran,brt,نیکنام,Niknam,35.686275,51.458552
+5202,tehran,brt,پاسدار گمنام,Unknown Martyr,35.675527,51.459609
+5203,tehran,brt,بوستان رجبی,Rajabi Park,,
+5204,tehran,brt,شهید محلاتی,Shahid Mahallati,35.671450,51.463680
+5205,tehran,brt,دولاب,Dulab,35.665203,51.463740
+5206,tehran,brt,خاوران,Khavaran,35.659554,51.461042
+5207,tehran,brt,ابراهیمی,Ebrahimi,35.650367,51.461744
+5208,tehran,brt,رضایی,Rezaei,35.645724,51.462992
+5209,tehran,brt,توسکا,Tuska,35.625319,51.464752
+5210,tehran,brt,شهید بروجردی,Shahid Borujerdi,35.636942,51.464083
+5211,tehran,brt,معدن,Madan,35.608038,51.455575
+5212,tehran,brt,شهید تراب,Shahid Torab,35.600352,51.449746
+5213,tehran,brt,غیوری,Ghayuri,35.605174,51.443806
+5214,tehran,brt,دیلمان,Deylaman,35.607666,51.435455
+5215,tehran,brt,گذرنامه,Passport Office,35.607747,51.429035
+5216,tehran,brt,میدان نماز,Namaz Square,35.603442,51.426506
+5217,tehran,brt,پایانه متروی جوانمرد قصاب,Javanmard-e Ghassab Metro Terminal,35.611662,51.420273
+5218,tehran,brt,دانشگاه آزاد علوم تحقیقات,Islamic Azad University Science and Research,35.780661,51.316510
+5219,tehran,brt,مخابرات,Mokhaberat,35.778374,51.322225
+5220,tehran,brt,الوند,Alvand,35.778425,51.330466
+5221,tehran,brt,اشرفی اصفهانی,Ashrafi Esfahani,35.777625,51.336032
+5222,tehran,brt,طالقانی,Taleghani,35.774707,51.336438
+5223,tehran,brt,شهید آبشناسان,Shahid Abshenasan,35.768176,51.337545
+5224,tehran,brt,مجتمع قضایی,Judicial Complex,,
+5225,tehran,brt,پونک,Punak,35.760860,51.335553
+5226,tehran,brt,مخبری,Mokhberi,35.754431,51.333154
+5227,tehran,brt,تیراژه,Tirajeh,35.747880,51.332011
+5228,tehran,brt,باغ فیض,Bagh-e Feyz,35.744062,51.332469
+5229,tehran,brt,مرزداران,Marzdaran,35.734909,51.333614
+5230,tehran,brt,مسجد جامع,Jameh Mosque,35.728929,51.334347
+5231,tehran,brt,سازمان آب,Water Organization,35.724859,51.335001
+5232,tehran,brt,صادقیه,Sadeghiyeh,35.720957,51.335473
+5233,tehran,brt,جناح,Janah,35.702500,51.337859
+5234,tehran,brt,میدان آزادی,Azadi Square,35.698289,51.338140
+5235,tehran,brt,بوتان,Butan,35.668972,51.346868
+5236,tehran,brt,درمانگاه مشیری,Moshiri Clinic,,
+5237,tehran,brt,بلوار معلم,Moallem Boulevard,35.661196,51.345107
+5238,tehran,brt,آموزش و پرورش,Education Department,35.656438,51.346916
+5239,tehran,brt,شهرداری منطقه هجده,District 18 Municipality,35.649824,51.349650
+5240,tehran,brt,شهرداری منطقه ۱۸,District 18 Municipality,,
+5241,tehran,brt,پژاوند,Pazhavand,35.645172,51.351221
+5242,tehran,brt,سروری,Soruri,35.638207,51.354174
+5243,tehran,brt,مترو نعمت آباد,Nemat Abad Metro,35.633808,51.347755
+5244,tehran,brt,مترو آزادگان,Azadegan Metro,35.627902,51.335759

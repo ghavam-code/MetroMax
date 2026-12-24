@@ -1188,7 +1188,7 @@
       "c": "other",
       "d": "عنوان روی برچسب گردشگری پوستر",
       "src": "b",
-      "nEn": "National Deeds and Properties",
+      "nEn": "National Deeds and Properties Registry",
       "dEn": "Named on the station poster's tourist label."
     },
     {
@@ -2797,7 +2797,7 @@
       "c": "religious",
       "d": "",
       "src": "b",
-      "nEn": "Ekbtan Mosque"
+      "nEn": "Ekbatan Mosque"
     },
     {
       "s": 40,
@@ -4444,7 +4444,7 @@
       "c": "office",
       "d": "",
       "src": "b",
-      "nEn": "Municipality Area 3"
+      "nEn": "Municipality of Area 3"
     },
     {
       "s": 67,
@@ -5342,7 +5342,7 @@
       "c": "office",
       "d": "",
       "src": "b",
-      "nEn": "Municipality Area 5"
+      "nEn": "Municipality of Area 5"
     },
     {
       "s": 138,
@@ -5422,7 +5422,7 @@
       "s": 52,
       "k": "wc",
       "t": "جنب ورودی شرقی – ۵۰ متر بالاتر از ورودی ایستگاه",
-      "tEn": "Beside the east entrance, 50 metres above the station entrance"
+      "tEn": "Beside the east entrance, 50 metres beyond the station entrance"
     },
     {
       "s": 53,
@@ -5434,37 +5434,37 @@
       "s": 61,
       "k": "wc",
       "t": "ورودی چهار- داخل پارک افرا – ۳۰ متر بالاتر از ورودی چهار",
-      "tEn": "Entrance 4, inside Afra Park, 30 metres above entrance 4"
+      "tEn": "Entrance 4, inside Afra Park, 30 metres beyond entrance 4"
     },
     {
       "s": 63,
       "k": "wc",
       "t": "ورودی سه - داخل پارک - کانکسهای تعبیه شده جهت استفاده از سرویس – ۲۰۰ متر بالاتر از ورودی سه",
-      "tEn": "Entrance 3, inside the park, cabins provided for the toilet, 200 metres above entrance 3"
+      "tEn": "Entrance 3, inside the park, cabins provided for using the toilet, 200 metres beyond entrance 3"
     },
     {
       "s": 65,
       "k": "wc",
       "t": "سعدی شمالی - جنب کوچه نوشین – ۵۰۰ متر بالاتر از مترو سعدی",
-      "tEn": "North Saadi, beside Noushin Lane, 500 metres above Saadi metro"
+      "tEn": "North Saadi, beside Noushin Lane, 500 metres beyond Saadi metro"
     },
     {
       "s": 66,
       "k": "wc",
       "t": "ورودی شرقی - جنب ورودی آسانسور – ۵۰ متر بالاتر از ورودی ایستگاه",
-      "tEn": "East entrance, beside the lift entrance, 50 metres above the station entrance"
+      "tEn": "East entrance, beside the lift entrance, 50 metres beyond the station entrance"
     },
     {
       "s": 70,
       "k": "wc",
       "t": "جنب پایانه اتوبوسرانی – ۵۰ متر بالاتر از ورودی ایستگاه",
-      "tEn": "Beside the bus terminal, 50 metres above the station entrance"
+      "tEn": "Beside the bus terminal, 50 metres beyond the station entrance"
     },
     {
       "s": 71,
       "k": "wc",
       "t": "خیابان همدانی – ۵۰ متر بالاتر از ورودی ایستگاه",
-      "tEn": "Hamedani Street, 50 metres above the station entrance"
+      "tEn": "Hamedani Street, 50 metres beyond the station entrance"
     },
     {
       "s": 72,
@@ -5500,43 +5500,43 @@
       "s": 41,
       "k": "wc",
       "t": "میدان بهارستان، خیابان مجاهدین اسلام - پارک شهید مصطفی خمینی (ره) – ۵۰ متر بالاتر از ورودی شماره دو",
-      "tEn": "Baharestan Square, Mojahedin-e Eslam Street, Shahid Mostafa Khomeini Park, 50 metres above entrance 2"
+      "tEn": "Baharestan Square, Mojahedin-e Eslam Street, Shahid Mostafa Khomeini Park, 50 metres beyond entrance 2"
     },
     {
       "s": 26,
       "k": "wc",
       "t": "خیابان سپاه - زیر پل چوبی – ۵۰۰ متر بالاتر از ورودی شماره دو",
-      "tEn": "Sepah Street, under Wooden Bridge, 500 metres above entrance 2"
+      "tEn": "Sepah Street, under Wooden Bridge, 500 metres beyond entrance 2"
     },
     {
       "s": 44,
       "k": "wc",
       "t": "خیابان سبلان شمالی - بالاتر ورودی شماره دو – ۵۰ متر بالاتر از ورودی شماره دو",
-      "tEn": "North Sabalan Street, above entrance 2, 50 metres above entrance 2"
+      "tEn": "North Sabalan Street, beyond entrance 2, 50 metres beyond entrance 2"
     },
     {
       "s": 45,
       "k": "wc",
       "t": "خیابان شهید مدنی شمال - جنب ورودی شماره دو – ۵ متر بالاتر از ورودی شماره دو",
-      "tEn": "North Shahid Madani Street, beside entrance 2, 5 metres above entrance 2"
+      "tEn": "North Shahid Madani Street, beside entrance 2, 5 metres beyond entrance 2"
     },
     {
       "s": 46,
       "k": "wc",
       "t": "بالاتر از ورودی شماره یک - خیابان مدنی شمالی - میدان رسالت - ضلع جنوبی میدان – ۵۰۰ متر بالاتر از ورودی شماره یک",
-      "tEn": "Above entrance 1, North Madani Street, Resalat Square, south side of the square, 500 metres above entrance 1"
+      "tEn": "Beyond entrance 1, North Madani Street, Resalat Square, south side of the square, 500 metres beyond entrance 1"
     },
     {
       "s": 50,
       "k": "wc",
       "t": "بزرگراه سردار سلیمانی - ۵۰۰ متر بالاتر از ورودی شماره دو - جنب خیابان مهرگان – ۴۰۰ متر بالاتر از ورودی شماره دو",
-      "tEn": "Sardar Soleimani Highway, 500 metres above entrance 2, beside Mehregan Street, 400 metres above entrance 2"
+      "tEn": "Sardar Soleimani Highway, 500 metres beyond entrance 2, beside Mehregan Street, 400 metres beyond entrance 2"
     },
     {
       "s": 51,
       "k": "wc",
       "t": "خیابان جشنواره - ۵۰۰ متر بالاتر از ورودی ایستگاه - جنب خیابان اسفندانی – ۵۰۰ متر بالاتر از ورودی ایستگاه",
-      "tEn": "Jashnvareh Street, 500 metres above the station entrance, beside Esfandani Street, 500 metres above the station entrance"
+      "tEn": "Jashnvareh Street, 500 metres beyond the station entrance, beside Esfandani Street, 500 metres beyond the station entrance"
     },
     {
       "s": 48,
@@ -5572,25 +5572,25 @@
       "s": 82,
       "k": "wc",
       "t": "(ورودی یک غربی) - جنب پایانه تاکسیرانی - سمت راست – ۲۰ متر بالاتر از ایستگاه",
-      "tEn": "West entrance 1, beside the taxi terminal, on the right, 20 metres above the station"
+      "tEn": "West entrance 1, beside the taxi terminal, on the right, 20 metres beyond the station"
     },
     {
       "s": 80,
       "k": "wc",
       "t": "ورودی شماره یک - مجاور آتش‌نشانی - داخل محوطه ایستگاه تاکسیرانی – ۳۰ متر بالاتر از ایستگاه",
-      "tEn": "Entrance 1, beside the fire station, inside the taxi station grounds, 30 metres above the station"
+      "tEn": "Entrance 1, beside the fire station, inside the taxi station grounds, 30 metres beyond the station"
     },
     {
       "s": 32,
       "k": "wc",
       "t": "سمت راست ورودی شماره دو داخل محوطه معاینه فنی – ۲۰۰ متر بالاتر از ورودی شماره دو",
-      "tEn": "Right of entrance 2, inside the vehicle inspection grounds, 200 metres above entrance 2"
+      "tEn": "Right of entrance 2, inside the vehicle inspection grounds, 200 metres beyond entrance 2"
     },
     {
       "s": 23,
       "k": "wc",
       "t": "ورودی شماره یک - داخل پارک دانشجو - نبش کوچه رازی – ۳۰۰ متر بالاتر از ایستگاه",
-      "tEn": "Entrance 1, inside Daneshju Park, corner of Razi Lane, 300 metres above the station"
+      "tEn": "Entrance 1, inside Daneshju Park, corner of Razi Lane, 300 metres beyond the station"
     },
     {
       "s": 22,

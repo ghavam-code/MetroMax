@@ -1,0 +1,24 @@
+station,name_fa,name_en,has_story_fa,has_story_en,classification,note
+130,برج میلاد تهران,Tehran Milad Tower,True,True,reviewed,History present in both languages.
+136,هلال احمر,Helal Ahmar,True,True,reviewed,History present in both languages.
+68,میدان محمدیه,Mohammadiyeh Square,True,True,reviewed,History present in both languages.
+52,تجریش,Tajrish,True,True,reviewed,History present in both languages.
+66,پانزده خرداد,Panzdah-e Khordad,True,True,reviewed,History present in both languages.
+64,طالقانی,Taleghani,True,True,reviewed,History present in both languages.
+58,شهید حقانی,Shahid Haghani,True,True,reviewed,History present in both languages.
+65,سعدی,Saadi,True,True,reviewed,History present in both languages.
+67,خیام,Khayyam,True,True,reviewed,History present in both languages.
+26,دروازه شمیران,Darvazeh Shemiran,True,True,reviewed,History present in both languages.
+41,بهارستان,Baharestan,True,True,reviewed,History present in both languages.
+40,ملت,Mellat,True,True,reviewed,History present in both languages.
+23,تئاترشهر,Teatr-e Shahr,True,True,reviewed,History present in both languages.
+93,منیریه,Moniriyeh,True,True,reviewed,History present in both languages.
+38,حسن آباد,Hassan Abad,True,True,reviewed,History present in both languages.
+39,امام خمینی,Imam Khomeini,True,True,reviewed,History present in both languages.
+24,فردوسی,Ferdowsi,True,True,reviewed,History present in both languages.
+114,بوستان لاله,Laleh Park,True,True,reviewed,History present in both languages.
+113,کارگر,Kargar,False,False,intentional_empty,No Persian history on the poster; empty English is correct.
+27,میدان شهدا,Shohada Square,True,True,reviewed,History present in both languages.
+137,مولوی,Molavi,True,True,reviewed,History present in both languages.
+138,میدان قیام,Ghiyam Square,True,True,reviewed,History present in both languages.
+115,مریم مقدس,Maryam-e Moghaddas,True,True,reviewed,History present in both languages.

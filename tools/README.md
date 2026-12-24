@@ -72,6 +72,9 @@ python tools/ride_check.py --file "D:\Recording\ride.json" --session 0 --origin 
 | test_check_localization.py | آزمون ابزار بومی‌سازی با منبع موقت؛ ورودی نامعتبر باید خروج غیرصفر بدهد |
 | check_english_data.py | نام انگلیسی ایستگاه و مسیر در seed، و فیلدهای انگلیسی راهنما و داستان |
 | test_check_english_data.py | آزمون ابزار دادهٔ انگلیسی؛ نام خالی یا فارسی باید خروج غیرصفر بدهد |
+| check_station_export.py | ایستگاه seed در برابر فیلتر خروجی اپ؛ ایستگاه BRT بدون مسیر عمداً بیرون می‌ماند |
+| test_check_station_export.py | آزمون طبقه‌بندی خروجی؛ ۵۲۴۰ نباید در metro.db باشد و ۵۲۳۹ باید باشد |
+| audit_english_names.py | گزارش معنایی نام انگلیسی ایستگاه‌ها در work/debug8-english-qa (منبع نام نیست) |
 
 ## زیرپوشه‌ها
 

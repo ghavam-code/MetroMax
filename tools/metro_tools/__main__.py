@@ -89,6 +89,18 @@ def cmd_basemap_pbf(args) -> None:
         print(f"basemap from pbf ({slug}): {counts}")
 
 
+def cmd_basemap_english(args) -> None:
+    """Places-only Overpass fetch, then English labels on the existing packed maps."""
+    from . import cities
+    chosen = list(cities.ALL) if args.city == "all" else [cities.of(args.city)]
+    raw_root = paths.REPO / "work" / "debug8-basemap-places"
+    for city in chosen:
+        dest = raw_root / f"{city.slug}.json"
+        basemap.fetch_places(city, out=dest, refresh=args.refresh)
+        counts = basemap.apply_english(city, dest)
+        print(f"basemap english ({city.slug}): {counts}")
+
+
 def cmd_fetch_tracks(args) -> None:
     print(f"metro tracks: {basemap.fetch_tracks()}")
 
@@ -297,6 +309,10 @@ def main(argv=None) -> int:
     p.add_argument("--install", action="store_true", help="also copy the maps over the app's assets")
     p.add_argument("--borders", action="store_true", help="also each city's own border (not Tehran's) -> its borders asset")
     p.set_defaults(func=cmd_basemap_pbf)
+    p = sub.add_parser("basemap-english", help="add OSM English place labels to the packed city maps; roads stay")
+    p.add_argument("--city", default="all", help="all (default), tehran, mashhad, isfahan, shiraz, tabriz")
+    p.add_argument("--refresh", action="store_true", help="ask Overpass again even if work/debug8-basemap-places already has the city")
+    p.set_defaults(func=cmd_basemap_english)
     sub.add_parser("fetch-tracks", help="the real course of the metro tracks from OSM -> data/seed/geo_tracks.csv").set_defaults(func=cmd_fetch_tracks)
     p = sub.add_parser("import-neshan", help="owner's station/line file: Tehran positions and courses, other cities' seed")
     p.add_argument("stations")

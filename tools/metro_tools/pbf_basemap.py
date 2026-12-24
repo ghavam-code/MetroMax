@@ -75,8 +75,11 @@ def extract(pbf: Path, chosen: list) -> dict:
                 lat, lon = obj.location.lat, obj.location.lon
                 for c in chosen:
                     if _inside(c.bbox, lat, lon):
-                        places[c.slug].append({"type": "node", "lat": lat, "lon": lon,
-                                               "tags": {"place": kind, "name": name}})
+                        tags = {"place": kind, "name": name}
+                        name_en = obj.tags.get("name:en")
+                        if name_en:
+                            tags["name:en"] = name_en
+                        places[c.slug].append({"type": "node", "lat": lat, "lon": lon, "tags": tags})
     result = {}
     for c in chosen:
         raw = OUT_DIR / c.slug

@@ -1,0 +1,18 @@
+ir.metromax.debug: versionName=1.1.156 versionCode=161 minSdk=28 targetSdk=36
+ir.metromax.admin.debug: versionName=1.1.156 versionCode=161 minSdk=28 targetSdk=36
+user debug prefs:
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="app_language">fa</string>
+    <boolean name="language_confirmed" value="true" />
+</map>
+
+admin debug prefs:
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="app_language">fa</string>
+    <boolean name="language_confirmed" value="true" />
+</map>
+
+focus:
+Window{66c10dd u0 com.hihonor.android.launcher/com.hihonor.android.launcher.unihome.UniHomeLauncher}

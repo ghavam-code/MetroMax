@@ -69,7 +69,12 @@ internal fun MapStationSearch(
         if (requested) value = withContext(Dispatchers.IO) {
             BaseMap.load(context, plane.city, placesOnly = true)?.places.orEmpty()
                 .filter { it.kind >= 2 }
-                .map { SearchPoint(it.name, it.x.toDouble(), it.y.toDouble()) }
+                .flatMap { place ->
+                    listOf(place.name, place.nameEn)
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                        .map { SearchPoint(it, place.x.toDouble(), place.y.toDouble()) }
+                }
         }
     }
     val index by produceState<StationSuggestions?>(null, network, areas, guide) {

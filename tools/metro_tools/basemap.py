@@ -11,6 +11,7 @@ import csv
 import heapq
 import json
 import math
+import re
 import struct
 import time
 import zlib
@@ -35,6 +36,8 @@ LAYERS = [
     ("minor", ("residential", "unclassified", "living_street"), 3.0),
 ]
 PLACES = ("city", "town", "suburb", "neighbourhood", "quarter")
+_LATIN = re.compile(r"[A-Za-z]")
+_PERSIAN = re.compile(r"[\u0600-\u06FF]")
 
 KX = 110_540.0 * math.cos(math.radians(LAT0))
 
@@ -43,6 +46,111 @@ def xy(lat: float, lon: float, city: City = TEHRAN) -> tuple[float, float]:
     """Metres east / south of [city]'s origin (the app's plane for that city: model/MapPlane.kt)."""
     kx = KX if city is TEHRAN else 110_540.0 * math.cos(math.radians(city.lat0))
     return (lon - city.lon0) * kx, -(lat - city.lat0) * 110_540.0
+
+
+def english_label(tags: dict) -> str:
+    """Latin place name from OSM, or empty so the app keeps the Persian label.
+
+    Does not invent a transliteration: only `name:en`, or `name` when that name is already Latin.
+    """
+    for key in ("name:en", "name"):
+        value = (tags.get(key) or "").strip()
+        if value and _LATIN.search(value) and not _PERSIAN.search(value):
+            return value
+    return ""
+
+
+def _read_varint(data: bytes, i: int) -> tuple[int, int]:
+    shift = 0
+    result = 0
+    while True:
+        b = data[i]
+        i += 1
+        result |= (b & 0x7F) << shift
+        if b & 0x80 == 0:
+            break
+        shift += 7
+    return (result >> 1) ^ -(result & 1), i
+
+
+def unpack_places(path: Path) -> list[tuple[int, int, int, str, str]]:
+    """Places packed in an MBM1 file: kind, x, y, Persian name, English name (empty if no trailer)."""
+    raw = zlib.decompress(path.read_bytes())
+    if raw[:4] != b"MBM1":
+        raise ValueError(f"{path.name} is not an MBM1 map")
+    i = 5
+    for _ in range(raw[4]):
+        count = struct.unpack_from("<I", raw, i)[0]
+        i += 4
+        for _n in range(count):
+            n, i = _read_varint(raw, i)
+            for _k in range(n):
+                _, i = _read_varint(raw, i)
+                _, i = _read_varint(raw, i)
+    count = struct.unpack_from("<I", raw, i)[0]
+    i += 4
+    places = []
+    for _ in range(count):
+        kind = raw[i]
+        i += 1
+        x, y = struct.unpack_from("<ii", raw, i)
+        i += 8
+        n = raw[i]
+        i += 1
+        name = raw[i:i + n].decode("utf-8")
+        i += n
+        places.append([kind, x, y, name, ""])
+    if i + 4 <= len(raw):
+        en_count = struct.unpack_from("<I", raw, i)[0]
+        i += 4
+        if en_count == count:
+            for k in range(count):
+                n = raw[i]
+                i += 1
+                places[k][4] = raw[i:i + n].decode("utf-8")
+                i += n
+    return [tuple(p) for p in places]
+
+
+def _pack_name(name: str) -> bytes:
+    raw = name.encode("utf-8")
+    if len(raw) > 255:
+        raise ValueError(f"map label longer than 255 bytes: {name[:40]}")
+    return struct.pack("<B", len(raw)) + raw
+
+
+def with_english(path: Path, english: list[str], out: Path | None = None) -> dict:
+    """Keeps the packed roads and Persian labels; appends one English label per place."""
+    raw = zlib.decompress(path.read_bytes())
+    places = unpack_places(path)
+    if len(english) != len(places):
+        raise ValueError(f"{path.name}: {len(english)} English labels for {len(places)} places")
+    # Drop a previous English trailer so the command can be run twice.
+    i = 5
+    for _ in range(raw[4]):
+        count = struct.unpack_from("<I", raw, i)[0]
+        i += 4
+        for _n in range(count):
+            n, i = _read_varint(raw, i)
+            for _k in range(n):
+                _, i = _read_varint(raw, i)
+                _, i = _read_varint(raw, i)
+    place_count = struct.unpack_from("<I", raw, i)[0]
+    i += 4
+    for _ in range(place_count):
+        i += 1 + 8
+        n = raw[i]
+        i += 1 + n
+    body = bytearray(raw[:i])
+    body += struct.pack("<I", len(english))
+    filled = 0
+    for name in english:
+        body += _pack_name(name)
+        if name:
+            filled += 1
+    dest = out or path
+    dest.write_bytes(zlib.compress(bytes(body), 9))
+    return {"places": len(places), "english": filled, "bytes": dest.stat().st_size}
 
 
 # --------------------------------------------------------------------------- fetch
@@ -69,14 +177,51 @@ def fetch(layer: str, values: tuple[str, ...], rows: int, cols: int, pause: floa
         time.sleep(pause)
 
 
-def fetch_places(city: City = TEHRAN) -> None:
-    out = city.raw_dir / "places.json"
-    if out.exists():
-        return
-    city.raw_dir.mkdir(parents=True, exist_ok=True)
+def fetch_places(city: City = TEHRAN, out: Path | None = None, refresh: bool = False) -> Path:
+    dest = out or (city.raw_dir / "places.json")
+    if dest.exists() and not refresh:
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
     s, w, n, e = city.bbox
     q = f'[out:json][timeout:120];node["place"~"^({"|".join(PLACES)})$"]["name"]({s},{w},{n},{e});out;'
-    out.write_text(json.dumps({"elements": overpass(q, attempts=4, timeout=180)}, ensure_ascii=False), encoding="utf-8")
+    dest.write_text(json.dumps({"elements": overpass(q, attempts=4, timeout=180)}, ensure_ascii=False), encoding="utf-8")
+    return dest
+
+
+def match_english(places: list[tuple[int, int, int, str, str]], elements: list[dict], city: City) -> list[str]:
+    """English label for each packed place, matched by kind and metre coordinates, then by unique Persian name."""
+    by_xy: dict[tuple[int, int, int], str] = {}
+    by_name: dict[str, set[str]] = {}
+    for el in elements:
+        tags = el.get("tags") or {}
+        name = (tags.get("name") or "").strip()
+        kind = tags.get("place") or ""
+        if not name or kind not in PLACES or "lat" not in el:
+            continue
+        x, y = xy(el["lat"], el["lon"], city)
+        key = (PLACES.index(kind), round(x), round(y))
+        en = english_label(tags)
+        if en and not by_xy.get(key):
+            by_xy[key] = en
+        elif key not in by_xy:
+            by_xy[key] = en
+        cleaned = osm.clean_name_fa(name)
+        if en:
+            by_name.setdefault(cleaned, set()).add(en)
+    unique = {name: next(iter(vals)) for name, vals in by_name.items() if len(vals) == 1}
+    out = []
+    for kind, x, y, name, existing in places:
+        out.append(by_xy.get((kind, x, y)) or unique.get(name) or existing)
+    return out
+
+
+def apply_english(city: City, places_json: Path, asset: Path | None = None) -> dict:
+    """Adds OSM English labels to an already packed city map without rebuilding the roads."""
+    path = asset or city.roads_path
+    places = unpack_places(path)
+    elements = json.loads(places_json.read_text(encoding="utf-8"))["elements"]
+    english = match_english(places, elements, city)
+    return with_english(path, english)
 
 
 # --------------------------------------------------------------------------- simplify and pack
@@ -161,19 +306,27 @@ def build(city: City = TEHRAN, raw_dir: Path | None = None, out: Path | None = N
     pf = (raw_dir or city.raw_dir) / "places.json"
     if pf.exists():
         for el in json.loads(pf.read_text(encoding="utf-8"))["elements"]:
-            name = (el.get("tags") or {}).get("name", "").strip()
-            kind = (el.get("tags") or {}).get("place", "")
+            tags = el.get("tags") or {}
+            name = tags.get("name", "").strip()
+            kind = tags.get("place", "")
             if name and kind in PLACES:
                 x, y = xy(el["lat"], el["lon"], city)
-                places.append((PLACES.index(kind), round(x), round(y), osm.clean_name_fa(name)))
+                places.append((PLACES.index(kind), round(x), round(y),
+                               osm.clean_name_fa(name), english_label(tags)))
     body += struct.pack("<I", len(places))
-    for kind, x, y, name in places:
-        raw = name.encode("utf-8")
-        body += struct.pack("<Bii", kind, x, y) + struct.pack("<B", len(raw)) + raw
+    for kind, x, y, name, _en in places:
+        body += struct.pack("<Bii", kind, x, y) + _pack_name(name)
+    body += struct.pack("<I", len(places))
+    english_n = 0
+    for _kind, _x, _y, _name, name_en in places:
+        body += _pack_name(name_en)
+        if name_en:
+            english_n += 1
     asset = out or city.roads_path
     asset.parent.mkdir(parents=True, exist_ok=True)
     asset.write_bytes(zlib.compress(bytes(body), 9))
     counts["places"] = len(places)
+    counts["english"] = english_n
     counts["bytes"] = asset.stat().st_size
     return counts
 
