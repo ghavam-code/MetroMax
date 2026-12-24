@@ -55,6 +55,12 @@ internal fun TerminalClockLayer(
     offsetNow: () -> Offset,
     /** Keep the countdown off the GPS dot so the time stays readable. */
     gpsPoint: Offset? = null,
+    /**
+     * Visible map rectangle in this canvas's pixels. Read while drawing: a pan does not
+     * recompose this layer, so a clip captured at composition would keep the old window
+     * and leave a terminus sign cut by the edge.
+     */
+    visibleClip: () -> Rect = { Rect.Zero },
 ) {
     val now by rememberNow(1_000)
     val days = ServiceDays.at(now)
@@ -74,9 +80,6 @@ internal fun TerminalClockLayer(
         }
     }
     // Name bounds change when zoom reaches the text size cap.
-    val nameBoxes = remember(labels, geometry, scale) {
-        labels?.placements?.keys?.mapNotNull { id -> labels.worldBox(id, scale) }.orEmpty()
-    }
     // The drawn tracks (world units), to keep the signs off them.
     val tracks = remember(geometry) {
         geometry.tracks.filterNot { it.segment.brt }
@@ -102,6 +105,19 @@ internal fun TerminalClockLayer(
 
         // A clock tick changes only the text. Keep collision checks in world space.
         fun world(box: Rect) = Rect((box.topLeft - o0) / scale, (box.bottomRight - o0) / scale)
+        val clip = visibleClip()
+        val viewClip = if (clip.width > 0f && clip.height > 0f) clip else Rect(0f, 0f, size.width, size.height)
+        val nameBoxes = labels?.placements?.mapNotNull { (id, placement) ->
+            val point = geometry.points[id] ?: return@mapNotNull null
+            val ratio = labels.ratio(id, scale)
+            val origin = placement.anchoredOrigin(point, ratio) * scale + o0
+            val station = point * scale + o0
+            val labelScale = scale * ratio
+            val fitted = LabelScreenFit.fittedOrigin(
+                origin, placement.rotationDeg, placement.plate, labelScale, viewClip, station
+            )
+            LabelScreenFit.bounds(fitted, placement.rotationDeg, placement.plate, labelScale)
+        }.orEmpty()
         val taken = ArrayList<Rect>()
         val stacked = HashMap<Int, Int>()
         for (clock in next) {
@@ -151,11 +167,17 @@ internal fun TerminalClockLayer(
                 Rect(c.x - r, c.y - r, c.x + r, c.y + r)
             }
             val clearOfNames = clearOfSigns.filter { o ->
-                val box = world(o.bounds)
-                nameBoxes.none { it.overlaps(box) } && (gpsBox == null || !gpsBox.overlaps(o.bounds))
+                nameBoxes.none { it.overlaps(o.bounds) } && (gpsBox == null || !gpsBox.overlaps(o.bounds))
             }
-            val placed = clearOfNames.firstOrNull { o -> !onTrack(world(o.bounds), tracks) }
+            val chosen = clearOfNames.firstOrNull { o -> !onTrack(world(o.bounds), tracks) }
                 ?: clearOfNames.firstOrNull() ?: clearOfSigns.firstOrNull() ?: continue
+            val fittedBounds = LabelScreenFit.fittedBox(chosen.bounds, viewClip, c)
+            val placed = chosen.copy(
+                centre = chosen.centre + Offset(
+                    fittedBounds.center.x - chosen.bounds.center.x,
+                    fittedBounds.center.y - chosen.bounds.center.y,
+                )
+            )
             taken += placed.bounds
             stacked[clock.stationId] = stack + 1
             rotate(placed.angleDeg, placed.centre) {

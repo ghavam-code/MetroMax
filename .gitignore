@@ -48,8 +48,7 @@ backup/supabase-*/
 
 
 website/video
-work/voice-preview
-work
+
 # JVM crash dumps
 hs_err_pid*.log
 replay_pid*.log
@@ -70,3 +69,7 @@ docs/android-security-course
 info.txt
 
 node_modules
+
+
+work/*
+!work/final-map-qa

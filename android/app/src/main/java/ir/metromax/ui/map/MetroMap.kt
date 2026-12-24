@@ -389,6 +389,13 @@ fun MetroMap(
                 val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
                 val brtDash =
                     PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
+                val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
+                val delta =
+                    cameraOffset() - o0 * zoom + Offset(pad.toFloat(), pad.toFloat())
+                val clip = LabelScreenFit.visibleClip(
+                    pad.toFloat(), zoom, delta, view.size.width, view.size.height
+                )
+                val namesAboveTrains = view.showNames && ((showTrains && !hideNetwork) || overlay != null)
                 drawMap(
                     MapFrame(
                         network,
@@ -415,6 +422,8 @@ fun MetroMap(
                         lineWidth,
                         brtDash,
                         overlay,
+                        clip,
+                        drawNames = !namesAboveTrains,
                     ),
                 )
             }
@@ -440,6 +449,26 @@ fun MetroMap(
                         colors,
                         labels.textMeasurer
                     )
+                    if (view.showNames) {
+                        val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
+                        val delta =
+                            cameraOffset() - offset * zoom + Offset(pad.toFloat(), pad.toFloat())
+                        val clip = LabelScreenFit.visibleClip(
+                            pad.toFloat(), zoom, delta, view.size.width, view.size.height
+                        )
+                        val detail = (recordScale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
+                        val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
+                        val brtDash =
+                            PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
+                        drawPlacedNames(
+                            MapFrame(
+                                network, geometry, colors, recordScale, offset, size, geographic,
+                                hideNetwork, pathStations, estimate, destinationId, selectedStationId,
+                                passedStations, hasMarker, tints, baseMap, baseImage, borders, labels,
+                                view.showNames, detail, lineWidth, brtDash, overlay, clip,
+                            )
+                        )
+                    }
                 }
             }
 
@@ -453,6 +482,14 @@ fun MetroMap(
                     recordScale,
                     layerOffset,
                     gpsPoint,
+                    visibleClip = {
+                        val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
+                        val delta =
+                            cameraOffset() - layerOffset() * zoom + Offset(pad.toFloat(), pad.toFloat())
+                        LabelScreenFit.visibleClip(
+                            pad.toFloat(), zoom, delta, view.size.width, view.size.height
+                        )
+                    },
                 )
             }
 

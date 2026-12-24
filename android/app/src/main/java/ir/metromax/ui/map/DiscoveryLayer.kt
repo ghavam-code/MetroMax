@@ -13,6 +13,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
@@ -155,11 +156,20 @@ private fun placeChips(
         if (dot.overlaps(screen)) occupied.add(dot)
         if (p.x in 0f..screen.right && p.y in 0f..screen.bottom && id !in geometry.closedStations) visible[id] =
             p
-        if (camera.names) labels.worldBox(id, camera.scale)?.let { rect ->
-            val start = rect.topLeft * camera.scale + camera.offset
-            val end = rect.bottomRight * camera.scale + camera.offset
-            val name =
-                DiscoveryBox(start.x - density, start.y - density, end.x + density, end.y + density)
+        if (camera.names) labels.placements[id]?.let { placement ->
+            val point = geometry.points[id] ?: return@let
+            val ratio = labels.ratio(id, camera.scale)
+            val origin = placement.anchoredOrigin(point, ratio) * camera.scale + camera.offset
+            val station = point * camera.scale + camera.offset
+            val labelScale = camera.scale * ratio
+            val fitted = LabelScreenFit.fittedOrigin(
+                origin, placement.rotationDeg, placement.plate, labelScale,
+                Rect(screen.left, screen.top, screen.right, screen.bottom), station
+            )
+            val box = LabelScreenFit.bounds(fitted, placement.rotationDeg, placement.plate, labelScale)
+            val name = DiscoveryBox(
+                box.left - density, box.top - density, box.right + density, box.bottom + density
+            )
             if (name.overlaps(screen)) occupied.add(name)
         }
     }

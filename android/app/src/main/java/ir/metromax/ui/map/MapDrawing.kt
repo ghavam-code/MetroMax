@@ -208,6 +208,10 @@ internal class MapFrame(
     val brtDash: PathEffect,
     /** What a planned way adds on top of the network (walks, its two ends); null on the live map. */
     val overlay: MapOverlay? = null,
+    /** Visible map rectangle in this canvas's pixels; defaults to the whole canvas. */
+    val clip: Rect = Rect(0f, 0f, size.width, size.height),
+    /** False when a layer above the trains will paint the names. */
+    val drawNames: Boolean = true,
 ) {
     fun toScreen(p: Offset) = p * scale + o0
     val visible = Rect(-o0 / scale, (Offset(size.width, size.height) - o0) / scale)
@@ -283,10 +287,11 @@ private fun DrawScope.drawCityBase(f: MapFrame) = with(f) {
             val c = toScreen(Offset(place.x, place.y))
             if (c.x < 0 || c.y < 0 || c.x > size.width || c.y > size.height) continue
             val layout = textMeasurer.measure(place.shown(english), placeStyle)
-            val box = Rect(
+            val raw = Rect(
                 c.x - layout.size.width / 2f, c.y - layout.size.height / 2f,
                 c.x + layout.size.width / 2f, c.y + layout.size.height / 2f
             ).inflate(4f)
+            val box = LabelScreenFit.fittedBox(raw, clip, c)
             if (taken.any { it.overlaps(box) }) continue
             taken += box
             drawn++
@@ -346,42 +351,9 @@ private fun DrawScope.drawStations(f: MapFrame) = with(f) {
         selectedStationId
     ) + (overlay?.labelled ?: emptySet())
     val placedNames = showNames
-    if (placedNames) {
-        for ((id, placement) in placements) {
-            if (!visible.overlaps(labels.worldBox(id, f.scale) ?: continue)) continue
-            val isBrt = id in geometry.brtStations
-            val emphasised = id in important
-            val big = metroNames[id]
-            val layout = (if (emphasised) boldWorldLabels[id] else big ?: names[id]) ?: continue
-            val ratio = labels.ratio(id, f.scale)
-            val k = stationLabelScale(big != null, isBrt, geographic)
-            val labelScale = f.scale * ratio
-            var o = toScreen(placement.anchoredOrigin(geometry.points.getValue(id), ratio))
-            // Keep a horizontal name on the map without moving the station itself.
-            if (placement.rotationDeg == 0f) {
-                val w = placement.plate.width * labelScale
-                val h = placement.plate.height * labelScale
-                o = Offset(
-                    o.x.coerceIn(0f, (size.width - w).coerceAtLeast(0f)),
-                    o.y.coerceIn(0f, (size.height - h).coerceAtLeast(0f)),
-                )
-            }
-            withTransform({
-                translate(o.x, o.y)
-                rotate(placement.rotationDeg, pivot = Offset.Zero)
-                scale(labelScale, labelScale, pivot = Offset.Zero)
-            }) {
-                drawNameplate(placement.plate, WORLD_NAME_HEIGHT * k, tints.getValue(id))
-                val unit = worldPerTextPx * k
-                val left = (placement.contentSize.width - layout.size.width * unit) / 2
-                val top = (placement.contentSize.height - layout.size.height * unit) / 2
-                withTransform({
-                    translate(left, top)
-                    scale(unit, unit, pivot = Offset.Zero)
-                }) { drawText(layout, color = colors.onSurface) }
-            }
-        }
-    } else {
+    if (placedNames && drawNames) {
+        drawPlacedNames(f)
+    } else if (!placedNames) {
         val taken = mutableListOf<Rect>()
         for (id in important) {
             val layout = boldLabels[id] ?: continue
@@ -472,6 +444,114 @@ private fun DrawScope.drawStations(f: MapFrame) = with(f) {
             style = Stroke(2.dp.toPx())
         )
 
+    }
+}
+
+/**
+ * Places every visible station name, including turned ones, inside [MapFrame.clip] without moving
+ * the station. Drawn again above the trains so a passing arrow does not hide the name.
+ */
+internal fun DrawScope.drawPlacedNames(f: MapFrame) {
+    with(f) {
+    if (!showNames) return@with
+    val important = setOfNotNull(
+        estimate.stationId,
+        estimate.nextStationId,
+        destinationId,
+        selectedStationId
+    ) + (overlay?.labelled ?: emptySet())
+    val drawn = ArrayList<FittedName>()
+    for ((id, placement) in placements) {
+        if (!visible.overlaps(labels.worldBox(id, f.scale) ?: continue)) continue
+        val isBrt = id in geometry.brtStations
+        val emphasised = id in important
+        val big = metroNames[id]
+        val layout = (if (emphasised) boldWorldLabels[id] else big ?: names[id]) ?: continue
+        val ratio = labels.ratio(id, f.scale)
+        val k = stationLabelScale(big != null, isBrt, geographic)
+        val labelScale = f.scale * ratio
+        val station = toScreen(geometry.points.getValue(id))
+        val origin = toScreen(placement.anchoredOrigin(geometry.points.getValue(id), ratio))
+        val fitted = LabelScreenFit.fittedOrigin(
+            origin, placement.rotationDeg, placement.plate, labelScale, clip, station
+        )
+        drawn += FittedName(
+            id, placement, layout, k, labelScale, fitted, station,
+            namePriority(id, important),
+        )
+    }
+    separateFittedNames(drawn, clip)
+    for (item in drawn) {
+        val placement = item.placement
+        withTransform({
+            translate(item.origin.x, item.origin.y)
+            rotate(placement.rotationDeg, pivot = Offset.Zero)
+            scale(item.labelScale, item.labelScale, pivot = Offset.Zero)
+        }) {
+            drawNameplate(placement.plate, WORLD_NAME_HEIGHT * item.k, tints.getValue(item.id))
+            val unit = worldPerTextPx * item.k
+            val left = (placement.contentSize.width - item.layout.size.width * unit) / 2
+            val top = (placement.contentSize.height - item.layout.size.height * unit) / 2
+            withTransform({
+                translate(left, top)
+                scale(unit, unit, pivot = Offset.Zero)
+            }) { drawText(item.layout, color = colors.onSurface) }
+        }
+    }
+    }
+}
+
+/** Higher stays put when two names meet after an edge inset. */
+private fun MapFrame.namePriority(id: Int, important: Set<Int>): Int = when {
+    id == destinationId || id in (overlay?.labelled ?: emptySet()) -> 5
+    id == estimate.stationId || id == selectedStationId -> 4
+    id in geometry.interchanges -> 3
+    id in pathStations -> 2
+    else -> 1
+}
+
+private class FittedName(
+    val id: Int,
+    val placement: LabelPlacement,
+    val layout: TextLayoutResult,
+    val k: Float,
+    val labelScale: Float,
+    var origin: Offset,
+    val station: Offset,
+    val priority: Int,
+)
+
+/** Only names that already sit on the visible map; a handful, not the whole network. */
+private fun separateFittedNames(names: MutableList<FittedName>, clip: Rect) {
+    names.sortByDescending { it.priority }
+    val kept = ArrayList<Rect>()
+    for (item in names) {
+        var box = LabelScreenFit.bounds(
+            item.origin, item.placement.rotationDeg, item.placement.plate, item.labelScale
+        )
+        if (!box.overlaps(clip)) {
+            kept += box
+            continue
+        }
+        var guard = 0
+        while (guard < 4 && kept.any { it.overlaps(box) }) {
+            val hit = kept.first { it.overlaps(box) }
+            val pushRight = box.center.x >= hit.center.x
+            val dx = if (pushRight) hit.right - box.left + 2f else hit.left - box.right - 2f
+            item.origin = LabelScreenFit.fittedOrigin(
+                item.origin + Offset(dx, 0f),
+                item.placement.rotationDeg,
+                item.placement.plate,
+                item.labelScale,
+                clip,
+                item.station,
+            )
+            box = LabelScreenFit.bounds(
+                item.origin, item.placement.rotationDeg, item.placement.plate, item.labelScale
+            )
+            guard++
+        }
+        kept += box
     }
 }
 
