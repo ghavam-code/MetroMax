@@ -1,0 +1,8 @@
+system_locale=en-IR
+font_scale=1.0
+night_mode=yes
+user_debug=1.1.157/162
+admin_debug=1.1.157/162
+app_language_at_start=fa
+theme_at_start=dark
+city_at_start=tehran

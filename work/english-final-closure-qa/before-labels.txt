@@ -1,0 +1,15 @@
+Before install, app language English, system locale en-IR.
+
+Launcher (uiautomator, no screenshot: MetroMax was not top):
+- text MetroMax, content-desc مترومکس
+- text MetroMax Admin
+- text مترومکس
+- text مترومکس مدیریت
+
+App Info:
+- user Debug title: MetroMax
+- admin Debug title: MetroMax Admin
+
+In-app English:
+- header MetroMax
+- version card MetroMax

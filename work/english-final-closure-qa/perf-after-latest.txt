@@ -1,0 +1,13 @@
+pkg ir.metromax.debug
+elapsed_s 13.2
+frames 63
+janky Janky frames: 63 (100.00%)
+p50 200
+p90 250
+p99 250
+pss_kb ۱۸۰۶۴۶
+framestats_n 10
+framestats_p50_ms 193.6
+framestats_p90_ms 290.1
+framestats_p99_ms 299.8
+framestats_over_16ms 10

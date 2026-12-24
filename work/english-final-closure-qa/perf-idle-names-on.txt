@@ -1,0 +1,8 @@
+pkg ir.metromax.debug
+idle_s 8.0
+frames 10
+janky Janky frames: 10 (100.00%)
+p50 113
+p90 117
+p99 117
+pss_kb ۱۸۴۸۸۲
