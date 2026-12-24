@@ -96,7 +96,7 @@ flowchart TD
 
 ### نقشه و مدیریت
 
-[`android/app/src/main/java/ir/metromax/ui/live/LiveScreen.kt`](../android/app/src/main/java/ir/metromax/ui/live/LiveScreen.kt) و [`android/app/src/main/java/ir/metromax/ui/live/LiveMap.kt`](../android/app/src/main/java/ir/metromax/ui/live/LiveMap.kt) را از وضعیت سفر دنبال کنید. برای عیب‌یابی، انتخاب شهر، دسترسی زنده، وجود مرجع، ایستگاه فعلی و ایستگاه بعدی را به همین ترتیب بسنجید. برنامهٔ حرکت و نمایش قطار را از مکان اندازه‌گیری‌شدهٔ گوشی جدا کنید. در نسخهٔ مدیر، پیمایش، ثبت و بررسی آنلاین مسیرهای جدا دارند. [`android/app/src/admin/java/ir/metromax/online/AdminOnlineClient.kt`](../android/app/src/admin/java/ir/metromax/online/AdminOnlineClient.kt) با نشست مدیر کار می‌کند. خطای مجوز را با حساب مسافر یا با گسترش دسترسی جبران نکنید.
+[`android/app/src/main/java/ir/metromax/ui/live/LiveScreen.kt`](../android/app/src/main/java/ir/metromax/ui/live/LiveScreen.kt) و [`android/app/src/main/java/ir/metromax/ui/live/LiveMap.kt`](../android/app/src/main/java/ir/metromax/ui/live/LiveMap.kt) را از وضعیت سفر دنبال کنید. نام انگلیسی برچسب نقشه از `data/seed/map_place_english.csv` در همان فایل فشرده است؛ جست‌وجوی ایستگاه نام مستعار `station_search_aliases.csv` را هم می‌بیند. پوشش: `python tools/check_map_english.py`. برای عیب‌یابی، انتخاب شهر، دسترسی زنده، وجود مرجع، ایستگاه فعلی و ایستگاه بعدی را به همین ترتیب بسنجید. برنامهٔ حرکت و نمایش قطار را از مکان اندازه‌گیری‌شدهٔ گوشی جدا کنید. در نسخهٔ مدیر، پیمایش، ثبت و بررسی آنلاین مسیرهای جدا دارند. [`android/app/src/admin/java/ir/metromax/online/AdminOnlineClient.kt`](../android/app/src/admin/java/ir/metromax/online/AdminOnlineClient.kt) با نشست مدیر کار می‌کند. خطای مجوز را با حساب مسافر یا با گسترش دسترسی جبران نکنید.
 
 ## تشخیص سفر
 

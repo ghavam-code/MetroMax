@@ -6,6 +6,7 @@ import android.app.Application
 import androidx.lifecycle.viewModelScope
 import ir.metromax.chat.ChatMessage
 import ir.metromax.chat.ChatRoom
+import ir.metromax.data.settings.shownTitle
 import ir.metromax.missions.MissionKind
 import ir.metromax.model.City
 import ir.metromax.online.PointsOutbox
@@ -93,7 +94,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
                 .getString(ir.metromax.R.string.chat_guest_name, deviceId.value?.take(4).orEmpty())
         }
         viewModelScope.launch {
-            val rank = Ranks.progress(ir.metromax.online.ShownPoints.main(container.serverStanding.standing.value?.points)).rank.title
+            val rank = Ranks.progress(ir.metromax.online.ShownPoints.main(container.serverStanding.standing.value?.points)).rank.shownTitle()
             chat.send(room, text.trim(), sender, me.avatar, rank)
         }
         container.missions.record(MissionKind.CHAT_MESSAGE, "chat:${lastChatAt}:${room.id}")

@@ -1,0 +1,2076 @@
+city,kind,x,y,name_fa,name_en,missing
+tehran,0,-934,1188,تهران,Tehran,0
+tehran,0,-36763,-13540,کرج,Karaj,0
+tehran,0,-64112,-29203,هشتگرد,Hashtgerd,0
+tehran,0,3291,12121,ری,Rey,0
+tehran,1,20839,-13318,لواسان,Lavasan,0
+tehran,2,-49547,-15419,محله چهارباغ,Chaharbagh,0
+tehran,2,-33504,451,اندیشه فاز سه,Andishe Phase 3,0
+tehran,1,-3421,20193,کهریزک,Kahrizak,0
+tehran,1,483,18366,باقرشهر,Baqershahr,0
+tehran,1,-28891,24257,رباط کریم,Robat Karim,0
+tehran,3,-12607,-6299,شهرک لادن,Ladan Community,0
+tehran,0,-37788,3674,ملارد,Malard,0
+tehran,1,-36880,-3501,فردیس,Fardis,0
+tehran,3,-16362,21219,شهرک واوان,Vavan Town,0
+tehran,2,-12794,19030,شهرک امام حسین,Emam Hoseyn Town,0
+tehran,3,-40108,-2475,شهرک ناز,Shahrake Naz,0
+tehran,3,-36659,-4070,سه راه حافظیه فردیس,,1
+tehran,3,-37043,-4737,شهرک طالقانی,Shahrak Taleghani,0
+tehran,3,-44944,-8985,شهرک ویلایی گمرک,,1
+tehran,3,-45007,-8783,گلستان یکم,Golestan-Yekom-Mehrshahr,0
+tehran,1,-49526,836,صفادشت,Safadasht,0
+tehran,1,-25759,12991,صباشهر,Sabashahr,0
+tehran,3,-4074,-1398,همایون شهر,Homayoon Shahr,0
+tehran,3,-44664,-17571,پیشاهنگی,Pishahangi,0
+tehran,3,-60474,-23682,درخشانیه,,1
+tehran,1,15234,28499,قرچک,Qarchak,0
+tehran,1,10376,20788,قلعه نو,,1
+tehran,2,6495,15212,اسلام آباد,Eslamabad,0
+tehran,1,-52874,-3289,ماهدشت,Mahdasht,0
+tehran,1,-56346,-23707,گلسار,Golsar,0
+tehran,3,-42183,-17945,شهرک یاس جنوبی,Southern Shahrak Yas,0
+tehran,3,-42729,-18129,شهرک شهید احسانی نژاد,Shahrak Shahid Ehsani Nejad,0
+tehran,3,-40187,-16883,شاهین ویلا,Shahin Vila,0
+tehran,3,-37475,-14652,جهانشهر,Jahanshahr,0
+tehran,3,-41203,-17430,بنیاد,,1
+tehran,2,-51807,-13001,ملک آباد,Malekabad,0
+tehran,3,-33065,10486,قصطانک,,1
+tehran,2,-34615,11111,جوقین,Juqin,0
+tehran,2,-30484,20699,آلارد,,1
+tehran,2,-29373,19399,کیکاور,,1
+tehran,2,-28432,21854,اصغرآباد,,1
+tehran,2,-19053,3643,سعیدآباد,Saidabad,0
+tehran,2,16552,30593,زیباشهر,,1
+tehran,2,17054,30833,شهرک الحدید,,1
+tehran,2,16954,32614,باقرآباد,Bagher Abad,0
+tehran,2,17732,32620,میرزائی شمالی,,1
+tehran,2,18975,34855,خیرآباد,Kheyrabad,0
+tehran,3,9689,2473,شهرک فجر,Shahrak Fajr,0
+tehran,2,-41782,-20693,چنارک,,1
+tehran,3,-37490,-11058,شهرک فهمیده,Shahrak Fahmideh,0
+tehran,3,-35415,-13602,اسلام‌آباد,Eslam Abaad,0
+tehran,3,-36575,-11993,اصفهانی ها,Esfahaniha,0
+tehran,3,-36498,-10485,قلمستان,Ghalamestan,0
+tehran,3,-36407,-15494,کوی مدرس,Kooye Modarres,0
+tehran,3,-34219,-15200,عظیمیه,,1
+tehran,1,-44526,-5828,محمد شهر,Mohammad Shahr,0
+tehran,3,-43429,-7877,کوی بهار,,1
+tehran,1,-41107,-5633,مشکین دشت,Meshkin Dasht,0
+tehran,3,-40786,-16576,جواد آباد,,1
+tehran,3,-41594,-18270,شهرک یاس شمالی,Northern Shahrak Yas,0
+tehran,3,-44540,-18813,شهرک گلدشت,Shahrak Goldasht,0
+tehran,2,-45557,-16387,خرم دشت,,1
+tehran,3,-48724,-10213,شهرک نور,,1
+tehran,3,-47036,-9947,کوی مهر,,1
+tehran,3,-46425,-10798,آق تپه,Agh Tapeh,0
+tehran,3,-45615,-13620,شهرک قائم,Shahrak Qaem,0
+tehran,3,-45590,-12823,شعبان آباد,Shaaban Abaad,0
+tehran,3,-44918,-13383,کوی فرهنگ,,1
+tehran,3,-44638,-12815,احدآباد,,1
+tehran,3,-45037,-12552,رجب آباد,,1
+tehran,3,-44346,-13118,حسین آباد,,1
+tehran,3,-44257,-13433,حسین آباد,,1
+tehran,2,-45028,-14167,اکبرآباد,Akbarabad,0
+tehran,3,-38154,-19008,شهرک آسمان,,1
+tehran,3,-39094,-10643,نوروزآباد,,1
+tehran,3,-40775,-10090,شهرک نهال و بذر,Shahrak E Nahal Va Bazr,0
+tehran,3,-10826,-4249,اندیشه جنوبی,South Andisheh,0
+tehran,3,-6854,-8473,شهرک نیروی هوایی,Niruye Havayi,0
+tehran,3,-7454,-8413,شهرک دانشگاه,Shahrake Daneshgah,0
+tehran,2,-32982,8011,شهرک امیریه,Amiriyeh Town,0
+tehran,3,16170,-5443,شهرک مسکونی زمزم,,1
+tehran,3,12805,-5931,شهرک فرهنگیان,,1
+tehran,3,14087,-6136,سپه شهر,,1
+tehran,3,-12567,-5434,شهرک چشمه,Shahrah'e Cheshmeh,0
+tehran,3,10460,-9968,منازل سازمانی کوی قمر بنی هاشم (لویزان ۳),,1
+tehran,3,-46268,-2934,عباس آباد,,1
+tehran,3,-37657,-3952,شانزده متری,,1
+tehran,3,16460,-7410,شهرک شهیدان شیردم,,1
+tehran,3,-23443,-5859,مروارید شهر,,1
+tehran,2,-24051,6403,خادم آباد,Khademabad,0
+tehran,3,-45474,-11845,اسدآباد,Asad Abaad,0
+tehran,3,-7344,-594,کوی بیمه,Kuye Bimeh,0
+tehran,3,-6497,-384,شهرک شهید فکوری,,1
+tehran,1,14271,15987,خاورشهر,Khavar Shahr,0
+tehran,3,10497,-8644,شهرک لویزان ۱,,1
+tehran,3,-21388,-6145,شهرک خرازی,,1
+tehran,3,7892,-6849,شهرک دقایقی,,1
+tehran,3,-38538,-970,شهرک سپاه,,1
+tehran,0,-30646,4543,شهریار,Shahriyar,0
+tehran,3,-2468,-10211,کوی فراز,Kuye Faraz,0
+tehran,3,-14351,-19069,باغ دره سنگان,Baq Darreye Sangan,0
+tehran,2,-25777,12665,کبودین,Kaboodin,0
+tehran,2,-32761,-580,اندیشه فاز چهار,Andishe Phase 4,0
+tehran,2,-33258,-2052,اندیشه فاز پنج,Andishe Phase 5,0
+tehran,2,-34275,-2272,اندیشه فاز شش,Andishe Phase 6,0
+tehran,3,11875,-4702,تهرانپارس غربی,West TehranPars,0
+tehran,3,-34091,2243,اندیشه فاز یک,Andisheh Phase 1,0
+tehran,0,-23823,7123,باغستان,Baghestan,0
+tehran,3,11649,-12350,شهرک قائم,Shahrak Qaem,0
+tehran,3,11179,-10724,شهرک کوثر,Shahrak-e Kowsar,0
+tehran,3,12073,-10661,شهرک لاله,Shahrak Laleh,0
+tehran,3,7100,-10388,شهرک شهید چمران,Chamran Town,0
+tehran,3,12607,3885,شهرک شهید الماسی,,1
+tehran,3,-943,7424,خانی آباد شمالی,North Khani Abad,0
+tehran,3,-12285,-246,شهرک بازرگانی,,1
+tehran,1,-30273,11046,فردوسیه,Ferdowsieh,0
+tehran,1,-33539,10364,وحیدیه,Vahidiyyeh,0
+tehran,2,-325,10291,صالح آباد شرقی,Saleh Abad-e-Sharqi,0
+tehran,3,-1752,10113,صالح آباد غربی,Saleh Abad-e-Gharbi,0
+tehran,2,-25583,4064,باباسلمان,Baba Salman,0
+tehran,3,-4818,19157,تبائین,Tabaien,0
+tehran,2,-18665,17524,حصارک پائین,,1
+tehran,2,-22649,17294,شهرک خیرآباد,Kheyrabad,0
+tehran,1,5952,18526,ده خیر حسینی,Deh Kheyr Hosseini,0
+tehran,3,-23204,5821,ده مویز,Deh Moviz,0
+tehran,2,-25640,26467,شترخوار,Shotorkhar,0
+tehran,2,-21247,19699,سلطان آباد,Soltan Abad,0
+tehran,3,-34547,9691,شفیع آباد,,1
+tehran,3,-4832,23443,شهرک امام حسن مجتبی,,1
+tehran,2,-27999,10631,شهرک مصطفی خمینی,Shahrak MostafaKhomeini,0
+tehran,2,-32023,22688,پرندک,Parandak,0
+tehran,3,-4689,22740,صادق آباد,Sadeq abad,0
+tehran,1,-18712,21523,صالحیه,Salehiyeh,0
+tehran,3,-7606,23366,عبدل آباد گردنه,Gardane Abdolabad,0
+tehran,1,19711,20445,فرون آباد,Ferunabad,0
+tehran,3,-5097,22994,شورآباد,Shoorabad,0
+tehran,3,-4056,19434,قلعه سنگی,Qale sangi,0
+tehran,3,-3089,22084,قلعه شیخ,,1
+tehran,2,-22174,20914,قلعه میر,,1
+tehran,2,-26736,15042,خلج آباد,Khalaj Abaad,0
+tehran,1,-4445,10644,مرتضی گرد,Morteza Gerd,0
+tehran,3,-6136,23593,مهدی آباد,Mahdi abad,0
+tehran,3,-14937,13985,شهرک انبیا,,1
+tehran,2,-47929,1296,نصیرآباد,Nasser Abad,0
+tehran,2,-24516,26977,نوده,,1
+tehran,2,-22365,14443,وجه آباد,,1
+tehran,0,-8074,10308,چهاردانگه,Chahar Dangeh,0
+tehran,3,-5305,19116,کریم آباد موقوفه,,1
+tehran,2,-19601,17809,کلمه,,1
+tehran,0,-20043,19740,گلستان,Golestan,0
+tehran,2,-5074,17125,شهر آفتاب,Shahr-e-Aftab,0
+tehran,3,-27042,-3268,شهرک نیروی انتظامی,,1
+tehran,2,-15430,-5765,منطقه ۲۲,District 22,0
+tehran,2,3248,10676,منطقه ۲۰,District 20,0
+tehran,2,-2864,7295,منطقه ۱۹,District 19,0
+tehran,2,-9249,4283,منطقه ۱۸,District 18,0
+tehran,2,-3455,4468,منطقه ۱۷,District 17,0
+tehran,2,860,6534,منطقه ۱۶,District 16,0
+tehran,2,6327,6712,منطقه ۱۵,District 15,0
+tehran,2,7305,2426,منطقه ۱۴,District 14,0
+tehran,2,7443,-811,منطقه ۱۳,District 13,0
+tehran,2,2697,2225,منطقه ۱۲,District 12,0
+tehran,2,-523,1899,منطقه ۱۱,District 11,0
+tehran,2,-3024,1462,منطقه ۱۰,District 10,0
+tehran,2,-7504,562,منطقه ۹,District 9,0
+tehran,2,7651,-2937,منطقه ۸,District 8,0
+tehran,2,3935,-2135,منطقه ۷,District 7,0
+tehran,2,270,-2898,منطقه ۶,District 6,0
+tehran,2,-8814,-6578,منطقه ۵,District 5,0
+tehran,2,11172,-6731,منطقه ۴,District 4,0
+tehran,2,2518,-7819,منطقه ۳,District 3,0
+tehran,2,-3506,-6811,منطقه ۲,District 2,0
+tehran,2,3000,-11897,منطقه ۱,District 1,0
+tehran,3,-12645,-902,شهرک انصار,,1
+tehran,3,-27173,-2654,شهرک عزیزی,,1
+tehran,2,-49118,-18661,شهرک الهیه,Shahrak Elahiye,0
+tehran,3,19117,-3662,شهرک امام خمینی,,1
+tehran,3,-11822,-238,شهرک گلها تهرانسر,,1
+tehran,3,-15491,-6782,آبشار تهران,Abshar Tehran,0
+tehran,3,-19218,-2844,چیتگر شمالی,North Chitgar,0
+tehran,3,-21549,-1912,چیتگر جنوبی,South Čhitgar,0
+tehran,3,-13995,-3671,کوهک,Kuhak,0
+tehran,3,-15543,-5797,قائم چیتگر,Qā'em,0
+tehran,3,-14100,-4884,شهرک هوانیروز,Havaniruz Town,0
+tehran,3,-9789,-6503,شهران جنوبی,South Shahran,0
+tehran,3,-8383,-7984,جنت‌ آباد شمالی,North JanatAbad,0
+tehran,3,6106,-11625,حصار بوعلی,Hesār-e BuAli,0
+tehran,3,-6249,-7466,پونک شمالی,North Punak,0
+tehran,3,-6747,-6410,پونک جنوبی,South Punak,0
+tehran,3,-8775,-4072,سازمان برنامه شمالی,North Sazman Barnameh,0
+tehran,3,1247,-6709,کاووسیه,Kāvusiye,0
+tehran,3,13161,-4544,تهرانپارس شرقی,East TehranPars,0
+tehran,3,3486,-3194,اندیشه,Andiše,0
+tehran,3,-358,-5391,والفجر,Valfajr,0
+tehran,1,-46637,-17961,کمالشهر,Kamalshahr,0
+tehran,3,-29851,-6167,شهرک ابوذر,,1
+tehran,3,-29932,-5188,امیرآباد,Amir Abad,0
+tehran,3,-28857,-5112,سعادتیه سنگر,,1
+tehran,3,-46778,-4523,شهرک الهیه,Shahrak Elahiye,0
+tehran,3,-4003,-4164,مرزداران شرقی,East Marzdārān,0
+tehran,3,-5451,-4262,مرزداران غربی,West Marzdārān,0
+tehran,3,-4898,-4197,خرم رودی,Khorram Rudi,0
+tehran,3,-8500,-5083,جنت‌ آباد جنوبی,South JanatAbad,0
+tehran,3,290,-2577,جهاد,Jahad,0
+tehran,3,8130,-1978,نارمک جنوبی,South Narmak,0
+tehran,3,8015,-1042,تهران نو,Tehran No,0
+tehran,3,5409,-1060,شارق غربی,West Shareq,0
+tehran,3,5965,-1308,شارق شرقی,East Shareq,0
+tehran,3,5009,-1993,ارامنه جنوبی,South Arāmane,0
+tehran,3,5155,-2449,ارامنه شمالی,North Arāmane,0
+tehran,3,5615,-2754,لشکر غربی,West Lashkar,0
+tehran,3,5937,-2958,لشکر شرقی,East Lashkar,0
+tehran,3,9962,-1804,شهرک فاطمیه,,1
+tehran,3,-33390,-9071,کلاک پایین,,1
+tehran,3,-6898,-8901,چهار دیواری,Chahar Divari,0
+tehran,3,3257,2304,باغ پسته بک,,1
+tehran,3,-2232,1540,سلسبیل جنوبی,South Salsabil,0
+tehran,3,-16758,-6208,شهرک نگین ساحل,,1
+tehran,3,-13197,11,باشگاه نفت,Bashgah Naft,0
+tehran,3,-12460,-270,تهرانسر شمالی,North Tehransar,0
+tehran,3,-8603,6519,یافت آباد جنوبی,,1
+tehran,3,-9066,5701,یافت آباد شمالی,Yaft Abad,0
+tehran,3,-8348,4783,شمس آباد,Shams Abad,0
+tehran,3,-1380,338,حشمت الدوله,Heshmat Dawlah,0
+tehran,3,-3838,4367,ابوذر غربی,West Abuzar,0
+tehran,3,-4033,5894,وصفنارد,Vasfenard,0
+tehran,3,-44336,-9600,قره آغاج,,1
+tehran,3,8493,1039,شهرک کلاهدوز,,1
+tehran,3,9865,4025,شهرک امیر المومنین,Shahrak Amiralmomenin,0
+tehran,3,9264,5341,قصر فیروزه ۲,Ghasr Firuzeh 2,0
+tehran,3,-40708,407,شهرک لاله,Shahrak Laleh,0
+tehran,3,-35951,5890,شهرک صنعتی والفجر,,1
+tehran,3,1787,-12794,سعدآباد,Sa'd Abād Palace,0
+tehran,3,-4058,-9456,شهرک پاسارگاد,Sharak-e Pasargad,0
+tehran,3,-360,7676,شهرک ولیعصر,,1
+tehran,3,3041,-4167,مصلی,Mosalla,0
+tehran,3,570,9596,شهرک معراج,,1
+tehran,3,-409,3763,گمرک,Gomrok,0
+tehran,3,-3185,7086,عبدل آباد,Abdol Abad,0
+tehran,3,907,9999,عظیم آباد,,1
+tehran,3,-38159,-3471,نسترن غربی,,1
+tehran,3,-37774,-2228,قریشی,Qoreyshi,0
+tehran,3,-37256,1908,مجتمع مسکونی صبا,,1
+tehran,2,-44676,4912,شهرک امید,,1
+tehran,2,21850,16933,سنگ تراشان,,1
+tehran,2,-61451,-29915,شهرک ریحانه,,1
+tehran,3,-3839,8512,شهرک احمدیه,,1
+tehran,2,-13926,19660,مسکن مهر اسلامشهر,,1
+tehran,3,-8199,10865,شهرک شهید بهشتی,Shahrak-e Shahid Beheshti,0
+tehran,3,-33535,10131,اسماعیل آباد,Esmaeil Abad,0
+tehran,3,-39888,-3075,مجتمع مسکونی عقاب نهاجا,Oghabe Nahaja,0
+tehran,3,-39028,-3022,شهرک دهکده,,1
+tehran,3,-36749,-5133,حافظیه,Hafezieh,0
+tehran,3,-36294,-6171,شهرک هفده شهریور,,1
+tehran,3,-29546,3139,محمد آباد,,1
+tehran,3,8584,-9207,شهرک شهید هاشمی,,1
+tehran,3,-12999,17038,شهرک مصطفی خمینی,Shahrak MostafaKhomeini,0
+tehran,2,-32175,-8535,شهرک خاتم الانبیا,Khatam-ol Anbiya Town,0
+tehran,2,-25703,15823,شهرک درخشان,,1
+tehran,2,-24315,16571,شهرک لاله,Shahrak Laleh,0
+tehran,3,-39448,-1221,همدانیها,,1
+tehran,3,-43573,-1979,شهرک جامی,,1
+tehran,3,-42673,-952,شهرک گلها,Shahrak Golha,0
+tehran,3,-61518,-31579,شهرک ایران خودرو,,1
+tehran,3,-42988,-18255,شهرک کوثر,,1
+tehran,3,-34004,-12731,حصار,,1
+tehran,3,-3803,25950,شورآباد,Shoorabad,0
+tehran,3,7730,-9203,شهرک شهید رجایی,,1
+tehran,1,-29981,-5642,گرمدره,Garmdarreh,0
+tehran,0,-54570,-29041,کوهسار,Kuhsar,0
+tehran,1,-55510,-22997,سیف آباد خالصه,,1
+tehran,2,-4002,21107,شهرک آفتاب,,1
+tehran,3,-12828,1587,مسکن ویژه تهرانسر,,1
+tehran,3,11904,-8616,شهرک رسولی,,1
+tehran,3,11328,-8780,شهرک سیدالشهدا,Sayyed Al-Shohada Town,0
+tehran,2,16452,-1622,شهرک ویلایی زیتون,,1
+tehran,3,19904,19514,شهرک مسکن مهر امین,,1
+tehran,3,456,8984,شهرک وصال,,1
+tehran,3,692,7543,چهارصد دستگاه,ChaharSad Dastgah,0
+tehran,3,-43603,-14253,شهرک پردیسان گلشهر کرج,,1
+tehran,3,4963,8467,مجتمع باران ١,Baran 1,0
+tehran,3,18275,-4746,کوی دانشگاه امام حسین فاز دو,,1
+tehran,3,-47378,-8855,کوی زنبق,,1
+tehran,3,-3382,-1621,دریان نو,Daryan Now,0
+tehran,2,-18675,-2135,منطقه ۲۱,District 21,0
+tehran,1,-28112,13979,شاهدشهر,Shahedshahr,0
+tehran,3,-15192,-6495,شهرک نمونه سپاه,Nemune Town,0
+tehran,2,-15072,25847,شهرک سینمایی دفاع مقدس,,1
+tehran,1,-21619,14554,نسیم شهر,Nasimshahr,0
+tehran,3,16189,-6851,شهرک مسکونی ولایت,,1
+tehran,3,-15361,-6542,شهرک شهاب,Shahab Town,0
+tehran,3,8040,-12320,داراباد,DarAbad,0
+tehran,3,2541,-11449,تجریش,Tajrish,0
+tehran,3,6168,14212,عباس آباد شهر ری,Abas Abad,0
+tehran,3,-2341,-1909,شهرآرا - پاتریس,ShahrAra - Patris,0
+tehran,3,-3860,2681,جی,Jey,0
+tehran,3,-1939,4104,بلورسازی,BolurSazi,0
+tehran,3,4791,2820,مینای شمالی,North Mina,0
+tehran,3,7173,782,پیروزی,Piruzi,0
+tehran,3,-4406,621,دکتر هوشیار,Doctor Hushmand,0
+tehran,3,-7753,1318,فرودگاه مهرآباد,Mehrabad Airport,0
+tehran,3,-9513,3406,هفده شهریور,Hefdah Shahrivar,0
+tehran,3,8059,2084,ابوذر,Abuzar,0
+tehran,3,-1309,-862,جمال‌زاده,Jamal Zaade,0
+tehran,3,6064,-8059,پاسداران - ضرابخانه,Pasdaran - Zarab Khaneh,0
+tehran,3,325,3189,فروزش - امیربهادر,Foruzesh - Amir Bahador,0
+tehran,3,2980,-3888,نیلوفر,Nilufar,0
+tehran,3,8473,7608,مسعودیه,Masudieh,0
+tehran,3,5234,-13249,جماران,Jamaran,0
+tehran,3,-2177,10061,شهرک رسالت,Shahrak Resalat,0
+tehran,3,697,673,شیخ هادی,Sheikh Hadi,0
+tehran,3,13317,-3698,جوادیه تهرانپارس,Javadieh Tehranpars,0
+tehran,3,2626,-5495,اراضی عباس آباد,Arazi Abas Abad,0
+tehran,3,3471,-456,خواجه نصیر,Khajeh Nasir,0
+tehran,3,4399,1717,شکوفه,Shokufeh,0
+tehran,3,-4844,-9504,فرحزاد,Farahzad,0
+tehran,3,3092,2204,امامزاده یحیی,Emamzadeh Yahya,0
+tehran,3,-1675,1258,اسکندری,Eskandari,0
+tehran,3,-12450,-5791,زیبادشت,Zibashahr,0
+tehran,3,-4251,7692,نعمت آباد,Nemat Abad,0
+tehran,3,-883,-3688,امیرآباد,Amir Abad,0
+tehran,3,3329,10070,منصوریه منگل,Mansurieh Mangol,0
+tehran,3,6256,-5517,کاظم آباد - بنی هاشم,Kazem abad - Banihashem,0
+tehran,3,1140,-10658,محمودیه,Mahmudieh,0
+tehran,3,-7985,-9304,حصارک,Hesarak,0
+tehran,3,-2269,4831,مقدم,Moghadam,0
+tehran,3,-3809,5026,سجاد,Sajad,0
+tehran,3,-980,3212,هلال احمر,HelalAhmar,0
+tehran,3,4507,5079,ولیعصر - بی سیم,ValiAsr - BiSim,0
+tehran,3,-3216,2976,سلیمانی تیموری,Soleymani - Teymuri,0
+tehran,3,-4922,-2338,صادقیه,Sadeghieh,0
+tehran,3,-937,-2036,دکتر شهید سیدحسین فاطمی,Fatemi,0
+tehran,3,14682,-4725,گلشن,Golshan,0
+tehran,3,746,-5169,نظامی گنجوی,Nezami Ganjavi,0
+tehran,3,3860,-5201,جلفا,Jolfa,0
+tehran,3,6545,6193,هاشم آباد,Hashem Abad,0
+tehran,3,6352,-1660,وحیدیه,Vahidieh,0
+tehran,3,4398,-6664,حسینیه ارشاد - قبا,Hosseinieh Ershad - Ghoba,0
+tehran,3,66,2412,امیریه,Amirieh,0
+tehran,3,-12868,3449,خلیج فارس,Khalij Fars,0
+tehran,3,9431,-1810,آشتیانی,Ashtiani,0
+tehran,3,-4448,6899,شهرک صادقیه,Sadeghieh Town,0
+tehran,3,-6498,3026,سرآسیاب مهرآباد,SarAsiab - MehrAbad,0
+tehran,3,3622,12860,هاشم آباد شهر ری,Hashem Abad,0
+tehran,3,-6692,4125,حسینی,Hosseini,0
+tehran,3,2735,12714,ولی آباد,Vali Abad,0
+tehran,3,-167,171,فلسطین - انقلاب,Felestin - Enghelab,0
+tehran,3,7964,-10595,اراج,,1
+tehran,3,2408,9403,جوانمرد قصاب,Javanmard Ghasab,0
+tehran,3,-8341,-2926,شهرک پرواز,Shahrak Parvaz,0
+tehran,3,4699,-4206,دبستان,Dabestan,0
+tehran,3,-17904,-6752,شهرک شهید باقری,Shahrak Shahid Bagheri,0
+tehran,3,3722,5538,مطهری,Motahari,0
+tehran,3,-13774,-5974,گلستان,Golestan,0
+tehran,3,4058,-11126,حکمت,Hekmat,0
+tehran,3,-13427,-3342,شهرک صدرا,Shahrak Sadra,0
+tehran,3,6608,-834,اشراقی,Eshraghi,0
+tehran,3,-5888,8920,اسماعیل آباد,Esmaeil Abad,0
+tehran,3,4457,11383,ظهیرآباد,Zahir Abad,0
+tehran,3,7432,3060,تاکسیرانی,Taxirani,0
+tehran,3,4682,576,صفا,Safa,0
+tehran,3,11509,-11431,سوهانک,Suhanak,0
+tehran,3,-3902,-4723,پردیسان,Pardisan,0
+tehran,3,5089,-8040,دروس,Darus,0
+tehran,3,5074,-5392,مهران,Mehran,0
+tehran,3,-5095,-704,طرشت,Tarasht,0
+tehran,3,-4218,-8637,آسمان,Aseman,0
+tehran,3,-1613,328,جمهوری,Jomhuri,0
+tehran,3,4507,-2926,حشمتیه,Heshmatieh,0
+tehran,3,-3979,-7650,درختی,Derakhti,0
+tehran,3,1187,-879,ولی عصر,ValiAsr,0
+tehran,3,-8848,-3063,سازمان برنامه جنوبی,South Sazman Barnameh,0
+tehran,3,-19946,-3095,ویلاشهر,VilaShahr,0
+tehran,3,5087,-2246,ارامنه,Aramaneh,0
+tehran,3,-5996,-7133,پونک,Punak,0
+tehran,3,-6769,-1275,شهرک آپادانا,Shahrak Apadana,0
+tehran,3,-3726,-10333,شهرک مخابرات,Shahrak Mokhaberat,0
+tehran,3,-18039,-1002,شهرک دانشگاه تهران,Shahrak Daneshgah Tehran,0
+tehran,3,2010,5274,باغ آذری,Bagh Azari,0
+tehran,3,3027,-3091,عباس آباد - اندیشه,Abbas Abad,0
+tehran,3,5628,-1159,شاهد,Shahed,0
+tehran,3,10465,-11452,شهرک محلاتی,Shahrak Mahalati,0
+tehran,3,2022,7841,علی آباد,Ali Abad,0
+tehran,3,3986,11735,اقدسیه شهرری,Aghdasieh,0
+tehran,3,125,-11791,ولنجک,Velenjak,0
+tehran,3,2226,11311,حمزه آباد,Hamzeh Abad,0
+tehran,3,-1052,307,جمالزاده,Jamalzadeh,0
+tehran,3,2551,656,بهارستان,Baharestan,0
+tehran,3,7969,-4690,نیروی دریایی,Niruye daryayi,0
+tehran,3,-2629,3975,باغ خزانه,Bagh Khazaneh,0
+tehran,3,-185,913,آذربایجان,Azarbayjan,0
+tehran,3,1400,8277,تختی,Takhti,0
+tehran,3,3522,-12384,امام زاده قاسم,Emamzadeh Ghasem,0
+tehran,3,-10032,-8109,شهران شمالی,North Shahran,0
+tehran,3,11275,-6962,قاسم آباد شیان,Ghasem Abad,0
+tehran,3,-1482,-7959,مدیریت,Modiriat,0
+tehran,3,6637,-3651,کرمان,Kerman,0
+tehran,3,-6258,-3413,اباذر,Abazar,0
+tehran,3,-153,-582,دانشگاه تهران,Tehran University,0
+tehran,3,2237,3949,هرندی,Herandi,0
+tehran,3,6379,-10627,دیباجی - فرمانیه,Dibaji - Farmanieh,0
+tehran,3,6894,4042,آهنگ,Ahang,0
+tehran,3,3558,1357,ایران,Iran,0
+tehran,3,9210,-12247,شهرک نفت (البرز),Shahrak Naft,0
+tehran,3,6915,-5305,شمس آباد,Shams Abad,0
+tehran,3,-1962,-9517,سعادت آباد,Saadat Abad,0
+tehran,3,2546,-1185,امجدیه,Amjadieh,0
+tehran,3,-3390,5511,جلیلی,Jalili,0
+tehran,3,4819,1718,جابری,Jaberi,0
+tehran,3,3082,-2294,سهروردی - باغ صبا,Sohrevardi - Bagh Saba,0
+tehran,3,11702,-6421,قنات کوثر,Ghanat Kosar,0
+tehran,3,-4422,3636,آذری,Azari,0
+tehran,3,3544,-13168,گلاب دره,Golab Dareh,0
+tehran,3,-4557,2445,امام زاده عبدالله,Emamzadeh Abdollah,0
+tehran,3,-176,3186,قلمستان,Ghalamestan,0
+tehran,3,526,-7148,ونک,Vanak,0
+tehran,3,8945,-5893,شمیران نو,Shemiran no,0
+tehran,3,-9259,4817,شادآباد,Shad Abad,0
+tehran,3,3366,4936,مظاهری,Mazaheri,0
+tehran,3,-3964,9083,شهید کاظمی,Shahid Kazemi,0
+tehran,3,-2844,8083,شکوفه,Shokufeh,0
+tehran,3,2352,-9933,الهیه,Elahieh,0
+tehran,3,-6038,-9068,شهرک کوهسار,Kuhsar Town,0
+tehran,3,4295,-1496,خواجه نظام الملک,Khajeh Nezam,0
+tehran,3,224,6462,نازی آباد,Nazi Abad,0
+tehran,3,-9753,-5287,شهر زیبا,Shahr Ziba,0
+tehran,3,-7246,-3567,مهران - پیامبر,Mehran - Payambar,0
+tehran,3,4991,13246,شهرک علائین,Alaein,0
+tehran,3,5326,3195,شاهین,Shahin,0
+tehran,3,4908,-10650,چیذر,Chizar,0
+tehran,3,6369,-12829,نیاوران,Niavaran,0
+tehran,3,-5164,379,استاد معین,Ostad Moein,0
+tehran,3,-7044,-2367,فردوس,Ferdows,0
+tehran,3,3520,4591,شوش,Shush,0
+tehran,3,4147,10302,صفاییه,Safayieh,0
+tehran,3,-5151,5904,شهرک ولیعصر جنوبی,South ValiAsr,0
+tehran,3,4252,12366,محله استخر شهرری,Estakhr,0
+tehran,3,2960,12256,سرتخت,Sarsakht,0
+tehran,3,6531,-2159,تسلیحات,Taslihat,0
+tehran,3,-6465,-8195,المهدی - سیمون بولیوار,Almahdi - Simun Bolivar,0
+tehran,3,-10857,-6988,کن,Kan,0
+tehran,3,-4549,4757,یافت آباد شمالی,Yaft Abad,0
+tehran,3,4618,8846,دولت آباد,Dowlat Abad,0
+tehran,3,-1324,3974,عباسی,Abbasi,0
+tehran,3,-687,5146,جوادیه,Javadieh,0
+tehran,3,-3552,3803,امام زاده حسن,Emamzadeh Hasan,0
+tehran,3,3467,-9182,درب دوم,Darb Dovom,0
+tehran,3,-789,4094,انبار نفت,Anbar Naft,0
+tehran,3,-2336,-633,توحید,Towhid,0
+tehran,3,1929,13096,شهید بهشتی,Shahid Beheshti,0
+tehran,3,4519,4380,طیب,Tayeb,0
+tehran,3,14,-9711,نمایشگاه بین المللی,International Exhibition,0
+tehran,3,1065,-2243,بهجت‌آباد,Behjat Abad,0
+tehran,3,-2944,5131,گلچین,Golchin,0
+tehran,3,7227,-3137,فدک,Fadak,0
+tehran,3,-3738,-1559,حبیب الله,Habibollah,0
+tehran,3,9353,-4020,نارمک,Narmak,0
+tehran,3,2364,3008,بازار,Bazaar,0
+tehran,3,405,8089,یاخچی آباد - رضوان,YakhjiAbad - Rezvan,0
+tehran,3,7317,-12720,کاشانک,Kashanak,0
+tehran,3,-6643,-9447,مرادآباد,Morad Abad,0
+tehran,3,-6341,7431,شهید رجایی,Shahid Rajaei,0
+tehran,3,-3645,1692,هاشمی,Hashemi,0
+tehran,3,9170,-8518,لویزان - شیان,Lavizan - Shian,0
+tehran,3,1870,-2422,سنائی,Sanaei,0
+tehran,3,13726,-2342,سرخه حصار,Sorkheh Hesar,0
+tehran,3,5502,3864,دولاب,Dulab,0
+tehran,3,-14028,349,شهرک استقلال,,1
+tehran,3,14642,-6324,استخر,Estakhr,0
+tehran,3,7826,-72,نیرو هوایی,Niruye Havayi,0
+tehran,3,5605,5742,اتابک,Atabak,0
+tehran,3,-3027,-10030,شهرک بوعلی,Shahrak Buali,0
+tehran,3,-5065,-1621,چوب تراش,Chub Tarash,0
+tehran,3,9660,-3063,دردشت,Dardasht,0
+tehran,3,6138,2820,شکیبا,Shakiba,0
+tehran,3,-964,2412,مخصوص,Makhsus,0
+tehran,3,3432,4011,کوثر,Kosar,0
+tehran,3,-3725,-2729,ستارخان,SattarKhan,0
+tehran,3,4377,9568,شهادت,Shahadat,0
+tehran,3,-20425,-2190,چیتگر,Chitgar,0
+tehran,3,3714,432,دروازه شمیران,Darvaze Shemiran,0
+tehran,3,1628,705,فردوسی,Ferdowsi,0
+tehran,3,-5330,-3616,مرزداران,Marzdaran,0
+tehran,3,-514,-11054,اوین,Evin,0
+tehran,3,-122,-8181,آرارات,Ararat,0
+tehran,3,2906,10711,دیلمان,Deylaman,0
+tehran,3,-1927,7869,شهرک شریعتی جنوبی,South Shahrak Shariati,0
+tehran,3,8535,9764,شهرک رضویه,Shahrak Razavieh,0
+tehran,3,-5709,-9733,شهرک نفت,Naft Town,0
+tehran,3,-21138,-3569,شهرک غزالی,Shahrak Ghazali,0
+tehran,3,5030,5274,مینایی,Minayi,0
+tehran,3,1840,6550,خزانه,Khazaneh,0
+tehran,3,1127,2568,سنگلج,Sanglaj,0
+tehran,3,-5555,2484,مهرآباد جنوبی,South Mehrabad,0
+tehran,3,6700,1162,صد دستگاه,Sad Dastgah,0
+tehran,3,4746,3858,خاوران,Khavaran,0
+tehran,3,-10517,-1119,شهرک فرهنگیان,Shahrak Farhangian,0
+tehran,3,8628,-227,حافظیه,Hafezieh,0
+tehran,3,4923,-217,شهید اسدی,Shahid Asadi,0
+tehran,3,-8472,-770,شهرک اکباتان,Ekbatan Town,0
+tehran,3,-3244,-975,شادمان,Shadman,0
+tehran,3,6986,2435,شهرابی,Shahrabi,0
+tehran,3,5129,1283,چهارصد دستگاه,ChaharSad Dastgah,0
+tehran,3,3693,3319,قیام,Ghiam,0
+tehran,3,-5553,4760,بهداشت,Behdasht,0
+tehran,3,-23750,-5748,شهرک دانشگاه شریف,Shahrak Daneshgah Sharif,0
+tehran,3,2958,-8099,زرگنده,Zargandeh,0
+tehran,3,2761,6830,شهرک بعثت,Sahrak Besat,0
+tehran,3,-9940,-4315,سازمان آب,Sazman Ab,0
+tehran,3,1470,-11903,زعفرانیه,Zaferanieh,0
+tehran,3,-4271,-521,تیموری,Teymuri,0
+tehran,3,-4159,-9958,پرواز,Parvaz,0
+tehran,3,7521,1287,پرستار,Parastar,0
+tehran,3,3762,2333,آبشار,Abshar,0
+tehran,3,-3517,6428,زهتابی,Zahtabi,0
+tehran,3,6177,2151,شیوا,Shiva,0
+tehran,3,8175,-1480,امامت,Emamat,0
+tehran,3,3969,-8089,قلهک,Gholhak,0
+tehran,3,8729,-814,شورا,Shura,0
+tehran,3,925,4097,تختی,Takhti,0
+tehran,3,3818,-1629,کاج,Kaj,0
+tehran,3,6857,373,دهقان - کوکاکولا,Dehghan - Kukakula,0
+tehran,3,-3749,-6323,ایوانک,Eyvanak,0
+tehran,3,2060,-11300,باغ فردوس,Bagh Ferdous,0
+tehran,3,10155,-9804,ازگل,Azgol,0
+tehran,3,4788,-780,نظام آباد,Nezam Abad,0
+tehran,3,4523,7249,کیانشهر جنوبی,South Kianshahr,0
+tehran,3,-8306,-6312,جنت آباد,JanatAbad,0
+tehran,3,2012,-928,ایرانشهر,IranShahr,0
+tehran,3,-1987,-10245,کوهسار,Kuhsar,0
+tehran,3,4746,-1276,گرگان,Gorgan,0
+tehran,3,-6967,-4904,باغ فیض,Bagh Feyz,0
+tehran,3,-2778,2741,هفت چنار,Haft chenar,0
+tehran,3,10171,-5599,اوقاف,Oghaf,0
+tehran,3,5952,1493,دهم فروردین,Dahom Farvardin,0
+tehran,3,-2881,4481,سرای محله ابوذر شرقی,East Abuzar,0
+tehran,3,-167,8206,بهمنیار,Bahmanyar,0
+tehran,3,-13242,-7390,دهکده المپیک,Dehkadeh Olympic,0
+tehran,3,6844,1924,نبی اکرم,Nabi Akram,0
+tehran,3,-11446,-7601,بهاران,Baharan,0
+tehran,3,2213,2072,پامنار,Pamenar,0
+tehran,3,8693,-3065,مدائن,Madaen,0
+tehran,3,3144,-6565,میرداماد,Mirdamad,0
+tehran,3,8350,5271,افسریه شمالی,North Afsarieh,0
+tehran,3,4683,2369,دژکام,Dezhkam,0
+tehran,3,7152,8347,مشیریه,Moshirieh,0
+tehran,3,-5580,4010,تولید دارو,Tolid Daru,0
+tehran,3,1451,-4556,ساعی,Saeei,0
+tehran,3,-2338,429,سلسبیل شمالی,North Salsabil,0
+tehran,3,-5040,9193,دولتخواه,South DowlatKhah,0
+tehran,3,2647,-12548,دربند,Darband,0
+tehran,3,6054,6761,شهرک شهید بروجردی,Borujerdi - Dehgan,0
+tehran,3,7167,-1799,زرکش,Zarkesh,0
+tehran,3,147,1761,منیریه,Monirieh,0
+tehran,3,1119,10620,سیزده آبان,13 Aban,0
+tehran,3,410,-3831,یوسف آباد,Yousef Abad,0
+tehran,3,-3625,568,زنجان جنوبی,South Zanjan,0
+tehran,3,-4672,1512,دستغیب,Dastgheyb,0
+tehran,3,-19386,-3528,پیکان شهر,Peykan Shahr,0
+tehran,3,-10980,-5176,اندیشه - جوانمردان,Andisheh - Javanmardan,0
+tehran,3,-24597,-4083,وردآورد,Vardavard,0
+tehran,3,-2151,-6529,شهرک قدس,Shahrak-e Ghods,0
+tehran,3,-904,1389,حر,Hor,0
+tehran,3,8546,6652,اسلام آباد - والفجر,Eslam Abad - Valfajr,0
+tehran,3,-2927,1602,کارون جنوبی,South Karun,0
+tehran,3,2995,-1131,بهار,Bahar,0
+tehran,3,12964,-6857,مجید آباد - استقلال,Majid abad - Esteghlal,0
+tehran,3,-6937,5639,صاحب الزمان,Sahebozzaman,0
+tehran,3,-3082,-2514,تهران ویلا,Tehran Vila,0
+tehran,3,-1283,8000,اسفندیاری و بستان,Esfandiari - Bostan,0
+tehran,3,-1552,-11534,درکه,Darakeh,0
+tehran,3,9804,-4559,علم و صنعت,Elm o Sanat,0
+tehran,3,1466,-8961,جردن - پارک ملت,Jordan - Park Melat,0
+tehran,3,16051,-4952,حکیمیه,Hakimieh,0
+tehran,3,-2070,2741,بریانک,Beryanak,0
+tehran,3,8027,-3140,هفت حوض,Haft Hos,0
+tehran,3,5492,-9545,اختیاریه,Ekhtiarieh,0
+tehran,3,-7988,-6579,شاهین - مخبری,Shahin - Mokhberi,0
+tehran,3,-10044,-3215,ارم,Eram,0
+tehran,3,-5396,3063,شمشیری,Shamshiri,0
+tehran,3,-5712,-5094,شهرک هما,Shahrak Homa,0
+tehran,3,-10147,4923,سعید آباد,Saeed Abad,0
+tehran,3,7127,5314,ابوذر - آهنگ,Bolvar Abuzar - Ahang,0
+tehran,3,6721,1546,فرزانه,Farzaneh,0
+tehran,3,5298,12368,امین آباد,Amin Abad,0
+tehran,3,-11334,-1275,شهرک آزادی,Shahrak Azadi,0
+tehran,3,-540,8785,خانی آباد جنوبی,South Khani Abad,0
+tehran,3,5364,2564,آهنگران,Ahangaran,0
+tehran,3,2981,11543,فیروزآبادی,Firuz Abadi,0
+tehran,3,4726,10632,باروت کوبی,Barut Kubi,0
+tehran,3,-3692,-3450,شهرک آزمایش,Shahrak Azmayesh,0
+tehran,3,117,3879,آگاهی,Agahi,0
+tehran,3,7088,-7875,هروی - حسین آباد,Heravi - Hossein Abad,0
+tehran,3,5213,1864,نیکنام,Niknam,0
+tehran,3,8802,-11526,شهرک گلها,Shahrak Golha,0
+tehran,3,-1677,5969,بوستان ولایت,Velayat Park,0
+tehran,3,-309,-1255,کشاورز - پارک لاله,Keshavarz - Park Laleh,0
+tehran,3,5419,592,زاهد گیلانی,Zahed Gilani,0
+tehran,3,-11566,-3269,ورزشگاه آزادی,Varzeshgah Azadi,0
+tehran,3,-1470,2600,خرمشهر,Khoram Shahr,0
+tehran,3,9923,-1049,شهرک زینبیه,Zeynabieh Town,0
+tehran,3,5731,13258,تقی آباد,Taghi Abad,0
+tehran,3,-36331,-11232,مصباح,Mesbah,0
+tehran,3,-13805,-3608,شهرک زیتون,Zeitoon Complex,0
+tehran,3,-13731,-4290,شهرک کوثر,,1
+tehran,3,-13467,-4619,شهرک یاس,,1
+tehran,3,-9485,-4638,شهرک بهاران,,1
+tehran,3,13474,-6866,مجتمع مسکونی کاج تهرانپارس,,1
+tehran,3,-7781,9883,شهرک شهید مطهری,Shahrak-e Shahid Motahhari,0
+tehran,3,-5376,5410,شهرک ولیعصر شمالی,North ValiAsr,0
+tehran,0,-26026,-2258,شهرقدس,Qods,0
+tehran,2,-14898,13403,شهرک جانبازان,,1
+tehran,2,-15442,13339,شهرک طالقانی,Shahrak Taleghani,0
+tehran,3,-19587,-2782,شهرک شهرداری,Shahrake Shahrdari,0
+tehran,3,-12792,-2366,مجتمع های مسکونی عقاب,,1
+tehran,3,-12985,-3258,مجتمع های مسکونی آفتاب,,1
+tehran,3,-12781,-3974,پژوهشگاه صنعت نفت,,1
+tehran,3,21555,19979,مجتمع مسکونی نیرو انتظامی,,1
+tehran,3,-13662,855,تهرانسر غربی,West Tehransar,0
+tehran,3,-12817,390,تهرانسر مرکزی,Central Tehransar,0
+tehran,3,-12326,543,شهرک پاسداران,Shahrak Pasdaran,0
+tehran,3,-12666,1104,تهرانسر شرقی,East Tehransar,0
+tehran,3,8682,3115,قصر فیروزه ۱,Ghasr Firuzeh 1,0
+tehran,3,-17894,563,شهرک صابر,,1
+tehran,3,6921,6747,مجتمع مسکونی بعثت,,1
+tehran,3,-14379,1695,شهرک دریا,Shahrak Darya,0
+tehran,3,-11974,2090,شهرک شهید جدی اردبیلی,,1
+tehran,3,-34411,-992,مجتمع مسکونی مهستان,,1
+tehran,3,-34920,-999,مجتمع مسکونی پرنیان,,1
+tehran,3,-52398,-3718,شهرک فرهنگیان,,1
+tehran,3,-18060,-6934,مجتمع مسکونی آبشار,,1
+tehran,3,-19951,4131,شهرک مهدیه,Mahdiye,0
+tehran,3,-18221,-5088,شهرک نگین,,1
+tehran,3,-19144,-5419,شهرک چیتگر,,1
+tehran,3,-20964,-3315,شهرک سینمایی غزالی,,1
+tehran,1,-16860,6676,احمدآباد مستوفی,Ahmadabad-e Mostowfi,0
+tehran,2,-42938,27884,شهرک سرزمین ایرانیان,,1
+tehran,3,-38157,-20264,شهرک بهارستان,,1
+tehran,3,-40597,-19690,شهرک البرز ۲,Shahrak Alborz 2,0
+tehran,3,-40907,-20295,شهرک البرز ۳,Shahrak Alborz 3,0
+tehran,3,-37378,-17851,شهرک بهداری,,1
+tehran,3,-37474,-17393,شهرک جهازیها,Shahrak Jahaziha,0
+tehran,3,-34327,-6380,شهرک وحدت,Vahdat Township,0
+tehran,3,-32475,3251,شهرک وائین,Vaeen town,0
+tehran,3,-35484,-16522,حسن آباد,Hassan Abad,0
+tehran,3,-36377,-16484,شهرک اوج,Shahrak Ouj,0
+tehran,2,-24573,-2821,کاووسیه,Kāvusiye,0
+tehran,3,-34964,2335,شهرک المهدی,Almahdi town,0
+tehran,3,-39463,-19567,باغستان,Baghestan,0
+tehran,3,-45545,-16604,خرمدشت,Khoramdasht,0
+tehran,3,-45255,-19472,شهرک طالقانی,Shahrak Taleghani,0
+tehran,3,-44716,-17571,پیشاهنگی,Pishahangi,0
+tehran,3,-46309,-18619,شهرک امیر المومنین,Shahrak Amir Al Momenin,0
+tehran,3,-32113,1900,شهرک اداری تندگویان,Tondgoyan town,0
+tehran,3,-36438,1024,شهرک طلائیه,Talaeiye Town,0
+tehran,3,-37618,4069,ملارد,Malard,0
+tehran,1,-37868,1064,سرآسیاب,Sarasiab,0
+tehran,1,-38671,242,مارلیک,Marlik,0
+tehran,2,-35757,-186,اندیشه فاز دو,Andishe Phase2,0
+tehran,3,-36122,-454,شهرک کوثر,Kosar town,0
+tehran,3,-38709,-13046,مهرویلا شمالی,Mehrvila North,0
+tehran,3,-38067,-12682,شهرک ولی عصر,Vali asr town,0
+tehran,3,-39144,-12567,مهرویلا جنوبی,Mehrvila South,0
+tehran,3,-38199,-12263,دولت آباد,Dolat Abad,0
+tehran,3,-38616,-13783,کوی کارمندان جنوبی,,1
+tehran,3,-39674,-14136,دهقان ویلا,Dehghan Vila,0
+tehran,3,-38416,-14747,کوی کارمندان شمالی,Kuye Karmandan North,0
+tehran,3,-47778,-20107,شهرک رضوانیه,Shahrak Rezvaniye,0
+tehran,3,-40365,-20332,شهرک بیدار چشمه,Shahrak Bidar Cheshme,0
+tehran,3,-35626,-16116,شهرک امام رضا,Shahrak Emam Reza,0
+tehran,3,-35821,-15890,شهرک فرهنگیان,Shahrak Farhangiyan,0
+tehran,3,-38059,-15633,کوی اتحاد,,1
+tehran,3,-38808,-15897,کوی قائم,Kooye Ghaem,0
+tehran,3,-39079,-16592,اوقافی,Oqafi,0
+tehran,3,-38043,-16754,رجائی شهر,,1
+tehran,3,-41328,-16813,شهرک رازی,Shahrak Razi,0
+tehran,3,-41673,-17029,شهرک شهرداری,Shahrak Shahrdari,0
+tehran,3,-40618,-17866,شهرک ظفر,Shahrak Zafar,0
+tehran,3,-32879,-9882,شهرک جهان نما,Shahrak Jahan Nama,0
+tehran,3,-32223,-10391,کلاک بالا,Kalak Bala,0
+tehran,3,-34072,-10187,کلاک پائین,Kalak No,0
+tehran,3,-34912,-11168,خلج آباد,Khalaj Abaad,0
+tehran,3,-45015,-14260,اکبر آباد,Akbar Abaad,0
+tehran,3,-45590,-13675,اخگر آباد,Akhgar Abaad,0
+tehran,3,-45036,-13438,کوی فرهنگ,,1
+tehran,3,-44337,-13430,حسین آباد,Hossein Abaad,0
+tehran,3,-44722,-12975,احد آباد,Ahad Abaad,0
+tehran,3,-46042,-13143,ملک آباد,Malek Abaad,0
+tehran,3,-40829,-14440,کرج نو,Karaj No,0
+tehran,3,-46560,-10927,آق تپه,Agh Tapeh,0
+tehran,3,-50989,-10151,شهرک ابریشم,Shahrak Abrisham,0
+tehran,3,-40335,-12942,گلشهر ویلا,Golshahr Vila,0
+tehran,3,-43967,-11310,فاز ۱ مهرشهر,Phase 1 Mehrshahr,0
+tehran,3,-44924,-10830,فاز ۲ مهر شهر,Phase 2 Mehrshahr,0
+tehran,3,-45369,-10227,فاز ۳ مهرشهر,Phase 3 Mehrshahr,0
+tehran,3,-36396,-11289,مصباح,Mesbah,0
+tehran,3,-41818,-14885,حصارک بالا,Hesarak bala,0
+tehran,2,-49540,-4823,شهرک پیام,Shahrak payam,0
+tehran,3,-41430,-12421,مهرشهر فاز ۴,Mehrshahr Phase 4,0
+tehran,3,-43013,-15437,حصارک پایین,Hesarak,0
+tehran,3,-37877,-16513,فاز یک گوهردشت,,1
+tehran,3,-38165,-17120,فاز دو گوهردشت,,1
+tehran,2,-60852,-26456,ینگی امام,Yengi Emam,0
+tehran,2,-53150,-20928,کوی بهروز,,1
+tehran,2,-51901,-19827,شهرک اقدسیه,Aqdasiyeh,0
+tehran,2,-26450,1106,شهرک فرزان,Farzan Town,0
+tehran,2,-24332,-805,شهرک ابریشم,Abrisham Town,0
+tehran,3,-35147,3858,شهرک مریم,,1
+tehran,3,-43109,-13161,شهرک دریا,Shahrak Darya,0
+tehran,3,-36698,-11308,چهار راه مصباح,,1
+tehran,3,3553,5925,شهرک سجادیه,,1
+tehran,3,-18822,-3874,شهرک سرو آزاد,,1
+tehran,3,-15789,-6599,شهرک امید دژبان,,1
+tehran,2,14674,16119,فاز دو,Phase Two,0
+tehran,3,-37702,-3325,نسترن شرقی,,1
+tehran,3,-14827,-6546,شهرک صدف,,1
+tehran,3,-9588,-7880,مجتمع مسکونی نظام پزشکی,,1
+tehran,3,12689,-7232,شهرک پارس,,1
+tehran,0,-15093,16819,اسلامشهر,Eslamshahr,0
+tehran,3,-3815,-327,زنجان شمالی,North Zanjan,0
+tehran,3,-2485,-7980,دریا,Darya,0
+tehran,3,-5165,8067,دولتخواه شمالی,North DowlatKhah,0
+tehran,3,4331,6498,کیانشهر شمالی,North Kianshahr,0
+tehran,3,8110,6047,افسریه جنوبی,South Afsarieh,0
+tehran,3,4539,3285,مینای جنوبی,South Mina,0
+tehran,3,5889,-3948,مجیدیه,Majidieh,0
+tehran,3,-47336,-13101,شهرک سهرابیه,Sohrabieh Town,0
+tehran,3,-34208,3490,شهرک رفاه,,1
+tehran,2,-30049,3618,کرشته,,1
+tehran,3,-32392,1247,شهرک صدف,,1
+tehran,3,-60064,-21793,تهراندشت,,1
+tehran,3,-7226,2369,کوی نصر مهرآباد,Koey Nasr Mehrabad,0
+tehran,3,-30050,-4143,قلعه نو,,1
+tehran,3,-29805,-4619,کوهک,Kuhak,0
+tehran,1,-40672,24553,پرند,Parand,0
+tehran,3,-37961,5065,شهرک چمران,,1
+tehran,3,-40037,24943,فاز سه,Phase Three,0
+tehran,3,-37825,25217,فاز یک,Phase One,0
+tehran,3,-38979,25116,فاز دو,Phase Two,0
+tehran,3,-41152,24850,فاز چهار,Phase Four,0
+tehran,3,-42274,23525,فاز پنج,Phase Five,0
+tehran,3,-36900,25205,فاز صفر,Phase Zero,0
+tehran,3,-42308,20788,فاز شش,Phase Six,0
+tehran,3,-92,-8018,شهرک سوم خرداد,,1
+tehran,3,194,-8349,شهرک فجر,Shahrak Fajr,0
+tehran,2,-25776,1342,شهرک زیتون,Zeitoon Complex,0
+tehran,3,19463,-13699,باستی هیلز,,1
+tehran,3,-4548,8016,شهرک بخارایی,,1
+tehran,3,17646,28278,فردیس,Fardis,0
+tehran,3,-16328,17789,شهرک سعیدیه,,1
+tehran,3,-8145,4365,مجتمع مسکونی الغدیر,,1
+tehran,3,12411,31937,شهرک صنعتی قرچک,Gharchak Industrial Town,0
+tehran,3,-42028,-14743,کوی گلها,,1
+tehran,3,-12708,-4759,شهرک صدرا,Shahrak Sadra,0
+tehran,3,18992,16999,شهرک صنعتی خاوران,,1
+tehran,3,-3163,5053,فلاح,,1
+tehran,3,-7148,11140,حسین آباد,,1
+tehran,3,-9294,9793,شهرک گلشهر,,1
+tehran,3,-8578,9693,شهرک ماهشهر,,1
+tehran,3,-13505,16117,باغ فیض,Bagh Feyz,0
+tehran,3,-13874,16290,زرافشان,,1
+tehran,3,-15890,17349,شهرک محمدیه,,1
+tehran,3,-15481,17140,شهرک مهدیه,Mahdiye,0
+tehran,3,-15040,17689,شهرک احمدیه,,1
+tehran,3,-13997,16751,شهرک فرهنگیان,,1
+tehran,3,-14511,16856,شهرک صادقیه,Sadeghieh Town,0
+tehran,3,-16205,18900,شهرک قائمیه,,1
+tehran,3,-17554,17595,شهرک سالور,,1
+tehran,3,-4771,1342,مجتمع مسکونی فرهنگیان جنوبی,,1
+tehran,3,-4781,1096,مجتمع مسکونی فرهنگیان شمالی,,1
+tehran,3,11727,-3142,مجتمع مسکونی زردشتیان رستم باغ,,1
+tehran,3,8757,-8922,شهرک شهید فلاحی,,1
+tehran,3,3201,10158,مجتمع مسکونی صدرا,,1
+tehran,3,-18131,2629,شهرک ۲۲ بهمن,,1
+tehran,3,6450,6758,مجتمع مسکونی صنایع دفاع,,1
+tehran,1,-45003,-12057,مهرشهر,Mehrshahr,0
+tehran,3,-7745,5013,مجتمع مسکونی کاوه,,1
+tehran,3,-27957,-2142,شهرک فرشته,,1
+tehran,3,10838,-10696,شهرک ابوذر,,1
+tehran,3,1896,-12404,سعدآباد,Sa'd Abād Palace,0
+tehran,3,-37084,-24846,شهرک دانشگاه,Shahrake Daneshgah,0
+tehran,3,6685,2772,شهرک نوری,,1
+tehran,3,7799,2780,مجتمع مسکونی گلها فاز دو,,1
+tehran,3,-35309,-6069,شهرک منظریه,,1
+tehran,2,-18208,21121,حسین آباد,Hoseynabad,0
+tehran,2,17041,32985,میرزائی جنوبی,,1
+tehran,3,-851,-9414,شهرک آتی ساز,Ati Saz,0
+tehran,2,-31188,4432,نواب صفوی,,1
+tehran,2,-29726,4347,عبّاس آباد,,1
+tehran,2,-30411,4378,کیومرثیه,,1
+tehran,3,-13042,736,تهرانسر,,1
+tehran,3,-2121,-3962,گیشا,,1
+tehran,3,1794,2502,سبزه میدان,,1
+tehran,3,-3084,577,کارون شمالی,,1
+tehran,3,6286,-4969,مجتمع مسکونی قائم,,1
+tehran,4,-12940,633,ناحیه ۱,Zone 1,0
+tehran,2,3677,-11600,تجریش,Tajrish,0
+tehran,2,-36870,-15552,منطقه ۸,District 8,0
+tehran,2,-38837,-16942,منطقه ۷,District 7,0
+tehran,2,-47738,-17904,کمالشهر,Kamalshahr,0
+tehran,2,-41973,-17309,منطقه ۶,District 6,0
+tehran,2,-41546,-14520,منطقه ۵,District 5,0
+tehran,2,-44263,-12752,منطقه ۴,District 4,0
+tehran,2,-46212,-10108,منطقه ۳,District 3,0
+tehran,2,-37845,-13035,منطقه ۹,District 9,0
+tehran,2,-37109,-10995,منطقه ۲,District 2,0
+tehran,2,-34777,-11552,منطقه ۱۰,District 10,0
+tehran,2,-38022,-2767,منطقه ۱,District 1,0
+tehran,2,-35667,-6108,منطقه ۲,District 2,0
+tehran,2,-41249,-5001,منطقه ۱,District 1,0
+tehran,2,-39504,-7484,منطقه ۲,District 2,0
+tehran,2,-49674,-10868,مهدی آباد,Mehdiabad,0
+tehran,1,-49292,-15129,چهارباغ,Chaharbagh,0
+tehran,3,-29772,10092,خاوه,,1
+tehran,3,-30213,10580,عبدآباد,,1
+tehran,3,-30026,11390,عباس آباد,,1
+tehran,3,-30680,11247,فردوس,Ferdows,0
+tehran,3,-33757,10660,قصبه,,1
+tehran,0,-33248,-579,اندیشه,Andisheh,0
+tehran,1,-23288,23187,نصیرشهر,Nasirshahr,0
+tehran,2,-3368,10043,شهرک گلریز,,1
+tehran,3,8050,6962,اسلام آباد,Eslamabad,0
+tehran,3,-16162,16722,شهرک لاله,Shahrak Laleh,0
+tehran,3,-52522,-3887,شهرک فرهنگیان,,1
+tehran,3,-47863,-9089,شهرک بهاران,,1
+tehran,3,-1463,1314,چهار راه کمالی,,1
+tehran,3,-641,1307,میدان حر,,1
+tehran,3,-48646,-8896,کیانمهر,kianmehr,0
+tehran,3,-46930,-8399,شهرک صدف,,1
+tehran,3,8920,1285,شهرک مسکونی یاران ولایت,,1
+tehran,3,8464,1284,کوی شعبانیه,,1
+tehran,3,-62045,-30698,شهرک ارم شرقی,,1
+tehran,3,-62242,-30824,شهرک ارم غربی,,1
+tehran,3,-62169,-30568,شهرک مهستان 1,,1
+tehran,3,-62101,-30312,شهرک گلها,Shahrak Golha,0
+tehran,3,-62475,-30990,شهرک بوستان,,1
+tehran,3,8343,-8535,شهرک نامجو,,1
+tehran,3,-2251,17351,بهشت زهرا,Behesht-e Zahra,0
+tehran,3,-20728,16104,شهرک مهر,,1
+tehran,3,-20607,14366,شهرک روحانیون,,1
+tehran,3,-27007,24130,شهرک مسکونی گلدشت,,1
+tehran,3,-29301,26295,شهرک اشکانیه,,1
+tehran,3,5408,12,منازل مسکونی دوشان تپه,,1
+tehran,4,-912,-3062,ناحیه ۴,,1
+tehran,4,1615,-2431,ناحیه ۳,Zone 3,0
+tehran,4,-646,-944,ناحیه ۲,Zone 2,0
+tehran,4,1403,-948,ناحیه ۱,Zone 1,0
+tehran,4,4620,-3220,ناحیه ۵,,1
+tehran,4,3063,-3624,ناحیه ۴,,1
+tehran,4,3036,-1745,ناحیه ۳,Zone 3,0
+tehran,4,3857,-1264,ناحیه ۲,Zone 2,0
+tehran,4,5232,-1225,ناحیه ۱,Zone 1,0
+tehran,4,3676,782,ناحیه ۶,,1
+tehran,4,3782,2924,ناحیه ۵,,1
+tehran,4,1746,4004,ناحیه ۴,,1
+tehran,4,2166,613,ناحیه ۱,Zone 1,0
+tehran,3,-5045,3317,شهرک شهید محمد حاجی,,1
+tehran,3,-35916,-13694,برغان,,1
+tehran,3,-62436,-31708,فرهنگیان تهران,,1
+tehran,3,-62833,-31691,مجتمع مسکونی فرهنگیان کرج,,1
+tehran,3,-62705,-30765,شهرک مهستان۲,,1
+tehran,3,-43164,-13883,شهرک مترو,,1
+tehran,3,-54953,-2196,کوی اساتید,,1
+tehran,3,-48948,-7363,منطقه ویژه اقتصادی پیام,,1
+tehran,3,-63732,-31112,شهرک پارسیان,,1
+tehran,3,-1314,-7150,شهرک نیایش,,1
+tehran,3,12240,-10316,شهرک باغ ارغوان,,1
+tehran,2,-37927,-8266,رزکان نو,New Razakan,0
+tehran,3,4964,-12061,دزاشیب,Dezashib,0
+tehran,2,17970,33098,پارس سرام,,1
+tehran,3,2651,8823,ملک آباد,,1
+tehran,3,-14337,13801,شهرک الهیه,Shahrak Elahiye,0
+tehran,3,-19839,3893,شهرک مهستان,,1
+tehran,3,10305,-12274,شهرک صدف,,1
+tehran,3,-26889,13143,شهرک مهندسین,,1
+tehran,3,-62278,-31157,شهرک پامچال,,1
+tehran,3,-34891,-4321,شهرک ارم,,1
+tehran,3,9661,-12936,شهرک خلبانان شکاری,,1
+tehran,3,-14603,-3059,شهرک مهر,,1
+tehran,2,-39023,15335,شهرک سازمانی ظفر,,1
+tehran,3,-64206,-31436,شهرک آپادانا,Shahrak Apadana,0
+tehran,3,6654,-12038,صاحبقرانیه,Sahebqaraniyeh,0
+tehran,3,-35896,11615,باغدشت,,1
+tehran,3,10234,-1346,شهرک مهتدی,,1
+tehran,3,-39803,-17524,شاهین ویلای شمالی,,1
+tehran,3,-22067,-5243,همراه شهر,,1
+tehran,3,-22017,-5489,آتی شهر,,1
+tehran,3,-21772,-5319,نگین غرب,,1
+tehran,3,-55336,-24880,شهرک صنعتی ماموت,,1
+tehran,1,-33427,7858,امیریه,Amirieh,0
+tehran,3,-36069,-9907,شهرک یاس (تامین اجتماعی),,1
+tehran,2,-42853,24007,مجتمع مسکونی فرهنگیان,,1
+tehran,3,-9503,16544,شهرک شهید جعفری,,1
+tehran,2,-48196,-18217,شهرک جهان آرا,,1
+tehran,3,-7007,2074,پایگاه شکاری مهرآباد,,1
+tehran,3,-57971,-30764,شهرک آرامش(آلاکایی),,1
+tehran,1,-30369,24189,شهرک خورشید,,1
+tehran,3,-59631,-28618,شهرک ارغوان,,1
+tehran,3,10803,2887,شهرک غدیر,,1
+tehran,3,-2890,5705,زمزم,,1
+tehran,4,9774,-10227,ناحیه ۹,Zone 9,0
+tehran,3,11860,-6874,شهرک امید,,1
+tehran,3,18172,-2443,سرخه حصار,Sorkheh Hesar,0
+tehran,3,-42763,22471,مجتمع شهرک فرهنگیان,,1
+tehran,2,-33989,-14521,منطقه ۱,District 1,0
+tehran,3,-4263,3241,سه راه آذری,,1
+tehran,3,-29408,-6404,شهرک کوهسار,Kuhsar Town,0
+tehran,3,-17725,2270,شهرک شهید زرهرن,,1
+tehran,4,-60143,-21718,سه راه سرخاب,,1
+tehran,3,-44974,20756,فاز ۷,,1
+tehran,3,-39672,-7667,شهرک بعثت,Sahrak Besat,0
+tehran,3,-34098,-4534,شهرک شهرداری,,1
+tehran,3,-39796,-8052,شهرک مهندسی زراعی,,1
+tehran,2,17052,31888,مافی آباد,,1
+tehran,2,15864,30724,شهرک طلائیه,Talaeiye Town,0
+tehran,3,-47920,-8263,کوی زیتون,zeytoon town,0
+tehran,3,-2542,6580,شهرک شریعتی شمالی,North Shahrak Shariati,0
+tehran,1,-41054,12212,شهرک آنجلس,,1
+tehran,3,1406,10883,شهرک فاطمیه,,1
+tehran,3,-45873,-5372,ولدآباد,,1
+tehran,3,-42068,20569,شهرک آسمان پرند,,1
+tehran,2,-59836,-30191,فاز یک,Phase 1,0
+tehran,2,-61601,-30599,فاز سه,Phase 3,0
+tehran,2,-63486,-31796,فاز هفت,Phase 7,0
+tehran,2,-59627,-29221,فاز چهار,Phase 4,0
+tehran,3,5522,-4168,مجیدیه جنوبی,South Majidieh,0
+tehran,3,-20379,15772,شهرک رسالت,Shahrak Resalat,0
+tehran,3,-42813,24245,شهرک امید,,1
+tehran,3,3832,-10099,قیطریه,,1
+tehran,3,-36383,-13465,بهار,Bahar,0
+tehran,3,-37319,-16093,مطهری,Motahari,0
+tehran,3,-37560,-18153,شهرک سپهر,,1
+tehran,3,-37242,-19055,شهرک علی ابن ابیطالب (کوثر),,1
+tehran,3,-36626,-19648,شهرک کیوانیه (معراج),,1
+tehran,3,-42183,-16431,حصارک بالا,Hesarak bala,0
+tehran,3,-36455,-18674,مرکز تحقیقات منطقه البرز,,1
+tehran,3,-41702,-17423,شهرک ۳۵۰ متری,,1
+tehran,3,-36081,-17651,دانشگاه علوم پزشکی البرز,,1
+tehran,3,-36802,-16855,دانشگاه هنر تهران (پردیس کرج),,1
+tehran,3,-36107,-18216,دانشگاه پیام نور کرج,,1
+tehran,3,-36429,-17903,صدا و سیمای استان البرز,,1
+tehran,3,-37111,-17286,دانشگاه آزاد اسلامی واحد کرج,,1
+tehran,3,-42545,-13998,گلشهر,,1
+tehran,3,-46142,-12367,اختر آباد,,1
+tehran,3,-43441,-17791,دانشگاه خوارزمی,,1
+tehran,3,-36447,-9362,اکبر آباد,Akbar Abaad,0
+tehran,3,-38132,-11327,آسیاب برجی,,1
+tehran,3,-37835,-10065,شیخ آباد,,1
+tehran,3,-37366,-10137,شهرک استاندارد,,1
+tehran,3,-38338,-10665,شهر صنعتی,,1
+tehran,3,-38158,-9869,مجمع صنفی صنعتی کرج,,1
+tehran,3,-35715,-9249,شهرک بنفشه,,1
+tehran,3,-35156,-8367,سرحد آباد,,1
+tehran,3,-3496,-11032,شهرک بام تهران,,1
+tehran,3,10264,-6672,ده نارمک,,1
+tehran,4,-8306,-6407,ناحیه ۷,,1
+tehran,4,-6469,-7119,ناحیه ۳,Zone 3,0
+tehran,4,-6905,-2704,ناحیه ۵,,1
+tehran,4,-11019,-6191,ناحیه ۲,Zone 2,0
+tehran,4,-9963,-7596,ناحیه ۱,Zone 1,0
+tehran,4,-8967,-3219,ناحیه ۴,,1
+tehran,4,-8228,-938,ناحیه ۶,,1
+tehran,4,-5397,-7013,ناحیه ۲,Zone 2,0
+tehran,4,-3117,-6525,ناحیه ۷,,1
+tehran,4,-13502,-5776,ناحیه ۱,Zone 1,0
+tehran,4,-3763,-9853,ناحیه ۹,Zone 9,0
+tehran,4,-2002,-8784,ناحیه ۱,Zone 1,0
+tehran,4,-12539,3573,ناحیه ۵,,1
+tehran,4,6062,-11139,ناحیه ۱,Zone 1,0
+tehran,4,4178,-11138,ناحیه ۸,,1
+tehran,4,575,-11357,ناحیه ۲,Zone 2,0
+tehran,4,3077,-12684,ناحیه ۳,Zone 3,0
+tehran,4,5412,-12543,ناحیه ۴,,1
+tehran,4,7509,-12028,ناحیه ۵,,1
+tehran,4,11114,-11389,ناحیه ۱۰,,1
+tehran,4,2715,-10566,ناحیه ۷,,1
+tehran,4,9214,-11863,ناحیه ۶,,1
+tehran,4,-2265,-3022,ناحیه ۳,Zone 3,0
+tehran,4,-5053,-1781,ناحیه ۵,,1
+tehran,4,-3008,2468,ناحیه ۱,Zone 1,0
+tehran,4,-3004,1521,ناحیه ۲,Zone 2,0
+tehran,4,-3235,622,ناحیه ۳,Zone 3,0
+tehran,4,-3647,-3608,ناحیه ۴,,1
+tehran,4,-3004,-1401,ناحیه ۶,,1
+tehran,4,-3463,-8145,ناحیه ۸,,1
+tehran,4,738,-3772,ناحیه ۵,,1
+tehran,4,311,-3933,ناحیه ۶,,1
+tehran,4,-21401,-3131,ناحیه ۳,Zone 3,0
+tehran,4,-15930,-525,ناحیه ۲,Zone 2,0
+tehran,4,-13891,-3644,ناحیه ۲,Zone 2,0
+tehran,4,-17721,-5830,ناحیه ۴,,1
+tehran,4,-23197,-5486,ناحیه ۳,Zone 3,0
+tehran,4,2955,-8312,ناحیه ۲,Zone 2,0
+tehran,4,-91,-7998,ناحیه ۱,Zone 1,0
+tehran,4,1126,-6870,ناحیه ۶,,1
+tehran,4,3322,-6177,ناحیه ۴,,1
+tehran,4,4637,-7820,ناحیه ۵,,1
+tehran,4,4438,-9305,ناحیه ۳,Zone 3,0
+tehran,4,-6686,1395,ناحیه ۲,Zone 2,0
+tehran,4,-4488,568,ناحیه ۱,Zone 1,0
+tehran,4,-3791,5506,ناحیه ۲,Zone 2,0
+tehran,4,-4173,4116,ناحیه ۱,Zone 1,0
+tehran,4,-2492,4378,ناحیه ۳,Zone 3,0
+tehran,4,4860,229,ناحیه ۱,Zone 1,0
+tehran,4,6306,-380,ناحیه ۲,Zone 2,0
+tehran,4,8668,-1026,ناحیه ۳,Zone 3,0
+tehran,4,9739,-953,ناحیه ۴,,1
+tehran,4,1997,2845,ناحیه ۳,Zone 3,0
+tehran,4,2178,1951,ناحیه ۲,Zone 2,0
+tehran,4,-429,4027,ناحیه ۴,,1
+tehran,4,633,1709,ناحیه ۲,Zone 2,0
+tehran,4,-330,151,ناحیه ۱,Zone 1,0
+tehran,4,-1290,817,ناحیه ۳,Zone 3,0
+tehran,4,4831,1534,ناحیه ۱,Zone 1,0
+tehran,4,9168,2548,ناحیه ۶,,1
+tehran,4,6455,2121,ناحیه ۲,Zone 2,0
+tehran,3,6957,2886,شاهد,Shahed,0
+tehran,4,7745,2143,ناحیه ۳,Zone 3,0
+tehran,4,6386,3898,ناحیه ۵,,1
+tehran,4,4809,3587,ناحیه ۴,,1
+tehran,4,6187,-3098,ناحیه ۳,Zone 3,0
+tehran,4,7671,-3062,ناحیه ۲,Zone 2,0
+tehran,4,9343,-3093,ناحیه ۱,Zone 1,0
+tehran,4,13655,-6302,ناحیه ۹,Zone 9,0
+tehran,4,16352,-3638,ناحیه ۸,,1
+tehran,4,9866,-7039,ناحیه ۷,,1
+tehran,4,7896,-8204,ناحیه ۳,Zone 3,0
+tehran,4,7268,-5204,ناحیه ۲,Zone 2,0
+tehran,4,5330,-5423,ناحیه ۱,Zone 1,0
+tehran,4,9598,-4785,ناحیه ۴,,1
+tehran,4,12031,-4976,ناحیه ۵,,1
+tehran,4,13688,-4062,ناحیه ۶,,1
+tehran,4,4108,5273,ناحیه ۱,Zone 1,0
+tehran,4,4992,6763,ناحیه ۳,Zone 3,0
+tehran,4,6717,5617,ناحیه ۲,Zone 2,0
+tehran,4,7317,8744,ناحیه ۴,,1
+tehran,4,14176,15768,ناحیه ۸,,1
+tehran,4,8666,7482,ناحیه ۶,,1
+tehran,4,8283,5303,ناحیه ۵,,1
+tehran,4,-5646,4451,ناحیه ۱,Zone 1,0
+tehran,4,-5578,7088,ناحیه ۲,Zone 2,0
+tehran,4,-7500,5997,ناحیه ۳,Zone 3,0
+tehran,4,-9040,3863,ناحیه ۴,,1
+tehran,4,22337,19154,ناحیه ۷,,1
+tehran,4,-2502,7957,ناحیه ۲,Zone 2,0
+tehran,4,-2175,9991,ناحیه ۵,,1
+tehran,4,-790,7618,ناحیه ۱,Zone 1,0
+tehran,4,-5028,8210,ناحیه ۳,Zone 3,0
+tehran,4,1993,4954,ناحیه ۶,,1
+tehran,4,-1030,4804,ناحیه ۱,Zone 1,0
+tehran,4,178,6294,ناحیه ۲,Zone 2,0
+tehran,4,1846,6546,ناحیه ۳,Zone 3,0
+tehran,4,2324,8061,ناحیه ۵,,1
+tehran,4,253,7784,ناحیه ۴,,1
+tehran,4,4860,12667,ناحیه ۶,,1
+tehran,4,3175,12977,ناحیه ۵,,1
+tehran,4,4168,11033,ناحیه ۱,Zone 1,0
+tehran,4,1064,10232,ناحیه ۳,Zone 3,0
+tehran,4,2755,10109,ناحیه ۲,Zone 2,0
+tehran,4,4372,8814,ناحیه ۴,,1
+tehran,1,8146,-28112,میگون,Meygun,0
+mashhad,0,2309,277,مشهد,Mashhad,0
+mashhad,3,7558,10026,طرق,Toroq,0
+mashhad,3,3453,721,نوغان,Nowghan,0
+mashhad,3,5264,292,شادکان,Shadkan Community,0
+mashhad,3,967,171,سناباد,Sanabad,0
+mashhad,3,-5643,-2000,کوثر,Kosar,0
+mashhad,3,7480,-1502,رده,Radeh,0
+mashhad,3,5626,-264,کوی طلاب,Tollab,0
+mashhad,3,-6483,-7540,امامیه,Emamieh,0
+mashhad,3,-904,1705,کوهسنگی,Kouh Sangi,0
+mashhad,3,-3472,908,رضاشهر,Reza Shahr,0
+mashhad,3,-2531,-4670,کوی آلاله,Kuy-e Alaleh,0
+mashhad,3,-3568,-3441,آزادشهر,Azadshahr,0
+mashhad,3,-3756,-4533,زیبا شهر,Ziba Shahr,0
+mashhad,3,-2581,-2040,سجاد شهر,Sajjad Shahr,0
+mashhad,3,7256,2178,مهرآباد,MehrAbad,0
+mashhad,3,2690,8468,شهرک بهارستان,Shahrak Baharestan,0
+mashhad,3,6359,11030,ایوان,Eyvan,0
+mashhad,3,3515,9509,شهرک ابوذر,Shahrak Abouzar,0
+mashhad,3,-2789,652,نوفل لوشاتو,Nofel Loshato,0
+mashhad,3,1317,6618,کوی ولیعصر,Kuy Valiasr,0
+mashhad,3,2731,6279,کوی سیدی,Kuy Seyedi,0
+mashhad,3,1696,5451,کوی المهدی,AlMahdi,0
+mashhad,3,2071,4962,کوی پلیس,Koye Police,0
+mashhad,3,-7843,-6872,شهرک لشکر,Lashkar,0
+mashhad,3,-8589,-1983,آب و برق,Aab-o-Bargh,0
+mashhad,3,-9981,-2546,شهرآرا,ShahrAra,0
+mashhad,3,-9182,-5812,شهرک مطهری,Motahari Community,0
+mashhad,3,-9145,-8228,الهیه,Elahiyeh Community,0
+mashhad,3,-3783,-6353,شهرک رازی,Razi Community,0
+mashhad,3,6586,-4163,سیس آباد,SisAbad,0
+mashhad,3,-4320,1350,شهرک شادیلون,Shadiloon Community,0
+mashhad,3,-4227,919,شهرک نفت,Naft Community,0
+mashhad,3,-7015,-52,چهارچشمه,Chahar Cheshmeh,0
+mashhad,3,-10167,-3177,شهرک پاچنار,Pachenar Community,0
+mashhad,3,-8043,-581,نیروی هوایی,Niroo Havaee,0
+mashhad,3,40,-4585,امیر,Amir,0
+mashhad,3,3045,-1820,سمزقند,Samezghand,0
+mashhad,3,-2946,-6530,شهرک امام هادی,Imam Hadi Community,0
+mashhad,3,12122,5543,شهرک شهید باهنر,ba honar,0
+mashhad,3,7972,-11516,شهرک مهرگان,Shahrak Mehrgan,0
+mashhad,3,5759,-2366,کوی دروی,Daravey,0
+mashhad,3,-2777,-1370,ملک آباد,Malek Abad,0
+mashhad,3,-936,-1027,آبکوه,Abkuh,0
+mashhad,3,-5859,-6647,قاسم آباد,,1
+mashhad,2,5103,-2002,منطقه ۳,District 3,0
+mashhad,2,-455,-708,منطقه ۱,District 1,0
+mashhad,2,6949,-343,منطقه ۴,District 4,0
+mashhad,2,435,-4119,منطقه ۲,District 2,0
+mashhad,2,-6606,-385,منطقه ۹,District 9,0
+mashhad,2,585,2266,منطقه ۸,District 8,0
+mashhad,2,-6329,-4080,منطقه ۱۱,District 11,0
+mashhad,2,2717,5334,منطقه ۷,District 7,0
+mashhad,2,-5437,-6599,منطقه ۱۰,District 10,0
+mashhad,2,6317,1596,منطقه ۵,District 5,0
+mashhad,2,5831,3408,منطقه ۶,District 6,0
+mashhad,3,10309,2537,مهدی آباد,Mehdi Abad,0
+mashhad,3,-10256,-7146,مجتمع مسکونی تجاری آرمس,,1
+mashhad,3,-7703,-5252,مجتمع فجر۴,,1
+mashhad,3,-6271,-8265,مجتمع مسکونی آبی و قرمز,,1
+mashhad,3,-10176,-7225,مجتمع مسکونی آثار طوس,,1
+mashhad,3,-6129,-8582,مجتمع مسکونی میثاق,,1
+mashhad,3,-9970,-6762,جاهد شهر,Jahed shahr,0
+mashhad,3,-9923,-2286,مجتمع مسکونی ولیعصر,,1
+mashhad,3,-1579,-785,فلسطین,Felestin,0
+mashhad,3,-811,911,احمد آباد,Ahmad Abad,0
+mashhad,3,-870,-190,راهنمایی,Rahnemayi,0
+mashhad,3,56,289,بهشت,Behesht,0
+mashhad,3,1158,-539,سعد آباد,Saad Abad,0
+mashhad,3,330,-928,کلاهدوز,Kolahduz,0
+mashhad,3,-138,-1401,گوهرشاد,Goharshad,0
+mashhad,3,-828,-1890,ارشاد,Ershad,0
+mashhad,3,2215,-6728,وحدت,Vahdat,0
+mashhad,3,-631,-5226,فدک,Fadak,0
+mashhad,3,-1944,-5084,بهاران,Baharan,0
+mashhad,3,-1698,-3509,جانباز,Janbaz,0
+mashhad,3,-2680,-3569,شهید فرامرز عباسی,Faramarz Abbasi,0
+mashhad,3,1694,-3923,هدایت,Hedayat,0
+mashhad,3,368,-3642,قائم,Ghaem,0
+mashhad,3,2719,-3368,ایثارگران,Isargaran,0
+mashhad,3,1443,-1028,عامل,Amel,0
+mashhad,3,2833,-3009,شفا,Shafa,0
+mashhad,3,1760,-1716,شهید مطهری,Motahari,0
+mashhad,3,2318,-1194,آیت الله عبادی,Ebadi,0
+mashhad,3,2366,-2589,هنرور,Honarvar,0
+mashhad,3,-5150,-10346,شهید بصیر,Shahid Basir,0
+mashhad,3,-4638,-9883,شهرک مطهری,Shahrak Motahari,0
+mashhad,3,-4407,-9621,مشهدقلی,MashhadGholi,0
+mashhad,3,-4105,-9291,توس,Toos,0
+mashhad,3,-2560,-7431,مهدی آباد,Mehdi Abad,0
+mashhad,3,-1814,-6998,حضرت حجت,Hazrat Hojjat,0
+mashhad,3,-1106,-5712,شهرک نوید,Navid,0
+mashhad,3,4505,-2163,گاز,Gas,0
+mashhad,3,5616,-1404,رسالت,Resalat,0
+mashhad,3,3790,-640,راه آهن,Rah Ahan,0
+mashhad,3,2974,-26,شهید هاشمی نژاد,Shahid HashemiNejad,0
+mashhad,3,4093,-1607,فاطمیه,Fatemiyeh,0
+mashhad,3,4352,-3142,بلال,Belal,0
+mashhad,3,7883,-2996,طبرسی شمالی,North Tabarsi,0
+mashhad,3,4278,-4364,خواجه ربیع,Khajeh Rabi,0
+mashhad,3,3747,-4985,بهمن,Bahman,0
+mashhad,3,8554,-11066,شهید شهریاری,Shahid Shahriari,0
+mashhad,3,6929,16,تلگرد,Telgerd,0
+mashhad,3,6475,665,گلشور,Golshur,0
+mashhad,3,5383,484,ایثار,Isar,0
+mashhad,3,6394,-842,ابوذر,Abuzar,0
+mashhad,3,6681,-488,وحید,Vahid,0
+mashhad,3,7967,-995,پنجتن,Panjtan,0
+mashhad,3,8824,-2281,شهید قربانی,Shahid Ghorbani,0
+mashhad,3,9611,-2089,پنجتن آل عبا,Panjtan Al Abaa,0
+mashhad,3,6087,1659,حسین آباد,Hossein Abad,0
+mashhad,3,4844,1567,رضاییه,Rezayieh,0
+mashhad,3,5289,1519,سجادیه,Sajjadiyeh,0
+mashhad,3,8221,1517,ثامن,Samen,0
+mashhad,3,7799,232,شهید آوینی,Shahid Avini,0
+mashhad,3,9296,-315,نیزه,Neyzeh,0
+mashhad,3,9079,662,امیر المومنین,Amir AlMomenin,0
+mashhad,3,4469,3221,شیرودی,Shirudi,0
+mashhad,3,3990,2683,چهنو,Chahnow,0
+mashhad,3,5778,3554,کارمندان دوم,Karmandan Dovom,0
+mashhad,3,4681,2529,کارمندان اول,Karmandan Aval,0
+mashhad,3,5173,3967,محمد آباد,Mohammad Abad,0
+mashhad,3,5058,4698,مصطفی خمینی,Mostafa Khomeini,0
+mashhad,3,6646,5096,شهرک شیرین,Shahrak Shirin,0
+mashhad,3,8453,4834,کشاورز,Keshavarz,0
+mashhad,3,7686,4444,شهید معقول,Shahid Maghul,0
+mashhad,3,6853,3884,امیر آباد,Amir Abad,0
+mashhad,3,8464,2968,پورسینا,Pursina,0
+mashhad,3,8820,3739,موعود,Mowud,0
+mashhad,3,9114,3945,اروند,Arvand,0
+mashhad,3,9810,3950,انصار,Ansar,0
+mashhad,3,4332,7377,عسگریه,Asgariyeh,0
+mashhad,3,3444,7700,انقلاب,Enghelab,0
+mashhad,3,4469,10806,رباط,Robat,0
+mashhad,3,1146,5338,ایمان,Iman,0
+mashhad,3,3001,4576,پروین اعتصامی,Parvin Etesami,0
+mashhad,3,2654,4215,مقدم,Moghadam,0
+mashhad,3,3997,3951,کارگران,Kargaran,0
+mashhad,3,3154,3372,هفده شهریور,Hefdah Shahrivar,0
+mashhad,3,2039,3897,کوشش,Kushesh,0
+mashhad,3,2764,2695,عنصری,Onsori,0
+mashhad,3,-708,2184,شهید بهشتی,Shahid Beheshti,0
+mashhad,3,764,2949,امام خمینی,Imam Khomeini,0
+mashhad,3,1139,3503,خرمشهر,KhorramShahr,0
+mashhad,3,1723,3020,امام رضا (ع),Emam Reza,0
+mashhad,3,1546,1937,ده دی,Dah Dey,0
+mashhad,3,1463,1003,جنت,Jannat,0
+mashhad,3,2023,2376,سلام,Salam,0
+mashhad,3,2224,1914,دانش,Danesh,0
+mashhad,3,2410,1442,آیت الله خامنه ای,,1
+mashhad,3,2176,730,سراب,Sarab,0
+mashhad,3,-9820,-3690,اقبال,Eghbal,0
+mashhad,3,-7783,-2924,حافظ,Hafez,0
+mashhad,3,-6727,-2179,هنرستان,Honarestan,0
+mashhad,3,-6180,555,سرافرازان,SarAfrazan,0
+mashhad,3,-3210,2248,بهارستان,Baharestan,0
+mashhad,3,-8530,-5475,نرگس,Nargess,0
+mashhad,3,-5181,-5537,ولیعصر,ValiAsr,0
+mashhad,3,-5411,-6227,استاد یوسفی,Ostad Yusefi,0
+mashhad,3,-6764,-5869,شاهد,Shahed,0
+mashhad,3,-7494,-6082,فرهنگیان,Farhangian,0
+mashhad,3,-4964,-8051,خاتم الانبیا,Khatam AlAnbia,0
+mashhad,3,-5691,-7699,حجاب,Hejab,0
+mashhad,3,-4003,-8351,ایثارگران,Isargaran,0
+mashhad,3,-9851,-4657,فارغ التحصیلان,Fareghottahsilan,0
+mashhad,3,-8119,-4666,تربیت,Tarbiat,0
+mashhad,3,-8660,-4132,شریف,Sharif,0
+mashhad,3,-6801,-3505,دانشجو,Daneshjoo,0
+mashhad,3,-5488,-2952,فرهنگ,Farhang,0
+mashhad,3,-5176,-3921,سید رضی,Seyyed Razi,0
+mashhad,3,-5024,-4607,شهید رضوی,Shahid Razavi,0
+mashhad,3,-8299,-9728,امیریه,Amiriyeh,0
+mashhad,3,-11227,-5039,وکیل آباد,Vakil Abad,0
+mashhad,3,3772,81,دریادل,DaryaDel,0
+mashhad,3,3027,662,بالا خیابان,Bala Khiaban,0
+mashhad,3,3251,1929,عیدگاه,Eidgah,0
+mashhad,3,3742,1306,پایین خیابان,Paeen Khiaban,0
+mashhad,2,3662,1181,منطقه ثامن,Samen District,0
+mashhad,3,-2621,3287,آبادگران,AbadGaran,0
+mashhad,3,-3599,3768,مجتمع مسکونی برج های ‌آسمان,,1
+mashhad,3,3042,-410,آیت الله کاشانی,Kashani,0
+mashhad,3,6742,-2066,عباس آباد,Abbas Abad,0
+mashhad,3,4463,-407,سیلو,Siloo,0
+mashhad,3,5040,-816,خیرآباد,Kheir Abad,0
+mashhad,3,-4938,2683,زکریا,Zakariya,0
+mashhad,3,-4304,-1492,دانشگاه,University,0
+mashhad,3,-12007,-3965,کوهستان پارک,Koohestan Park,0
+mashhad,3,4455,1930,جلالیه,Jalaliyeh,0
+mashhad,3,2639,1004,چهارباغ,ChaharBagh,0
+mashhad,3,4184,878,جوادیه,Javadiyeh,0
+mashhad,3,4043,1459,کوی راد,Raad,0
+mashhad,3,-9499,-5559,یوسفیه,Usefiyeh,0
+mashhad,3,-8750,-6036,میعاد,Miad,0
+mashhad,3,4933,-2713,قائم,Ghaem,0
+mashhad,3,976,-2765,گلبرگ,GolBarg,0
+mashhad,3,120,-2803,فتح المبین,Fath Olmobin,0
+mashhad,3,510,-2215,خاتم الانبیا,Khatam OlAnbia,0
+mashhad,3,1137,-2238,حجت,Hojjat,0
+mashhad,3,1626,-2207,رئوف,Nekah,0
+mashhad,3,1787,-2933,یاس,Yas,0
+mashhad,3,1359,-3163,گلبرگ شمالی,Northern GolBarg,0
+mashhad,3,1290,-3522,موسوی قوچانی,Moosavi Ghouchani,0
+mashhad,3,1053,-4385,زمرد,Zomorrod,0
+mashhad,3,1099,-2884,گلبرگ,GolBarg,0
+mashhad,3,-9209,-854,نه دره,Noh Darreh,0
+mashhad,3,-5269,-7069,ادیب نیشابوری,Adib Neyshabouri,0
+mashhad,3,-7515,-5488,حسابی جنوبی,Hesabi Jonoubi,0
+mashhad,3,-8088,-9125,مجتمع مسکونی نسیم,,1
+mashhad,3,7465,10602,شهرک طرق,,1
+mashhad,3,2239,-4458,شهرک قدس,,1
+mashhad,3,-4919,-8301,مجتمع آفتاب,,1
+mashhad,3,-1824,1049,مجتمع مسکونی تک مشهد,,1
+mashhad,3,10256,1530,کریم آباد,,1
+mashhad,3,1764,-5568,شهرک مسکونی الماس,,1
+mashhad,3,-2853,-8566,نوده,,1
+mashhad,3,-9426,-4399,دندانپزشکان,Dandanpezeshkan,0
+mashhad,3,-8047,-9116,مجتمع مسکونی آناهید,,1
+mashhad,3,-5305,707,مجتمع مسکونی الماس,Diamond residential complex,0
+mashhad,3,-9971,-5236,ارمغان,,1
+mashhad,3,-8043,709,چهار چشمه,,1
+mashhad,3,1901,-4154,صادقیه,,1
+mashhad,3,3117,1297,حرم مطهر رضوی,Holy Shrine,0
+mashhad,3,-2116,-3174,فردوسی,Ferdowsi,0
+mashhad,3,-2259,-3908,زمانه,,1
+mashhad,3,-6262,-4065,مهران,,1
+mashhad,2,5179,4439,شهرک عرب ها,,1
+isfahan,0,465,-1192,اصفهان,Isfahan,0
+isfahan,1,-8257,9975,ابریشم,Abrisham,0
+isfahan,2,8842,915,منطقه ۱۵,District 15,0
+isfahan,2,-10656,6656,احمدآباد,Ahmad Abad,0
+isfahan,1,1313,12074,سپاهان شهر,Sepahan Shahr,0
+isfahan,3,540,8059,کوی سپاهان,Koy-e Sepahan,0
+isfahan,3,-6112,-9043,شاهپور جدید,,1
+isfahan,3,-8444,-7830,دهنو,,1
+isfahan,3,7134,3131,جی شیر,Jishir,0
+isfahan,3,7839,5253,دنارت,,1
+isfahan,3,8685,7174,ردان,,1
+isfahan,3,8644,3584,سنجوان مره,Sanjovan Mareh,0
+isfahan,3,163,-8720,شهرک ولی عصر,Shahrak-e Vali Asr,0
+isfahan,3,9115,5437,پینارت,Pinart,0
+isfahan,3,7996,3912,کلمه خوران,Kalameh Khoran,0
+isfahan,3,-7890,-12749,محمودآباد,Mahmoodabad,0
+isfahan,3,7083,-891,اطشاران,Atsharan,0
+isfahan,3,10595,1962,ارغوانیه,Arqavanyeh,0
+isfahan,3,-8855,-10056,امین آباد,,1
+isfahan,3,10058,-4022,اندوان,Andevan,0
+isfahan,3,8507,-5773,جلوان,,1
+isfahan,3,8150,-1740,جوهران,Joharan,0
+isfahan,2,-7833,9123,حسن آباد,,1
+isfahan,3,4091,-7336,حسن آبادگاری,,1
+isfahan,3,8846,-4974,حصه جنوبی,South Hasseh,0
+isfahan,3,8674,-1719,راران,Raran,0
+isfahan,3,8761,4701,زوان,Zavan,0
+isfahan,3,9790,2071,سمسور,Samsour,0
+isfahan,3,7548,-3289,شهرک امام زمان,emam_e zaman,0
+isfahan,3,9051,6788,فیزادان,Fizadan,0
+isfahan,4,-10233,1437,قرطمان,,1
+isfahan,3,-9852,-12213,شهرک شهید منتظری,Montazeri Residential Complex,0
+isfahan,3,8254,2902,هیستان,Histan,0
+isfahan,3,10314,-3377,گیان,Gian,0
+isfahan,2,-7946,7534,یزدآباد,Yazdabad,0
+isfahan,3,2748,3948,بدر,Badr,0
+isfahan,3,598,8383,امیرالمومنین,,1
+isfahan,3,-7782,9079,محله حسن آباد شرقی,,1
+isfahan,3,-8100,9057,محله حسن آباد-غرب,,1
+isfahan,3,-8013,8133,محله یزد آباد -غرب,,1
+isfahan,3,-7761,8370,محله یزد آباد- شرق,,1
+isfahan,3,10425,6070,شهرک روشن شهر,,1
+isfahan,3,2968,-901,جویباره,Juybareh,0
+isfahan,3,1004,1413,چرخاب,charkhab,0
+isfahan,3,-90,1531,عباس آباد,Abbas Abad,0
+isfahan,3,2409,3612,تخت فولاد,takhat folad,0
+isfahan,3,727,3674,سعادت آباد,sadat abad,0
+isfahan,3,850,4655,هزارجریب,hezar jarib,0
+isfahan,3,2534,1767,خواجو,khajoo,0
+isfahan,3,2780,1045,ملک,Malek,0
+isfahan,3,1773,-147,نقش جهان,Naghshe Jahan,0
+isfahan,3,4620,-428,آسنجان,asanjan,0
+isfahan,3,4410,-1272,فرسان,farsan,0
+isfahan,3,1948,-1086,شهشهان,shahshahan,0
+isfahan,3,2614,-2802,شاهد,,1
+isfahan,3,468,-2981,شمس آباد,shams abad,0
+isfahan,3,-662,-3354,کساره,kasareh,0
+isfahan,3,2920,2846,گبرآباد,Gabrabad,0
+isfahan,3,3058,3166,کوله پارچه,Kouleh Parcheh,0
+isfahan,3,53,3170,سیچان,Sichan,0
+isfahan,3,-1159,2976,جلفا,Jolfa,0
+isfahan,3,-1515,3765,حسین آباد,Hosein Abad,0
+isfahan,3,-1950,1504,ناژوان,Nazhvan,0
+isfahan,3,-1966,804,بازوگاه,Bazougah,0
+isfahan,3,-2078,-1847,برزان,Barzan,0
+isfahan,2,-1745,-1654,مارون,Marun,0
+isfahan,3,1291,-1091,سنبلستان,Sonbolestan,0
+isfahan,3,3527,-2981,کوی ضرابخانه,Kouy_e Zarabkhaneh,0
+isfahan,3,5210,-4378,سودان,Soudan,0
+isfahan,4,3463,-462,احمدآباد,ahmad abad,0
+isfahan,3,5943,-672,گلستان,Golestan,0
+isfahan,3,6112,-825,بهارستان,Baharestan,0
+isfahan,3,6217,-949,بوستان,Bostan,0
+isfahan,3,6379,-2284,نوبهار,Nowbahr,0
+isfahan,3,-6765,-6475,رسالت,Resalat suburb,0
+isfahan,3,-4971,-5074,بابوکان جنوبی,Southern Babokan,0
+isfahan,3,-6081,-5406,بابوکان,Babokan,0
+isfahan,3,-3859,-5153,مارچین,Marchin,0
+isfahan,3,-4662,-3287,ماشاده,Mashdeh,0
+isfahan,3,-3315,-3176,محله اسلامی,Mahaleh Eslami,0
+isfahan,3,-4952,-1155,گلستان - سودان,Soudan,0
+isfahan,3,-3663,-1654,ولدان,Valadan,0
+isfahan,3,-2779,-2932,مشکین,Meshkin,0
+isfahan,3,-3035,-798,جاوان,Javan,0
+isfahan,3,-3884,-360,جنیران - لادان,Ladan,0
+isfahan,3,-4626,5,آزادان,Azadan,0
+isfahan,4,-4379,1022,نصرآباد,Nasrabad,0
+isfahan,3,-2608,769,زهران,Zahran,0
+isfahan,3,-6126,-7050,شهرک مهدیه,Town Mahdieh,0
+isfahan,3,-1493,-1414,آفاران,Afaran,0
+isfahan,3,4226,-4366,دوطفلان,Doteflan,0
+isfahan,3,2244,-4197,شیخ اشراق,Sheikh Eshraq,0
+isfahan,3,928,-4153,میرعماد,MirEmad,0
+isfahan,3,15,-3772,شهریار,Shahryar,0
+isfahan,3,-763,-4472,رزمندگان,Razmandegan,0
+isfahan,3,-1596,-3643,پرتمان,Parteman,0
+isfahan,3,-1474,-2804,فردوان,Fardvan,0
+isfahan,3,-2640,-4336,کوجان,Kojan,0
+isfahan,2,-1743,-5439,خانه اصفهان,Khaneh Esfahan,0
+isfahan,3,-1890,-6731,امیر عرب,Amir Arab,0
+isfahan,3,-1662,-7354,ناصر خسرو,Naser Khosru,0
+isfahan,3,-301,-7714,شهرک نگین,Negin Town,0
+isfahan,3,686,-5181,طامه,Tameh,0
+isfahan,3,921,-5674,بهارستان,Baharestan,0
+isfahan,3,729,-6637,مهدی آباد,Mehdiabad,0
+isfahan,3,1547,-6605,رحیم آباد,Rahimabad,0
+isfahan,3,2255,-6827,شهرک کاوه,Kaveh Town,0
+isfahan,3,3595,-7646,باغ فدک,Baq_e Fadak,0
+isfahan,3,4645,-5119,باتون,Baton,0
+isfahan,3,6645,-5656,ارزنان - زینبیه,Arzonan - Zeinabie,0
+isfahan,3,6214,-6578,شهرک امام خمینی,Emam Khomeini Town,0
+isfahan,3,8539,-5320,حصه شمالی,North Hasseh,0
+isfahan,3,7912,-3175,کوی نرگس,kuye Narges,0
+isfahan,3,6862,-2638,هفتون,Hafton,0
+isfahan,3,6348,-3577,گرکان,Garakan,0
+isfahan,3,7285,-59,ابر,Abar,0
+isfahan,3,8166,-124,کنگاز,Kangaz,0
+isfahan,3,10300,269,ارداجی,Ardaji,0
+isfahan,3,8516,765,درب سیبه علیا,Darb_e Sybeh Olya,0
+isfahan,3,7827,637,سلطان آباد,Soltanabad,0
+isfahan,3,6884,627,شهید رجایی,Shahid Rajaee,0
+isfahan,3,9903,1162,محله سفلی,Mahaleh Sofla,0
+isfahan,3,8805,1478,خیادان,Khayadan,0
+isfahan,3,8084,1553,پزوه,Pazoh,0
+isfahan,3,6606,1714,کرد آباد,Kerd abad,0
+isfahan,3,6138,1561,کلمان,Kalman,0
+isfahan,3,10222,3297,شهرک الهیه,Elahyeh Suburb,0
+isfahan,3,3250,-2249,مصلی,Mosala,0
+isfahan,3,4410,-2547,عطار نیشابوری,Attar Nyshabori,0
+isfahan,3,3893,1856,فرهنگیان,,1
+isfahan,3,10214,5433,شهرک زاینده رود,Shahrak Zayandehrood,0
+isfahan,3,6357,-104,بوزان,Bozan,0
+isfahan,3,8671,-1091,کوی امام رضا,Imam Reza suburb,0
+isfahan,3,6262,1009,شهرک فاضل - بهاران,Shahrak Fazel - Baharan,0
+isfahan,3,688,-2368,آهنگران,Ahangaran,0
+isfahan,3,-2317,-5892,بهرام آباد,,1
+isfahan,3,-2300,166,صحرای کهنه,Sahray Kohneh,0
+isfahan,3,-2327,312,بهارانچی,Baharanchi,0
+isfahan,3,-3916,468,گورتان,Gortan,0
+isfahan,3,-7608,1487,باغ برج,Baq_e Borej,0
+isfahan,3,-7732,783,جروکان,Jarokan,0
+isfahan,3,-6657,656,آشنستان,Asheastan,0
+isfahan,3,-5993,47,کارلادان -کلیچه,Karladan,0
+isfahan,3,-3061,156,کوهانستان,Kohanestan,0
+isfahan,2,-4399,-1746,صحرای زاگون,,1
+isfahan,3,-3298,-2543,صحرای سرسنگ آب,Sahray Sarsangab,0
+isfahan,3,-1885,4232,فرح آباد,Farahabad,0
+isfahan,3,-7566,5696,کوی قدس,Qodes,0
+isfahan,2,-8438,5025,باغ آرا,Islamabad,0
+isfahan,3,-4920,-2088,زاجان,Zajan,0
+isfahan,3,-4191,-4228,لیمجیر,Limjir,0
+isfahan,3,-348,2328,باغ زرشک,Barberry garden,0
+isfahan,2,-4885,3781,دستگرد خیار,,1
+isfahan,3,3043,1778,باغ کاران,,1
+isfahan,3,-6816,4771,کوه نور,,1
+isfahan,3,-7237,4647,کوی شقایق,,1
+isfahan,3,-7899,3951,شهید عباسپور,,1
+isfahan,4,-7127,-891,وازیچه,Vazicheh,0
+isfahan,3,-5408,-200,روآباد,Roabad,0
+isfahan,4,-5106,-1500,سودان,Sodan,0
+isfahan,3,-5891,-2386,طاحونه,Tahoneh,0
+isfahan,4,-7528,-2487,جوی آباد,Joyabad,0
+isfahan,3,-8448,-3170,جعفر آباد,Jafarabad,0
+isfahan,3,5946,-5770,منتظرالمهدی,Montazerolmahdi,0
+isfahan,3,7056,-6571,شهرک امام حسین - دارک,Imam Hossin Town - Dark,0
+isfahan,3,-9317,-4522,دستگرد قداده,Dastgerd Qadadeh,0
+isfahan,3,3313,-4616,شاه‌پسند,Shahpasand,0
+isfahan,3,1169,-7485,شهرک میلاد,Milad,0
+isfahan,1,-9678,4735,درچه,Dorcheh,0
+isfahan,3,386,7324,کوی امام جعفر صادق,Kooye Emam Jafar Sadegh,0
+isfahan,3,2710,-559,امامزاده اسماعیل,Emamzadeh Esmaeil,0
+isfahan,3,2680,241,قلعه طبره,Ghale tabre,0
+isfahan,3,-774,-2246,دستگرده,dastgerd,0
+isfahan,3,424,-1800,محله تیران,tiran,0
+isfahan,3,1299,-1843,بابلدشت,baboldasht,0
+isfahan,3,8,885,شاهزاده ابراهیم,shahzade ibrahim,0
+isfahan,3,84,419,خلجا,khalaja,0
+isfahan,3,370,-154,درب کوشک,darb koshk,0
+isfahan,3,-337,-222,بیدآباد,Bidabad,0
+isfahan,3,262,-838,علی قلی آقا,ali gholi agha,0
+isfahan,3,-902,-1202,خرم,khorram,0
+isfahan,3,-1135,18,جوزدان الیادران,Jozdan elyadaran,0
+isfahan,3,226,-1208,جامی,jami,0
+isfahan,3,-1117,902,لنبان,Lonban,0
+isfahan,3,-1119,1767,صائب,saeb,0
+isfahan,4,-9659,5559,بلندی‌ها,,1
+isfahan,3,-8115,5319,صحرای هفتادجریب,,1
+isfahan,3,-8390,5364,صحرای پاخونه‌چی,,1
+isfahan,3,-7020,4682,کوی فرهنگیان,,1
+isfahan,3,-7479,4545,کوی گلستان,,1
+isfahan,4,-10644,29,آدریان,,1
+isfahan,3,-963,-7738,شهرک آزادگان,Azadegan Town,0
+isfahan,3,-4997,-5789,شهرک قدس,Qods Town,0
+isfahan,3,-5037,-6204,شهرک کوثر,Kowsar Town,0
+isfahan,3,-6575,-8033,شهرک صنعتی امیرکبیر,,1
+isfahan,3,-4727,-7320,عاشق آباد,Ashegh Abad,0
+isfahan,3,4436,-3227,۲۴ متری,,1
+isfahan,2,-2344,-530,کهندژ,,1
+isfahan,4,-7153,4832,شفق,,1
+isfahan,2,-769,-6693,ملک شهر,Malek Shahr,0
+isfahan,2,-4067,-3587,منطقه ۱۱,District 11,0
+isfahan,3,946,5374,مرداویج,,1
+isfahan,3,5558,-4748,عمان سامانی,Oman Samani,0
+isfahan,3,2209,-5342,برازنده,Barazandeh,0
+isfahan,3,4855,2668,مهرآباد,Mehrabad,0
+isfahan,3,5716,3355,شهرستان,Shahrestan,0
+isfahan,3,4069,3821,همت آباد,,1
+isfahan,3,2251,2888,فیض,,1
+isfahan,3,1133,2753,باغ نگار - آیینه خانه,,1
+isfahan,3,1300,3587,مسجد مصلی,,1
+isfahan,3,1051,7078,کوی امام,,1
+isfahan,3,947,6405,کوی بهار,,1
+isfahan,3,-2010,5188,توپخانه,,1
+isfahan,3,-28,3825,بهار آزادی,,1
+isfahan,3,-2618,3672,وحید,,1
+isfahan,3,-2487,3047,باغ دریاچه,,1
+isfahan,3,3995,3370,آبشار,,1
+isfahan,3,6919,5839,کوی شهید کشوری,,1
+isfahan,4,-3480,5409,کوی ولی عصر,,1
+isfahan,4,-5291,5477,کوی امیریه,,1
+isfahan,3,1988,-2687,مولوی,,1
+isfahan,3,1505,-3086,پوریای ولی,,1
+isfahan,3,3448,-3550,فروردین,,1
+isfahan,3,5124,-3650,لاله,Laleh,0
+isfahan,3,4030,-3193,شیخ طوسی,Sheykh Tousi,0
+isfahan,3,4423,-1606,دشتستان,Dashtestan,0
+isfahan,3,3704,-1546,عسگریه,Asgarieh,0
+isfahan,3,4934,-376,سروستان,Sarvestan,0
+isfahan,3,5887,-869,خواجه عمید,khajeh Amid,0
+isfahan,4,5140,-1812,پروین,Parvin,0
+isfahan,3,6126,-1991,ملاصدرا,Molla Sadra,0
+isfahan,3,5406,-2877,فجر,Fajr,0
+isfahan,3,3308,155,گلزار,,1
+isfahan,3,4492,-2,مفتح,Mofatteh,0
+isfahan,3,-4298,4387,کشاورزی,,1
+isfahan,3,-5933,4805,کوی گلزار,,1
+isfahan,3,-3477,3551,باغ زیار,,1
+isfahan,4,-4560,3760,باغ فردوس,,1
+isfahan,4,-6016,3528,قائمیه,,1
+isfahan,3,3590,-5785,الهیه,,1
+isfahan,3,883,-4960,جابر انصاری,,1
+isfahan,3,-680,-5241,گل محمدی - جلالیه,,1
+isfahan,3,2032,-1745,سرچشمه,,1
+isfahan,3,4447,944,شاهزید,Shahzeyd,0
+isfahan,3,4321,483,چشمه باقرخان,Cheshmeh Bagher Khan,0
+isfahan,3,4255,1445,رکن الدوله غربی,west Rokn Oldoleh,0
+isfahan,3,5470,790,همدانیان,Hamedanian,0
+isfahan,3,8830,-9,ستار,,1
+isfahan,3,1570,-3350,پاقلعه,,1
+isfahan,3,10332,-6966,شهرک صنعتی المهدی,,1
+isfahan,3,2317,-6294,یونارت,,1
+isfahan,3,7519,-1267,کوی میلاد,,1
+isfahan,2,-8128,11425,باغ ابریشم,,1
+isfahan,4,-10399,-2749,خوزان,,1
+isfahan,3,-10120,-3952,اسفریز,,1
+isfahan,3,-9729,-1969,اندوان,Andevan,0
+isfahan,3,-10310,-5132,خوشاب,,1
+isfahan,3,783,6225,کوی استادان,,1
+isfahan,3,1804,-2305,خوابجان,,1
+isfahan,2,-929,-7341,منطقه ۱۲,District 12,0
+isfahan,2,2618,-6620,منطقه ۷,District 7,0
+isfahan,2,-1296,-4905,منطقه ۸,District 8,0
+isfahan,2,-322,528,منطقه ۱,District 1,0
+isfahan,2,-2651,-2105,منطقه ۲,District 2,0
+isfahan,2,2274,721,منطقه ۳,District 3,0
+isfahan,2,6620,2576,منطقه ۴,District 4,0
+isfahan,2,-1444,4222,منطقه ۵,District 5,0
+isfahan,2,1658,4861,منطقه ۶,District 6,0
+isfahan,2,-4385,-247,منطقه ۹,District 9,0
+isfahan,2,5990,-3335,منطقه ۱۰,District 10,0
+isfahan,2,-4634,4703,منطقه ۱۳,District 13,0
+isfahan,2,5924,-5651,منطقه ۱۴,District 14,0
+isfahan,2,-4736,-2770,رهنان,Rehnan,0
+isfahan,2,9160,759,خوراسگان,Khorasgan,0
+isfahan,4,-9638,-501,هرستان,,1
+isfahan,2,-10620,-3468,منطقه ۱,District 1,0
+isfahan,2,-8329,-2527,منطقه ۳,District 3,0
+isfahan,3,-1360,-8797,شهرک پارسیان,,1
+isfahan,3,1212,8372,کوی زیتون,,1
+isfahan,3,-8695,1119,قلعه فروشان,,1
+isfahan,3,-5137,-10341,شهرک نمایشگاه,,1
+isfahan,3,-2334,-12325,شهرک پرواز هوانیروز اصفهان,Parvaaz town,0
+isfahan,3,9269,-921,شهرک امام حسین,,1
+isfahan,3,3098,-1486,سرتاوه,,1
+isfahan,3,5308,1908,باغ غدیر - خلیل آباد,Bagh Ghadir - Khalil Abad,0
+isfahan,3,5304,1380,رکن الدوله شرقی,East Rokn Oldoleh,0
+isfahan,3,8619,-5605,شهرک آفتاب,,1
+isfahan,3,2511,8626,محدوده ی نظامی- هوانیروز,,1
+isfahan,3,2619,5384,محدوده ی نظامی - سپاه - هوانیروز,,1
+isfahan,3,-2386,-188,جاوان پایین - مهدیه,,1
+isfahan,3,-5405,2819,محدودهی پارک ناژ وان منطقه 13,,1
+isfahan,3,-4266,1737,محدوده ناژوان منطقه ۹,,1
+isfahan,3,8782,2879,قلعه برتیانچی,,1
+isfahan,3,-6840,6515,محدوده نظامی,,1
+isfahan,4,-10062,6120,گزین,,1
+isfahan,4,-10247,4725,لورک,,1
+isfahan,4,-9672,3289,شمس آباد,shams abad,0
+isfahan,3,-1407,5046,شهرک گل نرگس,,1
+isfahan,3,4664,2192,مهرآباد شمالی,North Mehrabad,0
+isfahan,3,5240,2286,باغ غدیر,Bagh-Ghadir,0
+shiraz,0,1711,1545,شیراز,Shiraz,0
+shiraz,3,-5936,-10146,دکتر حسابی - حسین آباد,Dr. Hesabi - Hosein Abad,0
+shiraz,3,88,-1518,میدان دانشجو - میدان عَلَم,Daneshjoo Square,0
+shiraz,3,4794,648,میدان بوستان,Bustan Square,0
+shiraz,3,-1671,-1935,چهارراه زرگری,zargari Junction,0
+shiraz,3,161,963,چهارراه اصلاح نژاد,Eslahnejad Cross,0
+shiraz,3,-4144,-4985,تقاطع غیر همسطح شاهد,,1
+shiraz,3,1182,1209,دروازه کازرون,Darvazeye Kazeroun,0
+shiraz,3,428,560,چهارراه گمرک,,1
+shiraz,3,-8768,-12392,شهرک گلدشت حافظ,Shahrak Hafez,0
+shiraz,3,-7617,-10757,شیمی گیاه,Shimi Giyah,0
+shiraz,3,-5345,-10856,شهرک آرین,Shahrak Arian,0
+shiraz,3,1992,615,سه راه نمازی,Namazi Intersection,0
+shiraz,3,-4068,-1439,مجتمع مسکونی ارتش,,1
+shiraz,3,-4136,-1243,مجتمع مسکونی رضوان,,1
+shiraz,3,-5991,-49,شهرک امیرکبیر,,1
+shiraz,3,6596,10551,دودمان,Dudman,0
+shiraz,3,9655,10586,شهرک جوادالائمه,Shahrak-e Javad ol Aymeh,0
+shiraz,3,10770,10328,محمودآباد وقفی,Mahmoudabad Waqfi,0
+shiraz,3,59,3848,بهرام آباد,,1
+shiraz,3,309,757,نادر,,1
+shiraz,3,276,1356,سه راه بهار,,1
+shiraz,3,-3385,808,چهارراه ریشمک,,1
+shiraz,3,3696,1309,پل کابلی ولیعصر,,1
+shiraz,3,2931,53,دروازه اصفهان,,1
+shiraz,3,-3071,-2719,مهدی آباد,,1
+shiraz,3,3241,1719,صابونیها,Sabooniha,0
+shiraz,3,4206,-547,کوی کارمندان دولت,Kuye Karmandan Doulat,0
+shiraz,3,4424,-2206,تنگه الله اکبر,Tang-e Allahu Akbar,0
+shiraz,3,1681,-2399,کوهسار مهدی,Kuhsar Mehdi,0
+shiraz,3,4921,74,میدان هفت تنان,Haft Tanan Square,0
+shiraz,3,5186,296,چهارراه دلگشا,Delgosha Intersection,0
+shiraz,3,9431,3878,حسین آباد سرتل,Hosseinabad Sartel,0
+shiraz,3,-1647,2006,درکی,,1
+shiraz,3,-1394,-777,عفیف آباد,Afif abad,0
+shiraz,3,-331,-1074,ملاصدرا,Molasadra,0
+shiraz,3,-1930,-1559,زرگری,Zargari,0
+shiraz,3,-3057,-803,قدوسی شرقی - ستارخان,Ghodusi Sharghi - Satarkhan,0
+shiraz,3,800,-837,نشاط,Neshat,0
+shiraz,3,-4132,-1879,قدوسی غربی,Ghodusi Gharbi,0
+shiraz,3,1776,-1347,فلکه گاز,Gaz Square,0
+shiraz,3,-1463,1522,صاحب الامر,Sahebolamr,0
+shiraz,3,2363,2966,شیشه گری,,1
+shiraz,3,1158,172,چهارراه خیرات,,1
+shiraz,3,1779,-370,فردوسی,,1
+shiraz,2,4006,4122,منطقه ۲,zone 2,0
+shiraz,2,1069,4089,منطقه ۵,zone 5,0
+shiraz,2,-3022,5112,منطقه ۹,zone 9,0
+shiraz,2,-2692,1482,منطقه ۴,zone 4,0
+shiraz,2,-4737,-5412,منطقه ۶,zone 6,0
+shiraz,2,-1636,-1685,منطقه ۱,zone 1,0
+shiraz,2,4339,-107,منطقه ۳,Zone 3,0
+shiraz,2,2422,1053,منطقه ۸,Zone 8,0
+shiraz,2,6876,3132,منطقه ۱۱,Zone 11,0
+shiraz,2,9053,5838,منطقه ۷,Zone 7,0
+shiraz,3,2249,-1261,باغ تخت,Bagh-e Takht,0
+shiraz,3,1595,-1950,چنچنه,Chanchaneh,0
+shiraz,3,-3582,-679,پاسداران,,1
+shiraz,3,-2125,-206,ستارخان,,1
+shiraz,3,937,-1500,ارم,Eram,0
+shiraz,3,-2370,-3096,قصرالدشت,Qasrodasht,0
+shiraz,3,-3073,-2849,مهدی آباد قصردشت,,1
+shiraz,3,-4613,-1925,قدوسی غربی,Ghodusi Gharbi,0
+shiraz,3,-1611,-1356,ولیعصر,,1
+shiraz,3,-729,-762,قصرالدشت,Qasrodasht,0
+shiraz,3,96,71,سی متری سینما سعدی,,1
+shiraz,3,475,-679,اردیبهشت غربی,,1
+shiraz,3,1756,-2329,جمهوری,Jomhuri,0
+shiraz,3,3226,4600,شیخ علی چوپان,,1
+shiraz,3,2843,3643,مقر,,1
+shiraz,3,2810,2777,شیشه گری,,1
+shiraz,3,1956,2459,شاه داعی الی  الله - دباغ خانه,,1
+shiraz,3,1232,1859,گلکوب,,1
+shiraz,3,434,1366,تحویلی - فخر آباد,,1
+shiraz,3,1210,335,زند,,1
+shiraz,3,5478,4551,فضل آباد,,1
+shiraz,3,4773,4650,شهرک ولی عصر,,1
+shiraz,3,4542,5335,بنک داران,,1
+shiraz,3,3775,5656,دهپیاله,,1
+shiraz,3,4063,4039,قلعه شاهزاده بیگم,,1
+shiraz,3,3614,2917,رازی,,1
+shiraz,3,3771,2022,شهرک بهار,,1
+shiraz,3,6315,6647,منطقه هوایی شهید دوران,Shahid Douran Airport Zone,0
+shiraz,3,5049,6015,دشت چنار - محراب,,1
+shiraz,3,4480,1783,کاوه,Kaveh,0
+shiraz,3,3057,-597,۰۲۰,,1
+shiraz,3,3938,315,۰۲۱,,1
+shiraz,3,3305,249,دروازه اصفهان,,1
+shiraz,3,3486,-1459,ربانی,Rabbani,0
+shiraz,3,7428,-551,شهدای شهرک سعدی,Shohadaye Shahrak Saadi,0
+shiraz,3,5548,-226,نیستان - سعدی,Neyestan - Saadi,0
+shiraz,3,4368,-490,گلستان - هفت تنان,Golestan - Haft Tanan,0
+shiraz,3,4690,-2757,آبزنگی,Abzangi,0
+shiraz,3,7395,-1389,شهرک امام حسین (ع),Shahrak-e Emam Hossein,0
+shiraz,3,6274,-962,شهرک سعدی,Shahrak-e Saadi,0
+shiraz,3,6727,-428,سعدیه جنوبی,South Saadieh,0
+shiraz,3,3717,-4839,زیبا شهر,Ziba Shahr,0
+shiraz,3,-937,882,آبیاری,,1
+shiraz,3,-211,915,اصلاح نژاد,,1
+shiraz,3,2954,-6768,رکن آباد,Roknabad,0
+shiraz,3,-2275,673,زرهی - امیرکبیر,,1
+shiraz,3,-3830,2558,شاه قلی بیگی,,1
+shiraz,3,-3306,2975,پاییز,,1
+shiraz,3,-1574,4056,شهرک امام رضا,,1
+shiraz,3,-2098,3458,فرگاز,,1
+shiraz,3,-2539,3004,سفیر جنوبی,,1
+shiraz,3,-2737,4027,نبی اکرم,,1
+shiraz,3,-1591,2715,بیست متری امام خمینی,,1
+shiraz,3,-1158,1964,درکی,,1
+shiraz,3,-4350,-213,مبعث,,1
+shiraz,3,-3929,141,شهرک ایثار,,1
+shiraz,3,-3446,273,کلاهدوز,,1
+shiraz,3,-2626,1354,قالیشویی,,1
+shiraz,3,-2977,1887,صفایی جنوبی,,1
+shiraz,3,-6989,-354,جماران - مهدیه,Jamaran - Mahdieh,0
+shiraz,3,-5051,-1253,همت جنوبی,,1
+shiraz,3,-5269,-275,شهرک گلشن,,1
+shiraz,3,-5397,879,شهرک مخابرات,,1
+shiraz,3,-3952,1218,ترمینال باربری,,1
+shiraz,3,1210,2925,احمدی جنوبی - ارتش,,1
+shiraz,3,-259,2158,سپاه شمالی,,1
+shiraz,3,1304,5322,محله بلوار عرفان,,1
+shiraz,3,154,4786,شهرک مطهری,,1
+shiraz,3,-885,4448,عادل آباد,,1
+shiraz,3,884,3779,پانصد دستگاه ارتش,,1
+shiraz,3,129,3425,قبله,,1
+shiraz,3,-698,3088,تندگویان,,1
+shiraz,3,1515,4538,نواب صفوی,,1
+shiraz,3,1762,3887,مسلم,,1
+shiraz,3,2467,4530,دارالرحمه,,1
+shiraz,3,3065,7447,شهرک گلها,,1
+shiraz,3,2616,5846,کوشک میدان,,1
+shiraz,3,-5890,-3109,شهید رجایی,,1
+shiraz,3,-5964,-2219,ایمان جنوبی,,1
+shiraz,3,-4066,-4581,منبع آب,,1
+shiraz,3,-3714,-5379,میرزای شیرازی - شاهد,,1
+shiraz,3,-4663,-6775,معالی آباد,Maali Abad,0
+shiraz,3,-4956,-6072,دوستان,,1
+shiraz,3,-5958,-5956,بهاران,,1
+shiraz,3,-6370,-7061,کوی وحدت,,1
+shiraz,3,-6444,-5495,فرهنگ شهر,,1
+shiraz,3,-5269,-7877,تاچارا,,1
+shiraz,3,-5512,-7284,گلدشت معالی آباد,,1
+shiraz,3,-2716,-5759,(محمودیه (پشت مله,,1
+shiraz,3,-2993,-9398,جوادیه,,1
+shiraz,3,-4366,-8627,دینکان,,1
+shiraz,3,8608,5283,شریف آباد,Sharifabad,0
+shiraz,3,8191,5863,بیست متری فاضل,Bist Metri Fazel,0
+shiraz,3,7880,6863,مینو - کشوری,Minoo - Keshvari,0
+shiraz,3,7490,6168,دوران,Douran,0
+shiraz,3,9146,4549,شهرک امام حسین,Shahrak-e Emam Hossein,0
+shiraz,3,8492,8132,گل سرخ,Gol-e Sorkh,0
+shiraz,3,9952,4410,قصر ابونصر,Ghasr-e Abunasr,0
+shiraz,3,9713,5471,آرد خوشه,Ard Khusheh,0
+shiraz,3,9185,6903,سهل آباد,,1
+shiraz,3,9857,9207,وزیرآباد,Vazir Abad,0
+shiraz,2,11231,4287,دستخضر - نصرآباد,Dast-e Khezr - Naserabad,0
+shiraz,3,13351,6338,کوشکک,Kushkak,0
+shiraz,3,12585,6320,شرقان(شهرک مهرگان),Shorghan(Shahrak Mehregan),0
+shiraz,3,10384,6402,ترکان,Torkan,0
+shiraz,3,10987,12574,شهروزشهر,Shahruzshahr,0
+shiraz,3,3024,1828,آستانه,Astaneh,0
+shiraz,3,2364,1502,سر دزک,,1
+shiraz,3,2526,741,سرای مشیر,Saraye Moshir,0
+shiraz,3,2742,234,بهارستان - هجرت,,1
+shiraz,3,-5966,1407,شهرک والفجر,,1
+shiraz,3,-7855,1020,سجادیه - محمدیه,,1
+shiraz,3,-4795,2166,پشم شیشه,Pashm Shisheh,0
+shiraz,3,-4065,4943,شیخ روزبهان,,1
+shiraz,3,-3298,4440,شهرک رضوان,Shahrak Rezvan,0
+shiraz,3,-5171,2415,احمد آباد,,1
+shiraz,3,-4754,3602,شهرک فرهنگیان,Shahrak Farhangian,0
+shiraz,3,-1716,5777,بهارستان,,1
+shiraz,3,-2721,6020,میانرود,Mianrud,0
+shiraz,3,-793,5601,شهرک مدرس,,1
+shiraz,3,572,6088,شهرک مهدی آباد,,1
+shiraz,3,-6193,-12689,شهرک انجیره,,1
+shiraz,3,-5199,-10358,محلاتی,,1
+shiraz,3,-8317,-11734,شهرک بهشتی,Shahrak Beheshti,0
+shiraz,3,7000,5343,سردخانه - فال اسیری,Sardkhaneh - Fale Asiri,0
+shiraz,3,6646,1720,ریاستی,Riasati,0
+shiraz,3,5548,2587,آزادگان,Azadegan,0
+shiraz,3,6377,3825,شهرک پرواز,Shahrak-e Parvaz,0
+shiraz,3,5795,3309,کیان شهر,Kian Shahr,0
+shiraz,3,7824,4761,شهرک سیبویه - پودنک,Shahrak-e Sibouyeh - Podnak,0
+shiraz,3,5989,1964,کوی طلاب,Kuye Tollab,0
+shiraz,3,6797,2645,سرداران,Sardaran,0
+shiraz,3,8158,3301,نصر,Nasr,0
+shiraz,3,-9653,-10572,حسینی الهاشمی,,1
+shiraz,3,505,-564,بیست متری سینما سعدی,20 Meters of Saadi Cinema,0
+shiraz,3,8853,4579,چهارراه تخت جمشید,Takht-e Jamshid Intersection,0
+shiraz,3,8373,4125,شهرک نیروی انتظامی,Shahrak-e Niru Entezami,0
+shiraz,3,7671,3705,شهرک صدا و سیما,Shahrak-e Seda va Sima,0
+shiraz,3,6554,4633,شهرک شهدا - فتحیه,Shahrak-e Shohada - Fathiyeh,0
+shiraz,3,7193,4093,سلحشور,Salahshour,0
+shiraz,3,4593,3666,شهرک مفتح,,1
+shiraz,3,4538,3187,کوی زهرا,,1
+shiraz,3,4832,1176,جهانگردی - پیرنیا,Jahangardi - Pirnia,0
+shiraz,3,5443,1626,کانادا,Canada,0
+shiraz,3,5501,719,فلاحت - کوی دانشگاهیان,Falahat - Kuye Daneshghahian,0
+shiraz,3,4909,372,کلبه,Kolbeh,0
+shiraz,3,-398,-2063,ابیوردی,Abiverdi,0
+shiraz,3,888,-2597,تپه تلویزیون,Tappeh Television,0
+shiraz,3,3090,1,دروازه اصفهان,,1
+shiraz,3,3573,836,راهنمایی,,1
+shiraz,3,2647,-776,باغ تخت,Bagh-e Takht,0
+shiraz,3,3329,-416,گود خزینه,Goedeh Khazineh,0
+shiraz,3,-7327,-9105,صنایع الکترونیک,,1
+shiraz,3,-5953,-8139,شهرک باهنر,,1
+shiraz,3,-6216,-7881,شهرک عرفان,,1
+shiraz,3,-8832,-8454,شهرک برف فروشان,,1
+shiraz,3,2486,1261,شاهچراغ - آستانه,Shahcheragh - Astaneh,0
+shiraz,3,2237,1814,لب آب,Lob Ab,0
+shiraz,3,2824,925,گود عربان,Gud Araban,0
+shiraz,3,2114,433,شهرداری,,1
+shiraz,3,179,-702,باغشاه,,1
+shiraz,3,-58,675,نادر,,1
+shiraz,3,-440,1341,قدمگاه,,1
+shiraz,3,-1199,-1628,قصر دشت,,1
+shiraz,3,-1599,222,بعثت,,1
+shiraz,3,-1097,418,هوابرد,,1
+shiraz,3,-1059,-331,خلد برین,,1
+shiraz,3,-636,-486,رحمت آباد,Rahmat Abad,0
+shiraz,3,3102,1678,مصدق,Mosadegh,0
+shiraz,3,2867,2105,دروازه قصاب خانه,,1
+shiraz,3,4684,2327,فضیلت,Fazilat,0
+shiraz,3,5088,2103,شاهیجان,Shahijan,0
+shiraz,3,-995,6509,شهرک برق,,1
+shiraz,3,-1549,6121,شهرک دارایی,Shahrak-e Daraei,0
+shiraz,3,-4,7129,حجت آباد,,1
+shiraz,3,-3294,1812,قالیشویی,,1
+shiraz,3,-3086,1224,ریشمک,,1
+shiraz,3,-2587,2206,سراج,,1
+shiraz,3,-2242,1610,سفیر شمالی,,1
+shiraz,3,3719,-859,حافظیه,Hafezieh,0
+shiraz,3,3395,-1141,اطلسی,Atlasi,0
+shiraz,3,2960,-1731,باباکوهی,Babakuhi,0
+shiraz,3,3953,-1647,دروازه قرآن,Darvazeh Qoran,0
+shiraz,3,688,-422,صورتگر,Suratgar,0
+shiraz,3,831,-334,پوستچی,,1
+shiraz,3,1699,408,چهارراه مشیر,,1
+shiraz,3,-4690,1335,شهرک امید,,1
+shiraz,2,-7897,-12101,منطقه ۱۰,,1
+shiraz,3,2339,858,سه راه احمدی,Ahmadi Intersection,0
+shiraz,3,2726,-53,سه راه مدبر,,1
+shiraz,3,-3797,-9592,شهرک پردیس,,1
+shiraz,3,-2423,-9040,شهرک لاله,,1
+shiraz,3,-1191,-2596,چوگیا,Chogia,0
+shiraz,3,1144,-468,میدان ستاد,,1
+shiraz,3,3129,2420,فلکه خاتون,,1
+shiraz,3,288,-2879,تونل شهید قاسم سلیمانی,Shahid Qasem Soleimani Tunnel,0
+shiraz,3,1021,-279,مشیر فاطمی,,1
+shiraz,3,9155,5156,چهارراه شریف آباد,Sharifabad Intersection,0
+shiraz,3,-1103,3153,فرگاز,,1
+shiraz,3,-537,462,چهاراه بنفشه,,1
+shiraz,3,-557,744,سیاحتگر,,1
+shiraz,3,3757,-424,چهارراه ادبیات,Edebiyat Intersection,0
+shiraz,3,1701,911,سنگ سیاه,Sang Siyah,0
+shiraz,3,-5750,-1685,همت جنوبی,,1
+shiraz,3,-5164,-2444,همت شمالی(ایمان شمالی),,1
+shiraz,3,1376,-1776,چهار راه چنچنه,Chanchaneh Intersection,0
+shiraz,3,-6468,447,جماران1,,1
+shiraz,3,-6725,419,جماران2,,1
+shiraz,3,-134,2913,سپاه جنوبی,,1
+shiraz,3,854,3382,پانصد دستگاه ارتش,,1
+shiraz,3,1166,3970,بنی هاشمی,,1
+shiraz,3,1043,3784,لشکری,,1
+shiraz,3,1814,1814,شاهزاده قاسم,,1
+shiraz,3,-2207,-988,مجتمع مسکونی بهاران,,1
+shiraz,3,74,1826,چهار راه تحویلی,,1
+shiraz,3,-262,1591,فلکه فرودگاه,,1
+shiraz,3,3375,1520,مصدق,Mosadegh,0
+shiraz,3,365,663,باسکول نادر,,1
+shiraz,3,-5886,-8514,شهرک صدا و سیما,Shahrak-e Seda va Sima,0
+shiraz,3,815,17,چهار راه ۱۵ خرداد,Paramount Crossing,0
+shiraz,3,3035,-1002,میدان اطلسی,Atlasi Square,0
+shiraz,3,-4753,4388,شهرک زیتون,,1
+shiraz,3,-2077,5097,شهرک سبحان,,1
+shiraz,3,11574,6705,شهرک قلعه نو,Shahrak-e Ghale No,0
+shiraz,3,10996,6059,شهرک صادقیه,Shahrak-e Sadeghieh,0
+shiraz,3,-3990,3971,شهرک فرزانگان,,1
+shiraz,3,-6469,2724,شهرک یاس,,1
+shiraz,3,284,7004,شهرک سامان,Shahrak Saman,0
+shiraz,3,7803,-1172,شهرک زینبیه,Shahrak-e Zeynabiyeh,0
+shiraz,3,-5634,-8436,شهرک گلدشت محمدی,,1
+shiraz,2,-3528,-8194,منصور آباد,Mansurabad,0
+shiraz,3,4671,523,میدان گلستان (شیراز),Golestan Square,0
+shiraz,3,-1725,10723,شهرک گل یاس,,1
+shiraz,3,-643,11882,شهرک وحدت,,1
+shiraz,3,115,11576,شهرک رسالت,,1
+shiraz,3,-1265,-3343,دانشگاه شیراز,,1
+tabriz,0,686,-2638,تبریز,Tabriz,0
+tabriz,1,-12410,2444,سردرود,Sardrud,0
+tabriz,3,9091,4023,فتح آباد,Fathabad,0
+tabriz,3,12335,1491,کرکج,Karkaj,0
+tabriz,3,6269,-3434,رشدیه,Roshdiyeh,0
+tabriz,3,5141,-3734,ولی امر,Vali ye Amr,0
+tabriz,3,-6128,-4584,قراملک,Qara Malek,0
+tabriz,3,9029,1144,مرزداران,Marzdaran,0
+tabriz,3,-273,525,امامیه,Emamiyeh,0
+tabriz,3,-6521,-612,دیزل آباد,Dizel Abad,0
+tabriz,3,-3876,-5133,نظام پزشکی,Nezam Pezeshki,0
+tabriz,3,-522,-7787,حیدر آباد,Heydarabad,0
+tabriz,3,2556,-3953,احمدآباد,Ahmadabad,0
+tabriz,3,6202,-1392,ولیعصر,Vali Asr,0
+tabriz,3,6471,369,ولیعصر جنوبی,South Vali Asr,0
+tabriz,3,6629,1054,شهرک پرواز,Parvaz,0
+tabriz,3,6798,1741,گلشهر,Golshahr,0
+tabriz,3,6959,2388,فردوس,Ferdos,0
+tabriz,3,2181,-2933,داش کورپو-پل سنگی,Dash Korpi - Pole Sangi,0
+tabriz,3,-2258,-2145,وزیرآباد,Vazirabad,0
+tabriz,3,-4536,-3451,شام قازان - شنب غازان,Shamqazan - Shanbe Ghazan,0
+tabriz,3,-296,-1658,لک لر,Laklar,0
+tabriz,3,10853,4027,خاوران,Khavaran,0
+tabriz,3,547,-2666,میدان ساعت,Sa'at Square,0
+tabriz,3,4816,-754,راهنمائی,Rahnamayi,0
+tabriz,3,5078,-2237,گلپارک,Golpark,0
+tabriz,3,5563,2732,کوی دادگستری,KuyeDadgostari,0
+tabriz,3,7536,2989,باغچه بان,Baghche ban,0
+tabriz,3,5163,1447,ویلاشهر,VilaShahr,0
+tabriz,3,4998,228,الهی پرست,Elahi parast,0
+tabriz,3,7264,-2651,کوی فرشته شمالی,,1
+tabriz,2,-5162,-3286,شهرک راه آهن,,1
+tabriz,3,-1734,-8675,شهرک مسکونی پایگاه هوایی شهید فکوری,,1
+tabriz,4,1485,332,کوی انقلاب,kuyeh Enghelab,0
+tabriz,3,5071,887,رجایی شهر,,1
+tabriz,3,6079,2558,کوی سهند,KoyeSanhand,0
+tabriz,3,-1775,-4897,چوسدوزان,,1
+tabriz,3,4600,798,شبنم,KoyeShabnam,0
+tabriz,3,5620,-1954,نگین پارک,Negin park,0
+tabriz,3,4404,-1771,گلکار,Golkar,0
+tabriz,3,-751,-533,کوی دانش,,1
+tabriz,3,10052,729,کوی مصلا,,1
+tabriz,3,5792,1005,مجتمع شهید مدنی,,1
+tabriz,3,8650,-379,کوی نصر,,1
+tabriz,3,2444,-2213,تپلی باغ,TapaliBagh,0
+tabriz,3,3500,1174,ساری زمی,Sari zami,0
+tabriz,3,-8488,1652,آخماقیه,Akhmaqaya,0
+tabriz,3,-7963,518,رواسان,Ravasan,0
+tabriz,3,-7521,1945,شهرک اندیشه,Andisheh Town,0
+tabriz,3,-5441,-5016,شهرک شهید بهشتی,,1
+tabriz,3,-3410,-3374,ورزش,Varzash,0
+tabriz,3,2851,-3693,سئلاب,Selab,0
+tabriz,3,2025,661,زمزم,,1
+tabriz,3,5748,794,مخابرات,,1
+tabriz,3,-3306,-4648,حکم آباد,Hokmabad,0
+tabriz,3,-1208,-5598,یکه توکان,Yeka Tukan,0
+tabriz,3,5978,2199,کوی ابریشم,Abrisham,0
+tabriz,3,-442,-6686,رضوانشهر,Rezvanshahr,0
+tabriz,3,1997,-4988,کوثر,Kosar,0
+tabriz,3,3733,-2394,بیلانکوه,Beylankouh,0
+tabriz,3,1509,-6488,ارم,Eram,0
+tabriz,3,1236,-3942,عارف,Aref,0
+tabriz,3,2214,-3254,سئلاب آغزی,Selab Agzi,0
+tabriz,3,8756,-937,نیاوران,,1
+tabriz,3,9691,984,کوی نیاوران,,1
+tabriz,3,5396,1413,فاز یک ویلاشهر,,1
+tabriz,3,5013,1817,فاز ۳ ویلاشهر,,1
+tabriz,3,-4885,-1058,شهرک نور,noor town,0
+tabriz,3,1841,-2611,قره باغیلار,Qarabagilar,0
+tabriz,3,1436,-2826,منصور,Mansour,0
+tabriz,3,1138,-2776,بهادری,Bahadori,0
+tabriz,3,1025,-3037,دانشسرا,Daneshsara,0
+tabriz,3,1598,-2896,میرزا رضا,Mirza Reza,0
+tabriz,3,-4115,-880,جلالیه,jalaliyeh,0
+tabriz,3,-3314,-1655,رسالت,Resalat,0
+tabriz,3,2213,-2653,رضانژاد شمالی,Rezanezhad,0
+tabriz,3,-3888,-2202,خطیب,Khatib,0
+tabriz,3,2915,-1789,آبرسان,Abresan,0
+tabriz,3,2736,-2047,کلانتر کوچه,Kalantarkoche,0
+tabriz,3,3273,-1647,فلکه دانشگاه,DaneshgahSquare,0
+tabriz,3,-3259,-2555,اشکان,Ashkan,0
+tabriz,3,2012,-2132,میدان قطب,GhotbSquare,0
+tabriz,3,-4355,-2919,دامپزشکی,Dampezashki,0
+tabriz,3,2869,-1112,ماندانا,Mandana,0
+tabriz,3,-4617,-4585,خانه سازی,Khanesazi,0
+tabriz,3,2709,-804,گلگشت,Golgasht,0
+tabriz,3,-3110,-2671,نصف راه,Nesferah,0
+tabriz,3,1272,-2312,میدان شهید بهشتی,Beheshti Square,0
+tabriz,3,2297,-1856,۱۳ آبان,13Aban,0
+tabriz,3,-3303,-3994,آخونی,Akhuni,0
+tabriz,3,-2963,-5186,حجتی,Hojjati,0
+tabriz,3,2172,-357,مارالان,Maralan,0
+tabriz,3,-3816,-5665,ابوذر,Abuzar,0
+tabriz,3,-1945,-2844,کوچه باغ,Kuchebagh,0
+tabriz,3,-2231,-3528,قره آغاج,Qaraaqaj,0
+tabriz,3,-1038,-4184,منجم,Monajem,0
+tabriz,3,-1895,-4964,چوسدوزلار,Chousdouzlar,0
+tabriz,3,1822,-2788,دمشقیه,Dameshqiyh,0
+tabriz,3,-653,-3387,گجیل,Gajil,0
+tabriz,3,50,-3443,بازار,Bazzar,0
+tabriz,3,282,-2889,تربیت,,1
+tabriz,3,-1447,-2503,قطران,Qatran,0
+tabriz,3,4061,591,زعفرانیه,Zafaraniyeh,0
+tabriz,3,-713,-2563,اهراب,Ahrab,0
+tabriz,3,-2075,-1329,ابوریحان,Aboureyhan,0
+tabriz,3,-1487,-1522,لاله زار,Lalehzar,0
+tabriz,3,4408,1368,میرداماد,Mirdamad,0
+tabriz,3,5020,580,رجائی شهر,RajaeeShahr,0
+tabriz,3,-3214,-50,شهرک سفیر امید,Safire omid town,0
+tabriz,3,-3003,-892,ابوذر,Abouzar,0
+tabriz,3,-1991,-514,منظریه,Manzariyeh,0
+tabriz,3,-845,-1299,صائب تبریزی,Sa'eb tabrizi,0
+tabriz,3,-920,-2126,بارون آواک,Baron avak,0
+tabriz,3,2565,-1731,بزرگمهر,kuye-bozorgmehr,0
+tabriz,3,82,-1979,هفده شهریور,17 shahrivar,0
+tabriz,3,26,-1126,پاستور,Pastor,0
+tabriz,3,1147,-1293,حافظ,Hafez,0
+tabriz,3,2,-32,طالقانی,Taleqani,0
+tabriz,3,-142,-2293,شریعتی,Shariati,0
+tabriz,3,326,-2344,مقصودیه,Maqsoudiyeh,0
+tabriz,3,-4090,-7801,فرودگاه,Airport,0
+tabriz,3,-439,-5400,توکلی,Tavakkoli,0
+tabriz,3,7430,1918,یاغچیان,Yaghchiyan,0
+tabriz,3,9738,618,مرزداران,Marzdaran,0
+tabriz,3,7992,-2583,باغمیشه,Baghmisheh,0
+tabriz,3,66,-4180,سامان میدانی,SamanMeydani,0
+tabriz,3,245,-4382,دوه چی(شتربان),Davachi(Shotorban),0
+tabriz,3,5412,-2031,نگین پارک,Negin park,0
+tabriz,3,477,-4193,شکلی,shakelli,0
+tabriz,3,499,-3771,صاحب الامر,Sahebolamr,0
+tabriz,3,4853,-2889,عباسی,Abbasi,0
+tabriz,3,-538,-4653,امیرخیز,AmirKhiz,0
+tabriz,3,-732,-4957,سردار ملی,SardareMelli,0
+tabriz,3,-1155,-5046,کوی شرکت واحد,kuye Sherkate Vahed,0
+tabriz,3,124,-5124,پاسگاه,Pasgah,0
+tabriz,3,151,-4897,دارایی سوم,darayi3,0
+tabriz,3,988,-4093,شمس تبریزی_گرو,Shams-e Tabrizi,0
+tabriz,3,1883,-4266,اسماعیل بقال,IsmailBaqqal,0
+tabriz,3,1698,-4258,اصمعی,Asmaei,0
+tabriz,3,480,-4841,میدان امام حسین بطرف گرو,ImamHosseinSquare,0
+tabriz,3,-53,-4699,شرشرا,Sher Shera,0
+tabriz,3,51,-5573,شربت زاده,Sharbatzadeh,0
+tabriz,3,1036,-4737,مجاهد(اتحاد),Mojahed,0
+tabriz,3,-1562,-6258,چشمه لی باغ,Cheshme Li bagh,0
+tabriz,3,-1316,-6877,شهرک آذربایجان,Shahrak-e Azerbaijan,0
+tabriz,3,-542,-5765,کوی شهید قره باغی,Kuye Shahid Gharabaghi,0
+tabriz,3,580,-5127,انبارسردار,Anbarsardar,0
+tabriz,3,805,-6183,اول ارم,Aval Eram,0
+tabriz,3,-92,-6298,۴۰ متری,40 Metri,0
+tabriz,3,880,-2240,صدر,Sadr,0
+tabriz,3,939,-2576,گوی مسجد,Goy Mascid,0
+tabriz,3,1432,-2366,حاج احمد,Haj Ahmad,0
+tabriz,3,1820,-2304,منصور - علیپور,Alipour,0
+tabriz,3,1500,-2124,سیدلر,Seyedlar,0
+tabriz,3,1660,-1892,نقوی-باغشمال جدید,Naqavi,0
+tabriz,3,1907,-1844,رضانژاد جنوبی,Rezanejad Jonobi,0
+tabriz,3,2064,-1907,حلمه سازاندا,Hallmha Sazanda,0
+tabriz,3,2589,-1206,کوی گلپر,Kuye Golpar,0
+tabriz,3,2629,-1425,طوبی,Toba,0
+tabriz,3,2532,-1553,اول پاستور جدید,Avall Pastor Jadid,0
+tabriz,3,2715,-2579,پارک شمس تبریزی,Shams Tabrizi Park,0
+tabriz,3,1811,-3192,کوی پروین اعتصامی,koye parvin,0
+tabriz,3,1850,-3004,شهرداری منطقه یک,SHahrdari 1,0
+tabriz,3,1962,-2996,باغ صائب تبریزی,Bag Saeb,0
+tabriz,3,2287,-3168,نیکوکاری,nikokari,0
+tabriz,3,3109,-3115,چهارراه عباسی,Char rah,0
+tabriz,3,3028,-2845,بیلانکوه,Belanka,0
+tabriz,3,2508,-3331,سیلاب قوشخانه,seylab goshkhane,0
+tabriz,3,2987,-2636,روبروی بیمارستان شمس,,1
+tabriz,3,2800,-2385,پمپ بنزین چای کنار-خلیل پور,,1
+tabriz,3,3319,-2151,حسن کوچه سی,Koye Hasan,0
+tabriz,3,3086,-2143,اول بلوار هفت تیر,7 Tir,0
+tabriz,3,3059,-1582,مهرگان,Mehrgan,0
+tabriz,3,3819,-1635,آنالار آتالار باغی,Analar Atalar,0
+tabriz,3,3142,-1727,جمعیت هلال احمر-آبرسان,Helal Ahmar,0
+tabriz,3,3919,-1610,صدرا,Sadra,0
+tabriz,3,2957,-1198,گلباد,Golbad,0
+tabriz,3,7096,172,هتل مرمر,,1
+tabriz,3,844,-5978,بهمن آباد,,1
+tabriz,3,-12791,1498,کوی شهید باهنر,,1
+tabriz,3,-4468,-3863,کوی فرهنگیان,,1
+tabriz,3,-3547,-5057,کوی گلها,,1
+tabriz,3,-4786,137,بابالار,,1
+tabriz,3,-1586,5612,شهرک صنعتی شهید سلیمانی,Shahid Qasem Soleimani industrial estate,0
+tabriz,3,2583,474,استادان,,1
+tabriz,3,-7541,989,شهرک اندیشه,Andisheh Town,0
+tabriz,3,-4715,-2239,بابک,babak,0
+tabriz,3,-4942,-517,فجر,,1
+tabriz,3,-5432,-1369,شهید باکری,,1
+tabriz,3,6393,1943,بهارستان,,1
+tabriz,3,1800,-1363,سرابی,,1
+tabriz,3,3279,396,گورخانه,,1
+tabriz,3,3459,-536,دانشگاه تبریز,,1
+tabriz,3,7911,872,شهرک استانداری,,1
+tabriz,3,7706,-771,شهرک جماران,,1
+tabriz,3,3520,-1912,استاد شهریار,,1
+tabriz,3,-2380,-2456,کوی فیروز,,1

@@ -31,7 +31,8 @@ internal class StationSuggestions(
     private val metro = stations.values.filterNot { network.isBrtStation(it.id) }
     private val areaNames = areas.map { clean(it.name) to it }.sortedBy { it.first.length }
     private val names = stations.mapValues { (_, s) ->
-        listOf(clean(s.nameFa), clean(s.nameEn)).filter { it.isNotEmpty() }.distinct()
+        (listOf(s.nameFa, s.nameEn) + network.searchAliases[s.id].orEmpty())
+            .map(::clean).filter { it.isNotEmpty() }.distinct()
     }
 
     /** Keep pins and recent stops in personal order without letting stale city IDs leak into results. */

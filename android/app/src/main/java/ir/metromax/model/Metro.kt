@@ -67,6 +67,8 @@ class MetroNetwork(
     val trackBends: Map<TrackKey, List<Pair<Double, Double>>> = emptyMap(),
     /** The real course of a hop (latitude, longitude), ordered from stationA to stationB; for the city map. */
     val geoBends: Map<TrackKey, List<Pair<Double, Double>>> = emptyMap(),
+    /** Former or extra names that still find the station; never shown as the station name. */
+    val searchAliases: Map<Int, List<String>> = emptyMap(),
 ) {
     val stationById: Map<Int, Station> = stations.associateBy { it.id }
     val lineById: Map<String, Line> = lines.associateBy { it.id }
@@ -125,6 +127,13 @@ class MetroNetwork(
         lines + closed.lines,
         stations + closed.stations.filter { c -> stations.none { it.id == c.id } },
         routes + closed.routes, trackBends, geoBends,
+        searchAliases + closed.searchAliases,
+    )
+
+    /** The same network with extra search names attached. */
+    fun withSearchAliases(aliases: Map<Int, List<String>>) = MetroNetwork(
+        lines, stations, routes, trackBends, geoBends,
+        aliases.filterKeys { it in stationById },
     )
 
     /** The part of the network ridden in [mode]: its lines, their routes and stations. */
@@ -144,7 +153,8 @@ class MetroNetwork(
             stations.filter { it.id in onRoutes },
             keep,
             trackBends.filterKeys { it.lineId in ids },
-            geoBends.filterKeys { it.lineId in ids })
+            geoBends.filterKeys { it.lineId in ids },
+            searchAliases.filterKeys { it in onRoutes })
     }
 
     /** Do trains of [lineId] stop at [stationId]? (null line = any line) */
@@ -162,16 +172,21 @@ class MetroNetwork(
 
     fun routesOfLine(lineId: String): List<Route> = routes.filter { it.lineId == lineId }
 
+    private fun namesOf(station: Station): List<String> =
+        listOf(station.nameFa, station.nameEn) + searchAliases[station.id].orEmpty()
+
     fun search(query: String, language: AppLanguage = AppLanguage.Default): List<Station> {
         val q = normalize(query)
         fun shown(station: Station) = DisplayNames.station(station, language)
         if (q.isEmpty()) return stations.sortedBy { shown(it) }
         return stations
-            .filter { normalize(it.nameFa).contains(q) || normalize(it.nameEn).contains(q) }
+            .filter { station -> namesOf(station).any { normalize(it).contains(q) } }
             .sortedBy {
                 val primary = normalize(shown(it)).indexOf(q)
                 if (primary >= 0) primary
-                else normalize(it.nameFa).indexOf(q).let { i -> if (i < 0) 99 else i }
+                else namesOf(it).minOf { name ->
+                    normalize(name).indexOf(q).let { i -> if (i < 0) 99 else i }
+                }
             }
     }
 

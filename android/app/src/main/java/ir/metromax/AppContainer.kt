@@ -17,6 +17,7 @@ import ir.metromax.data.outbox.OutboxDatabase
 import ir.metromax.data.outbox.OutboxEntity
 import ir.metromax.data.reference.ReferenceDatabase
 import ir.metromax.data.reference.ReferenceRepository
+import ir.metromax.data.reference.SearchAliasAsset
 import ir.metromax.data.settings.SettingsRepository
 import ir.metromax.data.shops.LocalShopRepository
 import ir.metromax.data.shops.ShopDatabase
@@ -105,7 +106,11 @@ class AppContainer(context: Context) {
     private val journalDb by lazy { JournalDatabase.open(app) }
     private val shopDb by lazy { ShopDatabase.open(app) }
 
-    val reference = ReferenceRepository({ referenceDb }, { settings.city() })
+    val reference = ReferenceRepository(
+        { referenceDb },
+        { settings.city() },
+        { SearchAliasAsset.load(app) },
+    )
     val journal by lazy { JournalRepository(journalDb.dao()) }
     private val historyDb by lazy { HistoryDatabase.open(app) }
 

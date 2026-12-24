@@ -23,8 +23,11 @@ class CheckEnglishDataTest(unittest.TestCase):
             stories = root / "stories.json"
             guide.write_text(json.dumps({"places": [{"n": "x", "nEn": ""}], "facilities": []}), encoding="utf-8")
             stories.write_text(json.dumps({"stories": []}), encoding="utf-8")
+            aliases = root / "aliases.csv"
+            aliases.write_text("id,alias,note\n", encoding="utf-8")
             with mock.patch.object(checker, "GUIDE", guide), mock.patch.object(checker, "STORIES", stories), \
-                    mock.patch.object(checker, "STATIONS", []), mock.patch.object(checker, "ROUTES", []):
+                    mock.patch.object(checker, "STATIONS", []), mock.patch.object(checker, "ROUTES", []), \
+                    mock.patch.object(checker, "ALIASES", aliases), mock.patch.object(checker, "ASSET_ALIASES", aliases):
                 self.assertEqual(1, checker.main())
 
 

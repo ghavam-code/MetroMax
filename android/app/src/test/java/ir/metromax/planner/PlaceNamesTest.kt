@@ -40,6 +40,11 @@ class PlaceNamesTest {
         assertEquals("Ahang", PlaceNames.walkLabel("آهنگ", network, AppLanguage.ENGLISH))
         assertEquals("Twin", PlaceNames.walkLabel("Twin", network, AppLanguage.PERSIAN))
         assertEquals("خانه", PlaceNames.walkLabel("خانه", network, AppLanguage.ENGLISH))
+        val aliased = MetroNetwork(
+            network.lines, network.stations, network.routes,
+            searchAliases = mapOf(1 to listOf("Old Ahang")),
+        )
+        assertEquals("Ahang", PlaceNames.walkLabel("Old Ahang", aliased, AppLanguage.ENGLISH))
     }
 
     @Test

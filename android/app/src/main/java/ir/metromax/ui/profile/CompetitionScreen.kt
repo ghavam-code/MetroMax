@@ -39,7 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.BuildConfig
 import ir.metromax.R
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.shownTitle
+import ir.metromax.model.AppLanguage
+import ir.metromax.schedule.DateDisplay
 import ir.metromax.profile.Avatars
 import ir.metromax.profile.Feature
 import ir.metromax.profile.Points
@@ -214,7 +217,12 @@ fun CompetitionScreen(vm: ProfileViewModel) {
                             color = BoardAccent
                         )
                         Text(
-                            stringResource(R.string.lottery_text, persianDigits(today.year)),
+                            stringResource(
+                                R.string.lottery_text,
+                                if (AppLocale.current == AppLanguage.ENGLISH)
+                                    DateDisplay.jalaliYearRange(today.year, AppLocale.current)
+                                else persianDigits(today.year)
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = OnBoard
                         )

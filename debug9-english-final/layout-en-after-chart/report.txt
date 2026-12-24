@@ -1,0 +1,33 @@
+﻿Android 36
+== _travel @ font0.85_w411 (0)
+== _travel @ font1.0_w411 (0)
+== _travel @ font1.3_w360 (1)
+   CLIP(width 256>217) 'Wednesday'
+== _travel @ font2.0_w411 (13)
+   CLIP(width 256>245) 'Mar–Apr'
+   CLIP(width 256>253) 'Apr–May'
+   CLIP(width 256>229) 'Jun–Jul'
+   CLIP(width 256>235) 'Jul–Aug'
+   CLIP(width 256>242) 'Oct–Nov'
+   CLIP(width 256>252) 'Nov–Dec'
+   CLIP(width 256>247) 'Dec–Jan'
+   CLIP(width 256>247) 'Saturday'
+   CLIP(width 256>204) 'Sunday'
+   CLIP(width 256>219) 'Monday'
+   CLIP(width 256>232) 'Tuesday'
+   CLIP(width 256>230) 'Morning'
+   CLIP(width 256>218) 'Evening'
+== _travel @ font1.0_w320 (0)
+== _travel @ font1.3_w320 (2)
+   CLIP(width 256>217) 'Wednesday'
+   CLIP(width 448>382) 'Noon and afternoon'
+== _travel @ font2.0_w320 (8)
+   CLIP(width 256>237) 'Jun–Jul'
+   CLIP(width 256>245) 'Jul–Aug'
+   CLIP(width 256>212) 'Sunday'
+   CLIP(width 256>229) 'Monday'
+   CLIP(width 256>243) 'Tuesday'
+   CLIP(width 448>332) 'Wednesday'
+   CLIP(width 256>240) 'Morning'
+   CLIP(width 256>228) 'Evening'
+serious=24

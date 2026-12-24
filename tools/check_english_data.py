@@ -33,6 +33,8 @@ ROUTES = [
 ]
 GUIDE = ROOT / "android/app/src/main/assets/guide/attractions.json"
 STORIES = ROOT / "android/app/src/main/assets/guide/stories.json"
+ALIASES = ROOT / "data/seed/station_search_aliases.csv"
+ASSET_ALIASES = ROOT / "android/app/src/main/assets/station_search_aliases.csv"
 
 
 def rows(path: Path) -> list[dict]:
@@ -74,6 +76,21 @@ def main() -> int:
             problems.append(f"story {story.get('s')} English name or surroundings")
         if (story.get("story") or "").strip() and bad_en(story.get("storyEn", "")):
             problems.append(f"story {story.get('s')} English history")
+    ids = set()
+    for path in STATIONS:
+        for row in rows(path):
+            ids.add(row.get("id"))
+    for path in (ALIASES, ASSET_ALIASES):
+        if not path.exists():
+            problems.append(f"missing {path.name}")
+            continue
+        for row in rows(path):
+            if row.get("id") not in ids:
+                problems.append(f"alias {row.get('id')} is not a seed station")
+            if bad_en(row.get("alias", "")):
+                problems.append(f"alias {row.get('id')} empty or Persian")
+    if ALIASES.exists() and ASSET_ALIASES.exists() and ALIASES.read_text(encoding="utf-8") != ASSET_ALIASES.read_text(encoding="utf-8"):
+        problems.append("bundled search aliases differ from the seed table")
     if problems:
         print("\n".join(problems[:50]))
         print(f"{len(problems)} problems")

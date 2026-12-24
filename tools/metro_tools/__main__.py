@@ -90,14 +90,15 @@ def cmd_basemap_pbf(args) -> None:
 
 
 def cmd_basemap_english(args) -> None:
-    """Places-only Overpass fetch, then English labels on the existing packed maps."""
+    """Reviewed table first, then OSM name:en, on the existing packed maps. Roads stay."""
     from . import cities
     chosen = list(cities.ALL) if args.city == "all" else [cities.of(args.city)]
     raw_root = paths.REPO / "work" / "debug8-basemap-places"
     for city in chosen:
         dest = raw_root / f"{city.slug}.json"
-        basemap.fetch_places(city, out=dest, refresh=args.refresh)
-        counts = basemap.apply_english(city, dest)
+        if args.refresh:
+            basemap.fetch_places(city, out=dest, refresh=True)
+        counts = basemap.apply_english(city, dest if dest.exists() else None)
         print(f"basemap english ({city.slug}): {counts}")
 
 
@@ -181,6 +182,11 @@ def cmd_export_app(args) -> None:
     with db.connect(args.db) as conn:
         info = app_export.build(conn)
     print(f"app database -> {paths.APP_DB}: {info}")
+    src = paths.SEED / "station_search_aliases.csv"
+    dst = paths.ANDROID_APP / "src" / "main" / "assets" / "station_search_aliases.csv"
+    if src.exists():
+        shutil.copyfile(src, dst)
+        print(f"search aliases -> {dst}")
 
 
 def _adb() -> str:
@@ -309,7 +315,7 @@ def main(argv=None) -> int:
     p.add_argument("--install", action="store_true", help="also copy the maps over the app's assets")
     p.add_argument("--borders", action="store_true", help="also each city's own border (not Tehran's) -> its borders asset")
     p.set_defaults(func=cmd_basemap_pbf)
-    p = sub.add_parser("basemap-english", help="add OSM English place labels to the packed city maps; roads stay")
+    p = sub.add_parser("basemap-english", help="add reviewed English place labels to the packed city maps; roads stay")
     p.add_argument("--city", default="all", help="all (default), tehran, mashhad, isfahan, shiraz, tabriz")
     p.add_argument("--refresh", action="store_true", help="ask Overpass again even if work/debug8-basemap-places already has the city")
     p.set_defaults(func=cmd_basemap_english)

@@ -20,7 +20,7 @@
       "story": "این حوالی بیرون از حصار ناصری بود. پس از برداشتن حصار، شهر به اینجا رسید و دروازه‌ای به نام «گمرک»، از دروازه‌های تهران که کاروان‌های غرب از آن می‌گذشتند، نام خود را به محله داد. محدوده‌ای که پیش از انقلاب چهره نامطلوبی داشت، پس از آن به پارک رازی تبدیل شد.",
       "nEn": "Helal Ahmar",
       "whereEn": "The station is in District 11, between the Helal Ahmar and Abbasi neighbourhoods, on Helal Ahmar Street, which runs from Razi Square to Navvab Safavi Highway. Razi Park is nearby.",
-      "storyEn": "This land lay outside the Naseri wall. After the wall was removed the city reached here, and a gate named Gomrok, one of Tehran's western caravan gates, gave the neighbourhood its name. An area that had a poor reputation before the revolution later became Razi Park."
+      "storyEn": "This land lay outside the Naseri wall. After the wall was removed the city reached here, and a gate named Gomrok, one of Tehran's gates, used by caravans from the west, gave the neighbourhood its name. An area that had a poor reputation before the revolution later became Razi Park."
     },
     {
       "s": 68,
@@ -74,7 +74,7 @@
       "story": "در جنوب غربی اینجا باغ بزرگ لاله‌زار بود که ناصرالدین‌شاه در بخشی از آن مدتی باغ وحش ساخت؛ از باغ تنها نام خیابان لاله‌زار مانده است. در محل ایستگاه، در اواخر دوره قاجار میدان «مخبرالدوله» شکل گرفت که پس از تغییر نام‌ها و تبدیل به چهارراه، هنوز به همین نام شناخته می‌شود.",
       "nEn": "Saadi",
       "whereEn": "The station is at the crossing of Saadi and Jomhuri streets, between Baharestan and Ferdowsi. Saadi Street was once called Darvazeh Dowlat and Bagh-e Vahsh, and Jomhuri was Shahabad.",
-      "storyEn": "To the south-west was the large Lalehzar garden, part of which Naser al-Din Shah used for a time as a zoo; only the street name remains. Late in the Qajar period Mokhber od-Dowleh Square formed at the station site and is still known by that name after later renaming and conversion to a crossroads."
+      "storyEn": "To the south-west was the large Lalehzar garden, part of which Naser al-Din Shah used for a time as a zoo; only the name of Lalehzar Street remains. Late in the Qajar period Mokhber od-Dowleh Square formed at the station site and is still known by that name after later renaming and conversion to a crossroads."
     },
     {
       "s": 67,
@@ -101,7 +101,7 @@
       "story": "باغ بزرگ نگارستانِ فتحعلی‌شاه از کهن‌ترین یادگارهای اینجاست؛ بخش کوچکی از آن مانده و موزه هنرهای ملی ایران در حوضخانه‌اش است. مسجد و عمارت سپهسالار را میرزا حسین‌خان سپهسالار ساخت و عمارت بهارستان محل مجلس شد. از به توپ بسته شدن مجلس تا ملی شدن صنعت نفت، بسیاری از رویدادهای تاریخ در این میدان گذشته است.",
       "nEn": "Baharestan",
       "whereEn": "The station is a little above Baharestan Square, on the west side of Ibn Sina Street. The Islamic Consultative Assembly, the Ministry of Culture and Negarestan Garden are nearby.",
-      "storyEn": "Fath-Ali Shah's great Negarestan Garden is one of the oldest remains here; a small part survives, and the National Arts Museum is in its pond house. Mirza Hossein Khan Sepahsalar built the Sepahsalar mosque and mansion, and Baharestan became the parliament. From the bombardment of the Majles to the nationalisation of oil, many events of modern history passed through this square."
+      "storyEn": "Fath-Ali Shah's great Negarestan Garden is one of the oldest remains here; a small part survives, and the National Arts Museum is in its pond house. Mirza Hossein Khan Sepahsalar built the Sepahsalar mosque and mansion, and Baharestan became the parliament. From the bombardment of the Majles to the nationalisation of oil, many events of history passed through this square."
     },
     {
       "s": 40,
@@ -109,7 +109,7 @@
       "where": "ایستگاه در خیابان ملت، تقاطع اکباتان و درون حصار ناصری است. لاله‌زار، بازار لوازم خودرو و میدان‌های بهارستان و امام خمینی (ره) نزدیک آن‌اند.",
       "story": "عمارت تاریخی مسعودیه در شمال شرقی ایستگاه به دستور مسعودمیرزا ظل‌السلطان، پسر ناصرالدین‌شاه، ساخته شد. در شرق آن باغ و عمارت نظامیه بود که از آن چیزی نمانده است. باغ کافه لقانطه در همین باغ، از نخستین کافه‌های تهران شناخته می‌شود. خیابان امیرکبیر در جنوب ایستگاه، که «چراغ گاز» و «چراغ برق» نام داشت، از نخستین خیابان‌های احداثی تهران است.",
       "nEn": "Mellat",
-      "whereEn": "The station is on Mellat Street at the Ekbtan crossing, inside the Naseri wall. Lalehzar, the car-parts bazaar, and Baharestan and Imam Khomeini squares are nearby.",
+      "whereEn": "The station is on Mellat Street at the Ekbatan crossing, inside the Naseri wall. Lalehzar, the car-parts bazaar, and Baharestan and Imam Khomeini squares are nearby.",
       "storyEn": "The historic Masudiyeh mansion north-east of the station was built for Mass'oud Mirza Zell-e Soltan, son of Naser al-Din Shah. To its east were the Nezamiyeh garden and mansion, of which nothing remains. Cafe Loghanteh in that garden is counted among Tehran's first cafes. Amir Kabir Street south of the station, once called Cheragh-e Gaz and Cheragh-e Bargh, is one of Tehran's first laid-out streets."
     },
     {
@@ -137,7 +137,7 @@
       "story": "اینجا در گذشته از املاک مستوفی‌الممالک بود که به نام «حسن‌آباد» خوانده شد. میدان در دوره‌هایی «ملک‌المتکلمین»، «۳۱ شهریور» و به سبب گنبدهای قرینه‌اش «هشت‌گنبد» هم نام داشته است. بیمارستان سینا (مریضخانه مبارکه)، کهن‌ترین بیمارستان تهران، و پارک شهر در همین حوالی‌اند.",
       "nEn": "Hassan Abad",
       "whereEn": "The station is at the crossing of Imam Khomeini, Hafez and Vahdat-e Eslami streets and serves Sheikh Hadi, Ferdowsi, Sangelaj and Moniriyeh.",
-      "storyEn": "This was once part of Mostowfi ol-Mamalek's estate and was called Hassan Abad. At times the square was also named Malek ol-Motekallemin, 31 Shahrivar, and Hasht Gonbad because of its matching domes. Sina Hospital, Tehran's oldest hospital, and Shahr Park are nearby."
+      "storyEn": "This was once part of Mostowfi ol-Mamalek's estate and was called Hassan Abad. At times the square was also named Malek ol-Motekallemin, 31 Shahrivar, and Hasht Gonbad because of its matching domes. Sina Hospital, Tehran's oldest hospital, and City Park (Park-e Shahr) are nearby."
     },
     {
       "s": 39,
@@ -154,7 +154,7 @@
       "where": "ایستگاه زیر میدان فردوسی، روی محور خیابان انقلاب است و خیابان‌های فردوسی و شهید قرنی به آن می‌رسند.",
       "story": "این حوالی تا میانه دوره پهلوی مرز شمالی تهران بود. پس از برچیدن حصار، در تقاطع خیابان‌ها میدانی ساخته شد و به نام فردوسی، شاعر بزرگ ایران، خوانده شد. خیابانی که از توپخانه به شمال می‌رفت و «باغ ایلچی» نام داشت، به سبب سفارتخانه‌ها زود مهم شد و بعدها نام فردوسی گرفت.",
       "nEn": "Ferdowsi",
-      "whereEn": "The station is under Ferdowsi Square on Enqelab Street, where Ferdowsi and Shahid Qarani streets arrive.",
+      "whereEn": "The station is under Ferdowsi Square on Enqelab Street, where Ferdowsi and Shahid Qarani streets meet it.",
       "storyEn": "Until the middle of the Pahlavi period this was Tehran's northern edge. After the wall was removed a square was made at the crossing and named for Ferdowsi, Iran's great poet. The street that ran north from Tupkhaneh, once called Bagh-e Ilchi, became important early because of the embassies and later took the name Ferdowsi."
     },
     {
@@ -180,7 +180,7 @@
       "where": "ایستگاه در شرق تهران قدیم، زیر میدان شهدا است که خیابان‌های هفده شهریور، مجاهدین اسلام و پیروزی به آن می‌رسند.",
       "story": "در دوره قاجار یکی از دوازده دروازه تهران، «دوشان‌تپه»، اینجا بود. در دوره پهلوی اداره برق، کارخانه مسلسل‌سازی و فرودگاه دوشان‌تپه در این سو شکل گرفت. میدان «ژاله» در ۱۷ شهریور ۱۳۵۷ شاهد کشته شدن شماری از تظاهرکنندگان بود و پس از انقلاب «میدان شهدا» نام گرفت.",
       "nEn": "Shohada Square",
-      "whereEn": "The station is in east old Tehran, under Shohada Square, where Hefdah-e Shahrivar, Mojahedin-e Eslam and Piroozi streets meet.",
+      "whereEn": "The station is in the east of old Tehran, under Shohada Square, where Hefdah-e Shahrivar, Mojahedin-e Eslam and Piroozi streets meet.",
       "storyEn": "In the Qajar period one of Tehran's twelve gates, Dushan Tappeh, stood here. In the Pahlavi period the electricity office, the machine-gun factory and Dushan Tappeh airfield grew on this side. Zhaleh Square saw protesters killed on 8 September 1978 and was renamed Shohada Square after the revolution."
     },
     {
@@ -199,7 +199,7 @@
       "story": "ایستگاه قطار «ماشین دودی»، که در دوره ناصرالدین‌شاه ساخته شد و کهن‌ترین ایستگاه ایران شمرده می‌شود، در جنوب میدان برجاست؛ بازارچه نایب‌السلطنه در شمال آن است. مسجد مدرسه حاج ابوالفتح محل تجمع در ۱۵ خرداد ۱۳۴۲ بود و به همین سبب پس از انقلاب میدان «قیام» نام گرفت.",
       "nEn": "Ghiyam Square",
       "whereEn": "The station is south-east of the Safavid wall, at the crossing of Molavi and Rey streets. Sirus (Chaleh Meydan), Imamzadeh Yahya with its old plane tree, Kowsar and Harandi are nearby.",
-      "storyEn": "The steam-train station built under Naser al-Din Shah, counted as Iran's oldest railway station, still stands south of the square; Nayeb os-Saltaneh bazaar is to the north. Haj Abolfazl mosque-school was a gathering place on 5 June 1963, and after the revolution the square was named Ghiyam."
+      "storyEn": "The steam-train station built under Naser al-Din Shah, counted as Iran's oldest railway station, still stands south of the square; Nayeb os-Saltaneh bazaar is to the north. Haj Abolfath mosque-school was a gathering place on 5 June 1963, and after the revolution the square was named Ghiyam."
     },
     {
       "s": 115,
@@ -208,7 +208,7 @@
       "story": "این زمین‌ها بیرون از حصار ناصری و از املاک مستوفی‌الممالک بود و در دهه‌های ۱۳۴۰ و ۱۳۵۰ محله‌هایی مانند بهجت‌آباد و سنایی در آن شکل گرفت که بیشتر ارمنی‌نشین بودند. کلیسای سرکیس مقدس، از بزرگ‌ترین کلیساهای تهران، روبه‌روی ایستگاه است؛ جامعه ارامنه آن را در اواخر دهه ۱۳۴۰ با طرح معمار نام‌دار «اوژن آفتاندلیانس» ساخت.",
       "nEn": "Maryam-e Moghaddas",
       "whereEn": "The station is in District 6, on the north side of Karim Khan Zand Street, among Sanaei, Behjatabad, Iranshahr and Valiasr.",
-      "storyEn": "These lands lay outside the Naseri wall and belonged to Mostowfi ol-Mamalek. In the 1960s and 1970s neighbourhoods such as Behjatabad and Sanaei grew here, many of them Armenian. Saint Sarkis Cathedral, one of Tehran's largest churches, faces the station; the Armenian community built it in the late 1960s to a design by Eugene Aftandilians."
+      "storyEn": "These lands lay outside the Naseri wall and belonged to Mostowfi ol-Mamalek. In the 1960s and 1970s neighbourhoods such as Behjatabad and Sanaei grew here, mostly Armenian. Saint Sarkis Church, one of Tehran's largest churches, faces the station; the Armenian community built it in the late 1960s to a design by Eugene Aftandilians."
     }
   ]
 }

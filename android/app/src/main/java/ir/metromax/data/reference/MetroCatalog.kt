@@ -23,6 +23,9 @@ class MetroCatalog(val network: MetroNetwork) {
         val ids = lines.mapTo(HashSet()) { it.id }
         val routes = network.routes.filter { it.lineId in ids }
         val stations = routes.flatMapTo(HashSet()) { it.stationIds }
-        return MetroNetwork(lines, network.stations.filter { it.id in stations }, routes)
+        return MetroNetwork(
+            lines, network.stations.filter { it.id in stations }, routes,
+            searchAliases = network.searchAliases.filterKeys { it in stations },
+        )
     }
 }

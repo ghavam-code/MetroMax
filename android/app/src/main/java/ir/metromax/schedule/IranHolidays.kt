@@ -9,6 +9,13 @@ import java.time.temporal.ChronoField
 data class JalaliDate(val year: Int, val month: Int, val day: Int) {
     fun toGregorian(): LocalDate = Jalali.toGregorian(this)
 
+    /** Last day of this Jalali month: 31, 30, or 29/30 in Esfand. */
+    fun lastDay(): Int = when (month) {
+        in 1..6 -> 31
+        in 7..11 -> 30
+        else -> if (Jalali.isLeap(year)) 30 else 29
+    }
+
     /** "۱۲ آذر ۱۴۰۵" (digits converted by the UI). */
     fun label(): String = "$day ${MONTHS[month - 1]} $year"
 

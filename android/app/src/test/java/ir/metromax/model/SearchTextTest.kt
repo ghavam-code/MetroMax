@@ -25,4 +25,17 @@ class SearchTextTest {
         assertTrue(network.search("Azadi Square").any { it.id == 1 })
         assertTrue(network.search("azadi").any { it.id == 1 })
     }
+
+    @Test
+    fun searchFindsAStationByAFormerEnglishName() {
+        val network = MetroNetwork(
+            lines = listOf(Line("l1", "1", "خط ۱", "Line 1", 0xFFFF0000)),
+            stations = listOf(Station(5149, "پله سوم", "Pelleh-ye Sevvom", null, null)),
+            routes = emptyList(),
+            searchAliases = mapOf(5149 to listOf("Third Step")),
+        )
+        assertTrue(network.search("Third Step").any { it.id == 5149 })
+        assertTrue(network.search("pelleh").any { it.id == 5149 })
+        assertEquals(1, network.search("Step").size)
+    }
 }

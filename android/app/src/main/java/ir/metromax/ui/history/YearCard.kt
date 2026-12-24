@@ -25,6 +25,9 @@ import androidx.core.content.FileProvider
 import ir.metromax.R
 import ir.metromax.history.TravelStats
 import ir.metromax.ui.components.SectionCard
+import ir.metromax.data.settings.AppLocale
+import ir.metromax.model.AppLanguage
+import ir.metromax.schedule.DateDisplay
 import ir.metromax.util.format.persianDigits
 import ir.metromax.util.openSafely
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +43,12 @@ internal fun YearCard(year: Int, stats: TravelStats, name: (Int) -> String?) {
     val top = stats.topStations.firstOrNull()
     val topName = top?.let { name(it.stationId) }
     val lines = YearPicture.Text(
-        title = stringResource(R.string.year_title, persianDigits(year)),
+        title = stringResource(
+            R.string.year_title,
+            if (AppLocale.current == AppLanguage.ENGLISH)
+                DateDisplay.jalaliYearRange(year, AppLocale.current)
+            else persianDigits(year)
+        ),
         trips = persianDigits(stats.trips),
         tripsLabel = stringResource(R.string.travel_trips),
         stations = persianDigits(stats.stationVisits),

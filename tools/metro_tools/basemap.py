@@ -19,8 +19,8 @@ from pathlib import Path
 
 from . import osm, paths
 from .brt import _query as overpass
-
 from .cities import TEHRAN, City
+from .place_english import english_for, load_table
 
 # Tehran's (the metro tracks below are Tehran's); every other city's map comes from its own [City] (cities.py).
 BBOX = TEHRAN.bbox                        # south, west, north, east
@@ -189,7 +189,8 @@ def fetch_places(city: City = TEHRAN, out: Path | None = None, refresh: bool = F
 
 
 def match_english(places: list[tuple[int, int, int, str, str]], elements: list[dict], city: City) -> list[str]:
-    """English label for each packed place, matched by kind and metre coordinates, then by unique Persian name."""
+    """English label for each packed place: reviewed table first, then OSM, then the packed label."""
+    table = load_table()
     by_xy: dict[tuple[int, int, int], str] = {}
     by_name: dict[str, set[str]] = {}
     for el in elements:
@@ -211,15 +212,18 @@ def match_english(places: list[tuple[int, int, int, str, str]], elements: list[d
     unique = {name: next(iter(vals)) for name, vals in by_name.items() if len(vals) == 1}
     out = []
     for kind, x, y, name, existing in places:
-        out.append(by_xy.get((kind, x, y)) or unique.get(name) or existing)
+        reviewed = english_for(city.slug, kind, x, y, name, table)
+        out.append(reviewed or by_xy.get((kind, x, y)) or unique.get(name) or existing)
     return out
 
 
-def apply_english(city: City, places_json: Path, asset: Path | None = None) -> dict:
-    """Adds OSM English labels to an already packed city map without rebuilding the roads."""
+def apply_english(city: City, places_json: Path | None = None, asset: Path | None = None) -> dict:
+    """Adds reviewed or OSM English labels to an already packed city map without rebuilding the roads."""
     path = asset or city.roads_path
     places = unpack_places(path)
-    elements = json.loads(places_json.read_text(encoding="utf-8"))["elements"]
+    elements = []
+    if places_json is not None and places_json.exists():
+        elements = json.loads(places_json.read_text(encoding="utf-8"))["elements"]
     english = match_english(places, elements, city)
     return with_english(path, english)
 
@@ -311,8 +315,9 @@ def build(city: City = TEHRAN, raw_dir: Path | None = None, out: Path | None = N
             kind = tags.get("place", "")
             if name and kind in PLACES:
                 x, y = xy(el["lat"], el["lon"], city)
-                places.append((PLACES.index(kind), round(x), round(y),
-                               osm.clean_name_fa(name), english_label(tags)))
+                fa = osm.clean_name_fa(name)
+                en = english_for(city.slug, PLACES.index(kind), round(x), round(y), fa) or english_label(tags)
+                places.append((PLACES.index(kind), round(x), round(y), fa, en))
     body += struct.pack("<I", len(places))
     for kind, x, y, name, _en in places:
         body += struct.pack("<Bii", kind, x, y) + _pack_name(name)

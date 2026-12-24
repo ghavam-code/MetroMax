@@ -43,7 +43,8 @@ object PlaceNames {
         missing: String = "",
     ): String {
         val hits = network.stations.filter { station ->
-            text == station.nameFa.trim() || text == station.nameEn.trim()
+            text == station.nameFa.trim() || text == station.nameEn.trim() ||
+                network.searchAliases[station.id].orEmpty().any { text == it.trim() }
         }
         val station = hits.singleOrNull() ?: return text
         return DisplayNames.station(station, language, missing)

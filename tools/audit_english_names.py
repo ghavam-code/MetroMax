@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "work/debug8-english-qa/statistics/station-english-audit.csv"
+OUT = ROOT / "work/debug9-english-final/statistics/station-english-audit.csv"
 
 STATIONS = [
     ("tehran", ROOT / "data/seed/stations.csv"),
@@ -30,10 +30,10 @@ NOTES = {
            "شهرداری منطقه هجده; routed stop on brt-10."),
     5240: ("intentionally_excluded", "District 18 Municipality",
            "Duplicate spelling of 5239; unused by any route; export omits it."),
-    5149: ("needs_owner_review", "Third Step",
-           "Literal پله سوم; no official English found."),
-    5150: ("needs_owner_review", "First Step",
-           "Literal پله اول; no official English found."),
+    5149: ("standard_transliteration", "Pelleh-ye Sevvom",
+           "Literal Third Step dropped; no official English found. Old name remains a search alias."),
+    5150: ("standard_transliteration", "Pelleh-ye Avval",
+           "Literal First Step dropped; no official English found. Old name remains a search alias."),
     1001: ("descriptive_translation", "Hasheminejad Airport",
            "Persian label is فرودگاه; English expands the airport name."),
 }

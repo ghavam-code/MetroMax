@@ -334,6 +334,7 @@ object ReferenceBuilder {
 class ReferenceRepository(
     private val dbProvider: () -> ReferenceDatabase,
     private val city: suspend () -> City = { City.Default },
+    private val searchAliases: suspend () -> Map<Int, List<String>> = { emptyMap() },
 ) {
     private val mutex = Mutex()
     private var rows: ReferenceRows? = null
@@ -345,7 +346,9 @@ class ReferenceRepository(
     suspend fun catalog(): MetroCatalog = mutex.withLock {
         everyCity ?: withContext(Dispatchers.IO) {
             val all = rows ?: load(dbProvider().dao()).also { rows = it }
-            ReferenceBuilder.catalog(all)
+            val aliases = searchAliases()
+            val built = ReferenceBuilder.catalog(all)
+            MetroCatalog(built.network.withSearchAliases(aliases))
         }.also { everyCity = it }
     }
 
@@ -354,7 +357,14 @@ class ReferenceRepository(
         return mutex.withLock {
             cached?.takeIf { it.city == want } ?: withContext(Dispatchers.IO) {
                 val all = rows ?: load(dbProvider().dao()).also { rows = it }
-                ReferenceBuilder.build(all, want)
+                val built = ReferenceBuilder.build(all, want)
+                val aliases = searchAliases()
+                built.copy(
+                    network = built.network.withSearchAliases(aliases),
+                    metro = built.metro.withSearchAliases(aliases),
+                    brt = built.brt?.withSearchAliases(aliases),
+                    closed = built.closed?.withSearchAliases(aliases),
+                )
             }.also { cached = it }
         }
     }

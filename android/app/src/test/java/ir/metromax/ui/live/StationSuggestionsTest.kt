@@ -69,4 +69,18 @@ class StationSuggestionsTest {
         assertEquals(5, search("تجرش").first().station.id)
         assertTrue(search("ناموجود").isEmpty())
     }
+
+    @Test
+    fun formerEnglishNameFindsTheStationOnce() {
+        val aliased = MetroNetwork(
+            emptyList(),
+            listOf(Station(5149, "پله سوم", "Pelleh-ye Sevvom", null, null)),
+            emptyList(),
+            searchAliases = mapOf(5149 to listOf("Third Step")),
+        )
+        val finder = StationSuggestions(aliased, emptyMap(), emptyList(), emptyList())
+        val hits = finder.find("Third Step", emptyList())
+        assertEquals(1, hits.size)
+        assertEquals(5149, hits.single().station.id)
+    }
 }

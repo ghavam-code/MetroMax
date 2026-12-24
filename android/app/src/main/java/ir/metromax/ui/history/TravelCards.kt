@@ -28,7 +28,10 @@ import ir.metromax.history.TravelAnalytics
 import ir.metromax.history.TravelStats
 import ir.metromax.history.TrendPoint
 import ir.metromax.model.Line
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.uiLabel
+import ir.metromax.model.AppLanguage
+import ir.metromax.schedule.DateDisplay
 import ir.metromax.schedule.JalaliDate
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.theme.BoardBg
@@ -110,14 +113,20 @@ internal fun TrendCard(trend: List<TrendPoint>) {
         // A month's days are named by their number (the month is known) and only days with a trip are counted aloud.
         val days = trend.firstOrNull()?.day != null
         ColumnChart(trend.map { p ->
-            val month = if (ir.metromax.data.settings.AppLocale.current == ir.metromax.model.AppLanguage.ENGLISH)
-                JalaliDate.MONTHS_EN[p.month - 1] else JalaliDate.MONTHS[p.month - 1]
-            if (p.day != null) ChartColumn(
+            val language = AppLocale.current
+            if (p.day != null) {
+                val jalali = JalaliDate(p.year, p.month, p.day)
+                if (language == AppLanguage.ENGLISH) {
+                    val gregorian = jalali.toGregorian()
+                    ChartColumn(p.trips, gregorian.dayOfMonth.toString(), DateDisplay.date(gregorian, language))
+                } else {
+                    ChartColumn(p.trips, persianDigits(p.day), persianDigits(p.day) + " " + JalaliDate.MONTHS[p.month - 1])
+                }
+            } else ChartColumn(
                 p.trips,
-                persianDigits(p.day),
-                persianDigits(p.day) + " " + month
+                DateDisplay.jalaliMonthChart(p.year, p.month, language),
+                DateDisplay.jalaliMonthName(p.year, p.month, language)
             )
-            else ChartColumn(p.trips, month)
         }, showZeros = !days)
     }
 }
