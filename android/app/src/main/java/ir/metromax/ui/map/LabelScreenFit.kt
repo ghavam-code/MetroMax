@@ -14,19 +14,25 @@ internal object LabelScreenFit {
 
     /** Axis-aligned box of the four plate corners after rotation around [origin] and [scale]. */
     fun bounds(origin: Offset, rotationDeg: Float, plate: Rect, scale: Float): Rect {
-        val corners = corners(origin, rotationDeg, plate, scale)
-        var minX = corners[0].x
-        var maxX = corners[0].x
-        var minY = corners[0].y
-        var maxY = corners[0].y
-        for (i in 1 until corners.size) {
-            val p = corners[i]
-            if (p.x < minX) minX = p.x
-            if (p.x > maxX) maxX = p.x
-            if (p.y < minY) minY = p.y
-            if (p.y > maxY) maxY = p.y
-        }
-        return Rect(minX, minY, maxX, maxY)
+        val rad = Math.toRadians(rotationDeg.toDouble())
+        val c = cos(rad).toFloat()
+        val s = sin(rad).toFloat()
+        fun x(px: Float, py: Float) = origin.x + px * scale * c - py * scale * s
+        fun y(px: Float, py: Float) = origin.y + px * scale * s + py * scale * c
+        val x0 = x(plate.left, plate.top)
+        val y0 = y(plate.left, plate.top)
+        val x1 = x(plate.right, plate.top)
+        val y1 = y(plate.right, plate.top)
+        val x2 = x(plate.right, plate.bottom)
+        val y2 = y(plate.right, plate.bottom)
+        val x3 = x(plate.left, plate.bottom)
+        val y3 = y(plate.left, plate.bottom)
+        return Rect(
+            minOf(x0, x1, x2, x3),
+            minOf(y0, y1, y2, y3),
+            maxOf(x0, x1, x2, x3),
+            maxOf(y0, y1, y2, y3),
+        )
     }
 
     /**
@@ -63,23 +69,6 @@ internal object LabelScreenFit {
             pad - delta.y / zoom,
             pad + (viewWidth - delta.x) / zoom,
             pad + (viewHeight - delta.y) / zoom,
-        )
-    }
-
-    private fun corners(origin: Offset, rotationDeg: Float, plate: Rect, scale: Float): Array<Offset> {
-        val rad = Math.toRadians(rotationDeg.toDouble())
-        val c = cos(rad).toFloat()
-        val s = sin(rad).toFloat()
-        fun map(x: Float, y: Float): Offset {
-            val sx = x * scale
-            val sy = y * scale
-            return Offset(origin.x + sx * c - sy * s, origin.y + sx * s + sy * c)
-        }
-        return arrayOf(
-            map(plate.left, plate.top),
-            map(plate.right, plate.top),
-            map(plate.right, plate.bottom),
-            map(plate.left, plate.bottom),
         )
     }
 

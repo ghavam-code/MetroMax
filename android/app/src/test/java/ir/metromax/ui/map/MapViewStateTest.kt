@@ -175,14 +175,31 @@ class MapViewStateTest {
     }
 
     @Test
-    fun only_the_names_switch_survives_a_recreation() {
-        val s = state(scale = 3f, offset = Offset(7f, 7f))
+    fun camera_and_names_survive_leaving_the_screen() {
+        val s = state(scale = 3f, offset = Offset(7f, 9f))
+        s.showCity("tehran")
+        s.scale = 3f
+        s.offset = Offset(7f, 9f)
         s.showNames = false
         s.follow = false
         val saved = with(MapViewState.Saver) { SaverScope { true }.save(s) }!!
         val restored = MapViewState.Saver.restore(saved)!!
+        restored.showCity("tehran")
         assertFalse(restored.showNames)
-        assertTrue(restored.follow)
+        assertFalse(restored.follow)
+        assertEquals(3f, restored.scale, 0f)
+        assertEquals(Offset(7f, 9f), restored.offset)
+        restored.showCity("mashhad")
+        assertEquals(0f, restored.scale, 0f)
+    }
+
+    @Test
+    fun a_broken_saved_camera_is_fitted_afresh() {
+        val restored = MapViewState.Saver.restore(
+            listOf(true, 0f, 1f, 1f, true, true, "tehran")
+        )!!
+        assertEquals(0f, restored.scale, 0f)
+        restored.zoomInTo(2f)
         assertEquals(0f, restored.scale, 0f)
     }
 

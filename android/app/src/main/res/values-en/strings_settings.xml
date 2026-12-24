@@ -37,7 +37,6 @@
     <string name="oem_option_auto_launch_english">Auto-launch</string>
     <string name="oem_option_secondary_launch_english">Secondary launch</string>
     <string name="oem_option_background_english">Run in background</string>
-    <string name="oem_app_name">MetroMax</string>
     <string name="oem_manage_all_automatically">Manage all automatically</string>
     <string name="oem_manage_manually_english">Manage manually</string>
     <string name="oem_manage_automatically">Manage automatically</string>

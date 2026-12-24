@@ -38,6 +38,7 @@ class LocalizationConsistencyTest {
                 for (i in 0 until nodes.length) {
                     val n = nodes.item(i)
                     val name = n.attributes?.getNamedItem("name")?.nodeValue ?: continue
+                    if (n.attributes?.getNamedItem("translatable")?.nodeValue == "false") continue
                     if (n.nodeName == "string" || n.nodeName == "string-array" || n.nodeName == "plurals") {
                         names += name
                     }

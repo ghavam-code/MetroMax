@@ -118,6 +118,8 @@ fun MetroMap(
 ) {
     val geographic = !geometry.isSchematic
     val density = LocalDensity.current
+    var controlBounds by remember { mutableStateOf(Rect.Zero) }
+    val haloScreen = with(density) { (MARKER_DOT + HALO_GROW).toPx() }
     val colors = MaterialTheme.colorScheme
     val view = viewState
     val windowHeight = LocalView.current.height
@@ -389,13 +391,22 @@ fun MetroMap(
                 val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
                 val brtDash =
                     PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
-                val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
-                val delta =
-                    cameraOffset() - o0 * zoom + Offset(pad.toFloat(), pad.toFloat())
-                val clip = LabelScreenFit.visibleClip(
-                    pad.toFloat(), zoom, delta, view.size.width, view.size.height
-                )
                 val namesAboveTrains = view.showNames && ((showTrains && !hideNetwork) || overlay != null)
+                // Live camera is applied by the layer transform. Reading it here would redraw the
+                // recorded map on every pan; names above the trains already use their own clip.
+                val clip = if (namesAboveTrains) {
+                    Rect(0f, 0f, size.width, size.height)
+                } else {
+                    val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
+                    val delta =
+                        cameraOffset() - o0 * zoom + Offset(pad.toFloat(), pad.toFloat())
+                    LabelScreenFit.visibleClip(
+                        pad.toFloat(), zoom, delta, view.size.width, view.size.height
+                    )
+                }
+                val avoid = if (namesAboveTrains) emptyList() else labelAvoid(
+                    clip, 1f, recordScale, o0, controlBounds, haloScreen, gpsPoint, markerAnim.value.takeIf { hasMarker }, null
+                )
                 drawMap(
                     MapFrame(
                         network,
@@ -424,6 +435,8 @@ fun MetroMap(
                         overlay,
                         clip,
                         drawNames = !namesAboveTrains,
+                        drawPlaces = !view.showNames || hideNetwork,
+                        avoid = avoid,
                     ),
                 )
             }
@@ -460,12 +473,19 @@ fun MetroMap(
                         val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
                         val brtDash =
                             PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
+                        val avoid = labelAvoid(
+                            clip, zoom, recordScale, offset, controlBounds, haloScreen,
+                            gpsPoint, markerAnim.value.takeIf { hasMarker },
+                            trains.value.takeIf { showTrains && !hideNetwork },
+                        )
                         drawPlacedNames(
                             MapFrame(
                                 network, geometry, colors, recordScale, offset, size, geographic,
                                 hideNetwork, pathStations, estimate, destinationId, selectedStationId,
                                 passedStations, hasMarker, tints, baseMap, baseImage, borders, labels,
                                 view.showNames, detail, lineWidth, brtDash, overlay, clip,
+                                drawPlaces = true,
+                                avoid = avoid,
                             )
                         )
                     }
@@ -577,7 +597,9 @@ fun MetroMap(
             },
             onTrainsLocked = onTrainsLocked,
             onToggleStyle = onToggleStyle,
+            onControls = { if (it != controlBounds) controlBounds = it },
             onFollow = {
+                view.releaseHold()
                 view.followEnabled = !view.followEnabled
                 motion.move(offsetNow, reduced) {
                     view.offset = offsetNow()
@@ -587,6 +609,40 @@ fun MetroMap(
             },
         )
     }
+}
+
+/** Button rail, GPS halo, "you are here" halo and train arrows, in the padded canvas. */
+private fun labelAvoid(
+    clip: Rect,
+    zoom: Float,
+    scale: Float,
+    offset: Offset,
+    controls: Rect,
+    haloScreen: Float,
+    gpsPoint: Offset?,
+    marker: Offset?,
+    trains: List<ProjectedTrain>?,
+): List<Rect> {
+    val z = if (zoom == 0f || !zoom.isFinite()) 1f else zoom
+    val boxes = ArrayList<Rect>(8)
+    if (controls.width > 0f && controls.height > 0f) {
+        boxes += Rect(
+            clip.left + controls.left / z,
+            clip.top + controls.top / z,
+            clip.left + controls.right / z,
+            clip.top + controls.bottom / z,
+        )
+    }
+    val halo = haloScreen / z
+    gpsPoint?.let { boxes += markHaloBox(it * scale + offset, halo) }
+    marker?.let { boxes += markHaloBox(it * scale + offset, halo) }
+    if (trains != null) {
+        val r = 12f * z.coerceAtLeast(0.5f)
+        for (item in trains) {
+            boxes += markHaloBox(item.point.position * scale + offset, r / z)
+        }
+    }
+    return boxes
 }
 
 /** The box a city's streets were fetched for, on the map's plane: the city map pans no further. */

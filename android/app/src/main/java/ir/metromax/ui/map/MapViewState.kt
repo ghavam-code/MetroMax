@@ -18,8 +18,8 @@ import androidx.compose.ui.geometry.Size
  * ([follow]) and whether names are on ([showNames]). [MetroMap] holds one and draws from it; every transition lives
  * here (the arithmetic is in `ViewportMath`), so it can be tried without a screen (`MapViewStateTest`).
  *
- * Only [showNames] survives the activity being recreated: the zoom and the position are fitted afresh, and following
- * starts on, as before.
+ * The names switch, zoom, position and following survive leaving the screen and coming back.
+ * A new city, a zero scale or a broken camera is fitted afresh.
  */
 @Stable
 class MapViewState(showNames: Boolean = true) {
@@ -36,13 +36,37 @@ class MapViewState(showNames: Boolean = true) {
     var showNames by mutableStateOf(showNames)
 
     private var city: Any? = null
+    private var restoredCity: String? = null
+    /** A restored camera must not be zoomed in again by the first follow fix. */
+    var holdCamera: Boolean = false
+        private set
 
     /** Another city is another set of stations: the view is fitted afresh. Called on every composition. */
     fun showCity(key: Any) {
         if (key == city) return
+        if (city == null && restoredCity != null && key.toString() == restoredCity && cameraValid()) {
+            city = key
+            restoredCity = null
+            return
+        }
         city = key
+        restoredCity = null
+        holdCamera = false
         scale = 0f
         offset = Offset.Zero
+    }
+
+    internal fun cityToken(): String = city?.toString() ?: restoredCity.orEmpty()
+
+    internal fun restoreCity(token: String) {
+        restoredCity = token.ifEmpty { null }
+    }
+
+    internal fun cameraValid(): Boolean =
+        scale.isFinite() && scale > 0f && offset.x.isFinite() && offset.y.isFinite()
+
+    fun releaseHold() {
+        holdCamera = false
     }
 
     /** The first view, once the screen has a size. */
@@ -53,6 +77,7 @@ class MapViewState(showNames: Boolean = true) {
 
     /** Switching between the schematic and the city map: fitted afresh, following again. */
     fun refit() {
+        holdCamera = false
         scale = 0f
         follow = followEnabled
     }
@@ -70,6 +95,7 @@ class MapViewState(showNames: Boolean = true) {
             limits.panBounds
         )
         scale = newScale
+        holdCamera = false
         if (pan != Offset.Zero || zoom != 1f) follow = false
     }
 
@@ -82,12 +108,13 @@ class MapViewState(showNames: Boolean = true) {
             clampView(tap - (tap - offsetNow) * (newScale / old), newScale, size, limits.panBounds)
         scale = newScale
         follow = false
+        holdCamera = false
     }
 
     /** The zoom buttons: by [factor] around the centre of the screen. */
     fun zoom(factor: Float, offsetNow: Offset, limits: ViewLimits) =
         zoomBy(factor, size, limits.min, limits.max, scale, offsetNow) { s, o ->
-            scale = s; offset = clampView(o, s, size, limits.panBounds)
+            scale = s; offset = clampView(o, s, size, limits.panBounds); holdCamera = false
         }
 
     /** Zooms in until names can be read (at [readableScale]) when the map is zoomed out further than that. */
@@ -104,6 +131,7 @@ class MapViewState(showNames: Boolean = true) {
     /** The whole network in view. */
     fun fitAll(fitScale: Float, bounds: Rect) {
         follow = false
+        holdCamera = false
         scale = fitScale
         offset = Offset(size.width / 2, size.height / 2) - bounds.center * fitScale
     }
@@ -112,6 +140,7 @@ class MapViewState(showNames: Boolean = true) {
     fun focusOn(target: Offset, readableScale: Float, panBounds: Rect) {
         if (scale <= 0f) return
         follow = false
+        holdCamera = false
         scale = maxOf(scale, readableScale)
         offset = clampView(
             Offset(size.width / 2, size.height / 2) - target * scale,
@@ -124,19 +153,46 @@ class MapViewState(showNames: Boolean = true) {
     /** Zooms in to at least [wanted] (the first fix of the position, the follow button); never zooms out. */
     fun zoomInTo(wanted: Float) {
         // Before the first fit, changing only the scale would skip [open] and leave the camera unplaced.
-        if (scale <= 0f) return
+        if (scale <= 0f || holdCamera) return
         scale = scale.coerceAtLeast(wanted)
     }
 
     companion object {
-        /** Only the names switch is kept. */
-        val Saver = listSaver<MapViewState, Boolean>(
-            save = { listOf(it.showNames) },
-            restore = { MapViewState(showNames = it[0]) })
+        /** Names, camera and following. A previous save that only kept names still restores. */
+        val Saver = listSaver<MapViewState, Any>(
+            save = {
+                listOf(
+                    it.showNames,
+                    it.scale,
+                    it.offset.x,
+                    it.offset.y,
+                    it.follow,
+                    it.followEnabled,
+                    it.cityToken(),
+                )
+            },
+            restore = { saved ->
+                val names = saved.getOrNull(0) as? Boolean ?: true
+                MapViewState(showNames = names).also { state ->
+                    if (saved.size < 7) return@also
+                    val scale = saved[1] as? Float ?: 0f
+                    val ox = saved[2] as? Float ?: 0f
+                    val oy = saved[3] as? Float ?: 0f
+                    if (scale.isFinite() && scale > 0f && ox.isFinite() && oy.isFinite()) {
+                        state.scale = scale
+                        state.offset = Offset(ox, oy)
+                        state.follow = saved[4] as? Boolean ?: true
+                        state.followEnabled = saved[5] as? Boolean ?: true
+                        state.restoreCity(saved[6] as? String ?: "")
+                        state.holdCamera = true
+                    }
+                }
+            },
+        )
     }
 }
 
-/** The view state of a map (kept across rotations for the names switch only). */
+/** The view state of a map. [keys] change with a new trip way, so that map is fitted again. */
 @Composable
-fun rememberMapViewState(): MapViewState =
-    rememberSaveable(saver = MapViewState.Saver) { MapViewState() }
+fun rememberMapViewState(vararg keys: Any?): MapViewState =
+    rememberSaveable(*keys, saver = MapViewState.Saver) { MapViewState() }

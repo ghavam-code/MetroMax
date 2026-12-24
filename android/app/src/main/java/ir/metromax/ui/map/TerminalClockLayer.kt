@@ -163,7 +163,7 @@ internal fun TerminalClockLayer(
             val clearOfSigns = options.filter { o -> taken.none { it.overlaps(o.bounds) } }
             val gpsBox = gpsPoint?.let { g ->
                 val c = g * scale + o0
-                val r = 18.dp.toPx()
+                val r = (MARKER_DOT + HALO_GROW).toPx()
                 Rect(c.x - r, c.y - r, c.x + r, c.y + r)
             }
             val clearOfNames = clearOfSigns.filter { o ->

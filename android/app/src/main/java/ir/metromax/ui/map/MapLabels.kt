@@ -59,6 +59,12 @@ internal class MapLabels(
     private val geometry: MapGeometry,
     private val maxHeightPx: Float,
 ) {
+    private val placeLayouts = HashMap<String, TextLayoutResult>()
+
+    /** Neighbourhood names are drawn on every pan frame; measure each one once. */
+    fun placeLayout(text: String): TextLayoutResult =
+        placeLayouts.getOrPut(text) { textMeasurer.measure(text, placeStyle) }
+
     private val bounds = placements.mapValues { (_, at) -> plateBounds(at) }
 
     /** All layers use the same size limit so the name, its background and its collision box stay together. */
@@ -105,7 +111,7 @@ internal fun rememberMapLabels(
 ): MapLabels {
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
-    val textMeasurer = rememberTextMeasurer(cacheSize = 256)
+    val textMeasurer = rememberTextMeasurer(cacheSize = 512)
     // Tint at draw time so a theme change does not lay out every station again.
     val labelStyle =
         TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = Vazirmatn)

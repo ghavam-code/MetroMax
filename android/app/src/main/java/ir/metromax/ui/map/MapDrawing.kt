@@ -212,6 +212,10 @@ internal class MapFrame(
     val clip: Rect = Rect(0f, 0f, size.width, size.height),
     /** False when a layer above the trains will paint the names. */
     val drawNames: Boolean = true,
+    /** False when that upper layer will also paint the neighbourhood names. */
+    val drawPlaces: Boolean = true,
+    /** Button rail, GPS halo and train arrows, in this canvas's pixels. */
+    val avoid: List<Rect> = emptyList(),
 ) {
     fun toScreen(p: Offset) = p * scale + o0
     val visible = Rect(-o0 / scale, (Offset(size.width, size.height) - o0) / scale)
@@ -278,25 +282,32 @@ private fun DrawScope.drawCityBase(f: MapFrame) = with(f) {
                 scale(k / b.quality, k / b.quality, pivot = Offset.Zero)
             }) { drawImage(b.image, filterQuality = FilterQuality.Low) }
         }
-        val taken = mutableListOf<Rect>()
-        var drawn = 0
-        val english = AppLocale.current == AppLanguage.ENGLISH
-        for (place in baseMap.places) {
-            if (drawn >= 40) break
-            if (scale < PLACE_MIN_SCALE[place.kind.coerceIn(0, 4)]) continue
-            val c = toScreen(Offset(place.x, place.y))
-            if (c.x < 0 || c.y < 0 || c.x > size.width || c.y > size.height) continue
-            val layout = textMeasurer.measure(place.shown(english), placeStyle)
-            val raw = Rect(
-                c.x - layout.size.width / 2f, c.y - layout.size.height / 2f,
-                c.x + layout.size.width / 2f, c.y + layout.size.height / 2f
-            ).inflate(4f)
-            val box = LabelScreenFit.fittedBox(raw, clip, c)
-            if (taken.any { it.overlaps(box) }) continue
-            taken += box
-            drawn++
-            drawText(layout, topLeft = Offset(box.left + 4f, box.top + 4f))
-        }
+        if (drawPlaces) drawPlaceNames(f, emptyList())
+    }
+}
+
+/** Neighbourhood names, kept off the station names already placed. */
+internal fun DrawScope.drawPlaceNames(f: MapFrame, occupied: List<Rect>) = with(f) {
+    val map = baseMap ?: return@with
+    if (!geographic) return@with
+    val taken = occupied.toMutableList()
+    var drawn = 0
+    val english = AppLocale.current == AppLanguage.ENGLISH
+    for (place in map.places) {
+        if (drawn >= 40) break
+        if (scale < PLACE_MIN_SCALE[place.kind.coerceIn(0, 4)]) continue
+        val c = toScreen(Offset(place.x, place.y))
+        if (c.x < 0 || c.y < 0 || c.x > size.width || c.y > size.height) continue
+        val layout = labels.placeLayout(place.shown(english))
+        val raw = Rect(
+            c.x - layout.size.width / 2f, c.y - layout.size.height / 2f,
+            c.x + layout.size.width / 2f, c.y + layout.size.height / 2f
+        ).inflate(4f)
+        val box = LabelScreenFit.fittedBox(raw, clip, c)
+        if (taken.any { it.overlaps(box) } || avoid.any { it.overlaps(box) }) continue
+        taken += box
+        drawn++
+        drawText(layout, topLeft = Offset(box.left + 4f, box.top + 4f))
     }
 }
 
@@ -461,6 +472,7 @@ internal fun DrawScope.drawPlacedNames(f: MapFrame) {
         selectedStationId
     ) + (overlay?.labelled ?: emptySet())
     val drawn = ArrayList<FittedName>()
+    val moving = ArrayList<SeparateLabel>()
     for ((id, placement) in placements) {
         if (!visible.overlaps(labels.worldBox(id, f.scale) ?: continue)) continue
         val isBrt = id in geometry.brtStations
@@ -475,13 +487,20 @@ internal fun DrawScope.drawPlacedNames(f: MapFrame) {
         val fitted = LabelScreenFit.fittedOrigin(
             origin, placement.rotationDeg, placement.plate, labelScale, clip, station
         )
+        val priority = namePriority(id, important)
         drawn += FittedName(
-            id, placement, layout, k, labelScale, fitted, station,
-            namePriority(id, important),
+            id, placement, layout, k, labelScale, fitted, station, priority,
         )
+        moving += SeparateLabel(priority, fitted, placement.rotationDeg, placement.plate, labelScale, station)
     }
-    separateFittedNames(drawn, clip)
-    for (item in drawn) {
+    LabelSeparate.separate(moving, clip, avoid)
+    val occupied = ArrayList<Rect>(drawn.size)
+    for (i in drawn.indices) {
+        val item = drawn[i]
+        val placed = moving[i]
+        if (placed.hidden) continue
+        item.origin = placed.origin
+        occupied += placed.box()
         val placement = item.placement
         withTransform({
             translate(item.origin.x, item.origin.y)
@@ -498,6 +517,7 @@ internal fun DrawScope.drawPlacedNames(f: MapFrame) {
             }) { drawText(item.layout, color = colors.onSurface) }
         }
     }
+    drawPlaceNames(f, occupied)
     }
 }
 
@@ -520,40 +540,6 @@ private class FittedName(
     val station: Offset,
     val priority: Int,
 )
-
-/** Only names that already sit on the visible map; a handful, not the whole network. */
-private fun separateFittedNames(names: MutableList<FittedName>, clip: Rect) {
-    names.sortByDescending { it.priority }
-    val kept = ArrayList<Rect>()
-    for (item in names) {
-        var box = LabelScreenFit.bounds(
-            item.origin, item.placement.rotationDeg, item.placement.plate, item.labelScale
-        )
-        if (!box.overlaps(clip)) {
-            kept += box
-            continue
-        }
-        var guard = 0
-        while (guard < 4 && kept.any { it.overlaps(box) }) {
-            val hit = kept.first { it.overlaps(box) }
-            val pushRight = box.center.x >= hit.center.x
-            val dx = if (pushRight) hit.right - box.left + 2f else hit.left - box.right - 2f
-            item.origin = LabelScreenFit.fittedOrigin(
-                item.origin + Offset(dx, 0f),
-                item.placement.rotationDeg,
-                item.placement.plate,
-                item.labelScale,
-                clip,
-                item.station,
-            )
-            box = LabelScreenFit.bounds(
-                item.origin, item.placement.rotationDeg, item.placement.plate, item.labelScale
-            )
-            guard++
-        }
-        kept += box
-    }
-}
 
 internal class ProjectedTrain(val position: TrainPosition, val point: TrackPoint)
 

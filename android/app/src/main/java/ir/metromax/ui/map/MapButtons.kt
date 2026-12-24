@@ -22,8 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -59,6 +62,8 @@ internal fun BoxScope.MapButtons(
     onTrainsLocked: () -> Unit,
     onToggleStyle: () -> Unit,
     onFollow: () -> Unit,
+    /** Real bounds of the zoom rail and settings button, in the map's pixels. */
+    onControls: (Rect) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     var buttonsOpen by rememberSaveable { mutableStateOf(false) }
@@ -82,7 +87,11 @@ internal fun BoxScope.MapButtons(
     }
     BoxWithConstraints(Modifier
         .align(Alignment.BottomStart)
-        .padding(10.dp)) {
+        .padding(10.dp)
+        .onGloballyPositioned { coords ->
+            val box = coords.boundsInParent()
+            onControls(Rect(box.left, box.top, box.right, box.bottom))
+        }) {
         val compact = maxHeight < 320.dp
         val railHeight = (maxHeight - ToolSize - 16.dp).coerceAtLeast(0.dp)
         Column(horizontalAlignment = Alignment.Start) {

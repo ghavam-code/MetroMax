@@ -42,6 +42,7 @@ import ir.metromax.ui.map.MapGeometry
 import ir.metromax.ui.map.MapOverlay
 import ir.metromax.ui.map.MetroMap
 import ir.metromax.ui.map.rememberBaseMap
+import ir.metromax.ui.map.rememberMapViewState
 import ir.metromax.util.format.persianDigits
 
 /**
@@ -76,6 +77,15 @@ internal fun WayPanel(
                 baseMap = baseMap,
                 overlay = drawn.overlay,
                 fitBounds = drawn.bounds,
+                viewState = rememberMapViewState(
+                    way.cameraKey(),
+                    from.stationId,
+                    to.stationId,
+                    from.lat,
+                    from.lon,
+                    to.lat,
+                    to.lon,
+                ),
             )
         }
         Row(
@@ -164,5 +174,13 @@ internal class WayOnMap(val stations: Set<Int>, val overlay: MapOverlay, val bou
                 bounds
             )
         }
+    }
+}
+
+/** Path identity without wait times, so a new minute does not reset the way map's camera. */
+internal fun PlannedWay.cameraKey(): String = legs.joinToString(";") { leg ->
+    when (leg) {
+        is Leg.Walk -> "w:${leg.from}:${leg.to}"
+        is Leg.Ride -> "r:${leg.lineId}:${leg.stations.joinToString(",")}"
     }
 }
