@@ -117,6 +117,30 @@ class MapViewState(showNames: Boolean = true) {
             scale = s; offset = clampView(o, s, size, limits.panBounds); holdCamera = false
         }
 
+    /**
+     * If the screen centre is empty, move the nearest station there before a zoom-in.
+     * Fit-all of Tehran leaves the centre over empty land; zooming there used to show a blank map.
+     */
+    fun keepStationsInView(stations: Collection<Offset>, offsetNow: Offset, limits: ViewLimits) {
+        if (scale <= 0f || stations.isEmpty() || size.width <= 0f) return
+        val centre = Offset(size.width / 2f, size.height / 2f)
+        val world = (centre - offsetNow) / scale
+        var nearest = stations.first()
+        var best = Float.POSITIVE_INFINITY
+        for (point in stations) {
+            val d = (point - world).getDistanceSquared()
+            if (d < best) {
+                best = d
+                nearest = point
+            }
+        }
+        val limit = minOf(size.width, size.height) * EMPTY_CENTRE
+        if (best * scale * scale <= limit * limit) return
+        offset = clampView(centre - nearest * scale, scale, size, limits.panBounds)
+        follow = false
+        holdCamera = false
+    }
+
     /** Zooms in until names can be read (at [readableScale]) when the map is zoomed out further than that. */
     fun zoomToReadable(readableScale: Float, offsetNow: Offset, limits: ViewLimits) {
         if (scale > 0f && scale < readableScale) zoom(readableScale / scale, offsetNow, limits)
@@ -126,6 +150,18 @@ class MapViewState(showNames: Boolean = true) {
     fun toggleNames(readableScale: Float, offsetNow: Offset, limits: ViewLimits) {
         showNames = !showNames
         if (showNames) zoomToReadable(readableScale, offsetNow, limits)
+    }
+
+    fun toggleNames(
+        readableScale: Float,
+        offsetNow: Offset,
+        limits: ViewLimits,
+        stations: Collection<Offset>,
+    ) {
+        showNames = !showNames
+        if (!showNames) return
+        keepStationsInView(stations, offsetNow, limits)
+        zoomToReadable(readableScale, offset, limits)
     }
 
     /** The whole network in view. */
@@ -196,3 +232,6 @@ class MapViewState(showNames: Boolean = true) {
 @Composable
 fun rememberMapViewState(vararg keys: Any?): MapViewState =
     rememberSaveable(*keys, saver = MapViewState.Saver) { MapViewState() }
+
+/** Fraction of the shorter screen side: a station farther than this from the centre is treated as off the view. */
+private const val EMPTY_CENTRE = 0.28f

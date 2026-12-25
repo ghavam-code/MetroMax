@@ -1,0 +1,18 @@
+COLD
+Starting: Intent { cmp=ir.metromax.debug/ir.metromax.LauncherPro }
+Status: ok
+LaunchState: COLD
+Activity: ir.metromax.debug/ir.metromax.ui.MainActivity
+TotalTime: 1772
+WaitTime: 1774
+Complete
+
+WARM
+Starting: Intent { cmp=ir.metromax.debug/ir.metromax.LauncherPro }
+Warning: Activity not started, its current task has been brought to the front
+Status: ok
+LaunchState: HOT
+Activity: ir.metromax.debug/ir.metromax.ui.MainActivity
+TotalTime: 382
+WaitTime: 385
+Complete

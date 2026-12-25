@@ -46,6 +46,12 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
+    private val poolLock = Any()
+    private var bufA: Bitmap? = null
+    private var bufB: Bitmap? = null
+    private var imgA: ImageBitmap? = null
+    private var imgB: ImageBitmap? = null
+    private var drawIntoA = true
 
     /**
      * Draws the layers that matter at [scale] (pixels per metre) into the world rectangle [view],
@@ -87,22 +93,57 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
         withContext(Dispatchers.Default) {
             val margin = size.width * MARGIN
             val q = QUALITY
-            val bitmap = Bitmap.createBitmap(
-                ((size.width + 2 * margin) * q).toInt().coerceAtLeast(1),
-                ((size.height + 2 * margin) * q).toInt().coerceAtLeast(1),
-                Bitmap.Config.ARGB_8888,
-            )
-            val canvas = Canvas(bitmap)
-            canvas.scale(q, q)
-            canvas.translate(margin + origin.x, margin + origin.y)
-            canvas.scale(scale, scale)
-            val view = Rect(
-                (-margin - origin.x) / scale, (-margin - origin.y) / scale,
-                (size.width + margin - origin.x) / scale, (size.height + margin - origin.y) / scale
-            )
-            draw(canvas, scale, view, widthsPx, colors)
-            RenderedBase(bitmap.asImageBitmap(), scale, origin, margin, q, bitmap)
+            val width = ((size.width + 2 * margin) * q).toInt().coerceAtLeast(1)
+            val height = ((size.height + 2 * margin) * q).toInt().coerceAtLeast(1)
+            synchronized(poolLock) {
+                val bitmap = obtainBuffer(width, height)
+                val image = if (bitmap === bufA) imgA else imgB
+                bitmap.eraseColor(android.graphics.Color.TRANSPARENT)
+                val canvas = Canvas(bitmap)
+                canvas.scale(q, q)
+                canvas.translate(margin + origin.x, margin + origin.y)
+                canvas.scale(scale, scale)
+                val view = Rect(
+                    (-margin - origin.x) / scale, (-margin - origin.y) / scale,
+                    (size.width + margin - origin.x) / scale, (size.height + margin - origin.y) / scale
+                )
+                draw(canvas, scale, view, widthsPx, colors)
+                bitmap.prepareToDraw()
+                RenderedBase(image ?: bitmap.asImageBitmap(), scale, origin, margin, q, bitmap)
+            }
         }
+
+    /** Two reused pictures: a pan that redraws the roads must not upload a new GPU texture each time. */
+    private fun obtainBuffer(width: Int, height: Int): Bitmap {
+        fun ready(current: Bitmap?): Bitmap? =
+            current?.takeIf { !it.isRecycled && it.width == width && it.height == height }
+        if (ready(bufA) == null || ready(bufB) == null) {
+            releasePicturesLocked()
+            bufA = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            bufB = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            imgA = bufA!!.asImageBitmap()
+            imgB = bufB!!.asImageBitmap()
+            drawIntoA = true
+        }
+        val bitmap = if (drawIntoA) bufA!! else bufB!!
+        drawIntoA = !drawIntoA
+        return bitmap
+    }
+
+    /** Drops the reused street pictures when the city layer is switched off. */
+    fun releasePictures() {
+        synchronized(poolLock) { releasePicturesLocked() }
+    }
+
+    private fun releasePicturesLocked() {
+        bufA?.takeIf { !it.isRecycled }?.recycle()
+        bufB?.takeIf { !it.isRecycled }?.recycle()
+        bufA = null
+        bufB = null
+        imgA = null
+        imgB = null
+        drawIntoA = true
+    }
 
     /** A drawn picture of the roads and the scale and screen position of the world origin it was drawn at. */
     class RenderedBase(
@@ -113,9 +154,9 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
         val quality: Float,
         private val bitmap: Bitmap? = null,
     ) {
-        /** Frees the pixels at once (several megabytes) instead of waiting for the garbage collector. */
+        /** The pool owns the pixels; a single picture is not recycled while the other buffer may still draw. */
         fun release() {
-            bitmap?.takeIf { !it.isRecycled }?.recycle()
+            // Kept so callers can drop a cancelled picture without freeing the reused buffers.
         }
     }
 
@@ -242,8 +283,9 @@ fun rememberBaseMap(city: City, enabled: Boolean = true): State<BaseMap?> {
                 val map = value ?: withContext(Dispatchers.IO) { BaseMap.load(context, city) }
                 if (map != null) cachedBaseMap = city to map
                 value = map
-            } else if (cachedBaseMap?.first == city) {
-                cachedBaseMap = null
+            } else {
+                if (cachedBaseMap?.first == city) cachedBaseMap = null
+                value = null
             }
         }
     }

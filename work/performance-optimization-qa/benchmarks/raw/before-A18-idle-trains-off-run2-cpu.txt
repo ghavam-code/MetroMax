@@ -1,0 +1,4 @@
+Load: 4.14 / 3.86 / 3.1
+CPU usage from 498351ms to 258249ms ago (2026-12-24 22:25:51.431 to 2026-12-24 22:29:51.533):
+  36% 20269/ir.metromax.debug: 33% user + 2.3% kernel / faults: 321629 minor 145 major
+11% TOTAL: 6.6% user + 3.8% kernel + 0% iowait + 0.7% irq + 0.1% softirq

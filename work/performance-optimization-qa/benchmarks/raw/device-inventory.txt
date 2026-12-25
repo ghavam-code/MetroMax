@@ -1,0 +1,157 @@
+== model ==
+ALT-LX2
+
+== device ==
+HNALT-QL
+
+== android ==
+14
+ sdk 34
+
+== wm size ==
+Physical size: 720x1610
+
+== wm density ==
+Physical density: 320
+Override density: 272
+
+== refresh ==
+DISPLAY MANAGER (dumpsys display)
+  mSafeMode=false
+  mPendingTraversal=false
+  mViewports=[DisplayViewport{type=INTERNAL, valid=true, isActive=true, displayId=0, uniqueId='local:4630946339057999489', physicalPort=129, deviceName='input_mt_wrapper', orientation=0, logicalFrame=Rect(0, 0 - 720, 1610), physicalFrame=Rect(0, 0 - 720, 1610), deviceWidth=720, deviceHeight=1610}]
+  mDefaultDisplayDefaultColorMode=0
+  mWifiDisplayScanRequestCount=0
+  mStableDisplaySize=Point(720, 1610)
+  mMinimumBrightnessCurve=[(0.0, 0.0), (2000.0, 50.0), (4000.0, 90.0)]
+
+  mHdrConversionMode=HdrConversionMode{ConversionMode=HDR_CONVERSION_SYSTEM, PreferredHdrOutputType=HDR_TYPE_INVALID}
+
+Display States: size=1
+  Display Id=0
+  Display State=ON
+  Display Brightness=0.060328893
+  Display SdrBrightness=0.060328893
+  Display localBrightness=0.060328893
+
+Display Adapters: size=4
+  LocalDisplayAdapter
+  VirtualDisplayAdapter
+  OverlayDisplayAdapter
+    mCurrentOverlaySetting=
+    mOverlays: size=0
+  WifiDisplayAdapter
+    mCurrentStatus=WifiDisplayStatus{featureState=1, scanState=0, activeDisplayState=0, activeDisplay=null, displays=[[LG] webOS TV QNED916QA, isAvailable false, canConnect false, isRemembered true, SMART TV, isAvailable false, canConnect false, isRemembered true], sessionInfo=WifiDisplaySessionInfo:
+        Client/Owner: Client}
+    mFeatureState=1
+    mScanState=0
+    mActiveDisplayState=0
+    mActiveDisplay=null
+    mDisplays=[[LG] webOS TV QNED916QA, isAvailable false, canConnect false, isRemembered true, SMART TV, isAvailable false, canConnect false, isRemembered true]
+    mAvailableDisplays=[]
+    mRememberedDisplays=[[LG] webOS TV QNED916QA, isAvailable false, canConnect false, isRemembered false, SMART TV, isAvailable false, canConnect false, isRemembered false]
+    mPendingStatusChangeBroadcast=false
+    mSupportsProtectedBuffers=false
+    mDisplayController:
+      mWifiDisplayOnSetting=false
+      mWifiP2pEnabled=false
+      mWfdEnabled=false
+      mWfdEnabling=false
+      mNetworkInfo=null
+      mScanRequested=false
+      mDiscoverPeersInProgress=false
+      mDesiredDevice=null
+      mConnectingDisplay=null
+      mDisconnectingDisplay=null
+      mCancelingDisplay=null
+      mConnectedDevice=null
+      mConnectionRetriesLeft=0
+      mRemoteDisplay=null
+      mRemoteDisplayInterface=null
+      mRemoteDisplayConnected=false
+      mAdvertisedDisplay=null
+      mAdvertisedDisplaySurface=null
+      mAdvertisedDisplayWidth=0
+      mAdvertisedDisplayHeight=0
+      mAdvertisedDisplayFlags=0
+      mAvailableWifiDisplayPeers: size=0
+
+Display Devices: size=1
+  DisplayDeviceInfo{"Built-in Screen": uniqueId="local:4630946339057999489", 720 x 1610, modeId 1, renderFrameRate 60.000004, defaultModeId 1, supportedModes [{id=1, width=720, height=1610, fps=60.000004, alternativeRefreshRates=[90.0, 120.00001], supportedHdrTypes=[]}, {id=2, width=720, height=1610, fps=120.00001, alternativeRefreshRates=[60.000004, 90.0], supportedHdrTypes=[]}, {id=3, width=720, height=1610, fps=90.0, alternativeRefreshRates=[60.000004, 120.00001], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities HdrCapabilities{mSupportedHdrTypes=[], mMaxLuminance=500.0, mMaxAverageLuminance=500.0, mMinLuminance=0.0}, allmSupported false, gameContentTypeSupported false, density 320, 261.257 x 260.471 dpi, appVsyncOff 1000000, presDeadline 16666666, cutout DisplayCutout{insets=Rect(0, 74 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} decoRect=null decoSafeInset=null boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(336, 0 - 384, 74), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=720 displayHeight=1610 physicalDisplayWidth=720 physicalDisplayHeight=1610 density={1.7} cutoutSpec={M-24,0h48v74h-24z} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}}}, touch INTERNAL, rotation 0, type INTERNAL, address {port=129, model=0x40446d28d972
+
+== battery ==
+Current Battery Service state:
+  AC powered: false
+  USB powered: true
+  Wireless powered: false
+  Dock powered: false
+  Max charging current: 500000
+  Max charging voltage: 5000000
+  Charge counter: 3500000
+  status: 5
+  health: 2
+  present: true
+  level: 100
+  scale: 100
+  voltage: 4393
+  temperature: 310
+  technology: Unknown
+
+== thermal ==
+IsStatusOverride: false
+ThermalEventListeners:
+	callbacks: 2
+	killed: false
+	broadcasts count: -1
+ThermalStatusListeners:
+	callbacks: 7
+	killed: false
+	broadcasts count: -1
+Thermal Status: 0
+Cached temperatures:
+HAL Ready: true
+HAL connection:
+	ThermalHAL 2.0 connected: yes
+Current temperatures from HAL:
+Current cooling devices from HAL:
+	CoolingDevice{mValue=0, mType=2, mName=thermal-pause-2}
+	CoolingDevice{mValue=0, mType=2, mName=cpufreq-cpu4}
+	CoolingDevice{mValue=0, mType=2, mName=thermal-pause-40}
+	CoolingDevice{mValue=0, mType=2, mName=thermal-pause-4}
+	CoolingDevice{mValue=0, mType=2, mName=thermal-pause-80}
+	CoolingDevice{mValue=0, mType=2, mName=cpufreq-cpu0}
+	CoolingDevice{mValue=0, mType=2, mName=thermal-pause-20}
+	CoolingDevice{mValue=0, mType=2, mName=thermal-pause-1}
+	CoolingDevice{mValue=0, mType=5, mName=cdsp}
+	CoolingDevice{mValue=0, mType=3, mName=gpu}
+	CoolingDevice{mValue=0, mType=2, mName=thermal-pause-10}
+	CoolingDevice{mValue=0, mType=2, mName=thermal-pause-8}
+Temperature static thresholds from HAL:
+
+== font_scale ==
+1.0
+
+== night ==
+Night mode: yes
+
+== locale ==
+en-IR
+ en-IR,fa-IR-u-nu-latn
+
+== animator ==
+1.0
+
+== top ==
+topResumedActivity=ActivityRecord{63ceb00 u0 ir.metromax.debug/ir.metromax.LauncherPro t1452 mVisible=true mOccludesParent=true mode=fullscreen boundsRect(0, 0 - 720, 1610)}
+
+== ir.metromax.debug ==
+versionName=1.1.157 versionCode=162
+
+== ir.metromax.admin.debug ==
+versionName=1.1.157 versionCode=162
+
+== ir.metromax ==
+versionName=1.1.151 versionCode=156
+
+== ir.metromax.admin ==
+versionName=1.1.153 versionCode=158

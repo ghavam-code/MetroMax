@@ -71,11 +71,12 @@ class LabelSeparateTest {
 
     @Test
     fun rtlReserveSitsOnTheRight() {
-        val ltr = mapControlReserve(400f, 800f, rtl = false, padPx = 10f, toolPx = 48f)
-        val rtl = mapControlReserve(400f, 800f, rtl = true, padPx = 10f, toolPx = 48f)
-        assertTrue(ltr.left == 0f)
-        assertTrue(rtl.right == 400f)
-        assertTrue(ltr.bottom == 800f && rtl.bottom == 800f)
+        val ltr = controlRailBounds(400f, 800f, 48f, 160f, 10f, rtl = false)
+        val rtl = controlRailBounds(400f, 800f, 48f, 160f, 10f, rtl = true)
+        assertTrue(ltr.left == 10f)
+        assertTrue(rtl.right == 390f)
+        assertTrue(ltr.bottom == 790f && rtl.bottom == 790f)
+        assertTrue(rtl.left > ltr.right)
     }
 
     private fun label(priority: Int, origin: Offset, station: Offset) =

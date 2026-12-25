@@ -115,6 +115,16 @@ class MapViewStateTest {
     }
 
     @Test
+    fun empty_centre_moves_to_the_nearest_station_before_zoom() {
+        val s = state(scale = 0.2f, offset = Offset(200f, 400f))
+        val stations = listOf(Offset(800f, 100f), Offset(900f, 120f))
+        s.keepStationsInView(stations, s.offset, limits)
+        val centre = Offset(200f, 400f)
+        val world = (centre - s.offset) / s.scale
+        assertTrue((world - Offset(800f, 100f)).getDistance() < 1f)
+    }
+
+    @Test
     fun names_on_zoom_in_until_readable_names_off_do_not_zoom() {
         val s = state(scale = 1f)
         s.showNames = false

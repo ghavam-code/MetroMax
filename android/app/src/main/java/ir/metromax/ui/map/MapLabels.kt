@@ -2,6 +2,7 @@ package ir.metromax.ui.map
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -225,29 +226,40 @@ internal fun rememberBaseImage(
     val density = LocalDensity.current
     val night = LocalBoard.current.dark
     val image = remember { mutableStateOf<Pair<BaseMap, BaseMap.RenderedBase>?>(null) }
+    val pictures = remember { StreetPictures() }
+    val lastBase = remember { arrayOfNulls<BaseMap>(1) }
     val sizeNow = size()
+    DisposableEffect(pictures) {
+        onDispose {
+            pictures.releaseAll()
+            lastBase[0]?.releasePictures()
+        }
+    }
     LaunchedEffect(baseMap, geographic, sizeNow, night, density) {
         val base = baseMap
+        if (base != null) lastBase[0] = base
         // Pictures no longer shown are freed two steps late: the newest may still be on its way to the screen.
-        var retired: BaseMap.RenderedBase? = null
         if (!geographic || base == null || sizeNow.width <= 0f) {
-            val last = image.value?.second
+            val token = pictures.markUnused()
             image.value = null
-            delay(RELEASE_AFTER_MS)
-            last?.release()
+            try {
+                delay(RELEASE_AFTER_MS)
+            } finally {
+                // A cancelled delay must still free the bitmaps, unless a newer picture was shown.
+                pictures.releaseIf(token)
+                if (pictures.shown == null) lastBase[0]?.releasePictures()
+            }
             return@LaunchedEffect
         }
         val widths =
             with(density) { listOf(2.6.dp.toPx(), 1.7.dp.toPx(), 1.1.dp.toPx(), 0.75.dp.toPx()) }
         val inks = (if (night) NightRoads else DayRoads).map { it.toArgb() }
-        // This cache belongs to one size, theme, density and city only.
-        var rendered: BaseMap.RenderedBase? = null
         @OptIn(FlowPreview::class)
         snapshotFlow { scale() to offsetNow() }
             .debounce(80)
             .collectLatest { (sc, o) ->
                 if (sc <= 0f) return@collectLatest
-                val cached = rendered
+                val cached = pictures.shown
                 if (cached != null && sc == cached.scale && coversPan(
                         cached.origin,
                         o,
@@ -255,11 +267,13 @@ internal fun rememberBaseImage(
                     )
                 ) return@collectLatest
                 val fresh = base.render(sc, o, sizeNow, widths, inks)
-                rendered = fresh
-                val previous = image.value?.second
-                image.value = base to fresh
-                retired?.release()
-                retired = previous
+                try {
+                    pictures.show(fresh)
+                    image.value = base to fresh
+                } catch (error: Throwable) {
+                    if (pictures.shown !== fresh && pictures.retired !== fresh) fresh.release()
+                    throw error
+                }
             }
     }
     // A newly selected city's layer can be cached before its first picture is rendered.

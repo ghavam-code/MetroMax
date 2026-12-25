@@ -1,0 +1,2 @@
+Zoom in on the map	38,1276-79,1317	center=58
+Zoom out on the map	38,1358-79,1399	center=58

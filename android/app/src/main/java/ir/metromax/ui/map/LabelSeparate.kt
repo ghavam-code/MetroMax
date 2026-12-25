@@ -44,14 +44,14 @@ internal object LabelSeparate {
         if (labels.isEmpty()) return
         if (!anyConflict(labels, clip, blocked)) return
         val order = labels.indices.sortedByDescending { labels[it].priority }
-        val kept = ArrayList<Rect>(labels.size + blocked.size)
-        kept.addAll(blocked)
+        val kept = LabelGrid()
+        for (box in blocked) kept.add(box)
         for (index in order) {
             val item = labels[index]
             var box = item.box()
             if (!box.overlaps(clip) && !clip.contains(item.station)) continue
             if (free(box, kept, clip)) {
-                kept += box
+                kept.add(box)
                 continue
             }
             val placed = nudge(item, box, kept, clip)
@@ -60,21 +60,21 @@ internal object LabelSeparate {
                 item.hidden = true
                 continue
             }
-            kept += box
+            kept.add(box)
         }
         cullLeftoverOverlaps(labels)
     }
 
-    /** Most frames have no overlap, so the expensive nudge runs only when two names or a control meet. */
+    /** Most recordings have no overlap, so the expensive nudge runs only when two names or a control meet. */
     private fun anyConflict(labels: List<SeparateLabel>, clip: Rect, blocked: List<Rect>): Boolean {
-        val visible = ArrayList<Rect>(labels.size)
+        val visible = LabelGrid()
+        for (box in blocked) visible.add(box)
         for (item in labels) {
             if (item.hidden) continue
             val box = item.box()
             if (!box.overlaps(clip) && !clip.contains(item.station)) continue
-            if (blocked.any { overlapsGap(box, it) }) return true
-            if (visible.any { overlapsGap(box, it) }) return true
-            visible += box
+            if (visible.hits(box, GAP)) return true
+            visible.add(box)
         }
         return false
     }
@@ -82,20 +82,20 @@ internal object LabelSeparate {
     /** After nudging, a remaining overlap hides the lower name unless it is selected, a trip end or the current station. */
     private fun cullLeftoverOverlaps(labels: MutableList<SeparateLabel>) {
         val order = labels.indices.sortedByDescending { labels[it].priority }
-        val kept = ArrayList<Rect>(labels.size)
+        val kept = LabelGrid()
         for (index in order) {
             val item = labels[index]
             if (item.hidden) continue
             val box = item.box()
-            if (kept.any { it.overlaps(box) } && item.priority < KEEP_PRIORITY + 1) {
+            if (kept.hits(box) && item.priority < KEEP_PRIORITY + 1) {
                 item.hidden = true
                 continue
             }
-            kept += box
+            kept.add(box)
         }
     }
 
-    private fun nudge(item: SeparateLabel, start: Rect, kept: List<Rect>, clip: Rect): Boolean {
+    private fun nudge(item: SeparateLabel, start: Rect, kept: LabelGrid, clip: Rect): Boolean {
         val from = item.origin
         if (pushClear(item, start, kept, clip)) return true
         item.origin = from
@@ -116,10 +116,10 @@ internal object LabelSeparate {
     }
 
     /** A short axis push, the cheap first try that clears most near-misses. */
-    private fun pushClear(item: SeparateLabel, start: Rect, kept: List<Rect>, clip: Rect): Boolean {
+    private fun pushClear(item: SeparateLabel, start: Rect, kept: LabelGrid, clip: Rect): Boolean {
         var box = start
         repeat(PUSH_TRIES) {
-            val hit = kept.firstOrNull { overlapsGap(box, it) } ?: return free(box, kept, clip)
+            val hit = kept.firstHit(box, GAP) ?: return free(box, kept, clip)
             val dx = if (box.center.x >= hit.center.x) hit.right - box.left + GAP else hit.left - box.right - GAP
             val dy = if (box.center.y >= hit.center.y) hit.bottom - box.top + GAP else hit.top - box.bottom - GAP
             val shift = if (abs(dx) <= abs(dy)) Offset(dx, 0f) else Offset(0f, dy)
@@ -132,14 +132,11 @@ internal object LabelSeparate {
         return false
     }
 
-    private fun free(box: Rect, kept: List<Rect>, clip: Rect): Boolean {
+    private fun free(box: Rect, kept: LabelGrid, clip: Rect): Boolean {
         if (box.left < clip.left - 0.5f || box.top < clip.top - 0.5f) return false
         if (box.right > clip.right + 0.5f || box.bottom > clip.bottom + 0.5f) return false
-        return kept.none { overlapsGap(box, it) }
+        return !kept.hits(box, GAP)
     }
-
-    private fun overlapsGap(a: Rect, b: Rect): Boolean =
-        a.left - GAP < b.right && b.left < a.right + GAP && a.top - GAP < b.bottom && b.top < a.bottom + GAP
 
     private val DIRS = arrayOf(
         Offset(1f, 0f), Offset(-1f, 0f), Offset(0f, 1f), Offset(0f, -1f),

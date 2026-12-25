@@ -1,0 +1,10 @@
+Zoom in on the map	38,1276-79,1317
+Zoom out on the map	38,1358-79,1399
+Map layers	34,1450-82,1498
+Search stations…	48,216-89,257
+Station, neighbourhood or place…	109,217-467,255
+Automatic station announcements are not ready in this city yet and will fill in over time. The map, stations and routing are available now.	41,320-679,426
+Menu	28,109-69,150
+مترومکس	157,92-258,133
+PRO	278,99-312,127
+Live	157,133-199,165

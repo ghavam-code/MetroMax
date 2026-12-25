@@ -67,6 +67,7 @@ internal fun BoxScope.DiscoveryLayer(
     val density = LocalDensity.current
     val currentOffset by rememberUpdatedState(offsetNow)
     var chips by remember(geometry, guide) { mutableStateOf(emptyList<GuideChip>()) }
+    var settled by remember(geometry, guide) { mutableStateOf(true) }
     var selected by remember(geometry, guide) { mutableStateOf<Int?>(null) }
     LaunchedEffect(guide, geometry, labels.placements, labels.metroNames, view, density) {
         snapshotFlow {
@@ -77,16 +78,22 @@ internal fun BoxScope.DiscoveryLayer(
                 view.showNames
             )
         }.collectLatest { camera ->
-            chips = emptyList()
-            if (camera.scale * DETAIL_DISTANCE_M < MIN_HOP_DP * density.density) return@collectLatest
+            // Hide once at the start of a pan; do not rebuild or clear chips on every frame.
+            settled = false
+            if (camera.scale * DETAIL_DISTANCE_M < MIN_HOP_DP * density.density) {
+                chips = emptyList()
+                settled = true
+                return@collectLatest
+            }
             delay(SETTLE_MS)
             chips = withContext(Dispatchers.Default) {
                 placeChips(guide, geometry, labels, camera, density.density)
             }
+            settled = true
         }
     }
     val connector = MaterialTheme.colorScheme.onSurfaceVariant
-    if (chips.isNotEmpty()) Canvas(Modifier.matchParentSize()) {
+    if (settled && chips.isNotEmpty()) Canvas(Modifier.matchParentSize()) {
         for (chip in chips) {
             val box = chip.box
             val center = Offset((box.left + box.right) / 2, (box.top + box.bottom) / 2)
@@ -95,7 +102,7 @@ internal fun BoxScope.DiscoveryLayer(
             drawLine(connector, start, center, 1.5.dp.toPx(), StrokeCap.Round)
         }
     }
-    chips.forEach { chip ->
+    if (settled) chips.forEach { chip ->
         val name = network.stationById[chip.id]?.shown() ?: return@forEach
         val description = stringResource(R.string.map_discover_station, name)
         val width = with(density) { (chip.box.right - chip.box.left).toDp() }

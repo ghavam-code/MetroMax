@@ -1,0 +1,68 @@
+Applications Graphics Acceleration Info:
+Uptime: 682820662 Realtime: 1121732215
+
+** Graphics info for pid 28516 [ir.metromax.debug] **
+
+Stats since: 682809576870464ns
+Total frames rendered: 190
+Janky frames: 56 (29.47%)
+Janky frames (legacy): 170 (89.47%)
+50th percentile: 27ms
+90th percentile: 81ms
+95th percentile: 89ms
+99th percentile: 113ms
+Number Missed Vsync: 1
+Number High input latency: 251
+Number Slow UI thread: 53
+Number Slow bitmap uploads: 0
+Number Slow issue draw commands: 48
+Number Frame deadline missed: 56
+Number Frame deadline missed (legacy): 51
+HISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=1 11ms=1 12ms=2 13ms=4 14ms=2 15ms=2 16ms=4 17ms=2 18ms=1 19ms=2 20ms=1 21ms=3 22ms=3 23ms=11 24ms=15 25ms=24 26ms=17 27ms=2 28ms=5 29ms=3 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=4 42ms=7 44ms=2 46ms=2 48ms=8 53ms=6 57ms=3 61ms=3 65ms=2 69ms=4 73ms=6 77ms=9 81ms=12 85ms=7 89ms=4 93ms=1 97ms=0 101ms=0 105ms=0 109ms=3 113ms=2 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0
+50th gpu percentile: 6ms
+90th gpu percentile: 12ms
+95th gpu percentile: 23ms
+99th gpu percentile: 4950ms
+GPU HISTOGRAM: 1ms=0 2ms=0 3ms=51 4ms=24 5ms=15 6ms=35 7ms=10 8ms=29 9ms=3 10ms=1 11ms=2 12ms=2 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=2 22ms=6 23ms=3 24ms=2 25ms=0 4950ms=5
+
+Pipeline=Skia (OpenGL)
+Memory policy:
+  Max surface area: 1159200
+  Max resource usage: 166.92MB (x144)
+  Background retention: 50% (altUiHidden = true)
+  GPU Context timeout: 10
+Contexts: 1 (stopped = 0)
+CPU Caches:
+  Glyph Cache: 218.38 KB (1 entry)
+  Glyph Count: 150 
+Total CPU memory usage:
+  223620 bytes, 218.38 KB (0.00 bytes is purgeable)
+GPU Caches:
+  SW Path Mask:
+    Texture: 4.62 MB (7 entries)
+  Other:
+    Other: 82.91 KB (1 entry)
+    Buffer Object: 11.94 KB (7 entries)
+    StencilAttachment: 6.53 MB (7 entries)
+  Image:
+    Texture: 36.32 KB (23 entries)
+  Scratch:
+    RenderTarget: 18.35 MB (11 entries)
+    Texture: 11.52 MB (15 entries)
+    Buffer Object: 78.00 KB (2 entries)
+Total GPU memory usage:
+  43227800 bytes, 41.23 MB (26.64 MB is purgeable)
+
+Profile data in ms:
+
+	ir.metromax.debug/ir.metromax.LauncherPro/android.view.ViewRootImpl@fe05546 (visibility=۰)
+View hierarchy:
+
+  ir.metromax.debug/ir.metromax.LauncherPro/android.view.ViewRootImpl@fe05546
+  ۱۰ views, ۲۱٫۵۹ kB of render nodes
+
+
+Total ViewRootImpl   : ۱
+Total attached Views : ۱۰
+Total RenderNode     : ۲۱٫۵۹ kB (used) / ۵۳٫۴۳ kB (capacity)
+

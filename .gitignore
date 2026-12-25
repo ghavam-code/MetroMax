@@ -74,3 +74,4 @@ node_modules
 work/*
 !work/final-map-qa
 !work/english-final-closure-qa
+!work/performance-optimization-qa

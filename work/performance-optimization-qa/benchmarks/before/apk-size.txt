@@ -1,0 +1,49 @@
+== app-user-debug.apk ==
+bytes 110066657
+mb 104.97
+dex                76973052  files 20
+images             13779389  files 369
+native              8552107  files 9
+assets-other        5689411  files 162
+other               1388702  files 96
+assets-db            277236  files 1
+fonts                272925  files 4
+assets-guide          45873  files 2
+resources             19298  files 50
+
+== app-admin-debug.apk ==
+bytes 110680125
+mb 105.55
+dex                77466140  files 20
+images             13779389  files 369
+native              8552107  files 9
+assets-other        5689411  files 162
+other               1425373  files 96
+assets-db            277236  files 1
+fonts                272925  files 4
+assets-guide          45873  files 2
+resources             19298  files 50
+
+== app-user-release-unsigned.apk ==
+bytes 31275801
+mb 29.83
+images             11660736  files 328
+native              8036617  files 9
+assets-other        5686016  files 163
+dex                 4601864  files 1
+other                922455  files 93
+fonts                272925  files 4
+assets-guide          19347  files 2
+resources              4671  files 9
+
+== app-admin-release-unsigned.apk ==
+bytes 31589217
+mb 30.13
+images             11660736  files 328
+native              8036617  files 9
+assets-other        5686320  files 163
+dex                 4860780  files 1
+other                976653  files 93
+fonts                272925  files 4
+assets-guide          19347  files 2
+resources              4671  files 9

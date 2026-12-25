@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -25,7 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -61,7 +62,10 @@ import ir.metromax.schedule.TrainMatch
 import ir.metromax.ui.components.LocalReducedMotion
 import ir.metromax.ui.components.rememberNow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.withContext
 
 /**
@@ -288,6 +292,7 @@ fun MetroMap(
     // Names measured once and placed off the main thread; the roads drawn into a picture once the view settles.
     val emphasiseMetro = brtShown == true && view.showNames
     val labels = rememberMapLabels(network, geometry, emphasiseMetro)
+    val nameCache = remember(labels) { NameDrawCache() }
     val baseImage by rememberBaseImage(
         baseMap,
         geographic,
@@ -299,24 +304,51 @@ fun MetroMap(
         geometry.points.keys.associateWith { nameplateTint(network, colors, it) }
     }
     // Move one composited map surface on drags. Cap the extra margin on large displays.
-    val pad = (minOf(view.size.width, view.size.height) * 0.14f).toInt().coerceAtMost(160)
-    val recordScale by remember(motion) {
-        derivedStateOf(structuralEqualityPolicy()) {
-            motion.frame?.let { recordingScale(it.scale, motion.minimum) } ?: view.scale
-        }
-    }
-    val anchor by remember(motion, pad) {
-        derivedStateOf(structuralEqualityPolicy()) {
-            val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
-            val center = Offset(view.size.width / 2, view.size.height / 2)
-            renderAnchor(center + (cameraOffset() - center) / zoom, pad.toFloat())
-        }
+    val pad = (minOf(view.size.width, view.size.height) * 0.22f).toInt().coerceAtMost(200)
+    fun recordingNow(): Float =
+        motion.frame?.let { recordingScale(it.scale, motion.minimum) } ?: view.scale
+    fun paddedAnchor(): Offset {
+        val rec = recordingNow()
+        val zoom = if (rec > 0f) cameraScale() / rec else 1f
+        val center = Offset(view.size.width / 2, view.size.height / 2)
+        return renderAnchor(center + (cameraOffset() - center) / zoom, pad.toFloat())
     }
     val moving by remember(motion) { derivedStateOf { motion.frame != null } }
+    // Last recording. Draw lambdas read only these, never the live camera, so a pan
+    // inside the pad only updates the graphicsLayer transform.
+    var recordedScale by remember { mutableFloatStateOf(0f) }
+    var recordedOffset by remember { mutableStateOf(Offset.Zero) }
+    var recordedClip by remember { mutableStateOf(Rect.Zero) }
+    var recordedZoom by remember { mutableFloatStateOf(1f) }
+    fun captureRecorded() {
+        val rec = recordingNow()
+        if (rec <= 0f || view.size.width <= 0f || view.size.height <= 0f) return
+        val zoom = cameraScale() / rec
+        val o0 = paddedAnchor() + Offset(pad.toFloat(), pad.toFloat())
+        val delta = cameraOffset() - o0 * zoom + Offset(pad.toFloat(), pad.toFloat())
+        val clip = LabelScreenFit.visibleClip(
+            pad.toFloat(), if (zoom == 0f || !zoom.isFinite()) 1f else zoom, delta, view.size.width, view.size.height
+        )
+        if (rec == recordedScale && o0 == recordedOffset && clip == recordedClip) return
+        recordedScale = rec
+        recordedOffset = o0
+        recordedZoom = if (zoom == 0f || !zoom.isFinite()) 1f else zoom
+        recordedClip = clip
+    }
+    LaunchedEffect(view, motion, pad, view.size) {
+        snapshotFlow { paddedAnchor() to recordingNow() }
+            .collectLatest { captureRecorded() }
+    }
+    val touchingNow by rememberUpdatedState(touching)
+    LaunchedEffect(view, motion, pad) {
+        @OptIn(FlowPreview::class)
+        snapshotFlow { paddedAnchor() to recordingNow() }
+            .debounce(RECORD_SETTLE_MS)
+            .collectLatest { if (!touchingNow) captureRecorded() }
+    }
     Box(modifier.onGloballyPositioned { c ->
         onScreen = c.boundsInWindow().let { it.width > 0f && it.height > 0f }
     }) {
-        val layerOffset = { anchor + Offset(pad.toFloat(), pad.toFloat()) }
         Box(
             Modifier
                 .fillMaxSize()
@@ -371,9 +403,10 @@ fun MetroMap(
                     layout(width, height) { layer.place(-pad, -pad) }
                 }
                 .graphicsLayer {
-                    val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
+                    val rec = recordedScale
+                    val zoom = if (rec > 0f) cameraScale() / rec else 1f
                     val delta =
-                        cameraOffset() - layerOffset() * zoom + Offset(pad.toFloat(), pad.toFloat())
+                        cameraOffset() - recordedOffset * zoom + Offset(pad.toFloat(), pad.toFloat())
                     transformOrigin = TransformOrigin(0f, 0f)
                     scaleX = zoom
                     scaleY = zoom
@@ -385,34 +418,27 @@ fun MetroMap(
             Canvas(Modifier
                 .fillMaxSize()
                 .graphicsLayer {}) {
-                if (recordScale <= 0f) return@Canvas
-                val o0 = layerOffset()
-                val detail = (recordScale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
+                if (recordedScale <= 0f) return@Canvas
+                val o0 = recordedOffset
+                val detail = (recordedScale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
                 val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
                 val brtDash =
                     PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
                 val namesAboveTrains = view.showNames && ((showTrains && !hideNetwork) || overlay != null)
-                // Live camera is applied by the layer transform. Reading it here would redraw the
-                // recorded map on every pan; names above the trains already use their own clip.
-                val clip = if (namesAboveTrains) {
-                    Rect(0f, 0f, size.width, size.height)
-                } else {
-                    val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
-                    val delta =
-                        cameraOffset() - o0 * zoom + Offset(pad.toFloat(), pad.toFloat())
-                    LabelScreenFit.visibleClip(
-                        pad.toFloat(), zoom, delta, view.size.width, view.size.height
-                    )
-                }
+                // Live camera is applied by the layer transform. When names sit on their own
+                // layer, a settle that only refits names must not rebuild tracks and stations.
+                val clip = if (namesAboveTrains) Rect(0f, 0f, size.width, size.height)
+                else recordedClip.takeIf { it.width > 0f && it.height > 0f }
+                    ?: Rect(0f, 0f, size.width, size.height)
                 val avoid = if (namesAboveTrains) emptyList() else labelAvoid(
-                    clip, 1f, recordScale, o0, controlBounds, haloScreen, gpsPoint, markerAnim.value.takeIf { hasMarker }, null
+                    clip, recordedZoom, recordedScale, o0, controlBounds, haloScreen, gpsPoint, markerAnim.value.takeIf { hasMarker }, null
                 )
                 drawMap(
                     MapFrame(
                         network,
                         geometry,
                         colors,
-                        recordScale,
+                        recordedScale,
                         o0,
                         size,
                         geographic,
@@ -437,82 +463,105 @@ fun MetroMap(
                         drawNames = !namesAboveTrains,
                         drawPlaces = !view.showNames || hideNetwork,
                         avoid = avoid,
+                        nameCache = nameCache,
                     ),
                 )
             }
 
             // Read the three-second clock in this draw scope alone. The map stays recorded.
-            if (recordScale > 0f && ((showTrains && !hideNetwork) || overlay != null)) {
+            if (recordedScale > 0f && ((showTrains && !hideNetwork) || overlay != null)) {
                 Canvas(Modifier
                     .fillMaxSize()
                     .graphicsLayer {}) {
-                    val offset = layerOffset()
+                    val offset = recordedOffset
                     if (showTrains && !hideNetwork) drawTrains(
                         trains.value,
                         ownTrain,
                         network,
-                        recordScale,
+                        recordedScale,
                         offset,
                         colors.surface
                     )
                     if (overlay != null) drawOverlay(
                         overlay,
-                        recordScale,
+                        recordedScale,
                         offset,
                         colors,
                         labels.textMeasurer
                     )
-                    if (view.showNames) {
-                        val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
-                        val delta =
-                            cameraOffset() - offset * zoom + Offset(pad.toFloat(), pad.toFloat())
-                        val clip = LabelScreenFit.visibleClip(
-                            pad.toFloat(), zoom, delta, view.size.width, view.size.height
-                        )
-                        val detail = (recordScale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
+                }
+                // Names stay above the trains and are recorded with the map: a train tick
+                // must not rebuild every name, and a passing arrow must not shove a name.
+                if (view.showNames) {
+                    Canvas(Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {}) {
+                        val offset = recordedOffset
+                        val clip = recordedClip.takeIf { it.width > 0f && it.height > 0f }
+                            ?: Rect(0f, 0f, size.width, size.height)
+                        val detail = (recordedScale * DETAIL_DISTANCE_M / 40.dp.toPx()).coerceIn(0.35f, 1f)
                         val lineWidth = 5.dp.toPx() * detail.coerceAtLeast(0.6f)
                         val brtDash =
                             PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
                         val avoid = labelAvoid(
-                            clip, zoom, recordScale, offset, controlBounds, haloScreen,
+                            clip, recordedZoom, recordedScale, offset, controlBounds, haloScreen,
                             gpsPoint, markerAnim.value.takeIf { hasMarker },
-                            trains.value.takeIf { showTrains && !hideNetwork },
+                            null,
                         )
                         drawPlacedNames(
                             MapFrame(
-                                network, geometry, colors, recordScale, offset, size, geographic,
+                                network, geometry, colors, recordedScale, offset, size, geographic,
                                 hideNetwork, pathStations, estimate, destinationId, selectedStationId,
                                 passedStations, hasMarker, tints, baseMap, baseImage, borders, labels,
                                 view.showNames, detail, lineWidth, brtDash, overlay, clip,
                                 drawPlaces = true,
                                 avoid = avoid,
+                                nameCache = nameCache,
                             )
                         )
                     }
                 }
             }
 
-            // The countdown to the next train at every terminus, while the live trains are shown (its own layer: it ticks).
-            if (onScreen && recordScale > 0f && showTrains && timetable != null && !hideNetwork) {
+        }
+
+        // Clocks tick once a second. They sit in their own transformed layer so a tick
+        // does not rebuild the recorded map, names or trains.
+        if (onScreen && recordedScale > 0f && showTrains && timetable != null && !hideNetwork) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clipToBounds()
+                    .layout { measurable, constraints ->
+                        val width = constraints.maxWidth
+                        val height = constraints.maxHeight
+                        val layer =
+                            measurable.measure(Constraints.fixed(width + 2 * pad, height + 2 * pad))
+                        layout(width, height) { layer.place(-pad, -pad) }
+                    }
+                    .graphicsLayer {
+                        val rec = recordedScale
+                        val zoom = if (rec > 0f) cameraScale() / rec else 1f
+                        val delta =
+                            cameraOffset() - recordedOffset * zoom + Offset(pad.toFloat(), pad.toFloat())
+                        transformOrigin = TransformOrigin(0f, 0f)
+                        scaleX = zoom
+                        scaleY = zoom
+                        translationX = delta.x
+                        translationY = delta.y
+                    },
+            ) {
                 TerminalClockLayer(
                     timetable,
                     network,
                     geometry,
                     labels.takeIf { view.showNames },
-                    recordScale,
-                    layerOffset,
+                    recordedScale,
+                    recordedOffset,
                     gpsPoint,
-                    visibleClip = {
-                        val zoom = if (recordScale > 0f) cameraScale() / recordScale else 1f
-                        val delta =
-                            cameraOffset() - layerOffset() * zoom + Offset(pad.toFloat(), pad.toFloat())
-                        LabelScreenFit.visibleClip(
-                            pad.toFloat(), zoom, delta, view.size.width, view.size.height
-                        )
-                    },
+                    clip = recordedClip,
                 )
             }
-
         }
 
         if (motion.arrival != null) {
@@ -581,7 +630,8 @@ fun MetroMap(
                     view.toggleNames(
                         readableScale,
                         offsetNow(),
-                        limits
+                        limits,
+                        geometry.points.values,
                     )
                 }
             },
@@ -593,7 +643,10 @@ fun MetroMap(
                 if (turningOn && liveTrainsAllowed) motion.move(
                     offsetNow,
                     reduced
-                ) { view.zoomToReadable(readableScale, offsetNow(), limits) }
+                ) {
+                    view.keepStationsInView(geometry.points.values, offsetNow(), limits)
+                    view.zoomToReadable(readableScale, offsetNow(), limits)
+                }
             },
             onTrainsLocked = onTrainsLocked,
             onToggleStyle = onToggleStyle,
@@ -683,3 +736,6 @@ private fun rememberTrainPositions(
         value = emptyList()
     }
 }
+
+/** After a drag, wait this long before fitting names to the new window again. */
+private const val RECORD_SETTLE_MS = 90L

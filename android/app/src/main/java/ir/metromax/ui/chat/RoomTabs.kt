@@ -43,8 +43,8 @@ internal fun RoomTabs(items: List<RoomSection>, selected: RoomSection, running: 
                 label = {
                     Text(
                         stringResource(section.label) + if (running && section == RoomSection.GROUP) " •" else "",
-                        maxLines = 1,
-                        softWrap = false,
+                        maxLines = 2,
+                        softWrap = true,
                     )
                 },
             )

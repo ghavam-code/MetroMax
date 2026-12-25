@@ -1,0 +1,5 @@
+pkg ir.metromax.debug
+phase after
+screenoff_s 120.0
+cpu_pct 0.17
+alive True

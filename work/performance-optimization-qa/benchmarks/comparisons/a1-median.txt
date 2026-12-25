@@ -1,0 +1,3 @@
+A1 names+trains pan, Debug user, Honor ALT-LX2, 60 Hz
+before median of 3: p50 133 ms, p95 150, jank 100%, cpu 67.3%
+after final median of 3: p50 17 ms, p95 101, jank 12.62%, cpu 38.6%

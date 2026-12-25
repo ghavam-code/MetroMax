@@ -216,6 +216,8 @@ internal class MapFrame(
     val drawPlaces: Boolean = true,
     /** Button rail, GPS halo and train arrows, in this canvas's pixels. */
     val avoid: List<Rect> = emptyList(),
+    /** Reuses the last placement when this recording has not changed. */
+    val nameCache: NameDrawCache? = null,
 ) {
     fun toScreen(p: Offset) = p * scale + o0
     val visible = Rect(-o0 / scale, (Offset(size.width, size.height) - o0) / scale)
@@ -471,6 +473,40 @@ internal fun DrawScope.drawPlacedNames(f: MapFrame) {
         destinationId,
         selectedStationId
     ) + (overlay?.labelled ?: emptySet())
+    val cache = nameCache
+    val placed = if (cache != null) {
+        cache.namesFor(
+            NameDrawCache.Key(scale, o0, clip, labels, important, avoid, drawPlaces),
+        ) { placeVisibleNames(f, important) }
+    } else {
+        placeVisibleNames(f, important)
+    }
+    for (item in placed.first) {
+        val placement = item.placement
+        withTransform({
+            translate(item.origin.x, item.origin.y)
+            rotate(placement.rotationDeg, pivot = Offset.Zero)
+            scale(item.labelScale, item.labelScale, pivot = Offset.Zero)
+        }) {
+            drawNameplate(placement.plate, WORLD_NAME_HEIGHT * item.k, tints.getValue(item.id))
+            val unit = worldPerTextPx * item.k
+            val left = (placement.contentSize.width - item.layout.size.width * unit) / 2
+            val top = (placement.contentSize.height - item.layout.size.height * unit) / 2
+            withTransform({
+                translate(left, top)
+                scale(unit, unit, pivot = Offset.Zero)
+            }) { drawText(item.layout, color = colors.onSurface) }
+        }
+    }
+    if (drawPlaces) drawPlaceNames(f, placed.second)
+    }
+}
+
+/** Collision and edge fitting for the names inside this recording. */
+private fun DrawScope.placeVisibleNames(
+    f: MapFrame,
+    important: Set<Int>,
+): Pair<List<CachedName>, List<Rect>> = with(f) {
     val drawn = ArrayList<FittedName>()
     val moving = ArrayList<SeparateLabel>()
     for ((id, placement) in placements) {
@@ -495,30 +531,15 @@ internal fun DrawScope.drawPlacedNames(f: MapFrame) {
     }
     LabelSeparate.separate(moving, clip, avoid)
     val occupied = ArrayList<Rect>(drawn.size)
+    val ready = ArrayList<CachedName>(drawn.size)
     for (i in drawn.indices) {
         val item = drawn[i]
         val placed = moving[i]
         if (placed.hidden) continue
-        item.origin = placed.origin
         occupied += placed.box()
-        val placement = item.placement
-        withTransform({
-            translate(item.origin.x, item.origin.y)
-            rotate(placement.rotationDeg, pivot = Offset.Zero)
-            scale(item.labelScale, item.labelScale, pivot = Offset.Zero)
-        }) {
-            drawNameplate(placement.plate, WORLD_NAME_HEIGHT * item.k, tints.getValue(item.id))
-            val unit = worldPerTextPx * item.k
-            val left = (placement.contentSize.width - item.layout.size.width * unit) / 2
-            val top = (placement.contentSize.height - item.layout.size.height * unit) / 2
-            withTransform({
-                translate(left, top)
-                scale(unit, unit, pivot = Offset.Zero)
-            }) { drawText(item.layout, color = colors.onSurface) }
-        }
+        ready += CachedName(item.id, item.placement, item.layout, item.k, item.labelScale, placed.origin)
     }
-    drawPlaceNames(f, occupied)
-    }
+    ready to occupied
 }
 
 /** Higher stays put when two names meet after an edge inset. */

@@ -152,7 +152,8 @@ private fun HabitCard(title: Int, names: List<String>, values: List<Int>) {
         ColumnChart(names.zip(values) { n, v ->
             ChartColumn(
                 v,
-                n
+                shortChartLabel(n),
+                n,
             )
         })
     }
@@ -285,3 +286,18 @@ internal fun durationText(minutes: Long): String =
 @Composable
 private fun distanceText(km: Double): String =
     stringResource(R.string.travel_km, persianDigits(km.roundToInt()))
+
+/** Chart ticks stay short so a large font does not clip Wednesday; the full name stays in the spoken column. */
+internal fun shortChartLabel(name: String): String = when (name) {
+    "Saturday" -> "Sat"
+    "Sunday" -> "Sun"
+    "Monday" -> "Mon"
+    "Tuesday" -> "Tue"
+    "Wednesday" -> "Wed"
+    "Thursday" -> "Thu"
+    "Friday" -> "Fri"
+    "Morning" -> "Morn"
+    "Noon and afternoon" -> "Noon"
+    "Evening and night" -> "Eve"
+    else -> name
+}
