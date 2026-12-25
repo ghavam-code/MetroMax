@@ -219,6 +219,7 @@
     <string name="jv_transfer_title">تعویض خط</string>
     <string name="jv_transfer_now">همین‌جا خط عوض کنید</string>
     <string name="jv_transfer_get_off">در «%1$s» پیاده شوید،</string>
+    <string name="jv_transfer_walk">پیاده به «%1$s» بروید،</string>
     <string name="jv_transfer_go">به</string>
     <string name="jv_transfer_tail">بروید.</string>
     <string name="jv_get_off_offline">در این ایستگاه پیاده شوید.</string>
@@ -287,6 +288,8 @@
     <string name="way_metro">مترو %1$s دقیقه</string>
     <string name="route_tracked">ردیابی می‌شود</string>
     <string name="near_title">در حال نزدیک شدن به ایستگاه %1$s هستید.</string>
+    <string name="near_dest_title">برای پیاده شدن در مقصد %1$s آماده شوید.</string>
+    <string name="near_transfer_title">برای تعویض در %1$s آماده شوید.</string>
     <string name="near_text">برای پیاده شدن آماده شوید.</string>
     <string name="transfer_reminder_title">در تعویض خط دقت کنید</string>
     <string name="transfer_reminder_towards">باید سوار %1$s شوید، سکوی «به سمت %2$s». تابلوی سکو را نگاه کنید.</string>

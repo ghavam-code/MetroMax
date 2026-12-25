@@ -20,6 +20,10 @@ data class JourneyLeg(
     val alight: Int get() = stops.lastOrNull()?.stationId ?: -1
 }
 
+/** Where to get off, and the next boarding stop when a walk separates the two rides. */
+internal fun transferStops(from: JourneyLeg, to: JourneyLeg): Pair<Int, Int?> =
+    from.alight to to.board.takeIf { it != from.alight }
+
 /** The plan cut into legs with expected times: from the timetable when known, else typical hops. */
 data class JourneyTimes(val legs: List<JourneyLeg>, val nowS: Int) {
     val arriveS: Int get() = legs.lastOrNull()?.arriveS ?: nowS

@@ -75,3 +75,5 @@ work/*
 !work/final-map-qa
 !work/english-final-closure-qa
 !work/performance-optimization-qa
+!work/brt-trip-performance-qa
+work/brt-trip-performance-qa/private-*

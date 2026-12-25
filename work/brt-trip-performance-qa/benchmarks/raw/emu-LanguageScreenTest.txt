@@ -1,0 +1,8 @@
+
+ir.metromax.ui.intro.LanguageScreenTest:...
+
+Time: ۵٫۰۴۳
+
+OK (3 tests)
+
+

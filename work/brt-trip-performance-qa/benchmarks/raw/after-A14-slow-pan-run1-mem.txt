@@ -1,0 +1,65 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 717312057 Realtime: 1190544696
+
+** MEMINFO in pid 26928 [ir.metromax.debug] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    40744    40708        0      794    44384    52736    28135    20009
+  Dalvik Heap    29942    29832        0        0    38316    34069    17035    17034
+ Dalvik Other    22772     8876        0        0    37060                           
+        Stack     2768     2768        0        0     2776                           
+       Ashmem       29        0        0        0      496                           
+      Gfx dev    44524    44524        0        0    44528                           
+    Other dev       76        4       72        0      536                           
+     .so mmap     4412      756     2760       12    32800                           
+    .jar mmap     3821        0     1292        0    33124                           
+    .apk mmap    54982        0    54680        0    55668                           
+    .ttf mmap       86        0        0        0      528                           
+    .dex mmap        9        0        0        0      716                           
+    .oat mmap       13        0        0        0      548                           
+    .art mmap    10001     9688       56       60    29056                           
+   Other mmap      225        8      184        0     1040                           
+   EGL mtrack    19504    19504        0        0    19504                           
+    GL mtrack    90528    90528        0        0    90528                           
+      Unknown      925      676      240       20     2200                           
+        TOTAL   326247   247872    59284      886   433808    86805    45170    37043
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    ۳۹۵۷۶                          ۶۷۳۷۲
+         Native Heap:    ۴۰۷۰۸                          ۴۴۳۸۴
+                Code:    ۶۱۴۶۸                         ۱۵۳۱۵۶
+               Stack:     ۲۷۶۸                           ۲۷۷۶
+            Graphics:   ۱۵۴۵۵۶                         ۱۵۴۵۶۰
+       Private Other:     ۸۰۸۰
+              System:    ۱۹۰۹۱
+             Unknown:                                   ۱۱۵۶۰
+ 
+           TOTAL PSS:   ۳۲۶۲۴۷            TOTAL RSS:   433808       TOTAL SWAP PSS:      ۸۸۶
+ 
+ Objects
+               Views:       ۱۳         ViewRootImpl:        ۱
+         AppContexts:        ۶           Activities:        ۱
+              Assets:       ۲۸        AssetManagers:        ۰
+       Local Binders:       ۲۷        Proxy Binders:       ۶۵
+       Parcel memory:       ۱۴         Parcel count:       ۵۷
+    Death Recipients:        ۱             WebViews:        ۰
+ 
+ SQL
+         MEMORY_USED:     ۱۱۴۲
+  PAGECACHE_OVERFLOW:      ۷۶۹          MALLOC_SIZE:       ۴۶
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4      104            123   ۲۰۸   ۴۹۶    ۲۵  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb
+         4        8                    ۰     ۰     ۰    (attached) temp
+         4      104            108    ۲۸   ۲۲۱     ۹  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb (1)
+         4      644            123    ۱۵   ۳۶۸    ۱۶  /data/user/0/ir.metromax.debug/databases/reference-debug.db
+         4        8                    ۰     ۰     ۰    (attached) temp
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+            ۲۳۶           ۷۲۱           ۹۵۷  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb
+             ۱۵           ۳۷۱           ۳۸۶  /data/user/0/ir.metromax.debug/databases/reference-debug.db

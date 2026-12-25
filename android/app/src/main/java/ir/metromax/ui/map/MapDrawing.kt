@@ -313,8 +313,9 @@ internal fun DrawScope.drawPlaceNames(f: MapFrame, occupied: List<Rect>) = with(
     }
 }
 
-/** The tracks of every line (dimmed off the planned path). */
+/** The tracks of every line (dimmed off the planned path). One path per hop keeps a pad rebuild cheap. */
 private fun DrawScope.drawTracks(f: MapFrame) = with(f) {
+    val path = Path()
     for (track in geometry.tracks) {
         if (!visible.intersectsTrack(track.bounds)) continue
         val s = track.segment
@@ -324,30 +325,25 @@ private fun DrawScope.drawTracks(f: MapFrame) = with(f) {
             (if (onPath) lineWidth * 1.6f else lineWidth) * if (s.brt) BRT_WIDTH else if (s.closed) 0.7f else 1f
         val dash = if (s.brt || s.closed) brtDash else null
         val points = track.points
+        if (points.size < 2) continue
         val edged = geographic && dash == null && (!dimOthers || onPath)
         val edge = width + TRACK_EDGE.dp.toPx() * detail
+        path.reset()
+        val start = toScreen(points[0])
+        path.moveTo(start.x, start.y)
+        for (i in 1 until points.size) {
+            val point = toScreen(points[i])
+            path.lineTo(point.x, point.y)
+        }
         // Outline the entire track first so bends do not acquire a white seam.
         if (edged) {
-            for (i in 1 until points.size) {
-                drawLine(
-                    Color.White,
-                    toScreen(points[i - 1]),
-                    toScreen(points[i]),
-                    edge,
-                    StrokeCap.Round
-                )
-            }
+            drawPath(path, Color.White, style = Stroke(width = edge, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        for (i in 1 until points.size) {
-            drawLine(
-                color,
-                toScreen(points[i - 1]),
-                toScreen(points[i]),
-                width,
-                StrokeCap.Round,
-                dash
-            )
-        }
+        drawPath(
+            path,
+            color,
+            style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dash),
+        )
     }
 }
 

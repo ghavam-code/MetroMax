@@ -1,0 +1,35 @@
+{
+  "metro": 145,
+  "brt": 243,
+  "candidates_450": 50,
+  "candidates_600": 6,
+  "candidates_total": 56,
+  "missing": [
+    5111,
+    5124,
+    5128,
+    5165,
+    5189,
+    5194,
+    5203,
+    5224,
+    5236
+  ],
+  "xlsx": {
+    "تا ۴۵۰ متر": 51,
+    "بررسی تکمیلی": 6,
+    "بدون مختصات": 10,
+    "راهنما": 7
+  },
+  "basij": {
+    "metroStationId": 142,
+    "metroName": "بسیج",
+    "metroLines": "tehran-7",
+    "brtStationId": 5062,
+    "brtName": "محلاتی",
+    "brtLines": "brt-3",
+    "distanceM": "114.5",
+    "roundedM": 114,
+    "band": "450"
+  }
+}

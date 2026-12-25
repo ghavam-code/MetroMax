@@ -1,0 +1,65 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 709506101 Realtime: 1182738740
+
+** MEMINFO in pid 17450 [ir.metromax.debug] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    38159    37932      192     6562    41796    56056    24579    25465
+  Dalvik Heap    13245    13100       40       88    21596    23717    11859    11858
+ Dalvik Other    20680     5612        4      120    36132                           
+        Stack     2344     2332       12      648     2352                           
+       Ashmem        9        0        0        0      480                           
+      Gfx dev    11600    11600        0        0    11604                           
+    Other dev        4        0        4        0      468                           
+     .so mmap     3421      600     1324      496    37948                           
+    .jar mmap     2647        0       96        0    33332                           
+    .apk mmap    20474        0    20328        0    21060                           
+    .ttf mmap       77        0        8        0      520                           
+    .dex mmap      680        0      672        0     1388                           
+    .oat mmap       11        0        0        0      560                           
+    .art mmap     5694     5268      180     4420    24696                           
+   Other mmap      157        8       88        0     1024                           
+   EGL mtrack    19504    19504        0        0    19504                           
+    GL mtrack     1268     1268        0        0     1268                           
+      Unknown      969      772      188      132     2220                           
+        TOTAL   153409    97996    23136    12466   257948    79773    36438    37323
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    ۱۸۵۴۸                          ۴۶۲۹۲
+         Native Heap:    ۳۷۹۳۲                          ۴۱۷۹۶
+                Code:    ۲۳۳۶۰                         ۱۲۵۲۶۸
+               Stack:     ۲۳۳۲                           ۲۳۵۲
+            Graphics:    ۳۲۳۷۲                          ۳۲۳۷۶
+       Private Other:     ۶۵۸۸
+              System:    ۳۲۲۷۷
+             Unknown:                                    ۹۸۶۴
+ 
+           TOTAL PSS:   ۱۵۳۴۰۹            TOTAL RSS:   257948       TOTAL SWAP PSS:    ۱۲۴۶۶
+ 
+ Objects
+               Views:       ۱۱         ViewRootImpl:        ۱
+         AppContexts:        ۶           Activities:        ۱
+              Assets:       ۲۸        AssetManagers:        ۰
+       Local Binders:       ۳۶        Proxy Binders:       ۶۵
+       Parcel memory:       ۱۷         Parcel count:       ۶۷
+    Death Recipients:        ۱             WebViews:        ۰
+ 
+ SQL
+         MEMORY_USED:     ۱۱۵۷
+  PAGECACHE_OVERFLOW:      ۷۶۹          MALLOC_SIZE:       ۴۶
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4      644            123    ۱۵    ۸۳    ۱۶  /data/user/0/ir.metromax.debug/databases/reference-debug.db
+         4        8                    ۰     ۰     ۰    (attached) temp
+         4      104            115   ۴۴۵   ۳۴۱    ۲۵  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb
+         4        8                    ۰     ۰     ۰    (attached) temp
+         4      104            108    ۶۲    ۵۰     ۹  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb (1)
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+             ۱۵            ۸۶           ۱۰۱  /data/user/0/ir.metromax.debug/databases/reference-debug.db
+            ۵۰۷           ۳۹۵           ۹۰۲  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb

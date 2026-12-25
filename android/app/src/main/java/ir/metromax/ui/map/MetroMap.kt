@@ -176,7 +176,8 @@ fun MetroMap(
         }
     }
     val orangeTarget = orange?.takeIf { fresh }
-    val hasFollow = orangeTarget != null || followTarget != null
+    val cameraChoice = FollowFix.camera(orange != null, followTarget != null, orangeTarget != null)
+    val hasFollow = cameraChoice != FollowFix.Target.HOLD
     // Glide between positions, but jump straight to the first fix and across long gaps (the GPS
     // to the metro marker when entering a station): no sweep across the city.
     val markerAnim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
@@ -250,8 +251,13 @@ fun MetroMap(
     }
     val offsetNow: () -> Offset = {
         val retained = lastTarget
-        if (view.follow && (markerVisible || retained != null) && view.scale > 0f) followOffset(
-            cameraGps ?: (if (markerVisible) markerAnim.value else retained!!),
+        val target = when {
+            cameraGps != null -> cameraGps
+            markerVisible && followTarget != null -> markerAnim.value
+            else -> retained
+        }
+        if (view.follow && target != null && view.scale > 0f) followOffset(
+            target,
             view.scale,
             view.size
         ) else view.offset
@@ -339,6 +345,12 @@ fun MetroMap(
     var recordedOffset by remember { mutableStateOf(Offset.Zero) }
     var recordedClip by remember { mutableStateOf(Rect.Zero) }
     var recordedZoom by remember { mutableFloatStateOf(1f) }
+    // The Offscreen layer only watches the camera. A BRT, city, name or path change
+    // that leaves the camera still must still rebuild the recorded picture.
+    val recordedContent = remember(
+        geometry, network, baseImage, labels, view.showNames, hideNetwork, geographic,
+        showTrains, overlay, pathStations, destinationId, selectedStationId, passedStations,
+    ) { Any() }
     fun captureRecorded() {
         val rec = recordingNow()
         if (rec <= 0f || view.size.width <= 0f || view.size.height <= 0f) return
@@ -422,6 +434,7 @@ fun MetroMap(
                     layout(width, height) { layer.place(-pad, -pad) }
                 }
                 .graphicsLayer {
+                    recordedContent
                     val rec = recordedScale
                     val zoom = if (rec > 0f) cameraScale() / rec else 1f
                     val delta =

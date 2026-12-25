@@ -6,7 +6,11 @@ import ir.metromax.model.Route
 /** Match the whole first leg to avoid directing riders onto a short service before a branch. */
 internal fun TripProgress.boardingRoute(network: MetroNetwork): Route? {
     val origin = plan.firstOrNull()?.stationId ?: return null
-    if (origin != trip.originId && (stopsLeft == null || stopsLeft != totalStops)) return null
+    // A coordinate start leaves originId empty; the seeded first stop still names the boarding platform.
+    if (trip.originId != null && origin != trip.originId &&
+        (stopsLeft == null || stopsLeft != totalStops)
+    ) return null
+    if (trip.originId == null && stopsLeft != null && stopsLeft != totalStops) return null
     val line = plan.getOrNull(1)?.lineId ?: return null
     return network.serviceFor(origin, line, plan.drop(1))
 }

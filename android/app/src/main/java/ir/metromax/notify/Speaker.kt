@@ -24,18 +24,7 @@ class Speaker(private val context: Context) {
         towards: Int? = null,
         walkTo: Int? = null,
     ) {
-        val clips = buildList {
-            phrase?.file?.takeIf(::exists)?.let { add(it) }
-            if (exists("s$stationId")) add("s$stationId")
-            if (walkTo != null && exists("s$walkTo") && exists("p_walk")) {
-                add("p_walk")
-                add("s$walkTo")
-            }
-            if (towards != null && exists("s$towards") && exists("p_towards")) {
-                add("p_towards")
-                add("s$towards")
-            }
-        }
+        val clips = VoiceClips.of(stationId, phrase?.file, towards, walkTo, ::exists)
         if (clips.isEmpty()) return
         stop()
         // The voice plays on the alarm stream at the app's own loudness, not the phone's media or ringer level.

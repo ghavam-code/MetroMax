@@ -119,7 +119,7 @@ internal fun rememberMapLabels(
     // Station names are part of the map: measured once, sized in world units and
     // scaled with the zoom, so a placement that is free of overlaps stays free.
     val language = AppLocale.current
-    val names: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer, language) {
+    val names: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer, language, density) {
         val wrapAt = with(density) { (12.sp.toPx() * 7).toInt() }
         network.stations.associate {
             it.id to textMeasurer.measure(
@@ -129,7 +129,7 @@ internal fun rememberMapLabels(
             )
         }
     }
-    val worldPerTextPx = remember(labelStyle, textMeasurer, language) {
+    val worldPerTextPx = remember(labelStyle, textMeasurer, language, density) {
         WORLD_NAME_HEIGHT / textMeasurer.measure(
             if (language == ir.metromax.model.AppLanguage.ENGLISH) "A" else "ا",
             labelStyle
@@ -140,7 +140,7 @@ internal fun rememberMapLabels(
         if (emphasiseMetro) names.filterKeys { it !in geometry.brtStations } else emptyMap()
     }
     // The same names in bold at the map's own size: drawn in the overlap-free placements.
-    val boldWorldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer, language) {
+    val boldWorldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer, language, density) {
         val wrapAt = with(density) { (12.sp.toPx() * 7).toInt() }
         val bold = labelStyle.copy(fontWeight = FontWeight.Bold)
         network.stations.associate {
@@ -184,7 +184,7 @@ internal fun rememberMapLabels(
             }
         }
     }
-    val boldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer, language) {
+    val boldLabels: Map<Int, TextLayoutResult> = remember(network, labelStyle, textMeasurer, language, density) {
         val bold = labelStyle.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp)
         network.stations.associate { it.id to textMeasurer.measure(it.shown(), bold) }
     }

@@ -1,0 +1,3 @@
+Load: 4.32 / 4.99 / 4.67
+CPU usage from 575307ms to 275222ms ago (2026-12-25 14:16:59.304 to 2026-12-25 14:21:59.389):
+21% TOTAL: 10% user + 9% kernel + 0.1% iowait + 1.7% irq + 0.4% softirq

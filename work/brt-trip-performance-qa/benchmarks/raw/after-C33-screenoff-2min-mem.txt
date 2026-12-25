@@ -1,0 +1,64 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 718119058 Realtime: 1191351698
+
+** MEMINFO in pid 26928 [ir.metromax.debug] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    33851    33796       20     4366    37492    52992    20338    28152
+  Dalvik Heap    19545    19440        0      564    27924    34349    17175    17174
+ Dalvik Other    22084     7764        0      120    36792                           
+        Stack     2472     2428       44      424     2480                           
+       Ashmem       12        0        0        0      468                           
+      Gfx dev     4392     4392        0        0     4396                           
+    Other dev       13        0       12        0      472                           
+     .so mmap     3542      252     2392      508    31964                           
+    .jar mmap     3506        0      972        0    33020                           
+    .apk mmap    25418        0    25116        0    26104                           
+    .ttf mmap       87        0        0        0      528                           
+    .dex mmap        8        0        0        0      716                           
+    .oat mmap       12        0        0        0      548                           
+    .art mmap     5531     5204       80     4540    24576                           
+   Other mmap      176        8      140        0      992                           
+    GL mtrack     1796     1796        0        0     1796                           
+      Unknown      760      516      236      192     2036                           
+        TOTAL   133919    75596    29012    10714   232304    87341    37513    45326
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    ۲۴۷۲۴                          ۵۲۵۰۰
+         Native Heap:    ۳۳۷۹۶                          ۳۷۴۹۲
+                Code:    ۳۰۰۰۰                         ۱۲۲۷۸۸
+               Stack:     ۲۴۲۸                           ۲۴۸۰
+            Graphics:     ۶۱۸۸                           ۶۱۹۲
+       Private Other:     ۷۴۷۲
+              System:    ۲۹۳۱۱
+             Unknown:                                   ۱۰۸۵۲
+ 
+           TOTAL PSS:   ۱۳۳۹۱۹            TOTAL RSS:   232304       TOTAL SWAP PSS:    ۱۰۷۱۴
+ 
+ Objects
+               Views:       ۱۳         ViewRootImpl:        ۱
+         AppContexts:        ۷           Activities:        ۱
+              Assets:       ۲۸        AssetManagers:        ۰
+       Local Binders:       ۲۷        Proxy Binders:       ۷۴
+       Parcel memory:       ۱۶         Parcel count:       ۶۳
+    Death Recipients:        ۱             WebViews:        ۰
+ 
+ SQL
+         MEMORY_USED:     ۱۱۵۴
+  PAGECACHE_OVERFLOW:      ۷۶۹          MALLOC_SIZE:       ۴۶
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4      104            107   ۲۵۹   ۵۹۲    ۲۵  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb
+         4        8                    ۰     ۰     ۰    (attached) temp
+         4      104            108    ۳۶   ۲۵۱     ۹  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb (1)
+         4      644            123    ۱۵   ۴۱۸    ۱۶  /data/user/0/ir.metromax.debug/databases/reference-debug.db
+         4        8                    ۰     ۰     ۰    (attached) temp
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+            ۲۹۵           ۸۴۷          ۱۱۴۲  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb
+             ۱۵           ۴۲۱           ۴۳۶  /data/user/0/ir.metromax.debug/databases/reference-debug.db

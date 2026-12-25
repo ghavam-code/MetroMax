@@ -68,7 +68,7 @@ fun JourneyTimeline(
                 times.legs[i - 1],
                 leg,
                 network,
-                here = currentId == leg.board,
+                here = currentId == times.legs[i - 1].alight || currentId == leg.board,
                 walking = walking
             )
             LegCard(leg, times, network, currentId, first = i == 0)
@@ -278,7 +278,10 @@ private fun TransferCard(
     here: Boolean,
     walking: Boolean
 ) {
-    val station = bidiIsolate(network.stationById[to.board]?.shown().orEmpty())
+    // Get off at this ride's last stop. A walk to another station (BRT to metro) must not name the next boarding stop.
+    val (getOff, walkId) = transferStops(from, to)
+    val station = bidiIsolate(network.stationById[getOff]?.shown().orEmpty())
+    val walkTo = walkId?.let { network.stationById[it]?.shown() }?.let(::bidiIsolate)
     val towards = to.towardsId?.let { bidiIsolate(network.stationById[it]?.shown().orEmpty()) }
     val fromColor = lineColor(from.line.color)
     val toColor = lineColor(to.line.color)
@@ -338,6 +341,12 @@ private fun TransferCard(
                 stringResource(R.string.jv_transfer_get_off, station),
                 style = MaterialTheme.typography.titleMedium
             )
+            walkTo?.let {
+                Text(
+                    stringResource(R.string.jv_transfer_walk, it),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
             // "go to [line 3 towards Azadegan]": the phrase white on one block of the line's colour.
             FlowRow(
                 verticalArrangement = Arrangement.spacedBy(4.dp),

@@ -264,7 +264,7 @@ internal fun LiveMap(
                         }
                         LineBadges(network.linesOf(station.id), 26)
                     }
-                    // Tracking is for the metro: a BRT stop cannot be a trip's destination.
+                    // Metro and BRT stations both open the same destination action.
                     FlowRow(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

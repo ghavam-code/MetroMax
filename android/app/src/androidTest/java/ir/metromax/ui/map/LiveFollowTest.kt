@@ -1,5 +1,6 @@
 package ir.metromax.ui.map
 
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +12,7 @@ import ir.metromax.MetroApp
 import ir.metromax.R
 import ir.metromax.data.settings.ThemeMode
 import ir.metromax.engine.Estimate
+import ir.metromax.model.GpsFix
 import ir.metromax.ui.components.LocalReducedMotion
 import ir.metromax.ui.theme.MetroTheme
 import kotlinx.coroutines.runBlocking
@@ -35,7 +37,12 @@ class LiveFollowTest {
                     MetroMap(
                         ref.metro, geometry, Estimate.Empty, false, null, emptySet(), null, {},
                         modifier = Modifier.fillMaxSize().testTag(MAP),
-                        gpsPoint = geometry.points.values.first(), geographicStyle = false, viewState = view
+                        gpsPoint = geometry.points.values.first(),
+                        cameraFix = GpsFix(
+                            System.currentTimeMillis(), 35.7, 51.4, 12f,
+                            elapsedNanos = SystemClock.elapsedRealtimeNanos(),
+                        ),
+                        geographicStyle = false, viewState = view
                     )
                 }
             }

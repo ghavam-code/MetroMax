@@ -1,0 +1,8 @@
+
+ir.metromax.ui.LanguageCoverTest:..
+
+Time: ۱٫۹۵۱
+
+OK (2 tests)
+
+

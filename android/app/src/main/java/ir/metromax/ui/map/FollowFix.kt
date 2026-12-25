@@ -11,9 +11,21 @@ internal object FollowFix {
     /** Zero means fall back now. At the inclusive boundary schedule one final check. */
     fun remaining(fix: GpsFix?, now: Long): Long {
         val stamp = fix?.elapsedNanos ?: return 0
-        if (stamp <= 0 || stamp > now || fix.lat !in -90.0..90.0 || fix.lon !in -180.0..180.0 ||
-            !(fix.accuracyM > 0f && fix.accuracyM < LIMIT)) return 0
+        if (stamp <= 0L || stamp > now || !fix.lat.isFinite() || !fix.lon.isFinite() ||
+            fix.lat !in -90.0..90.0 || fix.lon !in -180.0..180.0 ||
+            (fix.lat == 0.0 && fix.lon == 0.0) ||
+            !(fix.accuracyM.isFinite() && fix.accuracyM > 0f && fix.accuracyM < LIMIT)
+        ) return 0
         val age = now - stamp
         return if (age > MAX_NS) 0 else (MAX_NS - age) / NS_PER_MS + 1
     }
+
+    /** Orange wins only while [remaining] is positive; otherwise a finite yellow marker, else hold. */
+    fun camera(orange: Boolean, yellow: Boolean, orangeFresh: Boolean): Target = when {
+        orange && orangeFresh -> Target.ORANGE
+        yellow -> Target.YELLOW
+        else -> Target.HOLD
+    }
+
+    enum class Target { ORANGE, YELLOW, HOLD }
 }

@@ -1,0 +1,521 @@
+Android 36
+== live @ font0.85_w411 (0)
+== trip @ font0.85_w411 (0)
+== guide @ font0.85_w411 (23)
+   TRUNC 'Grand Bazaar of Tehran • Golestan Palace • Derkhungah Tekyeh'
+   TRUNC 'City Park (Park-e Shahr) • Communications Museum (Post and T'
+   TRUNC 'Tajrish Traditional Bazaar • Imamzadeh Saleh • Ferdows Garde'
+   TRUNC 'Artists' Park • Iranian Artists Forum • Former US Embassy Ga'
+   TRUNC 'Imamzadeh Chehel Tanan • Imamzadeh Seyyed Esmail • Saray-e S'
+   TRUNC 'Saint Sarkis Church • Tehran Province Cultural Heritage Offi'
+   TRUNC 'City Theatre • Daneshju Park • Rubero Mansion • Giv Primary '
+   TRUNC 'Jeanne d'Arc School and Church • Cafe Pars building • Elmi P'
+   TRUNC 'Nayeb os-Saltaneh Bazaar • Bazaar Saqqakhaneh • Haj Abolfath'
+   TRUNC 'Saray-e Anis od-Dowleh • Iran Carpet Bazaar building • Saray'
+   TRUNC 'Negarestan Garden • National Arts Museum • Avval Mazlum Hoss'
+   TRUNC 'Bab al-Hawaij Saqqakhaneh • Historic Roshanfekran High Schoo'
+   TRUNC 'Musa ibn Jafar Mosque • Mahdavi Mosque • Abolfazl Mosque • I'
+   TRUNC 'Moghadam House Museum • National Museum of Iran • Historic H'
+   TRUNC 'Masudiyeh Mansion • Moghadam Passage • Cafe Loghanteh • Ekba'
+   TRUNC 'Water and Fire Park • Tabiat Bridge • Tehran Book Garden • T'
+   TRUNC 'Laleh Park • Museum of Contemporary Art • Carpet Museum of I'
+   TRUNC 'Shahrvand store • Abuzar Mosque • Kheyr Mosque • Etka store '
+   TRUNC 'Abolfazl al-Abbas Saqqakhaneh • Fakhriyeh Mosque • Zaim Mosq'
+   TRUNC 'Saint Joseph Cathedral • Iran Carpet Company • Jalili Mosque'
+   TRUNC 'Hojjatiyeh Mosque • Qanat Abad Mosque • Haj Bagher Fakhkhar '
+   TRUNC 'Milad Tower • Dolphinarium • Land of Legends • Imam Hossein '
+   TRUNC 'Hazrat Amir Mosque • Laleh Gallery • Iran Rheumatology Centr'
+== shops @ font0.85_w411 (0)
+== profile @ font0.85_w411 (0)
+== medals @ font0.85_w411 (0)
+== travel @ font0.85_w411 (0)
+== inbox @ font0.85_w411 (0)
+== competition @ font0.85_w411 (0)
+== missions @ font0.85_w411 (0)
+== chat @ font0.85_w411 (0)
+== wallet @ font0.85_w411 (0)
+== settings @ font0.85_w411 (0)
+== feedback @ font0.85_w411 (0)
+== why_metromax @ font0.85_w411 (0)
+== watch_guide @ font0.85_w411 (0)
+== about @ font0.85_w411 (0)
+== live_riding @ font0.85_w411 (0)
+== trip_riding @ font0.85_w411 (0)
+== profile_dashboard @ font0.85_w411 (0)
+== _menu @ font0.85_w411 (0)
+== _locked @ font0.85_w411 (0)
+== _ring @ font0.85_w411 (0)
+== _ring_quiz @ font0.85_w411 (0)
+== _ring_transfer @ font0.85_w411 (0)
+== _ring_passed_quiz @ font0.85_w411 (0)
+== _travel @ font0.85_w411 (0)
+== _story @ font0.85_w411 (1)
+   TRUNC 'This area lay outside the Naseri wall and became urban in th'
+== _medals @ font0.85_w411 (0)
+== _favourites @ font0.85_w411 (0)
+== _duel_sudoku @ font0.85_w411 (0)
+== _duel_ttt @ font0.85_w411 (0)
+== _duel_morris @ font0.85_w411 (0)
+== _duel_reversi @ font0.85_w411 (0)
+== _duel_dots @ font0.85_w411 (0)
+== _expired @ font0.85_w411 (0)
+== _language @ font0.85_w411 (0)
+== _intro_welcome @ font0.85_w411 (0)
+== _intro_city @ font0.85_w411 (0)
+== _intro_tour @ font0.85_w411 (0)
+== _intro_access @ font0.85_w411 (0)
+== _intro_ready @ font0.85_w411 (0)
+== _tampered @ font0.85_w411 (0)
+== _unsafe @ font0.85_w411 (0)
+== _dialog_confirm @ font0.85_w411 (0)
+== _dialog_station @ font0.85_w411 (0)
+== _dialog_background @ font0.85_w411 (0)
+== live @ font1.0_w411 (0)
+== trip @ font1.0_w411 (0)
+== guide @ font1.0_w411 (25)
+   TRUNC 'Religious and pilgrimage'
+   TRUNC 'Grand Bazaar of Tehran • Golestan Palace • Derkhungah Tekyeh'
+   TRUNC 'City Park (Park-e Shahr) • Communications Museum (Post and T'
+   TRUNC 'Tajrish Traditional Bazaar • Imamzadeh Saleh • Ferdows Garde'
+   TRUNC 'Artists' Park • Iranian Artists Forum • Former US Embassy Ga'
+   TRUNC 'Imamzadeh Chehel Tanan • Imamzadeh Seyyed Esmail • Saray-e S'
+   TRUNC 'Saint Sarkis Church • Tehran Province Cultural Heritage Offi'
+   TRUNC 'City Theatre • Daneshju Park • Rubero Mansion • Giv Primary '
+   TRUNC 'Jeanne d'Arc School and Church • Cafe Pars building • Elmi P'
+   TRUNC 'Nayeb os-Saltaneh Bazaar • Bazaar Saqqakhaneh • Haj Abolfath'
+   TRUNC 'Saray-e Anis od-Dowleh • Iran Carpet Bazaar building • Saray'
+   TRUNC 'Negarestan Garden • National Arts Museum • Avval Mazlum Hoss'
+   TRUNC 'Bab al-Hawaij Saqqakhaneh • Historic Roshanfekran High Schoo'
+   TRUNC 'Musa ibn Jafar Mosque • Mahdavi Mosque • Abolfazl Mosque • I'
+   TRUNC 'Moghadam House Museum • National Museum of Iran • Historic H'
+   TRUNC 'Masudiyeh Mansion • Moghadam Passage • Cafe Loghanteh • Ekba'
+   TRUNC 'Water and Fire Park • Tabiat Bridge • Tehran Book Garden • T'
+   TRUNC 'Laleh Park • Museum of Contemporary Art • Carpet Museum of I'
+   TRUNC 'Shahrvand store • Abuzar Mosque • Kheyr Mosque • Etka store '
+   TRUNC 'Abolfazl al-Abbas Saqqakhaneh • Fakhriyeh Mosque • Zaim Mosq'
+   TRUNC 'Saint Joseph Cathedral • Iran Carpet Company • Jalili Mosque'
+   TRUNC 'Hojjatiyeh Mosque • Qanat Abad Mosque • Haj Bagher Fakhkhar '
+   TRUNC 'Milad Tower • Dolphinarium • Land of Legends • Imam Hossein '
+   TRUNC 'Hazrat Amir Mosque • Laleh Gallery • Iran Rheumatology Centr'
+   TRUNC 'Chitgar Forest Park • Chitgar Lake (Persian Gulf Martyrs) • '
+== shops @ font1.0_w411 (0)
+== profile @ font1.0_w411 (0)
+== medals @ font1.0_w411 (0)
+== travel @ font1.0_w411 (0)
+== inbox @ font1.0_w411 (0)
+== competition @ font1.0_w411 (0)
+== missions @ font1.0_w411 (0)
+== chat @ font1.0_w411 (0)
+== wallet @ font1.0_w411 (0)
+== settings @ font1.0_w411 (0)
+== feedback @ font1.0_w411 (0)
+== why_metromax @ font1.0_w411 (0)
+== watch_guide @ font1.0_w411 (0)
+== about @ font1.0_w411 (0)
+== live_riding @ font1.0_w411 (0)
+== trip_riding @ font1.0_w411 (0)
+== profile_dashboard @ font1.0_w411 (0)
+== _menu @ font1.0_w411 (0)
+== _locked @ font1.0_w411 (0)
+== _ring @ font1.0_w411 (0)
+== _ring_quiz @ font1.0_w411 (0)
+== _ring_transfer @ font1.0_w411 (0)
+== _ring_passed_quiz @ font1.0_w411 (0)
+== _travel @ font1.0_w411 (0)
+== _story @ font1.0_w411 (1)
+   TRUNC 'This area lay outside the Naseri wall and became urban in th'
+== _medals @ font1.0_w411 (0)
+== _favourites @ font1.0_w411 (0)
+== _duel_sudoku @ font1.0_w411 (0)
+== _duel_ttt @ font1.0_w411 (0)
+== _duel_morris @ font1.0_w411 (0)
+== _duel_reversi @ font1.0_w411 (0)
+== _duel_dots @ font1.0_w411 (0)
+== _expired @ font1.0_w411 (0)
+== _language @ font1.0_w411 (0)
+== _intro_welcome @ font1.0_w411 (0)
+== _intro_city @ font1.0_w411 (0)
+== _intro_tour @ font1.0_w411 (0)
+== _intro_access @ font1.0_w411 (0)
+== _intro_ready @ font1.0_w411 (0)
+== _tampered @ font1.0_w411 (0)
+== _unsafe @ font1.0_w411 (0)
+== _dialog_confirm @ font1.0_w411 (0)
+== _dialog_station @ font1.0_w411 (0)
+== _dialog_background @ font1.0_w411 (0)
+== live @ font1.3_w360 (0)
+== trip @ font1.3_w360 (0)
+== guide @ font1.3_w360 (24)
+   TRUNC 'Grand Bazaar of Tehran • Golestan Palace • Derkhungah Tekyeh'
+   TRUNC 'City Park (Park-e Shahr) • Communications Museum (Post and T'
+   TRUNC 'Tajrish Traditional Bazaar • Imamzadeh Saleh • Ferdows Garde'
+   TRUNC 'Artists' Park • Iranian Artists Forum • Former US Embassy Ga'
+   TRUNC 'Imamzadeh Chehel Tanan • Imamzadeh Seyyed Esmail • Saray-e S'
+   TRUNC 'Saint Sarkis Church • Tehran Province Cultural Heritage Offi'
+   TRUNC 'City Theatre • Daneshju Park • Rubero Mansion • Giv Primary '
+   TRUNC 'Jeanne d'Arc School and Church • Cafe Pars building • Elmi P'
+   TRUNC 'Nayeb os-Saltaneh Bazaar • Bazaar Saqqakhaneh • Haj Abolfath'
+   TRUNC 'Saray-e Anis od-Dowleh • Iran Carpet Bazaar building • Saray'
+   TRUNC 'Negarestan Garden • National Arts Museum • Avval Mazlum Hoss'
+   TRUNC 'Bab al-Hawaij Saqqakhaneh • Historic Roshanfekran High Schoo'
+   TRUNC 'Musa ibn Jafar Mosque • Mahdavi Mosque • Abolfazl Mosque • I'
+   TRUNC 'Moghadam House Museum • National Museum of Iran • Historic H'
+   TRUNC 'Masudiyeh Mansion • Moghadam Passage • Cafe Loghanteh • Ekba'
+   TRUNC 'Water and Fire Park • Tabiat Bridge • Tehran Book Garden • T'
+   TRUNC 'Laleh Park • Museum of Contemporary Art • Carpet Museum of I'
+   TRUNC 'Shahrvand store • Abuzar Mosque • Kheyr Mosque • Etka store '
+   TRUNC 'Abolfazl al-Abbas Saqqakhaneh • Fakhriyeh Mosque • Zaim Mosq'
+   TRUNC 'Saint Joseph Cathedral • Iran Carpet Company • Jalili Mosque'
+   TRUNC 'Hojjatiyeh Mosque • Qanat Abad Mosque • Haj Bagher Fakhkhar '
+   TRUNC 'Milad Tower • Dolphinarium • Land of Legends • Imam Hossein '
+   TRUNC 'Hazrat Amir Mosque • Laleh Gallery • Iran Rheumatology Centr'
+   TRUNC 'Chitgar Forest Park • Chitgar Lake (Persian Gulf Martyrs) • '
+== shops @ font1.3_w360 (0)
+== profile @ font1.3_w360 (0)
+== medals @ font1.3_w360 (0)
+== travel @ font1.3_w360 (0)
+== inbox @ font1.3_w360 (0)
+== competition @ font1.3_w360 (0)
+== missions @ font1.3_w360 (0)
+== chat @ font1.3_w360 (0)
+== wallet @ font1.3_w360 (0)
+== settings @ font1.3_w360 (0)
+== feedback @ font1.3_w360 (0)
+== why_metromax @ font1.3_w360 (0)
+== watch_guide @ font1.3_w360 (0)
+== about @ font1.3_w360 (0)
+== live_riding @ font1.3_w360 (0)
+== trip_riding @ font1.3_w360 (0)
+== profile_dashboard @ font1.3_w360 (0)
+== _menu @ font1.3_w360 (0)
+== _locked @ font1.3_w360 (0)
+== _ring @ font1.3_w360 (0)
+== _ring_quiz @ font1.3_w360 (0)
+== _ring_transfer @ font1.3_w360 (0)
+== _ring_passed_quiz @ font1.3_w360 (0)
+== _travel @ font1.3_w360 (0)
+== _story @ font1.3_w360 (1)
+   TRUNC 'This area lay outside the Naseri wall and became urban in th'
+== _medals @ font1.3_w360 (0)
+== _favourites @ font1.3_w360 (0)
+== _duel_sudoku @ font1.3_w360 (0)
+== _duel_ttt @ font1.3_w360 (0)
+== _duel_morris @ font1.3_w360 (0)
+== _duel_reversi @ font1.3_w360 (0)
+== _duel_dots @ font1.3_w360 (0)
+== _expired @ font1.3_w360 (0)
+== _language @ font1.3_w360 (0)
+== _intro_welcome @ font1.3_w360 (0)
+== _intro_city @ font1.3_w360 (0)
+== _intro_tour @ font1.3_w360 (0)
+== _intro_access @ font1.3_w360 (0)
+== _intro_ready @ font1.3_w360 (0)
+== _tampered @ font1.3_w360 (0)
+== _unsafe @ font1.3_w360 (0)
+== _dialog_confirm @ font1.3_w360 (0)
+== _dialog_station @ font1.3_w360 (0)
+== _dialog_background @ font1.3_w360 (0)
+== live @ font2.0_w411 (0)
+== trip @ font2.0_w411 (0)
+== guide @ font2.0_w411 (28)
+   TRUNC 'Grand Bazaar of Tehran • Golestan Palace • Derkhungah Tekyeh'
+   TRUNC 'City Park (Park-e Shahr) • Communications Museum (Post and T'
+   TRUNC 'Tajrish Traditional Bazaar • Imamzadeh Saleh • Ferdows Garde'
+   TRUNC 'Artists' Park • Iranian Artists Forum • Former US Embassy Ga'
+   TRUNC 'Imamzadeh Chehel Tanan • Imamzadeh Seyyed Esmail • Saray-e S'
+   TRUNC 'Saint Sarkis Church • Tehran Province Cultural Heritage Offi'
+   TRUNC 'City Theatre • Daneshju Park • Rubero Mansion • Giv Primary '
+   TRUNC 'Jeanne d'Arc School and Church • Cafe Pars building • Elmi P'
+   TRUNC 'Nayeb os-Saltaneh Bazaar • Bazaar Saqqakhaneh • Haj Abolfath'
+   TRUNC 'Saray-e Anis od-Dowleh • Iran Carpet Bazaar building • Saray'
+   TRUNC 'Negarestan Garden • National Arts Museum • Avval Mazlum Hoss'
+   TRUNC 'Bab al-Hawaij Saqqakhaneh • Historic Roshanfekran High Schoo'
+   TRUNC 'Musa ibn Jafar Mosque • Mahdavi Mosque • Abolfazl Mosque • I'
+   TRUNC 'Moghadam House Museum • National Museum of Iran • Historic H'
+   TRUNC 'Masudiyeh Mansion • Moghadam Passage • Cafe Loghanteh • Ekba'
+   TRUNC 'Water and Fire Park • Tabiat Bridge • Tehran Book Garden • T'
+   TRUNC 'Laleh Park • Museum of Contemporary Art • Carpet Museum of I'
+   TRUNC 'Shahrvand store • Abuzar Mosque • Kheyr Mosque • Etka store '
+   TRUNC 'Abolfazl al-Abbas Saqqakhaneh • Fakhriyeh Mosque • Zaim Mosq'
+   TRUNC 'Saint Joseph Cathedral • Iran Carpet Company • Jalili Mosque'
+   TRUNC 'Hojjatiyeh Mosque • Qanat Abad Mosque • Haj Bagher Fakhkhar '
+   TRUNC 'Milad Tower • Dolphinarium • Land of Legends • Imam Hossein '
+   TRUNC 'Hazrat Amir Mosque • Laleh Gallery • Iran Rheumatology Centr'
+   TRUNC 'Chitgar Forest Park • Chitgar Lake (Persian Gulf Martyrs) • '
+   TRUNC 'Qeytarieh Park • Imamzadeh Ali Akbar, Chizar'
+   TRUNC 'Ghazali Cinema Town • National Botanical Garden'
+   TRUNC 'Jahad Square and downtown cafes • Carpet Museum'
+   TRUNC 'Pardisan Park • West Tehran shopping centres'
+== shops @ font2.0_w411 (0)
+== profile @ font2.0_w411 (0)
+== medals @ font2.0_w411 (0)
+== travel @ font2.0_w411 (0)
+== inbox @ font2.0_w411 (0)
+== competition @ font2.0_w411 (0)
+== missions @ font2.0_w411 (0)
+== chat @ font2.0_w411 (0)
+== wallet @ font2.0_w411 (0)
+== settings @ font2.0_w411 (0)
+== feedback @ font2.0_w411 (0)
+== why_metromax @ font2.0_w411 (0)
+== watch_guide @ font2.0_w411 (0)
+== about @ font2.0_w411 (0)
+== live_riding @ font2.0_w411 (0)
+== trip_riding @ font2.0_w411 (0)
+== profile_dashboard @ font2.0_w411 (0)
+== _menu @ font2.0_w411 (0)
+== _locked @ font2.0_w411 (0)
+== _ring @ font2.0_w411 (0)
+== _ring_quiz @ font2.0_w411 (0)
+== _ring_transfer @ font2.0_w411 (0)
+== _ring_passed_quiz @ font2.0_w411 (0)
+== _travel @ font2.0_w411 (8)
+   CLIP(width 256>245) 'Mar–Apr'
+   CLIP(width 256>253) 'Apr–May'
+   CLIP(width 256>229) 'Jun–Jul'
+   CLIP(width 256>235) 'Jul–Aug'
+   CLIP(width 256>242) 'Oct–Nov'
+   CLIP(width 256>252) 'Nov–Dec'
+   CLIP(width 256>247) 'Dec–Jan'
+   CLIP(width 256>218) 'Evening'
+== _story @ font2.0_w411 (1)
+   TRUNC 'This area lay outside the Naseri wall and became urban in th'
+== _medals @ font2.0_w411 (0)
+== _favourites @ font2.0_w411 (0)
+== _duel_sudoku @ font2.0_w411 (0)
+== _duel_ttt @ font2.0_w411 (0)
+== _duel_morris @ font2.0_w411 (0)
+== _duel_reversi @ font2.0_w411 (0)
+== _duel_dots @ font2.0_w411 (0)
+== _expired @ font2.0_w411 (0)
+== _language @ font2.0_w411 (0)
+== _intro_welcome @ font2.0_w411 (0)
+== _intro_city @ font2.0_w411 (0)
+== _intro_tour @ font2.0_w411 (0)
+== _intro_access @ font2.0_w411 (0)
+== _intro_ready @ font2.0_w411 (0)
+== _tampered @ font2.0_w411 (0)
+== _unsafe @ font2.0_w411 (0)
+== _dialog_confirm @ font2.0_w411 (0)
+== _dialog_station @ font2.0_w411 (0)
+== _dialog_background @ font2.0_w411 (0)
+== live @ font1.0_w320 (0)
+== trip @ font1.0_w320 (0)
+== guide @ font1.0_w320 (25)
+   TRUNC 'Religious and pilgrimage'
+   TRUNC 'Grand Bazaar of Tehran • Golestan Palace • Derkhungah Tekyeh'
+   TRUNC 'City Park (Park-e Shahr) • Communications Museum (Post and T'
+   TRUNC 'Tajrish Traditional Bazaar • Imamzadeh Saleh • Ferdows Garde'
+   TRUNC 'Artists' Park • Iranian Artists Forum • Former US Embassy Ga'
+   TRUNC 'Imamzadeh Chehel Tanan • Imamzadeh Seyyed Esmail • Saray-e S'
+   TRUNC 'Saint Sarkis Church • Tehran Province Cultural Heritage Offi'
+   TRUNC 'City Theatre • Daneshju Park • Rubero Mansion • Giv Primary '
+   TRUNC 'Jeanne d'Arc School and Church • Cafe Pars building • Elmi P'
+   TRUNC 'Nayeb os-Saltaneh Bazaar • Bazaar Saqqakhaneh • Haj Abolfath'
+   TRUNC 'Saray-e Anis od-Dowleh • Iran Carpet Bazaar building • Saray'
+   TRUNC 'Negarestan Garden • National Arts Museum • Avval Mazlum Hoss'
+   TRUNC 'Bab al-Hawaij Saqqakhaneh • Historic Roshanfekran High Schoo'
+   TRUNC 'Musa ibn Jafar Mosque • Mahdavi Mosque • Abolfazl Mosque • I'
+   TRUNC 'Moghadam House Museum • National Museum of Iran • Historic H'
+   TRUNC 'Masudiyeh Mansion • Moghadam Passage • Cafe Loghanteh • Ekba'
+   TRUNC 'Water and Fire Park • Tabiat Bridge • Tehran Book Garden • T'
+   TRUNC 'Laleh Park • Museum of Contemporary Art • Carpet Museum of I'
+   TRUNC 'Shahrvand store • Abuzar Mosque • Kheyr Mosque • Etka store '
+   TRUNC 'Abolfazl al-Abbas Saqqakhaneh • Fakhriyeh Mosque • Zaim Mosq'
+   TRUNC 'Saint Joseph Cathedral • Iran Carpet Company • Jalili Mosque'
+   TRUNC 'Hojjatiyeh Mosque • Qanat Abad Mosque • Haj Bagher Fakhkhar '
+   TRUNC 'Milad Tower • Dolphinarium • Land of Legends • Imam Hossein '
+   TRUNC 'Hazrat Amir Mosque • Laleh Gallery • Iran Rheumatology Centr'
+   TRUNC 'Chitgar Forest Park • Chitgar Lake (Persian Gulf Martyrs) • '
+== shops @ font1.0_w320 (0)
+== profile @ font1.0_w320 (0)
+== medals @ font1.0_w320 (0)
+== travel @ font1.0_w320 (0)
+== inbox @ font1.0_w320 (0)
+== competition @ font1.0_w320 (0)
+== missions @ font1.0_w320 (0)
+== chat @ font1.0_w320 (0)
+== wallet @ font1.0_w320 (0)
+== settings @ font1.0_w320 (0)
+== feedback @ font1.0_w320 (0)
+== why_metromax @ font1.0_w320 (0)
+== watch_guide @ font1.0_w320 (0)
+== about @ font1.0_w320 (0)
+== live_riding @ font1.0_w320 (0)
+== trip_riding @ font1.0_w320 (0)
+== profile_dashboard @ font1.0_w320 (0)
+== _menu @ font1.0_w320 (0)
+== _locked @ font1.0_w320 (0)
+== _ring @ font1.0_w320 (0)
+== _ring_quiz @ font1.0_w320 (0)
+== _ring_transfer @ font1.0_w320 (0)
+== _ring_passed_quiz @ font1.0_w320 (0)
+== _travel @ font1.0_w320 (0)
+== _story @ font1.0_w320 (1)
+   TRUNC 'This area lay outside the Naseri wall and became urban in th'
+== _medals @ font1.0_w320 (0)
+== _favourites @ font1.0_w320 (0)
+== _duel_sudoku @ font1.0_w320 (0)
+== _duel_ttt @ font1.0_w320 (0)
+== _duel_morris @ font1.0_w320 (0)
+== _duel_reversi @ font1.0_w320 (0)
+== _duel_dots @ font1.0_w320 (0)
+== _expired @ font1.0_w320 (0)
+== _language @ font1.0_w320 (0)
+== _intro_welcome @ font1.0_w320 (0)
+== _intro_city @ font1.0_w320 (0)
+== _intro_tour @ font1.0_w320 (0)
+== _intro_access @ font1.0_w320 (0)
+== _intro_ready @ font1.0_w320 (0)
+== _tampered @ font1.0_w320 (0)
+== _unsafe @ font1.0_w320 (0)
+== _dialog_confirm @ font1.0_w320 (0)
+== _dialog_station @ font1.0_w320 (0)
+== _dialog_background @ font1.0_w320 (0)
+== live @ font1.3_w320 (0)
+== trip @ font1.3_w320 (0)
+== guide @ font1.3_w320 (27)
+   TRUNC 'Grand Bazaar of Tehran • Golestan Palace • Derkhungah Tekyeh'
+   TRUNC 'City Park (Park-e Shahr) • Communications Museum (Post and T'
+   TRUNC 'Tajrish Traditional Bazaar • Imamzadeh Saleh • Ferdows Garde'
+   TRUNC 'Artists' Park • Iranian Artists Forum • Former US Embassy Ga'
+   TRUNC 'Imamzadeh Chehel Tanan • Imamzadeh Seyyed Esmail • Saray-e S'
+   TRUNC 'Saint Sarkis Church • Tehran Province Cultural Heritage Offi'
+   TRUNC 'City Theatre • Daneshju Park • Rubero Mansion • Giv Primary '
+   TRUNC 'Jeanne d'Arc School and Church • Cafe Pars building • Elmi P'
+   TRUNC 'Nayeb os-Saltaneh Bazaar • Bazaar Saqqakhaneh • Haj Abolfath'
+   TRUNC 'Saray-e Anis od-Dowleh • Iran Carpet Bazaar building • Saray'
+   TRUNC 'Negarestan Garden • National Arts Museum • Avval Mazlum Hoss'
+   TRUNC 'Bab al-Hawaij Saqqakhaneh • Historic Roshanfekran High Schoo'
+   TRUNC 'Musa ibn Jafar Mosque • Mahdavi Mosque • Abolfazl Mosque • I'
+   TRUNC 'Moghadam House Museum • National Museum of Iran • Historic H'
+   TRUNC 'Masudiyeh Mansion • Moghadam Passage • Cafe Loghanteh • Ekba'
+   TRUNC 'Water and Fire Park • Tabiat Bridge • Tehran Book Garden • T'
+   TRUNC 'Laleh Park • Museum of Contemporary Art • Carpet Museum of I'
+   TRUNC 'Shahrvand store • Abuzar Mosque • Kheyr Mosque • Etka store '
+   TRUNC 'Abolfazl al-Abbas Saqqakhaneh • Fakhriyeh Mosque • Zaim Mosq'
+   TRUNC 'Saint Joseph Cathedral • Iran Carpet Company • Jalili Mosque'
+   TRUNC 'Hojjatiyeh Mosque • Qanat Abad Mosque • Haj Bagher Fakhkhar '
+   TRUNC 'Milad Tower • Dolphinarium • Land of Legends • Imam Hossein '
+   TRUNC 'Hazrat Amir Mosque • Laleh Gallery • Iran Rheumatology Centr'
+   TRUNC 'Chitgar Forest Park • Chitgar Lake (Persian Gulf Martyrs) • '
+   TRUNC 'Qeytarieh Park • Imamzadeh Ali Akbar, Chizar'
+   TRUNC 'Ghazali Cinema Town • National Botanical Garden'
+   TRUNC 'Jahad Square and downtown cafes • Carpet Museum'
+== shops @ font1.3_w320 (0)
+== profile @ font1.3_w320 (0)
+== medals @ font1.3_w320 (0)
+== travel @ font1.3_w320 (0)
+== inbox @ font1.3_w320 (0)
+== competition @ font1.3_w320 (0)
+== missions @ font1.3_w320 (0)
+== chat @ font1.3_w320 (0)
+== wallet @ font1.3_w320 (0)
+== settings @ font1.3_w320 (0)
+== feedback @ font1.3_w320 (0)
+== why_metromax @ font1.3_w320 (0)
+== watch_guide @ font1.3_w320 (0)
+== about @ font1.3_w320 (0)
+== live_riding @ font1.3_w320 (0)
+== trip_riding @ font1.3_w320 (0)
+== profile_dashboard @ font1.3_w320 (0)
+== _menu @ font1.3_w320 (0)
+== _locked @ font1.3_w320 (0)
+== _ring @ font1.3_w320 (0)
+== _ring_quiz @ font1.3_w320 (0)
+== _ring_transfer @ font1.3_w320 (0)
+== _ring_passed_quiz @ font1.3_w320 (0)
+== _travel @ font1.3_w320 (0)
+== _story @ font1.3_w320 (1)
+   TRUNC 'This area lay outside the Naseri wall and became urban in th'
+== _medals @ font1.3_w320 (0)
+== _favourites @ font1.3_w320 (0)
+== _duel_sudoku @ font1.3_w320 (0)
+== _duel_ttt @ font1.3_w320 (0)
+== _duel_morris @ font1.3_w320 (0)
+== _duel_reversi @ font1.3_w320 (0)
+== _duel_dots @ font1.3_w320 (0)
+== _expired @ font1.3_w320 (0)
+== _language @ font1.3_w320 (0)
+== _intro_welcome @ font1.3_w320 (0)
+== _intro_city @ font1.3_w320 (0)
+== _intro_tour @ font1.3_w320 (0)
+== _intro_access @ font1.3_w320 (0)
+== _intro_ready @ font1.3_w320 (0)
+== _tampered @ font1.3_w320 (0)
+== _unsafe @ font1.3_w320 (0)
+== _dialog_confirm @ font1.3_w320 (0)
+== _dialog_station @ font1.3_w320 (0)
+== _dialog_background @ font1.3_w320 (0)
+== live @ font2.0_w320 (0)
+== trip @ font2.0_w320 (0)
+== guide @ font2.0_w320 (20)
+   TRUNC 'Grand Bazaar of Tehran • Golestan Palace • Derkhungah Tekyeh'
+   TRUNC 'City Park (Park-e Shahr) • Communications Museum (Post and T'
+   TRUNC 'Tajrish Traditional Bazaar • Imamzadeh Saleh • Ferdows Garde'
+   TRUNC 'Artists' Park • Iranian Artists Forum • Former US Embassy Ga'
+   TRUNC 'Imamzadeh Chehel Tanan • Imamzadeh Seyyed Esmail • Saray-e S'
+   TRUNC 'Saint Sarkis Church • Tehran Province Cultural Heritage Offi'
+   TRUNC 'City Theatre • Daneshju Park • Rubero Mansion • Giv Primary '
+   TRUNC 'Jeanne d'Arc School and Church • Cafe Pars building • Elmi P'
+   TRUNC 'Nayeb os-Saltaneh Bazaar • Bazaar Saqqakhaneh • Haj Abolfath'
+   TRUNC 'Saray-e Anis od-Dowleh • Iran Carpet Bazaar building • Saray'
+   TRUNC 'Negarestan Garden • National Arts Museum • Avval Mazlum Hoss'
+   TRUNC 'Bab al-Hawaij Saqqakhaneh • Historic Roshanfekran High Schoo'
+   TRUNC 'Musa ibn Jafar Mosque • Mahdavi Mosque • Abolfazl Mosque • I'
+   TRUNC 'Moghadam House Museum • National Museum of Iran • Historic H'
+   TRUNC 'Masudiyeh Mansion • Moghadam Passage • Cafe Loghanteh • Ekba'
+   TRUNC 'Water and Fire Park • Tabiat Bridge • Tehran Book Garden • T'
+   TRUNC 'Laleh Park • Museum of Contemporary Art • Carpet Museum of I'
+   TRUNC 'Shahrvand store • Abuzar Mosque • Kheyr Mosque • Etka store '
+   TRUNC 'Abolfazl al-Abbas Saqqakhaneh • Fakhriyeh Mosque • Zaim Mosq'
+   TRUNC 'Saint Joseph Cathedral • Iran Carpet Company • Jalili Mosque'
+== shops @ font2.0_w320 (0)
+== profile @ font2.0_w320 (0)
+== medals @ font2.0_w320 (0)
+== travel @ font2.0_w320 (0)
+== inbox @ font2.0_w320 (0)
+== competition @ font2.0_w320 (0)
+== missions @ font2.0_w320 (0)
+== chat @ font2.0_w320 (0)
+== wallet @ font2.0_w320 (0)
+== settings @ font2.0_w320 (0)
+== feedback @ font2.0_w320 (0)
+== why_metromax @ font2.0_w320 (0)
+== watch_guide @ font2.0_w320 (0)
+== about @ font2.0_w320 (0)
+== live_riding @ font2.0_w320 (0)
+== trip_riding @ font2.0_w320 (0)
+== profile_dashboard @ font2.0_w320 (0)
+== _menu @ font2.0_w320 (0)
+== _locked @ font2.0_w320 (0)
+== _ring @ font2.0_w320 (0)
+== _ring_quiz @ font2.0_w320 (0)
+== _ring_transfer @ font2.0_w320 (0)
+== _ring_passed_quiz @ font2.0_w320 (0)
+== _travel @ font2.0_w320 (3)
+   CLIP(width 256>237) 'Jun–Jul'
+   CLIP(width 256>245) 'Jul–Aug'
+   CLIP(width 256>228) 'Evening'
+== _story @ font2.0_w320 (1)
+   TRUNC 'This area lay outside the Naseri wall and became urban in th'
+== _medals @ font2.0_w320 (0)
+== _favourites @ font2.0_w320 (0)
+== _duel_sudoku @ font2.0_w320 (0)
+== _duel_ttt @ font2.0_w320 (0)
+== _duel_morris @ font2.0_w320 (0)
+== _duel_reversi @ font2.0_w320 (0)
+== _duel_dots @ font2.0_w320 (0)
+== _expired @ font2.0_w320 (0)
+== _language @ font2.0_w320 (0)
+== _intro_welcome @ font2.0_w320 (0)
+== _intro_city @ font2.0_w320 (0)
+== _intro_tour @ font2.0_w320 (0)
+== _intro_access @ font2.0_w320 (0)
+== _intro_ready @ font2.0_w320 (0)
+== _tampered @ font2.0_w320 (0)
+== _unsafe @ font2.0_w320 (0)
+== _dialog_confirm @ font2.0_w320 (0)
+== _dialog_station @ font2.0_w320 (0)
+== _dialog_background @ font2.0_w320 (0)
+serious=11

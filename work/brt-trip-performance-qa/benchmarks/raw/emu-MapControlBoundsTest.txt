@@ -1,0 +1,8 @@
+
+ir.metromax.ui.map.MapControlBoundsTest:..
+
+Time: ۵٫۳۶۳
+
+OK (2 tests)
+
+

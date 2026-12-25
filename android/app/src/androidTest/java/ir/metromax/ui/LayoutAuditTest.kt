@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import ir.metromax.MetroApp
 import ir.metromax.data.reference.MetroCatalog
 import ir.metromax.data.settings.ThemeMode
@@ -154,8 +155,16 @@ class LayoutAuditTest {
         val language =
             if (args.getString("language") == "en") ir.metromax.model.AppLanguage.ENGLISH
             else ir.metromax.model.AppLanguage.PERSIAN
+        val previousLanguage = ir.metromax.data.settings.AppLocale.current
+        val previousConfirmed = ir.metromax.data.settings.AppLocale.confirmed(targetContext)
+        runBlocking {
+            val settings = app.container.settings
+            settings.migrate()
+            settings.setLanguage(language)
+        }
         var case by mutableStateOf(runCases.first())
         var current by mutableStateOf(screens.first())
+        try {
         rule.setContent {
             key(case, current) {
                 DeviceConfigurationOverride(
@@ -242,6 +251,12 @@ class LayoutAuditTest {
             "layout problems: $serious (see files/audit/report.txt)",
             serious == 0
         )
+        } finally {
+            runBlocking {
+                if (previousConfirmed) app.container.settings.setLanguage(previousLanguage)
+                else ir.metromax.data.settings.AppLocale.persist(targetContext, previousLanguage, false)
+            }
+        }
     }
 
     /** The alarm with a real network: the station sign, and the line card or the passed station. */

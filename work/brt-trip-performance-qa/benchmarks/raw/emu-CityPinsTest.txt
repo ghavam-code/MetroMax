@@ -1,0 +1,8 @@
+
+ir.metromax.CityPinsTest:.
+
+Time: ۰٫۷۷۸
+
+OK (1 test)
+
+

@@ -1,0 +1,8 @@
+
+ir.metromax.ui.map.LiveFollowCameraTest:..
+
+Time: ۱۳٫۱۹۷
+
+OK (2 tests)
+
+

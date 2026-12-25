@@ -25,7 +25,9 @@ import ir.metromax.engine.Estimate
 import ir.metromax.engine.TrackingEngine
 import ir.metromax.engine.Trip
 import ir.metromax.engine.boardingRoute
+import ir.metromax.planner.boardingStop
 import ir.metromax.planner.initialWalk
+import ir.metromax.planner.plannedRideStops
 import ir.metromax.model.GpsFix
 import ir.metromax.model.Station
 import ir.metromax.model.MetroNetwork
@@ -455,9 +457,11 @@ class TrackingService : LifecycleService(), RideHost {
             }
             val guide = (application as MetroApp).container.session.tripSession.guidedWay.value
             val progress = currentEstimate()?.trip
-            val origin = trip.originId
-            if (origin != null && progress?.plan?.firstOrNull()?.stationId == origin) {
-                val terminal = progress.boardingRoute(ref.network)?.stopIds?.lastOrNull()
+            val origin = trip.originId ?: progress?.plan?.firstOrNull()?.stationId ?: guide?.boardingStop()
+            if (origin != null && (progress == null || progress.plan.isEmpty() || progress.plan.first().stationId == origin) &&
+                controller.takeGuide(trip)
+            ) {
+                val terminal = progress?.boardingRoute(ref.network)?.stopIds?.lastOrNull()
                 arrivals.startGuide(ref.network, origin, terminal, settings, guide?.initialWalk(origin))
             }
         }
@@ -489,13 +493,19 @@ class TrackingService : LifecycleService(), RideHost {
     ) {
         if (bus != null) {
             eng.clearTrip()
+            val guide = (application as MetroApp).container.session.tripSession.guidedWay.value
+            val stops = plannedStops.ifEmpty { guide?.plannedRideStops().orEmpty() }
+            val board = trip.originId ?: stops.firstOrNull() ?: guide?.boardingStop()
             brtRide = BrtTracker(
                 bus,
                 brt.gps?.positions().orEmpty(),
-                plannedStops = plannedStops
+                plannedStops = stops
             ).also {
-                val guide = (application as MetroApp).container.session.tripSession.guidedWay.value
-                it.startTrip(trip, transferFrom, transferFrom == null && guide?.initialWalk(trip.originId) != null)
+                it.startTrip(
+                    trip,
+                    transferFrom,
+                    transferFrom == null && guide?.initialWalk(board) != null
+                )
             }
         } else {
             brtRide = null
@@ -598,7 +608,10 @@ class TrackingService : LifecycleService(), RideHost {
             events.any { it is EngineEvent.PreAlarm && it.destinationId == id }
         rideUpdate?.nearStop?.takeUnless { preAlarmFor(rideUpdate.events, it) }?.let { id ->
             reference?.brt?.let { network ->
-                arrivals.onNear(network, id, settings, SurfaceWatch.getsOffAt(rideUpdate.estimate, id))
+                arrivals.onNear(
+                    network, id, settings, SurfaceWatch.getsOffAt(rideUpdate.estimate, id),
+                    destination = rideUpdate.estimate.trip?.trip?.destinationId == id,
+                )
             }
         }
         if (update.estimate.knownServing > 0) brt.metroHeardAt = now
@@ -617,7 +630,8 @@ class TrackingService : LifecycleService(), RideHost {
                     it,
                     id,
                     settings,
-                    getOff = SurfaceWatch.getsOffAt(update.estimate, id)
+                    getOff = SurfaceWatch.getsOffAt(update.estimate, id),
+                    destination = update.estimate.trip?.trip?.destinationId == id,
                 )
             }
         }

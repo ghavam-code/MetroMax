@@ -230,6 +230,7 @@
     <string name="jv_transfer_title">Transfer</string>
     <string name="jv_transfer_now">Transfer here</string>
     <string name="jv_transfer_get_off">Get off at \"%1$s\",</string>
+    <string name="jv_transfer_walk">Walk to \"%1$s\",</string>
     <string name="jv_transfer_go">go to</string>
     <string name="jv_transfer_tail">.</string>
     <string name="jv_get_off_offline">Get off at this station.</string>
@@ -302,6 +303,8 @@
     <string name="way_metro">Metro %1$s min</string>
     <string name="route_tracked">Tracked</string>
     <string name="near_title">You are approaching station %1$s.</string>
+    <string name="near_dest_title">Get ready to get off at %1$s.</string>
+    <string name="near_transfer_title">Get ready to change at %1$s.</string>
     <string name="near_text">Get ready to get off.</string>
     <string name="transfer_reminder_title">Watch the transfer</string>
     <string name="transfer_reminder_towards">You need to board %1$s, platform \"Towards %2$s\". Check the platform sign.</string>

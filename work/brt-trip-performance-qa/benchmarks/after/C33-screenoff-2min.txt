@@ -1,0 +1,11 @@
+pkg ir.metromax.debug
+scenario C33-screenoff-2min
+phase after
+kind screenoff
+elapsed_s 120.21
+cpu_pct 0.4
+pss_kb 133919
+rss_kb 232304
+java_kb 24724
+native_kb 33796
+graphics_kb 6188

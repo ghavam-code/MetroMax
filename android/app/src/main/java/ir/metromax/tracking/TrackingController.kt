@@ -113,7 +113,15 @@ class TrackingController(private val context: Context) {
 
     fun setTrip(trip: Trip?) {
         _trip.value = trip
+        if (trip == null) guidedTrip = null
         if (trip != null && !_state.value.trackingOn) start(TrackingMode.TRIP)
+    }
+
+    /** One boarding notice per trip instance, including after the tracking service is rebuilt. */
+    fun takeGuide(trip: Trip): Boolean {
+        if (guidedTrip === trip) return false
+        guidedTrip = trip
+        return true
     }
 
     /** Ignored while not tracking, so nothing stale is replayed into the next session. */
@@ -128,6 +136,7 @@ class TrackingController(private val context: Context) {
     }
 
     private var lastNoteAt = 0L
+    private var guidedTrip: Trip? = null
 
     /** Seconds until the next note may be sent (one every [NOTE_GAP_MS], against spam). */
     fun noteWaitSeconds(now: Long = System.currentTimeMillis()): Int =
@@ -147,6 +156,7 @@ class TrackingController(private val context: Context) {
 
     internal fun clearTrip() {
         _trip.value = null
+        guidedTrip = null
     }
 
     internal fun publish(transform: (TrackingState) -> TrackingState) = _state.update(transform)

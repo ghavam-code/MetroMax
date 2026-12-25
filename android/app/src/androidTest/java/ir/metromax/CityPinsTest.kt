@@ -28,6 +28,25 @@ class CityPinsTest {
             assertEquals(listOf(1, 2), repo.current().pinnedOrigins)
             assertEquals(listOf(2), repo.current().pinnedDestinations)
         }
+        repo.setCity(City.ISFAHAN)
+        repo.update { it.copy(pinnedOrigins = listOf(1001), pinnedDestinations = listOf(1002, 1003)) }
+        repo.setCity(City.Default)
+        assertEquals(listOf(2, 1), repo.current().pinnedOrigins)
+        assertEquals(listOf(3, 2), repo.current().pinnedDestinations)
+        repo.setCity(City.ISFAHAN)
+        assertEquals(listOf(1001), repo.current().pinnedOrigins)
+        assertEquals(listOf(1002, 1003), repo.current().pinnedDestinations)
+        repo.setCity(City.Default)
+        repo.update { it.copy(pinnedOrigins = emptyList(), pinnedDestinations = emptyList()) }
+        repo.setCity(City.MASHHAD)
+        repo.setCity(City.Default)
+        assertEquals(emptyList<Int>(), repo.current().pinnedOrigins)
+        assertEquals(emptyList<Int>(), repo.current().pinnedDestinations)
+        repo.update { it.copy(pinnedOrigins = listOf(5064), pinnedDestinations = listOf(101, 5062)) }
+        repo.setCity(City.ISFAHAN)
+        repo.setCity(City.Default)
+        assertEquals(listOf(5064), repo.current().pinnedOrigins)
+        assertEquals(listOf(101, 5062), repo.current().pinnedDestinations)
         repo.setCity(City.Default)
     }
 }

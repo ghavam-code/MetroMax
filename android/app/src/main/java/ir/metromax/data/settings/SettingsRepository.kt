@@ -311,7 +311,10 @@ class SettingsRepository(private val context: Context) {
             p[Keys.pinsOrigin] = new.pinnedOrigins.take(3).joinToString(",")
             p[Keys.recentOrigins] = RecentOrigins.encode(new.recentOrigins)
             p[Keys.pinsDestination] = new.pinnedDestinations.take(3).joinToString(",")
-            p[Keys.city] = City.of(new.city).id
+            val cityId = City.of(new.city).id
+            p[stringPreferencesKey("${Keys.pinsOrigin.name}.$cityId")] = p[Keys.pinsOrigin].orEmpty()
+            p[stringPreferencesKey("${Keys.pinsDestination.name}.$cityId")] = p[Keys.pinsDestination].orEmpty()
+            p[Keys.city] = cityId
             p[Keys.introDone] = new.introDone
             p[Keys.deviceLock] = new.deviceLock
             p[Keys.language] = AppLanguage.of(new.language).tag

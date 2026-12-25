@@ -1,0 +1,11 @@
+pkg ir.metromax.debug
+scenario C32-background-5min
+phase after
+kind background
+elapsed_s 300.17
+cpu_pct 0.2
+pss_kb 134986
+rss_kb 236544
+java_kb 22384
+native_kb 39568
+graphics_kb 4044

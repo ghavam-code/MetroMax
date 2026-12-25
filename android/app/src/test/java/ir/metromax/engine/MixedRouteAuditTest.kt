@@ -2,8 +2,13 @@ package ir.metromax.engine
 
 import ir.metromax.model.TransitMode
 import ir.metromax.model.GpsFix
+import ir.metromax.model.distanceM
+import ir.metromax.planner.GuidedWay
 import ir.metromax.planner.Place
 import ir.metromax.planner.TripPlanner
+import ir.metromax.planner.boardingStop
+import ir.metromax.planner.initialWalk
+import ir.metromax.planner.plannedRideStops
 import ir.metromax.planner.tripLegs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,36 +73,89 @@ class MixedRouteAuditTest {
         val approach =
             requireNotNull(planner.plan(stop.copy(lat = stop.lat + 0.0063), target, 9 * 3600))
         assertEquals(destination.id, approach.rides.last().stations.last())
-        val plan = requireNotNull(planner.plan(stop, target, 9 * 3600))
+        val from = stop.copy(lat = stop.lat + 0.0027)
+        val plan = requireNotNull(planner.plan(from, target, 9 * 3600))
         val legs = plan.tripLegs { network.lineById[it]?.mode }
         assertEquals(TransitMode.BRT, legs.first().mode)
-        val journey = WayLegs(Trip(destination.id, legs = legs))
+        val parent = Trip(destination.id, legs = legs)
+        val journey = WayLegs(parent)
         assertNull(journey.legTrip().originId)
         assertEquals(listOf(5064, 5063, 5062), legs.first().stationIds.take(3))
         assertEquals(TransitMode.METRO, legs.last().mode)
         assertEquals(destination.id, legs.last().stationIds.last())
+        val guide = GuidedWay(1, from, target, plan)
+        assertEquals(5064, guide.boardingStop())
+        assertTrue(guide.initialWalk(5064) != null)
+        assertEquals(5064, journey.legTrip().originId ?: legs.first().fromId)
         val bus = requireNotNull(ref.brt)
         val positions = bus.stations.filter { it.lat != null && it.lon != null }
             .associate { it.id to (it.lat!! to it.lon!!) }
         val tracker = BrtTracker(bus, positions, plannedStops = legs.first().stationIds)
-        tracker.startTrip(journey.legTrip())
+        tracker.startTrip(journey.legTrip(), walking = true)
+        assertNull(tracker.currentEstimate().stationId)
+        assertEquals(5064, tracker.currentEstimate().trip?.plan?.firstOrNull()?.stationId)
         fun observe(id: Int, at: Long, offsetLat: Double = 0.0, accuracy: Float = 12f): EngineUpdate {
             val (lat, lon) = positions.getValue(id)
-            return tracker.onFix(ir.metromax.model.GpsFix(at, lat + offsetLat, lon, accuracy), at)
+            return tracker.onFix(GpsFix(at, lat + offsetLat, lon, accuracy), at)
         }
+        fun metres(id: Int, offsetLat: Double) =
+            distanceM(positions.getValue(id).first + offsetLat, positions.getValue(id).second,
+                positions.getValue(id).first, positions.getValue(id).second)
 
+        assertTrue(metres(5064, 0.0027) > 290)
+        assertTrue(observe(5064, 4_000, 0.0027).events.isEmpty())
+        assertNull(tracker.currentEstimate().stationId)
+        assertTrue(metres(5064, 0.0016) in 170.0..190.0)
         assertTrue(observe(5064, 7_000, 0.0016, 65f).events.isEmpty())
-        val first = observe(5064, 10_000, 0.0016)
-        assertTrue(first.events.any { it is EngineEvent.Arrived && it.stationId == 5064 })
-        assertFalse(observe(5064, 13_000).events.any { it is EngineEvent.Arrived })
+        assertTrue(observe(5064, 10_000, 0.0016).events.isEmpty())
+        assertNull(tracker.currentEstimate().stationId)
+        for ((i, offset) in listOf(0.0012, 0.0008, 0.0006).withIndex()) {
+            assertTrue(metres(5064, offset) > 60)
+            val step = observe(5064, 13_000L + i * 3_000, offset)
+            assertTrue(step.events.none { it is EngineEvent.Arrived })
+            assertNull(step.estimate.stationId)
+        }
+        val first = observe(5064, 25_000)
+        assertEquals(1, first.events.filterIsInstance<EngineEvent.Arrived>().count { it.stationId == 5064 })
+        assertEquals(5064, first.estimate.stationId)
+        assertFalse(observe(5064, 28_000).events.any { it is EngineEvent.Arrived })
         for ((id, time) in listOf(5063 to 90_000L, 5062 to 150_000L)) {
             assertTrue(observe(id, time - 3_000, accuracy = 65f).events.isEmpty())
-            assertTrue(
-                observe(
-                    id,
-                    time
-                ).events.any { it is EngineEvent.Arrived && it.stationId == id })
+            val reached = observe(id, time)
+            assertEquals(1, reached.events.filterIsInstance<EngineEvent.Arrived>().count { it.stationId == id })
+            assertFalse(observe(id, time + 3_000).events.any { it is EngineEvent.Arrived })
         }
+        assertTrue(journey.ended(5062))
+        assertEquals(TransitMode.METRO, journey.current.mode)
+        assertEquals(legs.last().fromId, journey.legTrip().originId)
+    }
+
+    @Test
+    fun geographicWalkMissedBoardingStillReachesTheNextStop() {
+        val ref = ReplayTest().loadReferenceForTmp()
+        val network = ref.network
+        val busStop = network.stationById.getValue(5064)
+        val destination = network.stationById.getValue(101)
+        val from = Place("", busStop.lat!! + 0.0027, busStop.lon!!)
+        val target = Place(destination.nameFa, destination.lat!!, destination.lon!!, destination.id)
+        val plan = requireNotNull(TripPlanner(network, ref.lineTimes).plan(from, target, 9 * 3600))
+        val legs = plan.tripLegs { network.lineById[it]?.mode }
+        val guide = GuidedWay(2, from, target, plan)
+        val stops = legs.first().stationIds
+        val bus = requireNotNull(ref.brt)
+        val positions = bus.stations.filter { it.lat != null && it.lon != null }
+            .associate { it.id to (it.lat!! to it.lon!!) }
+        val tracker = BrtTracker(bus, positions, plannedStops = stops)
+        tracker.startTrip(WayLegs(Trip(destination.id, legs = legs)).legTrip(), walking = guide.initialWalk(guide.boardingStop()) != null)
+        val first = positions.getValue(stops.first())
+        tracker.onFix(GpsFix(1_000, first.first + 0.0027, first.second, 10f), 1_000)
+        tracker.onFix(null, 20_000)
+        val second = positions.getValue(stops[1])
+        val recovered = tracker.onFix(GpsFix(80_000, second.first, second.second, 9f), 80_000)
+        assertEquals(stops[1], recovered.estimate.stationId)
+        assertEquals(1, recovered.events.filterIsInstance<EngineEvent.Arrived>().size)
+        assertFalse(recovered.events.any { it is EngineEvent.Arrived && it.stationId == stops.first() })
+        assertTrue(guide.plannedRideStops().isNotEmpty())
     }
 
     @Test

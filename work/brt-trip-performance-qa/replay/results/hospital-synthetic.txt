@@ -1,0 +1,20 @@
+synthetic hospital start; no personal coordinates
+board=5064 walk=Walk(from=, to=ائمه اطهار, meters=298, seconds=238)
+brtStops=5064, 5063, 5062 metro=142, 141, 140, 139, 138, 137, 68, 94, 95, 96, 97, 98, 99, 100, 101
+brtTerminal=5054 name=پایانه خاوران
+voiceWalk=[p_walk, s5064]
+t=4000 walk-300 acc=12.0 dist5064=298.5 station=null next=5063 arrived=[] near=null notice=null
+t=7000 walk-177-poor acc=65.0 dist5064=176.9 station=null next=5063 arrived=[] near=null notice=null
+t=10000 walk-177 acc=12.0 dist5064=176.9 station=null next=5063 arrived=[] near=null notice=null
+t=25000 arrive-5064 acc=8.0 dist5064=0.0 station=5064 next=5063 arrived=[5064] near=null notice=null
+voiceArrive=[s5064, p_towards, s5054]
+voiceMid5063=[s5063]
+voiceTransfer5062=[p_transfer, s5062]
+voiceWalkBasij=[p_walk, s142]
+voiceMetroBoard=[s142, p_towards, s127]
+t=28000 hold-5064 acc=8.0 dist5064=0.0 station=5064 next=5063 arrived=[] near=null notice=null
+t=90000 arrive-5063 acc=9.0 dist5064=594.0 station=5063 next=5062 arrived=[5063] near=null notice=null
+t=93000 hold-5063 acc=9.0 dist5064=594.0 station=5063 next=5062 arrived=[] near=null notice=null
+t=150000 arrive-5062 acc=9.0 dist5064=1517.0 station=5062 next=null arrived=[5062] near=null notice=null
+t=153000 hold-5062 acc=9.0 dist5064=1517.0 station=5062 next=null arrived=[] near=null notice=null
+metroBoard=142 metroTerminal=127 name=میدان کتاب dest=101

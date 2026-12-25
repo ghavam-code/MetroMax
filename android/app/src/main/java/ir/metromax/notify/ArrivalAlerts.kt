@@ -102,10 +102,19 @@ class ArrivalAlerts(
      * A ground-level station about 400 m ahead. Where the passenger gets off ([getOff]: the destination or a line
      * change) it says to get ready. Intermediate stops keep only their actual arrival notice.
      */
-    fun onNear(network: MetroNetwork, stationId: Int, settings: AppSettings, getOff: Boolean) {
-        if (!getOff) return
+    fun onNear(
+        network: MetroNetwork,
+        stationId: Int,
+        settings: AppSettings,
+        getOff: Boolean,
+        destination: Boolean = false,
+    ) {
+        val kind = NearNotice.kind(getOff, destination) ?: return
         val station = network.stationById[stationId] ?: return
-        val title = context.getString(R.string.near_title, bidiIsolate(station.shown()))
+        val title = context.getString(
+            if (kind == NearNotice.Kind.DESTINATION) R.string.near_dest_title else R.string.near_transfer_title,
+            bidiIsolate(station.shown()),
+        )
         notice(
             network,
             stationId,
@@ -170,7 +179,7 @@ class ArrivalAlerts(
             context.getString(key, name, walk.meters, (walk.seconds + 59) / 60)
         } else name
         val text = if (walk != null) "" else terminal?.let { network.stationById[it] }
-            ?.let { context.getString(R.string.jv_towards, it.shown()) } ?: return
+            ?.let { context.getString(R.string.jv_towards, it.shown()) }.orEmpty()
         notice(network, stationId, title, text, settings, Notifications.ID_REMINDER,
             vibrate = false, sound = false)
         if (settings.arrivalSpeak) speaker.say(stationId, if (walk != null) Speaker.Phrase.WALK else null,

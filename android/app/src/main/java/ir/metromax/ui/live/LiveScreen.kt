@@ -227,7 +227,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                     }
                 }
             }
-            if (sheetOpen && network != null) {
+            if (sheetOpen) {
                 Surface(
                     Modifier.fillMaxWidth().padding(top = 12.dp),
                     shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),

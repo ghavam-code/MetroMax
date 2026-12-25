@@ -1,0 +1,8 @@
+
+ir.metromax.AppNameLocaleTest:.
+
+Time: ۰٫۰۱۲
+
+OK (1 test)
+
+

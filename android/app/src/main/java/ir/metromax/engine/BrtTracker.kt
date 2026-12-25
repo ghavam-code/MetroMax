@@ -64,9 +64,13 @@ class BrtTracker(
         warned = null
         previous = null
         arrivedAt = 0L
-        current = trip.originId?.takeIf { it in network.stationById && it != trip.destinationId }
-        trips.start(trip, current)
-        walkingTo = current?.takeIf { walking && it in positions }
+        val chosen = trip.originId?.takeIf { it in network.stationById && it != trip.destinationId }
+        // A geographic start has no origin id; the first planned stop still seeds the route, never the presence.
+        val board = chosen ?: plannedStops.firstOrNull()
+            ?.takeIf { it in network.stationById && it != trip.destinationId }
+        current = chosen
+        trips.start(trip, board)
+        walkingTo = board?.takeIf { walking && it in positions }
         if (walkingTo != null) current = null
         last = estimate(0, null, MotionState.UNKNOWN)
     }
@@ -84,10 +88,16 @@ class BrtTracker(
         }, emptyList())
         // A stray fix off a mapped hop must not become the baseline for the next legitimate fix.
         walkingTo?.let { target ->
-            if (!quality.arrival || distance(fix, target) > config.stopRadiusM) {
-                return EngineUpdate(last, emptyList())
-            }
+            if (!leftWalk(fix, target, quality.arrival, quality.approach)) return EngineUpdate(last, emptyList())
             walkingTo = null
+            // A missed platform fix must not freeze the ride: once the bus has left, follow from the boarding stop
+            // without announcing a stop the GPS never actually reached.
+            if (current == null && distance(fix, target) > config.stopRadiusM &&
+                plannedStops.none { it in positions && distance(fix, it) <= config.stopRadiusM }
+            ) {
+                current = target
+                trip?.let { trips.start(it, target) }
+            }
         }
         val expected = trips.progress()?.plan?.getOrNull(1)
         val origin = current
@@ -152,6 +162,7 @@ class BrtTracker(
      * metro's engine never hears of it: owner, Dec 2026, a bus stop mark once put the metro trip off its route).
      */
     fun confirmStation(stationId: Int, now: Long): EngineUpdate {
+        if (stationId in network.stationById) walkingTo = null
         if (stationId in network.stationById && awaitingBus) {
             transferFrom = null
             last = estimate(now, null, last.motion)
@@ -213,6 +224,23 @@ class BrtTracker(
         distance <= config.arriveM -> 1.0
         else -> config.approachProbability +
                 (1.0 - config.approachProbability) * (config.approachM - distance) / (config.approachM - config.arriveM)
+    }
+
+    /**
+     * Walking ends at the boarding stop, or once the bus has left it for a later planned stop.
+     * Arrival still needs a precise fix; a weak fix may only release a stuck walk, never announce a stop.
+     */
+    private fun leftWalk(fix: GpsFix, target: Int, arrival: Boolean, approach: Boolean): Boolean {
+        if (!approach) return false
+        // A weak fix may end the wait once the bus has left, but it cannot announce a stop.
+        if (arrival && distance(fix, target) <= config.stopRadiusM) return true
+        val later = plannedStops.dropWhile { it != target }.drop(1).filter { it in positions }
+        val reached = later.firstOrNull { arrival && distance(fix, it) <= config.stopRadiusM }
+        if (reached != null) return distance(fix, reached) + config.leftMarginM < distance(fix, target)
+        val nearestLater = later.minByOrNull { distance(fix, it) } ?: return false
+        val toBoard = distance(fix, target)
+        return toBoard > DEPARTURE_M + fix.accuracyM &&
+            distance(fix, nearestLater) + config.leftMarginM < toBoard
     }
 
     private fun locate(fix: GpsFix) {

@@ -1,0 +1,76 @@
+start pss=109119 rss=227108 java=23028 native=23120 graphics=0 mentions=58 gc=0
+cycle1 pss=116326 rss=234936 java=21220 native=24936 graphics=0 mentions=58 gc=0
+cycle10 pss=106367 rss=222964 java=16960 native=25304 graphics=0 mentions=58 gc=0
+cycle25 pss=109087 rss=226824 java=18024 native=25500 graphics=0 mentions=58 gc=0
+cycle50 pss=110266 rss=228688 java=17292 native=26028 graphics=0 mentions=58 gc=0
+end pss=109238 rss=227660 java=16384 native=26032 graphics=0 mentions=58 gc=0
+
+Applications Memory Usage (in Kilobytes):
+Uptime: 1521485 Realtime: 1521485
+
+** MEMINFO in pid 4470 [ir.metromax.debug] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    26061    26032       20       50    26972    37420    28479     4939
+  Dalvik Heap    14794    10124     4308       21    16212    22297    11149    11148
+ Dalvik Other    16668     6620       28        0    27028                           
+        Stack     2432     2432        0        0     2440                           
+       Ashmem       10        0        0        0      612                           
+    Other dev        7        0        4        0      316                           
+     .so mmap     4047      788      200       17    38492                           
+    .jar mmap     2112        0        8        0    47652                           
+    .apk mmap    25216        0    24632        0    26852                           
+    .ttf mmap      265        0       36        0     1044                           
+    .dex mmap       11        0        0        0      928                           
+    .oat mmap       30        0        0        0     1944                           
+    .art mmap     6901     4524     1736     4519    23160                           
+   Other mmap     5449        4      116        0    12912                           
+      Unknown      616      612        0       12     1096                           
+        TOTAL   109238    51136    31088     4619   227660    59717    39628    16087
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    16384                          39372
+         Native Heap:    26032                          26972
+                Code:    25824                         137104
+               Stack:     2432                           2440
+            Graphics:        0                              0
+       Private Other:    11552
+              System:    27014
+             Unknown:                                   21772
+ 
+           TOTAL PSS:   109238            TOTAL RSS:   227660       TOTAL SWAP PSS:     4619
+ 
+ Objects
+               Views:       12         ViewRootImpl:        1
+         AppContexts:        6           Activities:        1
+              Assets:       20        AssetManagers:        0
+       Local Binders:       88        Proxy Binders:       58
+       Parcel memory:       10         Parcel count:       44
+    Death Recipients:        0             WebViews:        0
+ 
+ Native Allocations
+                         Count                       Total(kB)
+                        ------                         ------
+    Other (malloced):     1973                            187
+ Other (nonmalloced):      150                             94
+   Bitmap (malloced):       24                            239
+ 
+ SQL
+         MEMORY_USED:     1160
+  PAGECACHE_OVERFLOW:      765          MALLOC_SIZE:       46
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4      644            123    15    72    16  /data/user/0/ir.metromax.debug/databases/reference-debug.db
+         4        8                    0     0     0    (attached) temp
+         4      104            123   417   313    25  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb
+         4        8                    0     0     0    (attached) temp
+         4      104            118    60    45     9  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb (1)
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+             15            75            90  /data/user/0/ir.metromax.debug/databases/reference-debug.db
+            477           362           839  /data/user/0/ir.metromax.debug/no_backup/androidx.work.workdb

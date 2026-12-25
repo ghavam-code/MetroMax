@@ -213,7 +213,7 @@ internal fun MapStationSearch(
                             .heightIn(max = 360.dp)
                             .searchThumb(scroll, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)),
                             state = scroll,
-                            contentPadding = PaddingValues(8.dp),
+                            contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             items(results, key = { it.station.id }) { hit ->
