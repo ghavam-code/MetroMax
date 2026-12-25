@@ -25,10 +25,7 @@ object TransferGuide {
         val toLine = plan.getOrNull(i + 1)?.lineId ?: return null
         val nextStop =
             plan.drop(i + 1).firstOrNull { network.isStop(toLine, it.stationId) }?.stationId
-        val route = network.routes.firstOrNull { r ->
-            val a = r.stationIds.indexOf(at)
-            r.lineId == toLine && a >= 0 && nextStop != null && r.stationIds.indexOf(nextStop) > a
-        }
+        val route = network.serviceFor(at, toLine, plan.drop(i + 1))
         return TransferInstruction(
             stationId = at,
             fromLineId = plan[i].lineId,

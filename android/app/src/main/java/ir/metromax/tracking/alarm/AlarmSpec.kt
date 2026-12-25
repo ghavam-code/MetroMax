@@ -42,6 +42,8 @@ data class AlarmSpec(
     val text: String = "",
     /** At a line change: the line to board and which way, for the screen. */
     val change: TransferInstruction? = null,
+    val walkTo: Int? = null,
+    val nextTerminal: Int? = null,
 )
 
 /** The only place that decides what each kind of alarm does (the table in alarm-scenarios.md). */

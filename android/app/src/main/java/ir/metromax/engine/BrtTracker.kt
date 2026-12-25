@@ -44,6 +44,7 @@ class BrtTracker(
     private val trips = TripTracker(network, plannedStops)
     private var trip: Trip? = null
     private var current: Int? = null
+    private var walkingTo: Int? = null
     private var transferFrom: Station? = null
     private var firstBusFix: Long? = null
     val awaitingBus: Boolean get() = transferFrom != null
@@ -54,7 +55,7 @@ class BrtTracker(
     private var last = Estimate.Empty.copy(source = PositionSource.GPS)
 
     /** A chosen origin seeds the trip silently. With an automatic origin, the first observed stop is announced. */
-    fun startTrip(trip: Trip, transferFrom: Station? = null) {
+    fun startTrip(trip: Trip, transferFrom: Station? = null, walking: Boolean = false) {
         movement.reset()
         this.transferFrom = transferFrom
         firstBusFix = null
@@ -65,6 +66,8 @@ class BrtTracker(
         arrivedAt = 0L
         current = trip.originId?.takeIf { it in network.stationById && it != trip.destinationId }
         trips.start(trip, current)
+        walkingTo = current?.takeIf { walking && it in positions }
+        if (walkingTo != null) current = null
         last = estimate(0, null, MotionState.UNKNOWN)
     }
 
@@ -80,6 +83,12 @@ class BrtTracker(
             last = it
         }, emptyList())
         // A stray fix off a mapped hop must not become the baseline for the next legitimate fix.
+        walkingTo?.let { target ->
+            if (!quality.arrival || distance(fix, target) > config.stopRadiusM) {
+                return EngineUpdate(last, emptyList())
+            }
+            walkingTo = null
+        }
         val expected = trips.progress()?.plan?.getOrNull(1)
         val origin = current
         val onHop = origin == null || expected == null || awaitingBus ||
@@ -212,7 +221,7 @@ class BrtTracker(
         val nearest = candidates.filter { it in positions && it != trip.destinationId }
             .minByOrNull { distance(fix, it) } ?: return
         val radius = distance(fix, nearest)
-        if (radius > config.originSearchM || plannedStops.any {
+        if (radius > minOf(config.originSearchM, config.stopRadiusM) || plannedStops.any {
                 it != nearest && distance(fix, it) <= radius + fix.accuracyM
             }) return
         current = nearest

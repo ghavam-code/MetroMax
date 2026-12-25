@@ -111,6 +111,7 @@ class GpsTracker(private val context: Context) {
             accuracyM = if (hasAccuracy()) accuracy else Float.MAX_VALUE,
             speedMps = if (hasSpeed()) speed else null,
             bearing = if (hasBearing()) bearing else null,
+            elapsedNanos = elapsedRealtimeNanos,
         )
     }
 

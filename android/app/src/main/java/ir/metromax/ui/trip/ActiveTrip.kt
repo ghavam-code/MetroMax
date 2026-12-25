@@ -43,7 +43,7 @@ internal fun ActiveTrip(vm: MainViewModel, ref: ReferenceData, active: Trip, rou
     if (state.detection?.mode == null && state.transit == TransitMode.BRT && state.trackingOn) {
         Text(stringResource(R.string.trip_detection_pending))
     }
-    state.estimate.trip?.let { BoardingHint(network, it) }
+    state.estimate.trip?.let { BoardingHint(network, it, guided, state.estimate.stationId) }
     val itinerary = state.mixedRoute
     if (itinerary != null && itinerary.legs == active.legs) {
         state.estimate.trip?.takeIf { it.plan.size >= 2 }?.let { progress ->

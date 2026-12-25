@@ -8,13 +8,20 @@ internal fun TripProgress.boardingRoute(network: MetroNetwork): Route? {
     val origin = plan.firstOrNull()?.stationId ?: return null
     if (origin != trip.originId && (stopsLeft == null || stopsLeft != totalStops)) return null
     val line = plan.getOrNull(1)?.lineId ?: return null
-    val stops = plan.drop(1).takeWhile { it.lineId == line }
+    return network.serviceFor(origin, line, plan.drop(1))
+}
+
+/** A shared prefix is insufficient when services diverge. Never guess which terminal is signed. */
+internal fun MetroNetwork.serviceFor(origin: Int, line: String, remaining: List<ir.metromax.model.PlannedStop>): Route? {
+    val network = this
+    val stops = remaining.takeWhile { it.lineId == line }
         .map { it.stationId }.filter { network.isStop(line, it) }
     if (stops.isEmpty()) return null
-    return network.routes.firstOrNull { route ->
-        if (route.lineId != line) return@firstOrNull false
+    val matches = network.routes.filter { route ->
+        if (route.lineId != line) return@filter false
         val served = route.stopIds
         val start = served.indexOf(origin)
         start >= 0 && served.drop(start + 1).take(stops.size) == stops
     }
+    return matches.distinctBy { it.stopIds.lastOrNull() }.singleOrNull()
 }

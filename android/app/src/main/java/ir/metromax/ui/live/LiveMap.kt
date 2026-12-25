@@ -178,7 +178,7 @@ internal fun LiveMap(
         !state.trackingOn -> phoneFix?.takeIf { phoneFresh }
             ?.let { geometry.project(it.lat, it.lon) }
 
-        state.brtStopId != null && geometry.points.containsKey(state.brtStopId) -> geometry.points[state.brtStopId]
+        !cityOn && state.brtStopId != null && geometry.points.containsKey(state.brtStopId) -> geometry.points[state.brtStopId]
         fix != null && fixFresh -> geometry.project(fix.lat, fix.lon)
         else -> null
     }
@@ -201,6 +201,7 @@ internal fun LiveMap(
             onTrainsLocked = { trainsLocked = true },
             passedStations = passed,
             gpsPoint = gpsPoint,
+            cameraFix = if (state.trackingOn) fix else phoneFix,
             baseMap = baseMap,
             geographicStyle = cityOn,
             onToggleStyle = { layers = layers.toggleCity() },
@@ -269,22 +270,20 @@ internal fun LiveMap(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(top = 8.dp)
                     ) {
-                        if (!network.isBrtStation(station.id)) {
-                            Button(
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MetroYellow,
-                                    contentColor = BoardInk
-                                ),
-                                shape = MaterialTheme.shapes.medium,
-                                onClick = {
-                                    onSetDestination(
-                                        station.id,
-                                        phoneFix.takeIf { !state.trackingOn && phoneFresh }); selected =
-                                    null
-                                },
-                            ) {
-                                Text(stringResource(R.string.map_set_destination))
-                            }
+                        Button(
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MetroYellow,
+                                contentColor = BoardInk
+                            ),
+                            shape = MaterialTheme.shapes.medium,
+                            onClick = {
+                                onSetDestination(
+                                    station.id,
+                                    phoneFix.takeIf { !state.trackingOn && phoneFresh }); selected =
+                                null
+                            },
+                        ) {
+                            Text(stringResource(R.string.map_set_destination))
                         }
                         OutlinedButton(onClick = {
                             selected = null

@@ -225,10 +225,12 @@ internal fun rememberBaseImage(
 ): State<BaseMap.RenderedBase?> {
     val density = LocalDensity.current
     val night = LocalBoard.current.dark
-    val image = remember { mutableStateOf<Pair<BaseMap, BaseMap.RenderedBase>?>(null) }
+    val sizeNow = size()
+    val image = remember(baseMap, sizeNow, density, night, geographic) {
+        mutableStateOf<Pair<BaseMap, BaseMap.RenderedBase>?>(null)
+    }
     val pictures = remember { StreetPictures() }
     val lastBase = remember { arrayOfNulls<BaseMap>(1) }
-    val sizeNow = size()
     DisposableEffect(pictures) {
         onDispose {
             pictures.releaseAll()
@@ -259,14 +261,14 @@ internal fun rememberBaseImage(
             .debounce(80)
             .collectLatest { (sc, o) ->
                 if (sc <= 0f) return@collectLatest
-                val cached = pictures.shown
+                val cached = image.value?.second
                 if (cached != null && sc == cached.scale && coversPan(
                         cached.origin,
                         o,
                         cached.margin
                     )
                 ) return@collectLatest
-                val fresh = base.render(sc, o, sizeNow, widths, inks)
+                val fresh = base.render(sc, o, sizeNow, widths, inks, pictures.shown)
                 try {
                     pictures.show(fresh)
                     image.value = base to fresh
@@ -277,7 +279,7 @@ internal fun rememberBaseImage(
             }
     }
     // A newly selected city's layer can be cached before its first picture is rendered.
-    return remember(baseMap) {
+    return remember(image) {
         derivedStateOf { image.value?.takeIf { it.first === baseMap }?.second }
     }
 }

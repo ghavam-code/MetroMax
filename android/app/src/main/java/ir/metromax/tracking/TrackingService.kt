@@ -24,6 +24,8 @@ import ir.metromax.engine.EngineEvent
 import ir.metromax.engine.Estimate
 import ir.metromax.engine.TrackingEngine
 import ir.metromax.engine.Trip
+import ir.metromax.engine.boardingRoute
+import ir.metromax.planner.initialWalk
 import ir.metromax.model.GpsFix
 import ir.metromax.model.Station
 import ir.metromax.model.MetroNetwork
@@ -451,6 +453,13 @@ class TrackingService : LifecycleService(), RideHost {
                 val bus = ref.brt?.takeIf { it.stationById.containsKey(trip.destinationId) }
                 startTracker(trip, eng, bus)
             }
+            val guide = (application as MetroApp).container.session.tripSession.guidedWay.value
+            val progress = currentEstimate()?.trip
+            val origin = trip.originId
+            if (origin != null && progress?.plan?.firstOrNull()?.stationId == origin) {
+                val terminal = progress.boardingRoute(ref.network)?.stopIds?.lastOrNull()
+                arrivals.startGuide(ref.network, origin, terminal, settings, guide?.initialWalk(origin))
+            }
         }
         publishTripTracker()
     }
@@ -484,7 +493,10 @@ class TrackingService : LifecycleService(), RideHost {
                 bus,
                 brt.gps?.positions().orEmpty(),
                 plannedStops = plannedStops
-            ).also { it.startTrip(trip, transferFrom) }
+            ).also {
+                val guide = (application as MetroApp).container.session.tripSession.guidedWay.value
+                it.startTrip(trip, transferFrom, transferFrom == null && guide?.initialWalk(trip.originId) != null)
+            }
         } else {
             brtRide = null
             events.handle(eng.startTrip(trip))

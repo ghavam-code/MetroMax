@@ -8,6 +8,9 @@ import ir.metromax.engine.TransferGuide
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
 import ir.metromax.notify.ArrivalAlerts
+import ir.metromax.engine.boardingRoute
+import ir.metromax.engine.TripTracker
+import ir.metromax.engine.Trip
 import ir.metromax.notify.Notifications
 import ir.metromax.notify.RideNotices
 import ir.metromax.notify.DestinationAlarm
@@ -227,7 +230,9 @@ class RideEvents(
                 )
             )
         } else if (transfer == null && !covered) {
-            arrivals.onArrived(network, event.stationId, host.settings, false, line, null)
+            val route = event.trip?.boardingRoute(network)?.takeIf { event.trip.plan.firstOrNull()?.stationId == event.stationId }
+            arrivals.onArrived(network, event.stationId, host.settings, false, line,
+                towards = route?.stopIds?.lastOrNull())
         }
     }
 
@@ -238,6 +243,11 @@ class RideEvents(
         next: ir.metromax.engine.TripLeg,
         destinationId: Int
     ) {
+        val tracker = TripTracker(network, next.stationIds)
+        tracker.start(Trip(next.toId, originId = next.fromId), next.fromId)
+        val route = tracker.progress()?.boardingRoute(network)
+        val terminal = route?.stopIds?.lastOrNull()
+        val direction = terminal?.let { network.stationById[it]?.shown() }
         val here = network.stationById[stationId]?.shown().orEmpty()
         val there = network.stationById[next.fromId]?.shown().orEmpty()
         val message =
@@ -249,8 +259,9 @@ class RideEvents(
                 next.stationIds.drop(1).toSet(),
                 host.settings.alarmQuiz,
                 strings.getString(R.string.leg_end_title, here),
-                strings.getString(message, there)
-            )
+                strings.getString(message, there) + if (direction == null) "" else
+                    " " + strings.getString(R.string.jv_towards, direction)
+            ).copy(walkTo = next.fromId.takeIf { it != stationId }, nextTerminal = terminal)
         )
     }
 

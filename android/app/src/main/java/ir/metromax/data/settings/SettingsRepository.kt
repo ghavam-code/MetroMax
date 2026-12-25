@@ -259,13 +259,20 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun city(): City = City.of(context.dataStore.data.first()[Keys.city])
 
-    /** Another city: its stations are other ids, so the pinned stations go with the old one. */
-    suspend fun setCity(city: City) = update { s ->
-        if (s.city == city.id) s else s.copy(
-            city = city.id,
-            pinnedOrigins = emptyList(),
-            pinnedDestinations = emptyList()
-        )
+    /** Archive both ordered lists and restore the target city in the same DataStore transaction.
+     * The unscoped keys remain the active city mirror, including legacy installs before the first switch. */
+    suspend fun setCity(city: City) = languageLock.withLock {
+        context.dataStore.edit { p ->
+            val old = City.of(p[Keys.city]).id
+            if (old != city.id) {
+                for (key in listOf(Keys.pinsOrigin, Keys.pinsDestination)) {
+                    p[stringPreferencesKey("${key.name}.$old")] = p[key].orEmpty()
+                    p[key] = p[stringPreferencesKey("${key.name}.${city.id}")].orEmpty()
+                }
+                p[Keys.city] = city.id
+            }
+        }
+        Unit
     }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {

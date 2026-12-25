@@ -99,6 +99,7 @@ fun MetroMap(
     /** Where the GPS says the user is (the world), pulsing apart from "you are here": the position itself on
      *  the city map, the BRT stop it is at on the schematic one. */
     gpsPoint: Offset? = null,
+    cameraFix: ir.metromax.model.GpsFix? = null,
     /** The roads under the metro (geographic map only). */
     baseMap: BaseMap? = null,
     /** True = the city map, false = the schematic one; null: no choice offered. */
@@ -161,9 +162,21 @@ fun MetroMap(
     val markerPoint = geometry.markerPosition(estimate, now, riding, runMillis)
     val markerTarget = markerPoint?.position
     val hasMarker = markerTarget != null
-    // What the view follows: the metro marker, else (outside the metro) the GPS position.
-    val followTarget = markerTarget ?: gpsPoint
-    val hasFollow = followTarget != null
+    // The yellow marker keeps its own animation even when the camera follows the orange dot.
+    val followTarget = markerTarget?.takeIf { it.x.isFinite() && it.y.isFinite() }
+    val orange = gpsPoint?.takeIf { it.x.isFinite() && it.y.isFinite() }
+    var fresh by remember(cameraFix, view.follow, onScreen) {
+        mutableStateOf(FollowFix.remaining(cameraFix, android.os.SystemClock.elapsedRealtimeNanos()) > 0)
+    }
+    LaunchedEffect(cameraFix, view.follow, onScreen, orange != null) {
+        if (view.follow && onScreen && orange != null) {
+            val left = FollowFix.remaining(cameraFix, android.os.SystemClock.elapsedRealtimeNanos())
+            if (left > 0) delay(left)
+            fresh = false
+        }
+    }
+    val orangeTarget = orange?.takeIf { fresh }
+    val hasFollow = orangeTarget != null || followTarget != null
     // Glide between positions, but jump straight to the first fix and across long gaps (the GPS
     // to the metro marker when entering a station): no sweep across the city.
     val markerAnim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
@@ -230,9 +243,15 @@ fun MetroMap(
     // In follow mode the marker is kept in the centre; otherwise the user's pan applies.
     // A function, called while drawing and in gestures, so it reads the latest values.
     val markerVisible by rememberUpdatedState(hasFollow)
+    val cameraGps by rememberUpdatedState(orangeTarget)
+    var lastTarget by remember(view, cityKey) { mutableStateOf<Offset?>(null) }
+    LaunchedEffect(orangeTarget, followTarget, view.follow) {
+        if (view.follow) (orangeTarget ?: followTarget)?.let { lastTarget = it }
+    }
     val offsetNow: () -> Offset = {
-        if (view.follow && markerVisible && view.scale > 0f) followOffset(
-            markerAnim.value,
+        val retained = lastTarget
+        if (view.follow && (markerVisible || retained != null) && view.scale > 0f) followOffset(
+            cameraGps ?: (if (markerVisible) markerAnim.value else retained!!),
             view.scale,
             view.size
         ) else view.offset
@@ -292,7 +311,7 @@ fun MetroMap(
     // Names measured once and placed off the main thread; the roads drawn into a picture once the view settles.
     val emphasiseMetro = brtShown == true && view.showNames
     val labels = rememberMapLabels(network, geometry, emphasiseMetro)
-    val nameCache = remember(labels) { NameDrawCache() }
+    val nameCache = remember(labels, geometry, view.size, density, colors) { NameDrawCache() }
     val baseImage by rememberBaseImage(
         baseMap,
         geographic,
@@ -431,7 +450,7 @@ fun MetroMap(
                 else recordedClip.takeIf { it.width > 0f && it.height > 0f }
                     ?: Rect(0f, 0f, size.width, size.height)
                 val avoid = if (namesAboveTrains) emptyList() else labelAvoid(
-                    clip, recordedZoom, recordedScale, o0, controlBounds, haloScreen, gpsPoint, markerAnim.value.takeIf { hasMarker }, null
+                    clip, recordedZoom, recordedScale, o0, controlBounds, haloScreen, gpsPoint, followTarget, null
                 )
                 drawMap(
                     MapFrame(
@@ -505,7 +524,7 @@ fun MetroMap(
                             PathEffect.dashPathEffect(floatArrayOf(lineWidth * 2.2f, lineWidth * 1.4f))
                         val avoid = labelAvoid(
                             clip, recordedZoom, recordedScale, offset, controlBounds, haloScreen,
-                            gpsPoint, markerAnim.value.takeIf { hasMarker },
+                            gpsPoint, followTarget,
                             null,
                         )
                         drawPlacedNames(

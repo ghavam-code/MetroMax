@@ -207,9 +207,12 @@ internal fun MapStationSearch(
                             style = MaterialTheme.typography.bodyMedium
                         )
                     } else key(results) {
+                        val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
                         LazyColumn(Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 360.dp),
+                            .heightIn(max = 360.dp)
+                            .searchThumb(scroll, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f)),
+                            state = scroll,
                             contentPadding = PaddingValues(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {

@@ -41,7 +41,8 @@ suspend fun currentFix(context: Context): GpsFix? {
                                 it.latitude,
                                 it.longitude,
                                 if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE,
-                                if (it.hasSpeed()) it.speed else null
+                                if (it.hasSpeed()) it.speed else null,
+                                elapsedNanos = it.elapsedRealtimeNanos
                             )
                         })
                     }

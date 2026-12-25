@@ -187,7 +187,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                     StationBoard(state, network, infoOpen, { infoOpen = it }, onOpenTrip)
                     // No questions while tracking: the station is shown here and notified, never asked.
                     state.estimate.trip?.let { trip ->
-                        if (infoOpen) ir.metromax.ui.trip.BoardingHint(network, trip)?.let { route ->
+                        if (infoOpen) ir.metromax.ui.trip.BoardingHint(network, trip, guided, state.estimate.stationId)?.let { route ->
                             val originId = trip.plan.first().stationId
                             val now by ir.metromax.ui.components.rememberNow(15_000)
                             val days = ir.metromax.schedule.ServiceDays.at(now)

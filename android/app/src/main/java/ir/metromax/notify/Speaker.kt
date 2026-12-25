@@ -13,16 +13,29 @@ class Speaker(private val context: Context) {
     private var player: MediaPlayer? = null
     private val volume = AppVolume(context)
 
-    enum class Phrase(val file: String) { DESTINATION("p_dest"), TRANSFER("p_transfer"), NEXT("p_next") }
+    enum class Phrase(val file: String) { DESTINATION("p_dest"), TRANSFER("p_transfer"), NEXT("p_next"), WALK("p_walk") }
 
     /** @param alarmStream play on the alarm volume (comes through a silent ringer) instead of the media volume. */
     fun say(
         stationId: Int,
         phrase: Phrase? = null,
         alarmStream: Boolean = true,
-        volumePercent: Int = 100
+        volumePercent: Int = 100,
+        towards: Int? = null,
+        walkTo: Int? = null,
     ) {
-        val clips = listOfNotNull(phrase?.file, "s$stationId").filter { exists(it) }
+        val clips = buildList {
+            phrase?.file?.takeIf(::exists)?.let { add(it) }
+            if (exists("s$stationId")) add("s$stationId")
+            if (walkTo != null && exists("s$walkTo") && exists("p_walk")) {
+                add("p_walk")
+                add("s$walkTo")
+            }
+            if (towards != null && exists("s$towards") && exists("p_towards")) {
+                add("p_towards")
+                add("s$towards")
+            }
+        }
         if (clips.isEmpty()) return
         stop()
         // The voice plays on the alarm stream at the app's own loudness, not the phone's media or ringer level.

@@ -29,6 +29,7 @@ class ArrivalAlerts(
         ask: Boolean = false, lineId: String? = null,
         /** Replaces the "next station" line, e.g. the transfer instruction at an interchange. */
         instruction: String? = null,
+        towards: Int? = null,
     ) {
         val station = network.stationById[stationId] ?: return
         val lines = network.linesOf(stationId)
@@ -47,7 +48,8 @@ class ArrivalAlerts(
         } else context.getString(R.string.arrival_title, bidiIsolate(station.shown()))
             .let { if (bus) context.getString(R.string.arrival_title_brt, it) else it }
         // Only the station reached is shown; the next station is not (a transfer instruction still is, when there is one).
-        val text = instruction.orEmpty()
+        val text = instruction ?: towards?.let { network.stationById[it] }
+            ?.let { context.getString(R.string.jv_towards, it.shown()) }.orEmpty()
 
         if ((settings.arrivalHeadsUp || ask) && canNotify()) {
             Notifications.post(
@@ -81,7 +83,7 @@ class ArrivalAlerts(
         // Vibration, sound and speech follow the user's "stations" switches, whatever the notification does.
         if (settings.arrivalVibrate) Haptics.vibrate(context, Haptics.SHORT)
         if (settings.arrivalSound) chime(settings.arrivalSoundUri, settings.arrivalVolume)
-        if (settings.arrivalSpeak) speaker.say(stationId, volumePercent = settings.arrivalVolume)
+        if (settings.arrivalSpeak) speaker.say(stationId, volumePercent = settings.arrivalVolume, towards = towards)
 
         // The banner over other apps follows the "notification" switch too (owner, Nov 2026: with notifications and
         // vibration off, nothing may appear at each station). The station's name is the big line.
@@ -98,29 +100,25 @@ class ArrivalAlerts(
 
     /**
      * A ground-level station about 400 m ahead. Where the passenger gets off ([getOff]: the destination or a line
-     * change) it says to get ready, with the alarm's sound and volume; anywhere else it is a plain station notice
-     * following the "stations" switches, like the underground ones.
+     * change) it says to get ready. Intermediate stops keep only their actual arrival notice.
      */
     fun onNear(network: MetroNetwork, stationId: Int, settings: AppSettings, getOff: Boolean) {
+        if (!getOff) return
         val station = network.stationById[stationId] ?: return
         val title = context.getString(R.string.near_title, bidiIsolate(station.shown()))
-        if (getOff) {
-            notice(
-                network,
-                stationId,
-                title,
-                context.getString(R.string.near_text),
-                settings,
-                Notifications.ID_NEAR,
-                important = true,
-                sound = settings.alarmSound,
-                volumePercent = settings.alarmVolume,
-                vibrate = settings.alarmVibrate,
-                soundUri = settings.alarmSoundUri
-            )
-        } else {
-            notice(network, stationId, title, "", settings, Notifications.ID_NEAR)
-        }
+        notice(
+            network,
+            stationId,
+            title,
+            context.getString(R.string.near_text),
+            settings,
+            Notifications.ID_NEAR,
+            important = true,
+            sound = settings.alarmSound,
+            volumePercent = settings.alarmVolume,
+            vibrate = settings.alarmVibrate,
+            soundUri = settings.alarmSoundUri
+        )
     }
 
     /**
@@ -160,6 +158,24 @@ class ArrivalAlerts(
             settings,
             Notifications.ID_REMINDER
         )
+
+    /** Boarding guidance is a single instruction, never an arrival at the selected origin. */
+    fun startGuide(
+        network: MetroNetwork, stationId: Int, terminal: Int?, settings: AppSettings,
+        walk: ir.metromax.planner.Leg.Walk?,
+    ) {
+        val name = network.stationById[stationId]?.shown() ?: return
+        val title = if (walk != null) {
+            val key = if (network.isBrtStation(stationId)) R.string.ride_walk_bus else R.string.ride_walk_rail
+            context.getString(key, name, walk.meters, (walk.seconds + 59) / 60)
+        } else name
+        val text = if (walk != null) "" else terminal?.let { network.stationById[it] }
+            ?.let { context.getString(R.string.jv_towards, it.shown()) } ?: return
+        notice(network, stationId, title, text, settings, Notifications.ID_REMINDER,
+            vibrate = false, sound = false)
+        if (settings.arrivalSpeak) speaker.say(stationId, if (walk != null) Speaker.Phrase.WALK else null,
+            volumePercent = settings.arrivalVolume, towards = terminal.takeIf { walk == null })
+    }
 
     /** A corrected route keeps the destination alarm separate from this informational notice. */
     fun onCorrection(network: MetroNetwork, stationId: Int, settings: AppSettings) {

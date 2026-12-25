@@ -88,7 +88,8 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
         origin: Offset,
         size: Size,
         widthsPx: List<Float>,
-        colors: List<Int>
+        colors: List<Int>,
+        visible: RenderedBase? = null,
     ): RenderedBase =
         withContext(Dispatchers.Default) {
             val margin = size.width * MARGIN
@@ -96,6 +97,8 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
             val width = ((size.width + 2 * margin) * q).toInt().coerceAtLeast(1)
             val height = ((size.height + 2 * margin) * q).toInt().coerceAtLeast(1)
             synchronized(poolLock) {
+                // A cancelled render can advance the pool cursor without publishing its result.
+                if (visible != null) drawIntoA = visible.image !== imgA
                 val bitmap = obtainBuffer(width, height)
                 val image = if (bitmap === bufA) imgA else imgB
                 bitmap.eraseColor(android.graphics.Color.TRANSPARENT)
@@ -136,8 +139,7 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
     }
 
     private fun releasePicturesLocked() {
-        bufA?.takeIf { !it.isRecycled }?.recycle()
-        bufB?.takeIf { !it.isRecycled }?.recycle()
+        // A display list may still own the old pixels after a resize. Let Android retire them.
         bufA = null
         bufB = null
         imgA = null

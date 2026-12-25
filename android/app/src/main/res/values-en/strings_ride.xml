@@ -366,4 +366,6 @@
     <string name="warn_platform">At %1$s, before boarding, make sure the next station is %2$s.</string>
     <string name="trip_search_signal">We are finding your current station. You can also choose the origin yourself.</string>
     <string name="ride_board_from">At %1$s board %2$s towards %3$s. Next station is %4$s.</string>
+    <string name="ride_walk_bus">Walk to the %1$s BRT stop. %2$d m, about %3$d min</string>
+    <string name="ride_walk_rail">Walk to %1$s metro station. %2$d m, about %3$d min</string>
 </resources>

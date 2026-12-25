@@ -91,7 +91,8 @@ class DestinationAlarm(
             AlarmKind.WRONG_WAY -> null
         }
         sayAgain = if (settings.alarmSpeak && speaker != null) Runnable {
-            speaker.say(spec.stationId, phrase, volumePercent = settings.alarmVolume)
+            speaker.say(spec.stationId, phrase, volumePercent = settings.alarmVolume,
+                towards = spec.change?.towardsStationId ?: spec.nextTerminal, walkTo = spec.walkTo)
             handler.postDelayed(sayAgain!!, SAY_EVERY_MS)
         } else null
         sayAgain?.let { handler.post(it) }
