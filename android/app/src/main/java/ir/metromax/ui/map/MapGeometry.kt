@@ -140,21 +140,24 @@ class MapGeometry(
     }
 
     /** Fits the initial view to the open tracks rather than distant, unopened stations. */
-    fun openTrackBounds(): Rect? {
-        val track = segments.filterNot { it.closed }.flatMap { segment ->
-            listOfNotNull(points[segment.from], points[segment.to]) + segment.via
-        }
+    fun openTrackBounds(): Rect? = initialBounds
+
+    private val initialBounds by lazy { computeOpenBounds() }
+
+    /** Reuse the track bounds; a camera reset should not flatten thousands of bend points. */
+    private fun computeOpenBounds(): Rect? {
+        val track = tracks.filterNot { it.segment.closed }
         if (track.isEmpty()) return null
         val stations = segments.asSequence().filterNot { it.closed }
             .flatMap { sequenceOf(it.from, it.to) }.distinct().mapNotNull { points[it]?.x }.sorted()
             .toList()
         val middle = (stations[(stations.size - 1) / 2] + stations[stations.size / 2]) / 2
-        val halfWidth = maxOf(middle - track.minOf { it.x }, track.maxOf { it.x } - middle)
+        val halfWidth = maxOf(middle - track.minOf { it.bounds.left }, track.maxOf { it.bounds.right } - middle)
         return Rect(
             middle - halfWidth,
-            track.minOf { it.y },
+            track.minOf { it.bounds.top },
             middle + halfWidth,
-            track.maxOf { it.y })
+            track.maxOf { it.bounds.bottom })
     }
 
     /**

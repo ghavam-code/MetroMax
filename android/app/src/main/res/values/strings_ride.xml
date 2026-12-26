@@ -350,4 +350,5 @@
     <string name="ride_board_from">در %1$s سوار %2$s به سمت %3$s شوید. ایستگاه بعدی %4$s است.</string>
     <string name="ride_walk_bus">به سمت ایستگاه بی‌آرتی %1$s حرکت کنید. %2$d متر، حدود %3$d دقیقه پیاده‌روی</string>
     <string name="ride_walk_rail">به سمت ایستگاه مترو %1$s حرکت کنید. %2$d متر، حدود %3$d دقیقه پیاده‌روی</string>
+    <string name="map_alight_only">پایان مسیر، فقط پیاده شدن</string>
 </resources>

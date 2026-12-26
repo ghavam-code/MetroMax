@@ -38,7 +38,7 @@ ROUTE_STOP_FIELDS = ["route_id", "seq", "station_id"]
 def read_csv(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    with path.open(encoding="utf-8", newline="") as f:
+    with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
@@ -240,8 +240,11 @@ def _with_overlay(tracks: list[dict], overlay_csv) -> list[dict]:
     return [r for r in tracks if (r["line_id"], r["station_a"], r["station_b"]) not in hops] + over
 
 
-def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str, int]:
+def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED, *, brt_only: bool = False) -> dict[str, int]:
     """Replace reference tables with the CSV content (stations are upserted, never deleted)."""
+    if brt_only:
+        from .brt.directional_load import replace_bus
+        return replace_bus(conn, seed_dir / "brt")
     lines = read_csv(seed_dir / LINES_CSV)
     stations = read_csv(seed_dir / STATIONS_CSV)
     routes = read_csv(seed_dir / ROUTES_CSV)
@@ -346,4 +349,7 @@ def load_seed(conn: sqlite3.Connection, seed_dir: Path = paths.SEED) -> dict[str
         conn.executemany("INSERT OR IGNORE INTO geo_track (line_id, station_a, station_b, seq, lat, lon) VALUES (?, ?, ?, ?, ?, ?)",
                          fitted_courses(_with_overlay(read_csv(seed_dir / "geo_tracks.csv") + city_tracks, seed_dir / "geo_tracks_osm.csv"),
                                         stations, hops, skips))
+        if (brt_dir / "patterns.csv").exists():
+            from .brt.directional_load import install_tracks
+            install_tracks(conn, read_csv(brt_dir / "geo_tracks.csv"))
     return {"lines": len(lines), "stations": len(stations), "routes": len(routes), "route_stops": len(stops) + len(brt_stops)}

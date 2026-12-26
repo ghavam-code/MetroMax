@@ -49,7 +49,7 @@ def load_network():
         brt_line = any(lid.startswith("brt") for lid in stops[sid])
         if tehran and sid < 5001:
             metro.append(rec)
-        if brt_line or sid >= 5001:
+        if brt_line:
             brt.append(rec)
     return metro, brt, stations
 
@@ -70,7 +70,7 @@ def nearest_pairs(metro, brt):
             continue
         d, b = best
         rd = rounded(d)
-        if rd <= 600:
+        if d <= 600:
             rows.append(
                 {
                     "metroStationId": m["id"],
@@ -81,7 +81,7 @@ def nearest_pairs(metro, brt):
                     "brtLines": " ".join(b["lines"]),
                     "distanceM": f"{d:.1f}",
                     "roundedM": rd,
-                    "band": "450" if rd <= 450 else "600",
+                    "band": "450" if d <= 450 else "600",
                 }
             )
     rows.sort(key=lambda r: (r["band"], r["roundedM"], r["metroStationId"]))

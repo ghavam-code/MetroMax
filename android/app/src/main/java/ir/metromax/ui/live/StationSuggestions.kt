@@ -31,7 +31,7 @@ internal class StationSuggestions(
     private val metro = stations.values.filterNot { network.isBrtStation(it.id) }
     private val areaNames = areas.map { clean(it.name) to it }.sortedBy { it.first.length }
     private val names = stations.mapValues { (_, s) ->
-        (listOf(s.nameFa, s.nameEn) + network.searchAliases[s.id].orEmpty())
+        network.namesOf(s)
             .map(::clean).filter { it.isNotEmpty() }.distinct()
     }
 
@@ -76,7 +76,9 @@ internal class StationSuggestions(
         if (q.length >= MIN_FUZZY_LENGTH && hits.size < FUZZY_THRESHOLD) {
             names.filterValues { values -> values.any { oneEdit(q, it) } }.keys.forEach(::add)
         }
-        return hits.values.take(RESULT_LIMIT)
+        // The live list is lazy; a corridor lookup must include both complete directions.
+        return if (q.removePrefix("brt").toIntOrNull() in 101..110) hits.values.toList()
+        else hits.values.take(RESULT_LIMIT)
     }
 
     private companion object {

@@ -610,7 +610,7 @@ class TrackingService : LifecycleService(), RideHost {
             reference?.brt?.let { network ->
                 arrivals.onNear(
                     network, id, settings, SurfaceWatch.getsOffAt(rideUpdate.estimate, id),
-                    destination = rideUpdate.estimate.trip?.trip?.destinationId == id,
+                    destination = ir.metromax.notify.NearNotice.finalStop(onMiddleLeg, rideUpdate.estimate.trip?.trip?.destinationId, id),
                 )
             }
         }
@@ -631,7 +631,7 @@ class TrackingService : LifecycleService(), RideHost {
                     id,
                     settings,
                     getOff = SurfaceWatch.getsOffAt(update.estimate, id),
-                    destination = update.estimate.trip?.trip?.destinationId == id,
+                    destination = ir.metromax.notify.NearNotice.finalStop(onMiddleLeg, update.estimate.trip?.trip?.destinationId, id),
                 )
             }
         }

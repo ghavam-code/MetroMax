@@ -4,6 +4,10 @@ package ir.metromax.notify
 internal object NearNotice {
     enum class Kind { DESTINATION, TRANSFER }
 
+    /** A tracker destination can be a transfer when another leg follows. */
+    fun finalStop(middle: Boolean, legEnd: Int?, station: Int): Boolean =
+        !middle && legEnd == station
+
     fun kind(getOff: Boolean, destination: Boolean): Kind? = when {
         !getOff -> null
         destination -> Kind.DESTINATION

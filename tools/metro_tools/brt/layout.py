@@ -126,6 +126,8 @@ def place_from_marks(conn, seed_dir: Path = SEED_DIR) -> int:
     """BRT stations the seed has no position for, placed where users marked them with a
     precise GPS fix (mean of those fixes). Written to the seed CSV, so the position stays
     through later `load-seed` runs; the map layout follows. Returns how many were placed."""
+    if (seed_dir / "patterns.csv").exists():
+        raise ValueError("Directional BRT seed: use the workbook importer")
     rows = conn.execute(
         """SELECT m.station_id, AVG(s.gps_lat), AVG(s.gps_lon), COUNT(*)
            FROM mark m JOIN station st ON st.id = m.station_id

@@ -143,9 +143,16 @@ class TripPlanner(
     /** station -> stations within [PlannerConfig.linkM] on foot (not those the same line already connects). */
     private val walkLinks: Map<Int, List<Pair<Int, Int>>> by lazy {
         val out = HashMap<Int, MutableList<Pair<Int, Int>>>()
-        for (i in located.indices) for (j in i + 1 until located.size) {
-            val a = located[i]
-            val b = located[j]
+        val platforms = network.routes.asSequence().filter {
+            network.lineById[it.lineId]?.mode == TransitMode.BRT &&
+                (it.id.endsWith(":B") || it.id.endsWith(":R"))
+        }.flatMap { it.stationIds }.toHashSet()
+        // Only reviewed platform endpoints need to participate in the pair scan.
+        val stops = located.filter { it.id !in platforms || PlatformWalks.endpoint(it.id) }
+        for (i in stops.indices) for (j in i + 1 until stops.size) {
+            val a = stops[i]
+            val b = stops[j]
+            if ((a.id in platforms || b.id in platforms) && !PlatformWalks.approved(a.id, b.id)) continue
             val d = distanceM(a.lat!!, a.lon!!, b.lat!!, b.lon!!)
             if (d > config.linkM) continue
             val shared =

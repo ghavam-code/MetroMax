@@ -172,8 +172,31 @@ class MetroNetwork(
 
     fun routesOfLine(lineId: String): List<Route> = routes.filter { it.lineId == lineId }
 
-    private fun namesOf(station: Station): List<String> =
-        listOf(station.nameFa, station.nameEn) + searchAliases[station.id].orEmpty()
+    /** Index the service pattern, including terminal-only platforms, once per network. */
+    val busPatterns: Map<Int, List<Route>> by lazy {
+        buildMap<Int, MutableList<Route>> {
+            for (route in routes) {
+                if (lineById[route.lineId]?.mode != TransitMode.BRT) continue
+                for (id in route.stopIds) getOrPut(id) { mutableListOf() }.add(route)
+            }
+        }
+    }
+
+    /** Build the two corridor aliases once; old line refs remain searchable. */
+    private val busAliases by lazy {
+        buildMap<Int, MutableSet<String>> {
+            for (route in routes) {
+                val line = lineById[route.lineId] ?: continue
+                if (line.mode != TransitMode.BRT) continue
+                val number = line.ref.removePrefix("BRT")
+                val names = listOf(line.ref, number, line.nameFa, line.nameEn, "BRT" + line.id.removePrefix("brt-"))
+                for (id in route.stationIds) getOrPut(id) { linkedSetOf() }.addAll(names)
+            }
+        }
+    }
+
+    internal fun namesOf(station: Station): List<String> =
+        listOf(station.nameFa, station.nameEn) + searchAliases[station.id].orEmpty() + busAliases[station.id].orEmpty()
 
     fun search(query: String, language: AppLanguage = AppLanguage.Default): List<Station> {
         val q = normalize(query)

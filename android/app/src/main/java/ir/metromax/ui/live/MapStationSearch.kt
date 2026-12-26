@@ -219,6 +219,7 @@ internal fun MapStationSearch(
                             items(results, key = { it.station.id }) { hit ->
                                 SearchResult(
                                     hit,
+                                    network,
                                     hit.station.id in pins,
                                     network.isBrtStation(hit.station.id),
                                     network.linesOf(hit.station.id)
@@ -270,7 +271,7 @@ private fun RouteLabels(bus: Boolean, lines: List<Line>, modifier: Modifier) {
 
 /** Show why a suggested station matched, distinguishing guide links from geographic proximity. */
 @Composable
-private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, lines: List<Line>, onClick: () -> Unit) {
+private fun SearchResult(hit: StationHit, network: MetroNetwork, pinned: Boolean, bus: Boolean, lines: List<Line>, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val routes = remember(lines) { lines.distinctBy { it.id } }
     Surface(
@@ -292,6 +293,7 @@ private fun SearchResult(hit: StationHit, pinned: Boolean, bus: Boolean, lines: 
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface
                 )
+                if (bus) ir.metromax.ui.components.PlatformDirection(network, hit.station.id)
                 val note = when {
                     hit.area != null -> stringResource(R.string.map_search_area, hit.area)
                     hit.landmark != null -> stringResource(R.string.map_search_place, hit.landmark)

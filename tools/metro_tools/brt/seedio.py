@@ -16,6 +16,8 @@ from .common import BrtLine, COLORS, FIRST_STATION_ID, MERGE_M, NETWORK, SEED_DI
 
 def write_seed(lines: list[BrtLine], seed_dir: Path = SEED_DIR) -> dict[str, int]:
     """Writes the BRT seed; keeps existing station ids (matched by OSM node, then name + place)."""
+    if (seed_dir / "patterns.csv").exists():
+        raise ValueError("Directional BRT seed: use the workbook importer")
     existing = read_csv(seed_dir / STATIONS_CSV)
     by_osm = {o: r for r in existing for o in (int(x) for x in r["osm_ids"].split(";") if x.strip())}
     rows = {int(r["id"]): r for r in existing}

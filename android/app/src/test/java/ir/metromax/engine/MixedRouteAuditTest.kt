@@ -18,6 +18,23 @@ import org.junit.Test
 
 /** Records the actual morning plans and probes mixed-leg transitions independently of phone permissions. */
 class MixedRouteAuditTest {
+    @Test fun allPatternsPreserveDirectionAndLineSearch() {
+        val bus = requireNotNull(ReplayTest().loadReferenceForTmp().brt)
+        assertEquals(20, bus.routes.size)
+        assertEquals(438, bus.routes.sumOf { it.stopIds.size })
+        for (route in bus.routes) {
+            val ids = route.stopIds
+            val number = bus.lineById.getValue(route.lineId).ref.removePrefix("BRT")
+            assertTrue(ids.all { route in bus.busPatterns[it].orEmpty() })
+            assertTrue(route.nameFa.isNotBlank() && route.nameEn.isNotBlank())
+            val hits = bus.search(number).map { it.id }.toSet()
+            assertTrue(hits.containsAll(ids))
+            assertEquals(ids, bus.plan(ids.first(), ids.last())?.map { it.stationId })
+            assertNull(bus.plan(ids[1], ids.first()))
+        }
+        assertEquals(bus.search("101"), bus.search("۱۰۱"))
+    }
+
     @Test
     fun azadeganDepartureAndMapCountdownReferToTheSameWeekdayTrain() {
         val ref = ReplayTest().loadReferenceForTmp()
@@ -38,16 +55,19 @@ class MixedRouteAuditTest {
         val destination = place(101)
         val now = 20 * 3600 + 16 * 60
         val routes = ir.metromax.planner.RouteAlternatives(net, ref.lineTimes)
-        val street = place(5080).copy(stationId = null)
+        val street = place(101529).copy(stationId = null)
         val chosen = requireNotNull(routes.preferred(street, destination, now))
         assertEquals(132, chosen.rides.first().stations.first())
         assertEquals(101, chosen.rides.last().stations.last())
         val corrected = requireNotNull(TripPlanner(net, ref.lineTimes).plan(place(132), destination, now, boardHere = true))
         assertEquals(132, corrected.rides.first().stations.first())
         assertEquals(101, corrected.rides.last().stations.last())
-        val night = requireNotNull(routes.only(street, destination, 0, TransitMode.BRT))
-        assertTrue(night.rides.all { net.lineById[it.lineId]?.mode == TransitMode.BRT })
-        val original = Trip(night.rides.last().stations.last(), 2, 5080)
+        // The former night plan depended on unreviewed crossings. Only replay it as stale state.
+        assertNull(routes.only(street, destination, 0, TransitMode.BRT))
+        val night = ir.metromax.planner.PlannedWay(listOf(
+            ir.metromax.planner.Leg.Ride("brt-4", listOf(101529, 101), 0, 0)
+        ))
+        val original = Trip(night.rides.last().stations.last(), 2, 101529)
         val guided = ir.metromax.planner.GuidedWay(1, street, destination, night)
         val reroute = ir.metromax.tracking.AutomaticRerouting()
         for (station in listOf(132, 21, 35, 133, 135, 136, 94, 97)) {
@@ -64,7 +84,7 @@ class MixedRouteAuditTest {
     fun gpsPointAtAemmeAtharStartsWithBusBeforeMetroToAzadegan() {
         val ref = ReplayTest().loadReferenceForTmp()
         val network = ref.network
-        val busStop = network.stationById.getValue(5064)
+        val busStop = network.stationById.getValue(105407)
         val destination = network.stationById.getValue(101)
         val planner = TripPlanner(network, ref.lineTimes)
         val target = Place(destination.nameFa, destination.lat!!, destination.lon!!, destination.id)
@@ -80,20 +100,20 @@ class MixedRouteAuditTest {
         val parent = Trip(destination.id, legs = legs)
         val journey = WayLegs(parent)
         assertNull(journey.legTrip().originId)
-        assertEquals(listOf(5064, 5063, 5062), legs.first().stationIds.take(3))
+        assertEquals(listOf(105407, 105417, 105429), legs.first().stationIds.take(3))
         assertEquals(TransitMode.METRO, legs.last().mode)
         assertEquals(destination.id, legs.last().stationIds.last())
         val guide = GuidedWay(1, from, target, plan)
-        assertEquals(5064, guide.boardingStop())
-        assertTrue(guide.initialWalk(5064) != null)
-        assertEquals(5064, journey.legTrip().originId ?: legs.first().fromId)
+        assertEquals(105407, guide.boardingStop())
+        assertTrue(guide.initialWalk(105407) != null)
+        assertEquals(105407, journey.legTrip().originId ?: legs.first().fromId)
         val bus = requireNotNull(ref.brt)
         val positions = bus.stations.filter { it.lat != null && it.lon != null }
             .associate { it.id to (it.lat!! to it.lon!!) }
         val tracker = BrtTracker(bus, positions, plannedStops = legs.first().stationIds)
         tracker.startTrip(journey.legTrip(), walking = true)
         assertNull(tracker.currentEstimate().stationId)
-        assertEquals(5064, tracker.currentEstimate().trip?.plan?.firstOrNull()?.stationId)
+        assertEquals(105407, tracker.currentEstimate().trip?.plan?.firstOrNull()?.stationId)
         fun observe(id: Int, at: Long, offsetLat: Double = 0.0, accuracy: Float = 12f): EngineUpdate {
             val (lat, lon) = positions.getValue(id)
             return tracker.onFix(GpsFix(at, lat + offsetLat, lon, accuracy), at)
@@ -102,30 +122,30 @@ class MixedRouteAuditTest {
             distanceM(positions.getValue(id).first + offsetLat, positions.getValue(id).second,
                 positions.getValue(id).first, positions.getValue(id).second)
 
-        assertTrue(metres(5064, 0.0027) > 290)
-        assertTrue(observe(5064, 4_000, 0.0027).events.isEmpty())
+        assertTrue(metres(105407, 0.0027) > 290)
+        assertTrue(observe(105407, 4_000, 0.0027).events.isEmpty())
         assertNull(tracker.currentEstimate().stationId)
-        assertTrue(metres(5064, 0.0016) in 170.0..190.0)
-        assertTrue(observe(5064, 7_000, 0.0016, 65f).events.isEmpty())
-        assertTrue(observe(5064, 10_000, 0.0016).events.isEmpty())
+        assertTrue(metres(105407, 0.0016) in 170.0..190.0)
+        assertTrue(observe(105407, 7_000, 0.0016, 65f).events.isEmpty())
+        assertTrue(observe(105407, 10_000, 0.0016).events.isEmpty())
         assertNull(tracker.currentEstimate().stationId)
         for ((i, offset) in listOf(0.0012, 0.0008, 0.0006).withIndex()) {
-            assertTrue(metres(5064, offset) > 60)
-            val step = observe(5064, 13_000L + i * 3_000, offset)
+            assertTrue(metres(105407, offset) > 60)
+            val step = observe(105407, 13_000L + i * 3_000, offset)
             assertTrue(step.events.none { it is EngineEvent.Arrived })
             assertNull(step.estimate.stationId)
         }
-        val first = observe(5064, 25_000)
-        assertEquals(1, first.events.filterIsInstance<EngineEvent.Arrived>().count { it.stationId == 5064 })
-        assertEquals(5064, first.estimate.stationId)
-        assertFalse(observe(5064, 28_000).events.any { it is EngineEvent.Arrived })
-        for ((id, time) in listOf(5063 to 90_000L, 5062 to 150_000L)) {
+        val first = observe(105407, 25_000)
+        assertEquals(1, first.events.filterIsInstance<EngineEvent.Arrived>().count { it.stationId == 105407 })
+        assertEquals(105407, first.estimate.stationId)
+        assertFalse(observe(105407, 28_000).events.any { it is EngineEvent.Arrived })
+        for ((id, time) in listOf(105417 to 90_000L, 105429 to 150_000L)) {
             assertTrue(observe(id, time - 3_000, accuracy = 65f).events.isEmpty())
             val reached = observe(id, time)
             assertEquals(1, reached.events.filterIsInstance<EngineEvent.Arrived>().count { it.stationId == id })
             assertFalse(observe(id, time + 3_000).events.any { it is EngineEvent.Arrived })
         }
-        assertTrue(journey.ended(5062))
+        assertTrue(journey.ended(105429))
         assertEquals(TransitMode.METRO, journey.current.mode)
         assertEquals(legs.last().fromId, journey.legTrip().originId)
     }
@@ -134,7 +154,7 @@ class MixedRouteAuditTest {
     fun geographicWalkMissedBoardingStillReachesTheNextStop() {
         val ref = ReplayTest().loadReferenceForTmp()
         val network = ref.network
-        val busStop = network.stationById.getValue(5064)
+        val busStop = network.stationById.getValue(105407)
         val destination = network.stationById.getValue(101)
         val from = Place("", busStop.lat!! + 0.0027, busStop.lon!!)
         val target = Place(destination.nameFa, destination.lat!!, destination.lon!!, destination.id)
@@ -165,7 +185,7 @@ class MixedRouteAuditTest {
         val bus = requireNotNull(ref.brt)
         val positions = bus.stations.filter { it.lat != null && it.lon != null }
             .associate { it.id to (it.lat!! to it.lon!!) }
-        val stops = listOf(5062, 5063, 5064)
+        val stops = listOf(105427, 105415, 105409)
         val tracker = BrtTracker(bus, positions, plannedStops = stops)
         tracker.startTrip(Trip(stops.last(), originId = stops.first()), basij)
         assertEquals(basij.id, tracker.currentEstimate().stationId)
@@ -185,24 +205,24 @@ class MixedRouteAuditTest {
     fun repeatedOldFixesOrNearbyMetroCannotAdvanceTheBusLeg() {
         val route = WayLegs(
             Trip(
-                5064, legs = listOf(
+                105409, legs = listOf(
                     TripLeg(TransitMode.METRO, listOf(101, 142)),
-                    TripLeg(TransitMode.BRT, listOf(5062, 5063, 5064))
+                    TripLeg(TransitMode.BRT, listOf(105427, 105415, 105409))
                 )
             )
         )
-        for (now in 30_000L..45_000L step 3000) assertFalse(route.busReached(5062, 30_000, now, 0))
-        for (now in 50_000L..65_000L step 3000) assertFalse(route.busReached(5062, now, now, now))
+        for (now in 30_000L..45_000L step 3000) assertFalse(route.busReached(105427, 30_000, now, 0))
+        for (now in 50_000L..65_000L step 3000) assertFalse(route.busReached(105427, now, now, now))
         for (now in 90_000L..96_000L step 3000) assertFalse(
             route.busReached(
-                5062,
+                105427,
                 now,
                 now,
                 65_000
             )
         )
-        assertTrue(route.busReached(5062, 99_000, 99_000, 65_000))
-        assertEquals(5064, route.legTrip(5062).destinationId)
+        assertTrue(route.busReached(105427, 99_000, 99_000, 65_000))
+        assertEquals(105409, route.legTrip(105427).destinationId)
     }
 
     @Test
@@ -211,7 +231,7 @@ class MixedRouteAuditTest {
         val net = ref.network
         fun place(id: Int) =
             net.stationById.getValue(id).let { Place(it.nameFa, it.lat!!, it.lon!!, id) }
-        for ((from, to) in listOf(101 to 5064, 5062 to 99)) {
+        for ((from, to) in listOf(101 to 105409, 105427 to 99)) {
             val plan = TripPlanner(net, ref.lineTimes).plan(place(from), place(to), 9 * 3600)!!
             val legs = plan.tripLegs { net.lineById[it]?.mode }
             println("AUDIT $from->$to rides=" + plan.rides.map { it.stations } + " legs=" + legs)

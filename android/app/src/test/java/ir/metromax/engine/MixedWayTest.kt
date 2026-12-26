@@ -20,18 +20,18 @@ import java.io.File
 class MixedWayTest {
     private val repo = File(System.getProperty("metromax.repo") ?: "../..")
 
-    private val bus = TripLeg(TransitMode.BRT, listOf(5063, 5062))
+    private val bus = TripLeg(TransitMode.BRT, listOf(105417, 105429))
     private val metro = TripLeg(TransitMode.METRO, listOf(142, 141, 140))
 
     @Test
     fun each_leg_is_a_trip_of_its_own_and_only_the_last_warns() {
         val way =
-            WayLegs(Trip(140, alarmStopsBefore = 2, originId = 5063, legs = listOf(bus, metro)))
-        assertEquals(Trip(5062, 0, 5063), way.legTrip())
+            WayLegs(Trip(140, alarmStopsBefore = 2, originId = 105417, legs = listOf(bus, metro)))
+        assertEquals(Trip(105429, 0, 105417), way.legTrip())
         assertFalse(way.isLast)
         // Not the leg's end: nothing changes.
-        assertFalse(way.ended(5063))
-        assertTrue(way.ended(5062))
+        assertFalse(way.ended(105417))
+        assertTrue(way.ended(105429))
         assertEquals(Trip(140, 2, 142), way.legTrip())
         assertTrue(way.isLast)
         // The real destination is not a change.
@@ -58,7 +58,7 @@ class MixedWayTest {
         val way = PlannedWay(
             listOf(
                 Leg.Walk("a", "b", 100, 80),
-                Leg.Ride("brt-7", listOf(5063, 5062), 60, 120),
+                Leg.Ride("brt-7", listOf(105417, 105429), 60, 120),
                 Leg.Walk("b", "c", 300, 240),
                 Leg.Ride("tehran-7", listOf(142, 141, 35), 120, 400),
                 Leg.Ride("tehran-2", listOf(35, 36), 120, 100),
@@ -76,10 +76,10 @@ class MixedWayTest {
         val ref = reference()
         val brt = ref.brt!!
         val tracker = BrtTracker(brt, positions(ref))
-        tracker.startTrip(Trip(5062, 0, 5063))
-        val events = tracker.confirmStation(5062, 1_000L).events
-        assertTrue(events.any { it is EngineEvent.Arrived && it.stationId == 5062 && it.byUser })
-        assertTrue(events.any { it is EngineEvent.DestinationReached && it.destinationId == 5062 })
+        tracker.startTrip(Trip(105429, 0, 105417))
+        val events = tracker.confirmStation(105429, 1_000L).events
+        assertTrue(events.any { it is EngineEvent.Arrived && it.stationId == 105429 && it.byUser })
+        assertTrue(events.any { it is EngineEvent.DestinationReached && it.destinationId == 105429 })
     }
 
     /** The owner's way of 5 Dec 2026: from the Aemeh Athar BRT stop to Navvab, by bus then line 7. */
@@ -87,19 +87,19 @@ class MixedWayTest {
     fun the_planner_takes_the_bus_from_a_brt_stop_to_the_metro() {
         val ref = reference()
         val net = ref.network
-        val from = net.stationById.getValue(5063)
+        val from = net.stationById.getValue(105417)
         val to = net.stationById.getValue(35)
         val way = TripPlanner(net, ref.lineTimes).plan(
-            Place(from.nameFa, from.lat!!, from.lon!!, 5063),
+            Place(from.nameFa, from.lat!!, from.lon!!, 105417),
             Place(to.nameFa, to.lat!!, to.lon!!, 35),
             9 * 3600
         )!!
         val legs = way.tripLegs { net.lineById[it]?.mode }
         println("planned legs: $legs")
         assertEquals(TransitMode.BRT, legs.first().mode)
-        assertEquals(5063, legs.first().fromId)
-        // As the owner rode it: off the bus at 5062, on line 7 at Basij.
-        assertEquals(5062, legs.first().toId)
+        assertEquals(105417, legs.first().fromId)
+        // As the owner rode it: off the bus at 105429, on line 7 at Basij.
+        assertEquals(105429, legs.first().toId)
         assertEquals(TransitMode.METRO, legs.last().mode)
         assertEquals(142, legs.last().fromId)
         assertEquals(35, legs.last().toId)
@@ -115,7 +115,7 @@ class MixedWayTest {
         assumeTrue(file.exists())
         val ref = reference()
         val tracker = BrtTracker(ref.brt!!, positions(ref))
-        tracker.startTrip(Trip(5062, 0, 5063))
+        tracker.startTrip(Trip(105429, 0, 105417))
         val session = Json { ignoreUnknownKeys = true }.decodeFromString(
             ExportDoc.serializer(),
             file.readText()
@@ -125,10 +125,10 @@ class MixedWayTest {
             session.scans.sortedBy { it.t }.filter { it.t < basijAt }.firstNotNullOfOrNull { scan ->
                 val g = scan.gps ?: return@firstNotNullOfOrNull null
                 tracker.onFix(GpsFix(scan.t, g.lat, g.lon, g.acc, g.speed), scan.t).events
-                    .filterIsInstance<EngineEvent.Arrived>().firstOrNull { it.stationId == 5062 }
+                    .filterIsInstance<EngineEvent.Arrived>().firstOrNull { it.stationId == 105429 }
                     ?.let { scan.t }
             }
-        assertTrue("5062 was not announced by GPS before Basij", announced != null)
+        assertTrue("105429 was not announced by GPS before Basij", announced != null)
     }
 
     private fun reference() = run {

@@ -374,6 +374,13 @@ class ReplayTest {
                         it.getString("name_en")
                     )
                 },
+                geoTracks = if (rows("SELECT name FROM sqlite_master WHERE name='geo_track'") { it.getString(1) }.isEmpty())
+                    emptyList() else rows("SELECT * FROM geo_track") {
+                    ir.metromax.data.reference.GeoTrackEntity(
+                        it.getString("line_id"), it.getInt("station_a"), it.getInt("station_b"),
+                        it.getInt("seq"), it.getDouble("lat"), it.getDouble("lon")
+                    )
+                },
                 routeStops = rows("SELECT * FROM route_stop") {
                     RouteStopEntity(
                         it.getString("route_id"),

@@ -87,7 +87,10 @@ class BrtTracker(
             last = it
         }, emptyList())
         // A stray fix off a mapped hop must not become the baseline for the next legitimate fix.
+        // Observe the approach before changing state so a teleported fix cannot end the walk.
+        val wasWalking = walkingTo != null
         walkingTo?.let { target ->
+            if (!movement.observe(fix, true)) return EngineUpdate(last, emptyList())
             if (!leftWalk(fix, target, quality.arrival, quality.approach)) return EngineUpdate(last, emptyList())
             walkingTo = null
             // A missed platform fix must not freeze the ride: once the bus has left, follow from the boarding stop
@@ -103,7 +106,7 @@ class BrtTracker(
         val origin = current
         val onHop = origin == null || expected == null || awaitingBus ||
             network.onCourse(origin, expected.stationId, expected.lineId, fix)
-        if (!movement.observe(fix, onHop)) return EngineUpdate(last, emptyList())
+        if (!wasWalking && !movement.observe(fix, onHop)) return EngineUpdate(last, emptyList())
         if (awaitingBus && (!quality.arrival || !reachedBus(fix))) return EngineUpdate(last, emptyList())
         transferFrom = null
         val motion =

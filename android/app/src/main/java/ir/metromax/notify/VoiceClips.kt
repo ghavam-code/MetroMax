@@ -10,14 +10,17 @@ internal object VoiceClips {
         exists: (String) -> Boolean,
     ): List<String> = buildList {
         phrase?.takeIf(exists)?.let { add(it) }
-        if (exists("s$stationId")) add("s$stationId")
-        if (walkTo != null && exists("s$walkTo") && exists("p_walk")) {
+        val station = "s${stationAudio(stationId)}"
+        if (exists(station)) add(station)
+        val walkToClip = walkTo?.let { "s${stationAudio(it)}" }
+        if (walkToClip != null && exists(walkToClip) && exists("p_walk")) {
             add("p_walk")
-            add("s$walkTo")
+            add(walkToClip)
         }
-        if (towards != null && exists("s$towards") && exists("p_towards")) {
+        val towardsClip = towards?.let { "s${stationAudio(it)}" }
+        if (towardsClip != null && exists(towardsClip) && exists("p_towards")) {
             add("p_towards")
-            add("s$towards")
+            add(towardsClip)
         }
     }
 }

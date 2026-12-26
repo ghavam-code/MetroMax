@@ -72,6 +72,8 @@ def _candidates(stations: dict[int, dict]) -> dict[str, list[tuple[float, float,
 
 
 def repair(seed_dir=brt.SEED_DIR, fetch: bool = False) -> dict:
+    if (seed_dir / "patterns.csv").exists():
+        raise ValueError("Directional BRT seed: use the workbook importer")
     stations = {int(r["id"]): r for r in read_csv(seed_dir / STATIONS_CSV)}
     line_of = {r["id"]: r["line_id"] for r in read_csv(seed_dir / "routes.csv")}
     routes: dict[str, list[int]] = defaultdict(list)

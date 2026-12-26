@@ -264,6 +264,7 @@ internal fun LiveMap(
                         }
                         LineBadges(network.linesOf(station.id), 26)
                     }
+                    ir.metromax.ui.components.PlatformDirection(network, station.id)
                     // Metro and BRT stations both open the same destination action.
                     FlowRow(
                         verticalArrangement = Arrangement.spacedBy(4.dp),

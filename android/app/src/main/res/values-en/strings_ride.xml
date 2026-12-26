@@ -371,4 +371,5 @@
     <string name="ride_board_from">At %1$s board %2$s towards %3$s. Next station is %4$s.</string>
     <string name="ride_walk_bus">Walk to the %1$s BRT stop. %2$d m, about %3$d min</string>
     <string name="ride_walk_rail">Walk to %1$s metro station. %2$d m, about %3$d min</string>
+    <string name="map_alight_only">Final stop · Alight only</string>
 </resources>

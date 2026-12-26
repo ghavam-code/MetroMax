@@ -206,6 +206,7 @@ fun StationSearchDialog(
                         }
                         Column(Modifier.weight(1f)) {
                             Text(station.shown(), style = MaterialTheme.typography.bodyLarge)
+                            PlatformDirection(network, station.id)
                             station.shownSecondary()?.let { other ->
                                 Text(
                                     other, style = MaterialTheme.typography.bodySmall,
