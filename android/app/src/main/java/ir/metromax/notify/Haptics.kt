@@ -13,13 +13,22 @@ object Haptics {
     val PRE_ALARM = longArrayOf(0, 400, 200, 400, 200, 400)
     val ALARM = longArrayOf(0, 800, 400, 800, 400)
 
-    fun vibrator(context: Context): Vibrator? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ContextCompat.getSystemService(context, VibratorManager::class.java)?.defaultVibrator
+    /**
+     * The vibrator that started the repeating alarm. Honor's cancel only stops a waveform started
+     * on that same instance; a fresh locale Context is a different instance and leaves the alarm running.
+     */
+    @Volatile
+    private var repeating: Vibrator? = null
+
+    fun vibrator(context: Context): Vibrator? {
+        val app = host(context)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            ContextCompat.getSystemService(app, VibratorManager::class.java)?.defaultVibrator
         } else {
             @Suppress("DEPRECATION")
-            ContextCompat.getSystemService(context, Vibrator::class.java)
+            ContextCompat.getSystemService(app, Vibrator::class.java)
         }
+    }
 
     /** @param repeatFrom index to loop from, or -1 to play once. */
     fun vibrate(
@@ -38,7 +47,21 @@ object Haptics {
         } else {
             vibrator.vibrate(effect)
         }
+        if (repeatFrom >= 0) repeating = vibrator
     }
 
-    fun cancel(context: Context) = vibrator(context)?.cancel()
+    /** Stops this app's alarm waveform. Safe to call more than once. */
+    fun cancel(context: Context) {
+        val held = repeating
+        repeating = null
+        runCatching { held?.cancel() }
+        runCatching { vibrator(context)?.cancel() }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                ContextCompat.getSystemService(host(context), VibratorManager::class.java)?.cancel()
+            }
+        }
+    }
+
+    private fun host(context: Context): Context = context.applicationContext ?: context
 }

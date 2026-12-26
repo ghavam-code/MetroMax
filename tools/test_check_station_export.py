@@ -23,15 +23,16 @@ class CheckStationExportTest(unittest.TestCase):
         self.assertEqual("missing_from_export", checker.classify(5239, used, set()))
         self.assertEqual("unexpected_in_export", checker.classify(5240, used, {5240}))
 
-    def test_shipped_seed_keeps_5240_out_of_the_app_db(self):
+    def test_shipped_seed_exports_every_directional_brt_stop(self):
+        # Old unused ids such as 5240 left the seed with the directional rebuild; every remaining BRT stop is on a route.
         stations = checker.seed_stations()
         used = checker.used_ids()
         exported = checker.exported_ids()
-        self.assertIn(5240, stations)
-        self.assertNotIn(5240, used)
-        self.assertIn(5239, used)
-        self.assertNotIn(5240, exported)
-        self.assertIn(5239, exported)
+        brt = {sid for sid in stations if sid >= checker.BRT_MIN_ID}
+        self.assertEqual(435, len(brt))
+        self.assertTrue(brt <= used)
+        self.assertTrue(brt <= exported)
+        self.assertFalse(any(5001 <= sid < 100000 for sid in stations))
         self.assertEqual(0, checker.main())
 
 

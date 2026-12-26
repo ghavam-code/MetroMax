@@ -15,6 +15,7 @@ import ir.metromax.data.journal.JournalDatabase
 import ir.metromax.data.journal.JournalRepository
 import ir.metromax.data.outbox.OutboxDatabase
 import ir.metromax.data.outbox.OutboxEntity
+import ir.metromax.data.reference.PlatformWalkAsset
 import ir.metromax.data.reference.ReferenceDatabase
 import ir.metromax.data.reference.ReferenceRepository
 import ir.metromax.data.reference.SearchAliasAsset
@@ -83,6 +84,11 @@ import java.time.OffsetDateTime
  */
 class AppContainer(context: Context) {
     private val app = context.applicationContext
+
+    init {
+        // Reviewed metro–BRT walks: loaded once from the bundled table, not from planner constants.
+        PlatformWalkAsset.load(app)
+    }
 
     /** A change that should reach the server as soon as there is a network. */
     fun syncSoon() = SyncWorker.soon(app)

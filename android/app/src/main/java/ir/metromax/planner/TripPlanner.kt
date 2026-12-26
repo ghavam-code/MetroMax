@@ -153,7 +153,8 @@ class TripPlanner(
             val a = stops[i]
             val b = stops[j]
             if ((a.id in platforms || b.id in platforms) && !PlatformWalks.approved(a.id, b.id)) continue
-            val d = distanceM(a.lat!!, a.lon!!, b.lat!!, b.lon!!)
+            val d = PlatformWalks.walkM(a.id, b.id)?.toDouble()
+                ?: distanceM(a.lat!!, a.lon!!, b.lat!!, b.lon!!)
             if (d > config.linkM) continue
             val shared =
                 network.linesOf(a.id).any { l -> network.linesOf(b.id).any { it.id == l.id } }

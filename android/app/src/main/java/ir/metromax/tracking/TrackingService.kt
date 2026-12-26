@@ -222,7 +222,11 @@ class TrackingService : LifecycleService(), RideHost {
             }
 
             TrackingActions.ACTION_STOP_ALARM -> {
-                answers.stopByUser(trackingRunning = loopJob != null)
+                try {
+                    answers.stopByUser(trackingRunning = loopJob != null)
+                } finally {
+                    if (::alarm.isInitialized) alarm.stop()
+                }
                 // Sent by a stale notification/AlarmActivity while not tracking: don't linger.
                 if (loopJob == null) stopSelf()
             }
@@ -869,6 +873,7 @@ class TrackingService : LifecycleService(), RideHost {
         endCheck(false)
         RunHealth.finish(this, false)
         if (loopJob != null || rideLog.sessionId != null) shutdown()
+        if (::alarm.isInitialized) alarm.stop()
         gps.release()
         speaker.release()
         super.onDestroy()

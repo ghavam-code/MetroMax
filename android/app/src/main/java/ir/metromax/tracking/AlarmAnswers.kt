@@ -25,20 +25,25 @@ class AlarmAnswers(
     fun stopByUser(trackingRunning: Boolean) {
         val tracking = trackingRunning && host.tripOn
         val here = host.currentEstimate()?.stationId
-        when (val outcome = ring.onStop(tracking, here)) {
-            is AlarmSession.Outcome.Ask -> {
-                // Published first, so the alarm screen never sees a moment with neither the alarm nor the question.
-                controller.publish { it.copy(missed = outcome.missed) }
-                alarm.stop()
-            }
+        try {
+            when (val outcome = ring.onStop(tracking, here)) {
+                is AlarmSession.Outcome.Ask -> {
+                    // Published first, so the alarm screen never sees a moment with neither the alarm nor the question.
+                    controller.publish { it.copy(missed = outcome.missed) }
+                    alarm.stop()
+                }
 
-            is AlarmSession.Outcome.Plain -> {
-                alarm.stop()
-                if (outcome.endsTrip) endTrip()
+                is AlarmSession.Outcome.Plain -> {
+                    alarm.stop()
+                    if (outcome.endsTrip) endTrip()
+                }
             }
+        } finally {
+            // A second stop, or a cleanup error, must still silence the player and clear the session.
+            alarm.stop()
+            ring.clear()
+            controller.publish { it.copy(overshoot = emptyList(), alarmKind = null) }
         }
-        ring.clear()
-        controller.publish { it.copy(overshoot = emptyList(), alarmKind = null) }
     }
 
     /** The answer to "plan the way again?". */

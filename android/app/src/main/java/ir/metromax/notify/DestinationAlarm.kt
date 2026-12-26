@@ -8,12 +8,14 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import ir.metromax.R
 import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.AppSettings
 import ir.metromax.model.MetroNetwork
+import ir.metromax.tracking.alarm.AlarmGeneration
 import ir.metromax.tracking.alarm.AlarmKind
 import ir.metromax.tracking.alarm.AlarmSpec
 import ir.metromax.tracking.contract.TrackingActions
@@ -37,6 +39,7 @@ class DestinationAlarm(
     private val handler = Handler(Looper.getMainLooper())
     private var ringtone: Ringtone? = null
     private val volume = AppVolume(context)
+    private val generation = AlarmGeneration()
 
     var isRinging: Boolean = false
         private set
@@ -90,10 +93,12 @@ class DestinationAlarm(
             AlarmKind.TRANSFER -> Speaker.Phrase.TRANSFER
             AlarmKind.WRONG_WAY -> null
         }
+        val token = generation.next()
         sayAgain = if (settings.alarmSpeak && speaker != null) Runnable {
+            if (!generation.isCurrent(token) || !isRinging) return@Runnable
             speaker.say(spec.stationId, phrase, volumePercent = settings.alarmVolume,
                 towards = spec.change?.towardsStationId ?: spec.nextTerminal, walkTo = spec.walkTo)
-            handler.postDelayed(sayAgain!!, SAY_EVERY_MS)
+            if (generation.isCurrent(token) && isRinging) handler.postDelayed(sayAgain!!, SAY_EVERY_MS)
         } else null
         sayAgain?.let { handler.post(it) }
         // A hard ceiling: nobody can be asleep forever, and an unanswered alarm must not run the battery down.
@@ -101,7 +106,7 @@ class DestinationAlarm(
         handler.postDelayed(giveUp, MAX_RING_MS)
     }
 
-    private val giveUp = Runnable { stop(gaveUp = true) }
+    private val giveUp = Runnable { if (isRinging) stop(gaveUp = true) }
 
     private var quiz = false
     private var sayAgain: Runnable? = null
@@ -120,17 +125,22 @@ class DestinationAlarm(
 
     fun stop(gaveUp: Boolean = false) {
         val wasRinging = isRinging
-        sayAgain?.let(handler::removeCallbacks)
-        sayAgain = null
-        runCatching { ringtone?.stop() }
-        ringtone = null
-        handler.removeCallbacks(giveUp)
-        speaker?.stop()
-        volume.restore()
-        Haptics.cancel(context)
-        NotificationManagerCompat.from(context).cancel(Notifications.ID_ALARM)
         isRinging = false
-        if (wasRinging) onStopped(gaveUp)
+        generation.invalidate()
+        // Vibration first: a later cleanup error must not leave the repeating waveform running.
+        AlarmRelease.run(
+            { Log.w(TAG, "Alarm cleanup step failed", it) },
+            { Haptics.cancel(raw) },
+            { sayAgain?.let(handler::removeCallbacks) },
+            { sayAgain = null },
+            { handler.removeCallbacks(giveUp) },
+            { ringtone?.stop() },
+            { ringtone = null },
+            { speaker?.stop() },
+            { volume.restore() },
+            { NotificationManagerCompat.from(context).cancel(Notifications.ID_ALARM) },
+            { if (wasRinging) onStopped(gaveUp) },
+        )
     }
 
     /** Nobody answered and stations went by: a notification that opens the "plan again?" question. */
@@ -166,11 +176,13 @@ class DestinationAlarm(
         handler.removeCallbacks(endPreview)
         endPreview.run()
         volume.restore()
+        if (!isRinging) Haptics.cancel(raw)
     }
 
     private val endPreview = Runnable {
         if (!isRinging) {
             runCatching { ringtone?.stop() }; ringtone = null
+            Haptics.cancel(raw)
         }
     }
 
@@ -224,6 +236,7 @@ class DestinationAlarm(
     }
 
     private companion object {
+        const val TAG = "DestinationAlarm"
         const val SAY_EVERY_MS = 20_000L
 
         /** The longest an alarm rings without an answer. */

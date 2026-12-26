@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 import ir.metromax.BuildExpiry
 import ir.metromax.data.journal.MarkKind
+import ir.metromax.notify.Haptics
 import ir.metromax.engine.Trip
 import ir.metromax.tracking.contract.FeedbackRequest
 import ir.metromax.tracking.contract.MissedStops
@@ -92,6 +93,8 @@ class TrackingController(private val context: Context) {
     }
 
     fun stopAlarm() {
+        // Cancel on the UI path immediately: the service intent can arrive a moment later.
+        Haptics.cancel(context)
         context.startService(
             Intent(
                 context,
