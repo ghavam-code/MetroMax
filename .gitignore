@@ -78,3 +78,8 @@ work/*
 !work/brt-trip-performance-qa
 work/brt-trip-performance-qa/private-*
 !work/poi-brt-final-qa
+!work/astra-completion-qa/
+work/astra-completion-qa/*
+!work/astra-completion-qa/REPORT.md
+!work/astra-completion-qa/STATUS.md
+!work/astra-completion-qa/RESUME.md

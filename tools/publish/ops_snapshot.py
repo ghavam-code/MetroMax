@@ -5,6 +5,8 @@ import io
 import json
 import zlib
 
+from asset_order import arrange
+
 from import_ops import connect_dsn, connect_live, csv_rows, snapshot_network
 from reference_catalog import encode, mobile, revision, sha, stage
 
@@ -15,12 +17,18 @@ def records(cur, query):
     return [dict(zip(names, row)) for row in cur]
 
 
-def csv_asset(cur, query):
+def csv_asset(cur, query, order=None):
     cur.execute(query)
     out = io.StringIO(newline="")
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow([col.name for col in cur.description])
-    writer.writerows(cur)
+    if order:
+        columns = [col.name for col in cur.description]
+        rows = [dict(zip(columns, row)) for row in cur]
+        arrange(order, "transfers", rows)
+        writer.writerows(row.values() for row in rows)
+    else:
+        writer.writerows(cur)
     return out.getvalue().encode()
 
 
@@ -50,16 +58,28 @@ def guide_assets(cur, parts):
         field = next(k for k in ("s", "station", "id") if k in payload)
         payload[field] = sid
         stories.append(payload)
+    order = headers.get("asset_order", {})
+    for group in ("places", "facilities"):
+        arrange(order, group, guide.get(group, []))
+    arrange(order, "stories", stories)
     parts["asset/guide/attractions.json"] = encode(guide)
     parts["asset/guide/stories.json"] = encode(dict(headers["stories"], stories=stories))
+    return order
 
 
 def snapshot(cur):
     """Call within one repeatable-read transaction. Only network rows enter mobile()."""
+    cur.execute("set local extra_float_digits=3")
     tables = snapshot_network(cur)
+    for name in ("cell_station", "neighbor_station"):
+        index = tables[name]["columns"].index("p")
+        if any(row[index] is not None and (type(row[index]) is not float or not 0 <= row[index] <= 1)
+               for row in tables[name]["rows"]):
+            raise ValueError(f"Unmigrated or invalid probabilities: {name}")
     version = int(dict(tables["meta"]["rows"])["data_version"])
     bundle = mobile(version, tables)
     parts = {"network/" + k: encode(v) for k, v in tables.items()}
+    order = guide_assets(cur, parts)
     for name, query in {
         "database/brt_platforms": "select platform_id,logical_id from mm_ops.brt_platform order by platform_id",
         "database/brt_legacy_ids": "select old_id,old_name,new_id,status,candidates from mm_ops.brt_legacy order by old_id",
@@ -68,7 +88,7 @@ def snapshot(cur):
                                   'order by metro_id,platform_id,line_id collate "C",direction collate "C"',
         "station_search_aliases": 'select station_id as id,alias,note from mm_ops.search_alias order by station_id,alias collate "C"',
     }.items():
-        parts["asset/" + name + ".csv"] = csv_asset(cur, query)
+        parts["asset/" + name + ".csv"] = csv_asset(cur, query, order if name == "database/brt_transfers" else None)
     parts["source/transfers"] = encode(csv_rows(parts["asset/database/brt_transfers.csv"]))
     parts["source/poi"] = encode(records(cur, "select id,name,category,type,latitude,longitude from mm_ops.poi_source order by id"))
     for source, table in {
@@ -77,8 +97,7 @@ def snapshot(cur):
     }.items():
         cur.execute(f'select payload from mm_ops.{table} order by payload::text collate "C"')
         parts["source/" + source] = encode([row[0] for row in cur])
-    guide_assets(cur, parts)
-    cur.execute("select name,sha256,payload from mm_ops.map_asset")
+    cur.execute("select name,sha256,payload from mm_ops.map_asset", binary=True)
     for name, digest, data in cur:
         if not name.startswith("asset/map/") or sha(data) != digest:
             raise ValueError("Invalid map asset")

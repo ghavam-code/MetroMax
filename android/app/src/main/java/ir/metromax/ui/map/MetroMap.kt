@@ -63,10 +63,8 @@ import ir.metromax.schedule.TrainMatch
 import ir.metromax.ui.components.LocalReducedMotion
 import ir.metromax.ui.components.rememberNow
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 
 /**
@@ -334,12 +332,6 @@ fun MetroMap(
     val pad = (minOf(view.size.width, view.size.height) * 0.22f).toInt().coerceAtMost(200)
     fun recordingNow(): Float =
         motion.frame?.let { recordingScale(it.scale, motion.minimum) } ?: view.scale
-    fun paddedAnchor(): Offset {
-        val rec = recordingNow()
-        val zoom = if (rec > 0f) cameraScale() / rec else 1f
-        val center = Offset(view.size.width / 2, view.size.height / 2)
-        return renderAnchor(center + (cameraOffset() - center) / zoom, pad.toFloat())
-    }
     val moving by remember(motion) { derivedStateOf { motion.frame != null } }
     // Last recording. Draw lambdas read only these, never the live camera, so a pan
     // inside the pad only updates the graphicsLayer transform.
@@ -353,6 +345,15 @@ fun MetroMap(
         geometry, network, baseImage, labels, view.showNames, hideNetwork, geographic,
         showTrains, overlay, pathStations, destinationId, selectedStationId, passedStations,
     ) { Any() }
+    fun paddedAnchor(): Offset {
+        val rec = recordingNow()
+        val zoom = if (rec > 0f) cameraScale() / rec else 1f
+        val center = Offset(view.size.width / 2, view.size.height / 2)
+        val camera = center + (cameraOffset() - center) / zoom
+        if (rec != recordedScale) return camera
+        val inset = Offset(pad.toFloat(), pad.toFloat())
+        return sharedAnchor(recordedOffset - inset, camera, pad.toFloat())
+    }
     fun captureRecorded() {
         val rec = recordingNow()
         if (rec <= 0f || view.size.width <= 0f || view.size.height <= 0f) return
@@ -368,16 +369,10 @@ fun MetroMap(
         recordedZoom = if (zoom == 0f || !zoom.isFinite()) 1f else zoom
         recordedClip = clip
     }
+    // Reading the camera once per anchor avoids a second observer and debounce job on every drag.
     LaunchedEffect(view, motion, pad, view.size) {
         snapshotFlow { paddedAnchor() to recordingNow() }
-            .collectLatest { captureRecorded() }
-    }
-    val touchingNow by rememberUpdatedState(touching)
-    LaunchedEffect(view, motion, pad) {
-        @OptIn(FlowPreview::class)
-        snapshotFlow { paddedAnchor() to recordingNow() }
-            .debounce(RECORD_SETTLE_MS)
-            .collectLatest { if (!touchingNow) captureRecorded() }
+            .collect { captureRecorded() }
     }
     Box(modifier.onGloballyPositioned { c ->
         onScreen = c.boundsInWindow().let { it.width > 0f && it.height > 0f }
@@ -776,6 +771,3 @@ private fun rememberTrainPositions(
         value = emptyList()
     }
 }
-
-/** After a drag, wait this long before fitting names to the new window again. */
-private const val RECORD_SETTLE_MS = 90L

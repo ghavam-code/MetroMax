@@ -1,5 +1,7 @@
 package ir.metromax.data.guide
 
+import ir.metromax.data.reference.ReferenceAssets
+
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -37,7 +39,7 @@ class StoryRepository(private val context: Context) {
 
     suspend fun get(): StoryBook = lock.withLock {
         cached ?: withContext(Dispatchers.IO) {
-            context.assets.open("guide/stories.json").bufferedReader()
+            ReferenceAssets.open(context, "guide/stories.json").bufferedReader()
                 .use { json.decodeFromString(StoryBook.serializer(), it.readText()) }
         }.also { cached = it }
     }

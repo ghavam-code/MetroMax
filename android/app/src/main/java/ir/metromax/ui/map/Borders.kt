@@ -1,5 +1,7 @@
 package ir.metromax.ui.map
 
+import ir.metromax.data.reference.ReferenceAssets
+
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -40,7 +42,7 @@ class Borders(val items: List<Border>) {
         fun load(context: Context, plane: MapPlane): Borders? = runCatching {
             val city = plane.city
             val shown = city.map.bordersShown
-            val text = context.assets.open(city.map.bordersAsset)
+            val text = ReferenceAssets.open(context, city.map.bordersAsset)
                 .use { InflaterInputStream(it).readBytes() }.decodeToString()
             val root = Json.parseToJsonElement(text).jsonObject
             Borders(root["items"]!!.jsonArray.map { item ->

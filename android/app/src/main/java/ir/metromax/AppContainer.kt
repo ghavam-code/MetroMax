@@ -87,8 +87,8 @@ import java.time.OffsetDateTime
 class AppContainer(context: Context) {
     private val app = context.applicationContext
 
-    init {
-        // Reviewed metro–BRT walks: loaded once from the bundled table, not from planner constants.
+    /** Background startup and reference readers share one initialization before using platform IDs. */
+    private val platformAssets by lazy {
         PlatformWalkAsset.load(app)
         BrtPlatformAsset.load(app)
         LegacyBrtAsset.install(app)
@@ -110,7 +110,16 @@ class AppContainer(context: Context) {
                 },
     )
 
-    private val referenceDb by lazy { ReferenceDatabase.open(app) }
+    /** The settings migration must see the legacy ID table even before the first network download. */
+    suspend fun preparePlatformAssets() = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        platformAssets
+        ir.metromax.data.reference.ReferenceAssets.importDebugInbox(app)
+    }
+
+    private val referenceDb by lazy {
+        platformAssets
+        ReferenceDatabase.open(app)
+    }
     fun hasReference() = ReferenceDatabase.available(app)
     fun retireOldReferenceDownloads() = ReferenceDatabase.retireOldDownloads(app)
     private val journalDb by lazy { JournalDatabase.open(app) }

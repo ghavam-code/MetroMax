@@ -8,5 +8,5 @@ object SearchAliasAsset {
     private const val FILE = "station_search_aliases.csv"
 
     fun load(context: Context): Map<Int, List<String>> =
-        context.assets.open(FILE).bufferedReader().use { SearchAliases.parse(it.readText()) }
+        ReferenceAssets.open(context, FILE).bufferedReader().use { SearchAliases.parse(it.readText()) }
 }

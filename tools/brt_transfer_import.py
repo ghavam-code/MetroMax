@@ -29,6 +29,7 @@ QA = ROOT / "work/database-brt-final-qa/04-transfers"
 # Excel stores rounded metres; the recomputed great-circle distance must stay this close.
 WALK_M_TOLERANCE = 1.5
 MAX_WALK_S = 3600
+WALK_MPS = 1.25
 FIELDS = [
     "metro_id", "platform_id", "line_id", "direction", "walk_m", "walk_s",
     "enter", "exit", "valid", "note",
@@ -376,6 +377,70 @@ def replace_pair(proposed, folder):
             raise
 
 
+def estimate_seconds(metres):
+    """Match TripPlanner's truncation to whole metres before conversion to seconds."""
+    if not math.isfinite(metres) or metres <= 0:
+        raise ValueError("Invalid walking distance")
+    seconds = int(int(metres) / WALK_MPS)
+    if not 0 < seconds <= MAX_WALK_S:
+        raise ValueError("Walking estimate outside the supported range")
+    return seconds
+
+
+def write_estimates(source, destination):
+    """Keep the original manual time column as the only importable walking time."""
+    from copy import copy
+    from openpyxl.comments import Comment
+    from openpyxl.styles import PatternFill
+    from openpyxl.utils import get_column_letter
+
+    if destination.suffix.lower() != ".xlsx" or destination.exists():
+        raise ValueError("Choose a new xlsx path")
+    items = read_excel(source)
+    validate(items, *apk_network_args())
+    book = load_workbook(source)
+    try:
+        sheet = book["بررسی سکوها"]
+        headers = [c.value for c in sheet[1]]
+        if sheet.max_column != 21 or sheet.max_row != len(items) + 1:
+            raise ValueError("Unexpected review layout")
+        distance = get_column_letter(headers.index("متر مستقیم") + 1)
+        manual = get_column_letter(headers.index("زمان پیشنهادی (ثانیه)") + 1)
+        sheet["V1"] = "برآورد مستقیم (ثانیه)"
+        sheet["W1"] = "منبع زمان"
+        sheet["X1"] = "سرعت (متر بر ثانیه)"
+        sheet["X2"] = WALK_MPS
+        sheet["V1"].comment = Comment(
+            "برآورد با فاصلهٔ مستقیم است و مسیر واقعی پیاده یا مجوز عبور نیست. برای ثبت زمان، ستون زمان پیشنهادی را دستی پر کنید.",
+            "MetroMax")
+        for col in "VWX":
+            sheet.column_dimensions[col].width = 28
+            sheet[f"{col}1"]._style = copy(sheet[f"{manual}1"]._style)
+        for i, item in enumerate(items, 2):
+            estimate_seconds(float(item["walk_m"]))
+            sheet[f"V{i}"] = f'=IF({manual}{i}="",INT(INT({distance}{i})/$X$2),"")'
+            sheet[f"W{i}"] = f'=IF({manual}{i}="","تخمینی از فاصلهٔ مستقیم","ثبت‌شده در فایل")'
+            for col in "VW":
+                cell = sheet[f"{col}{i}"]
+                cell.alignment = copy(sheet[f"{manual}{i}"].alignment)
+                cell.fill = PatternFill("solid", fgColor="E0F2FE" if i % 2 else "F0F9FF")
+        sheet.auto_filter.ref = f"A1:W{sheet.max_row}"
+        book.calculation.fullCalcOnLoad = True
+        with destination.open("xb") as stream:
+            book.save(stream)
+    finally:
+        book.close()
+    if read_excel(destination) != read_excel(source):
+        raise ValueError("Review cells changed unexpectedly")
+    return sum(row["walk_s"] is None for row in items)
+
+
+def apk_network_args():
+    """Order shipped network data for the same validator used by the importer."""
+    platforms, patterns, members, coords, cities = apk_network()
+    return platforms, patterns, metro_station_ids(), members, coords, cities
+
+
 def run(xlsx: Path, apply: bool, *, apk_only=False) -> dict:
     if apk_only and apply:
         raise ValueError("APK validation is read-only")
@@ -425,7 +490,13 @@ def main():
     parser.add_argument("--xlsx", type=Path, default=DEFAULT_XLSX)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--apk-only", action="store_true", help="Validate against shipped assets only")
+    parser.add_argument("--estimates", type=Path, help="Write a separate review copy with estimates")
     args = parser.parse_args()
+    if args.estimates:
+        if args.apply:
+            parser.error("Estimates must not apply decisions")
+        print("estimated", write_estimates(args.xlsx, args.estimates))
+        return
     run(args.xlsx, args.apply, apk_only=args.apk_only)
 
 

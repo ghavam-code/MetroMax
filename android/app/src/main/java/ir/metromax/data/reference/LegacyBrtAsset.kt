@@ -8,7 +8,7 @@ object LegacyBrtAsset {
 
     fun install(context: Context) {
         val text = runCatching {
-            context.assets.open(FILE).bufferedReader().use { it.readText() }
+            ReferenceAssets.open(context, FILE).bufferedReader().use { it.readText() }
         }.getOrNull() ?: return
         LegacyBrtIds.install(text)
     }

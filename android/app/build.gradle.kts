@@ -24,14 +24,17 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     // Native libraries compressed in the APK (SQLCipher's are ~6 MB each uncompressed): a much smaller download.
-    packaging { jniLibs { useLegacyPackaging = true } }
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+        dex { useLegacyPackaging = true }
+    }
 
     defaultConfig {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 162
-        versionName = "1.1.157"
+        versionCode = 164
+        versionName = "1.1.160"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.

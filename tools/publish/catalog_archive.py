@@ -1,5 +1,8 @@
 """Consistent PostgreSQL custom archive. Verification always uses a fresh local cluster."""
 import argparse
+from contextlib import contextmanager
+import socket
+import secrets
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -14,7 +17,7 @@ from psycopg import sql
 
 BIN = Path(pgserver.__file__).parent / "pginstall/bin"
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMAS = ["mm_ops", "mm_reference", "public"]
+SCHEMAS = ["mm_ops", "mm_reference", "public", "metromax_private"]
 
 
 def checksum(path):
@@ -22,29 +25,75 @@ def checksum(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def inventory(conn):
+@contextmanager
+def local_cluster(folder):
+    """Use a disposable loopback-only server matching the selected PostgreSQL tools."""
+    if BIN == Path(pgserver.__file__).parent / "pginstall/bin":
+        server = pgserver.get_server(folder)
+        try:
+            yield server.get_uri()
+        finally:
+            server.cleanup()
+        return
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    ctl = [str(BIN / "pg_ctl"), "-D", str(folder)]
+    token = secrets.token_hex(32)
+    with TemporaryDirectory() as credentials:
+        password = Path(credentials) / "temporary"
+        password.write_text(token, encoding="ascii")
+        subprocess.run([str(BIN / "initdb"), "-D", str(folder), "-U", "postgres", "-A", "scram-sha-256",
+                        "--pwfile", str(password), "--locale=C", "-E", "UTF8"],
+                       check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(ctl + ["-l", str(folder / "pg.log"), "-o", f"-p {port} -h 127.0.0.1", "-w", "start"],
+                   check=True, stdout=subprocess.DEVNULL)
+    previous = os.environ.get("PGPASSWORD")
+    try:
+        os.environ["PGPASSWORD"] = token
+        yield f"postgresql://postgres@127.0.0.1:{port}/postgres"
+    finally:
+        if previous is None:
+            del os.environ["PGPASSWORD"]
+        else:
+            os.environ["PGPASSWORD"] = previous
+        subprocess.run(ctl + ["-m", "fast", "-w", "stop"], check=True, stdout=subprocess.DEVNULL)
+
+
+def auth_dependencies(conn):
+    """Retain only referenced UUIDs needed to enforce cross-schema foreign keys locally."""
+    refs = conn.execute("""select n.nspname,c.relname,a.attname from pg_constraint f
+        join pg_class c on c.oid=f.conrelid join pg_namespace n on n.oid=c.relnamespace
+        join pg_attribute a on a.attrelid=c.oid and a.attnum=f.conkey[1]
+        where f.confrelid=to_regclass('auth.users') and n.nspname=any(%s)""", (SCHEMAS,)).fetchall()
+    ids = set()
+    for schema, table, column in refs:
+        query = sql.SQL("select distinct {} from {}").format(sql.Identifier(column), sql.Identifier(schema, table))
+        ids.update(str(value) for value, in conn.execute(query) if value is not None)
+    return sorted(ids)
+
+
+def inventory(conn, schemas=SCHEMAS):
     """Include SQL types and a sorted multiset of typed row fingerprints, including NULLs."""
     conn.execute("set local time zone 0")
+    conn.execute("set local extra_float_digits=3")
     tables = {}
-    for schema, name in conn.execute(
-        "select schemaname,tablename from pg_tables where schemaname=any(%s) order by 1,2",
-        (SCHEMAS,),
-    ).fetchall():
+    columns = conn.execute("""
+        select table_schema,table_name,column_name,udt_schema,udt_name,data_type
+        from information_schema.columns join pg_tables on schemaname=table_schema and tablename=table_name
+        where table_schema=any(%s) order by 1,2,ordinal_position
+    """, (schemas,)).fetchall()
+    grouped = {}
+    for schema, name, *column in columns:
+        grouped.setdefault((schema, name), []).append(column)
+    # Aggregate digests server-side to avoid a remote round trip per cursor operation.
+    for schema, name in grouped:
         ident = sql.Identifier(schema, name)
-        columns = conn.execute(
-            "select column_name,udt_schema,udt_name,data_type from information_schema.columns "
-            "where table_schema=%s and table_name=%s order by ordinal_position", (schema, name)
-        ).fetchall()
-        digest = hashlib.sha256()
-        # JSON array preserves field order and nulls. bytea uses lossless hexadecimal form.
-        query = sql.SQL("select sha256(convert_to(row_to_json(t)::text,'UTF8')) from {} t order by 1").format(ident)
-        count = 0
-        with conn.cursor(name="archive_rows") as rows:
-            rows.execute(query)
-            for (value,) in rows:
-                digest.update(value)
-                count += 1
-        tables[f"{schema}.{name}"] = dict(columns=[list(c) for c in columns], rows=count, sha256=digest.hexdigest())
+        query = sql.SQL("""select count(*), encode(sha256(coalesce(string_agg(h,''::bytea order by h),
+                           ''::bytea)), 'hex') from
+                           (select sha256(convert_to(row_to_json(t)::text,'UTF8')) h from {} t) hashes""").format(ident)
+        count, digest = conn.execute(query).fetchone()
+        tables[f"{schema}.{name}"] = dict(columns=grouped[schema, name], rows=count, sha256=digest)
     return tables
 
 
@@ -52,49 +101,90 @@ def archive(conn):
     now = datetime.now(timezone.utc)
     folder = ROOT / "backup" / now.strftime("supabase-%Y%m%d-%H%M%S-%f")
     folder.mkdir(parents=True, exist_ok=False)
+    if os.name == "nt":
+        account = subprocess.check_output(["whoami"], text=True).strip()
+        subprocess.run(["icacls", str(folder), "/inheritance:r", "/grant:r", account + ":(OI)(CI)F"],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        folder.chmod(0o700)
     path = folder / "catalog.dump"
     conn.execute("set transaction isolation level repeatable read, read only")
     snapshot = conn.execute("select pg_export_snapshot()").fetchone()[0]
     params = conn.info.get_parameters()
     params.pop("password", None)
     env = {**os.environ, "PGPASSWORD": conn.info.password or ""}
-    command = [str(BIN / "pg_dump"), "-Fc", "-w", "--snapshot", snapshot, "-f", str(path),
+    command = [str(BIN / "pg_dump"), "-Fc", "-w", "--extra-float-digits=3", "--snapshot", snapshot, "-f", str(path),
                "-d", psycopg.conninfo.make_conninfo(**params)]
     for schema in SCHEMAS:
         command.extend(["-n", schema])
-    subprocess.run(command, env=env, check=True)
+    completed = subprocess.run(command, env=env, stderr=subprocess.PIPE)
+    if completed.returncode:
+        reason = completed.stderr.decode(errors="replace").lower()
+        known = ("version mismatch", "permission denied", "timeout", "ssl error", "invalid snapshot",
+                 "invalid connection option", "connection refused", "connection reset", "server closed")
+        raise RuntimeError(next((k for k in known if k in reason), "pg_dump failed"))
     tables = inventory(conn)
+    dependencies = folder / "dependencies.json"
+    dependencies.write_text(json.dumps(auth_dependencies(conn)), encoding="utf8")
     if not all(any(key.startswith(s + ".") for key in tables) for s in SCHEMAS[:2]):
         raise ValueError("Missing private tables")
-    manifest = dict(created=now.isoformat(), version=conn.info.server_version, tables=tables,
+    manifest = dict(extra_float_digits=3, dependencies=checksum(dependencies), created=now.isoformat(), version=conn.info.server_version, tables=tables,
                     bytes=path.stat().st_size, sha256=checksum(path))
     (folder / "archive.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
     return folder
 
 
-def verify(folder):
+def verify(folder, rehearse=False):
     spec = json.loads((folder / "archive.json").read_text(encoding="utf8"))
     path = folder / "catalog.dump"
     if path.stat().st_size != spec["bytes"] or checksum(path) != spec["sha256"]:
         raise ValueError("Archive integrity failure")
-    with TemporaryDirectory() as temp:
-        server = pgserver.get_server(Path(temp))
-        try:
-            uri = server.get_uri()
-            with psycopg.connect(uri) as conn:
-                # This empty schema belongs to the new disposable cluster only.
-                conn.execute("drop schema public restrict")
-                conn.execute("create role anon nologin")
-                conn.execute("create role authenticated nologin")
-            subprocess.run([str(BIN / "pg_restore"), "--single-transaction", "--no-owner",
-                            "-d", uri, str(path)], check=True)
-            with psycopg.connect(uri) as conn:
-                actual = inventory(conn)
-            if actual != spec["tables"]:
-                raise ValueError("Content or column mismatch")
-            print(json.dumps({"verified_tables": len(actual), "bytes": spec["bytes"]}))
-        finally:
-            server.cleanup()
+    with TemporaryDirectory() as temp, local_cluster(Path(temp)) as uri:
+        with psycopg.connect(uri) as conn:
+            conn.execute("drop schema public restrict")
+            for role in ("anon", "authenticated", "service_role", "supabase_admin", "authenticator",
+                         "metromax_monitor", "metromax_account_worker"):
+                conn.execute(sql.SQL("create role {} nologin").format(sql.Identifier(role)))
+            if "dependencies" in spec and any(k.startswith("public.") for k in spec["tables"]):
+                dep = folder / "dependencies.json"
+                if checksum(dep) != spec["dependencies"]:
+                    raise ValueError("Dependency integrity failure")
+                conn.execute("create schema auth")
+                conn.execute("create table auth.users(id uuid primary key)")
+                conn.execute("create function auth.uid() returns uuid language sql as "
+                             "$$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$")
+                conn.execute("create schema extensions")
+                conn.execute("create extension pgcrypto schema extensions")
+                conn.execute('create extension "uuid-ossp" schema extensions')
+                with conn.cursor() as cur:
+                    cur.executemany("insert into auth.users values (%s)", [(v,) for v in json.loads(dep.read_text())])
+        result = subprocess.run([str(BIN / "pg_restore"), "--single-transaction", "--no-owner",
+                                 "-d", uri, str(path)], stderr=subprocess.PIPE)
+        if result.returncode:
+            import re
+            error = result.stderr.decode(errors="replace")
+            match = re.search(r'ERROR:\s+((?:schema|role|function|type|relation|extension|operator) [a-zA-Z0-9_."(), ]{1,110}(?:does not exist|already exists))', error)
+            raise ValueError(match[1] if match else "pg_restore failed")
+        with psycopg.connect(uri) as conn:
+            actual = inventory(conn)
+        if actual != spec["tables"]:
+            fields = ("columns", "rows", "sha256")
+            mismatches = {name: [key for key in fields if actual.get(name, {}).get(key)
+                                  != spec["tables"].get(name, {}).get(key)]
+                          for name in set(actual) | set(spec["tables"]) if actual.get(name) != spec["tables"].get(name)}
+            raise ValueError("Content or column mismatch: " + json.dumps(mismatches, sort_keys=True))
+        receipt = {"verified_tables": len(actual), "bytes": spec["bytes"],
+                   "manifest": checksum(folder / "archive.json")}
+        (folder / "verified.json").write_text(json.dumps(receipt), encoding="utf8")
+        print(json.dumps(receipt), flush=True)
+        if rehearse:
+            from upgrade_ops import upgrade
+            with psycopg.connect(uri) as local, local.cursor() as cur:
+                preview = upgrade(cur)
+                local.rollback()
+                applied = upgrade(cur, preview["plan"])
+                print(json.dumps(applied), flush=True)
+                local.rollback()
 
 
 if __name__ == "__main__":
@@ -102,10 +192,14 @@ if __name__ == "__main__":
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--backup", action="store_true", help="Read configured Supabase via TLS")
     action.add_argument("--verify", type=Path, help="Trusted archive directory")
+    parser.add_argument("--bin", type=Path, help="PostgreSQL bin directory matching server major version")
+    parser.add_argument("--rehearse", action="store_true", help="Exercise the private migration on the restored copy")
     args = parser.parse_args()
+    if args.bin:
+        BIN = args.bin.resolve(strict=True)
     if args.backup:
         from online_db import connect
         with connect() as db:
             print(archive(db))
     else:
-        verify(args.verify)
+        verify(args.verify, args.rehearse)

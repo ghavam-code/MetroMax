@@ -1,5 +1,7 @@
 package ir.metromax.ui.map
 
+import ir.metromax.data.reference.ReferenceAssets
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -178,7 +180,7 @@ class BaseMap(val layers: List<Layer>, val places: List<MapPlace>) {
 
         /** Reads the packed file (see tools/metro_tools/basemap.py for the format). */
         fun load(context: Context, city: City, placesOnly: Boolean = false): BaseMap? = try {
-            context.assets.open(city.map.roadsAsset).use { raw ->
+            ReferenceAssets.open(context, city.map.roadsAsset).use { raw ->
                 DataInputStream(
                     BufferedInputStream(
                         InflaterInputStream(raw),

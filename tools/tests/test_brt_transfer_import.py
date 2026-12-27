@@ -90,6 +90,15 @@ class TransferImportTest(unittest.TestCase):
         self.assertEqual(updated[0]["note"], "reviewed")
         self.assertEqual((updated, []), self.imp.apply_items(updated, [item]))
 
+    def test_estimate_matches_planner(self):
+        planner = (ROOT / "android/app/src/main/java/ir/metromax/planner/TripPlanner.kt").read_text(encoding="utf8")
+        self.assertIn(f"val walkMps: Double = {self.imp.WALK_MPS}", planner)
+        self.assertEqual(92, self.imp.estimate_seconds(115.09))
+        self.assertEqual(99, self.imp.estimate_seconds(124.99))
+        for value in (0, -1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                self.imp.estimate_seconds(value)
+
     def test_unknown_ids_fail_closed(self):
         platforms, patterns, members, coords, cities = self.imp.apk_network()
         with self.assertRaises(ValueError):

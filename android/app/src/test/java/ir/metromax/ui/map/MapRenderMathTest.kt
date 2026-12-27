@@ -25,6 +25,25 @@ class MapRenderMathTest {
     }
 
     @Test
+    fun repeatedPansKeepTheSharedViewportAndNeverExposeAnEdge() {
+        var anchor = Offset.Zero
+        var changes = 0
+        repeat(3) {
+            for (x in (0..220) + (220 downTo 0)) {
+                val point = Offset(x.toFloat(), 0f)
+                val next = sharedAnchor(anchor, point, 150f)
+                if (next != anchor) changes++
+                assertTrue(abs(next.x - x) <= 150f)
+                anchor = next
+            }
+        }
+        assertEquals(1, changes)
+        val far = Offset(-1000f, 520f)
+        assertEquals(far, sharedAnchor(anchor, far, 150f))
+        assertEquals(far, sharedAnchor(anchor, far, 0f))
+    }
+
+    @Test
     fun roadsAreReusedOnlyWithinTheReservedMargin() {
         val origin = Offset(-250f, 130f)
         assertTrue(coversPan(origin, origin + Offset(59f, -59f), 100f))

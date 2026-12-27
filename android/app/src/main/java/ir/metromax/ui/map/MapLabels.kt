@@ -268,7 +268,10 @@ internal fun rememberBaseImage(
                         cached.margin
                     )
                 ) return@collectLatest
-                val fresh = base.render(sc, o, sizeNow, widths, inks, pictures.shown)
+                val origin = if (cached != null && sc == cached.scale) {
+                    sharedAnchor(cached.origin, o, cached.margin * ROAD_REUSE)
+                } else o
+                val fresh = base.render(sc, origin, sizeNow, widths, inks, pictures.shown)
                 try {
                     pictures.show(fresh)
                     image.value = base to fresh

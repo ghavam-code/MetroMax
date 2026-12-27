@@ -12,9 +12,25 @@ internal fun renderAnchor(offset: Offset, padding: Float): Offset {
     return Offset(round(offset.x / step).toInt() * step, round(offset.y / step).toInt() * step)
 }
 
+/** Retain the overlap when reversing direction. The camera transform still uses the exact offset. */
+internal fun sharedAnchor(previous: Offset, camera: Offset, padding: Float): Offset {
+    if (padding <= 0f) return camera
+    fun axis(old: Float, now: Float): Float {
+        val distance = abs(now - old)
+        return when {
+            distance <= padding -> old
+            distance <= padding * 2f -> (old + now) / 2f
+            else -> now
+        }
+    }
+    return Offset(axis(previous.x, camera.x), axis(previous.y, camera.y))
+}
+
+internal const val ROAD_REUSE = 0.6f
+
 /** A cached road bitmap already has a margin. Keep a little in reserve for the next drag. */
 internal fun coversPan(origin: Offset, offset: Offset, margin: Float): Boolean =
-    abs(origin.x - offset.x) <= margin * 0.6f && abs(origin.y - offset.y) <= margin * 0.6f
+    abs(origin.x - offset.x) <= margin * ROAD_REUSE && abs(origin.y - offset.y) <= margin * ROAD_REUSE
 
 /** Include horizontal and vertical zero-area bounds and segments that span the whole screen. */
 internal fun Rect.intersectsTrack(track: Rect): Boolean =

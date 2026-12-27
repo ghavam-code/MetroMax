@@ -71,10 +71,13 @@ def diff(cur, keys):
 
 def fingerprint(cur):
     """A content fingerprint covers every managed table, excluding the audit trail itself."""
+    cur.execute("set local extra_float_digits=3")
     before = {}
     for table in TABLES:
-        cur.execute(f"select sha256(convert_to(row_to_json(t)::text,'UTF8')) from mm_ops.{table} t order by 1")
-        before[table] = sha(b"".join(bytes(r[0]) for r in cur))
+        cur.execute(f"""select encode(sha256(coalesce(string_agg(digest, ''::bytea order by digest),
+                         ''::bytea)), 'hex') from
+                         (select sha256(convert_to(row_to_json(t)::text,'UTF8')) digest from mm_ops.{table} t) digests""")
+        before[table] = cur.fetchone()[0]
     return sha(encode(before))
 
 

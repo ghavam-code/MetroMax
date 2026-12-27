@@ -95,9 +95,9 @@ python tools/ride_check.py --file "D:\Recording\ride.json" --session 0 --origin 
 ```powershell
 python tools/brt_transfer_import.py --apk-only
 py -3.12 tools/publish/test_ops_local.py
-py -3.12 tools/publish/catalog_archive.py --backup
-py -3.12 tools/publish/catalog_archive.py --verify $ArchiveFolder
-py -3.12 tools/publish/ops_snapshot.py --live
+py -3.12 tools/publish/with_password.py catalog_archive.py --backup --bin $PgBin
+py -3.12 tools/publish/catalog_archive.py --verify $ArchiveFolder --bin $PgBin --rehearse
+py -3.12 tools/publish/with_password.py ops_snapshot.py --live
 py -3.12 tools/publish/import_ops.py --live --review-xlsx work/Metro-BRT-v3.xlsx
 python tools/apk_size.py android/app/build/outputs/apk/user/release/app-user-release-unsigned.apk
 python tools/apk_size.py $NewApk --before $OldApk
@@ -108,6 +108,24 @@ Pop-Location
 ```
 
 - فرمان اکسل فقط با دارایی‌های اپ تطبیق می‌دهد. آزمون عضویت و جهت در test_brt_transfer_import است. فرمان test_ops_local از آخرین پشتیبان با پوشهٔ mm_reference استفاده می‌کند و دو PostgreSQL موقت را به ترتیب می‌سازد. مسیر مشخص را با `--backup` بدهید.
-- برای سرور، متغیر امن SUPABASE_PASSWORD باید از قبل در محیط موجود باشد. مسیر چاپ‌شدهٔ آرشیو خصوصی را در متغیر ArchiveFolder بگذارید. verify فقط کلاستر موقت می‌سازد. برای پیش‌نمایش ورود کامل از منابع خصوصی، در محیط مجاز به خواندن seed از `py -3.12 tools/publish/import_ops.py --live` استفاده می‌شود. هیچ‌یک از فرمان‌های بالا انتشار عمومی انجام نمی‌دهد.
+- در مأموریت دارای مجوز، فقط واسط امن with_password را برای اتصال به سرور اجرا کنید. PgBin مسیر مطلق bin نسخهٔ هم‌نسل PostgreSQL سرور است. مسیر چاپ‌شدهٔ آرشیو خصوصی را در متغیر ArchiveFolder بگذارید. verify فقط کلاستر موقت می‌سازد. برای پیش‌نمایش ورود کامل از منابع خصوصی، در محیط مجاز به خواندن seed از `py -3.12 tools/publish/import_ops.py --live` استفاده می‌شود. هیچ‌یک از فرمان‌های بالا انتشار عمومی انجام نمی‌دهد.
 - متغیرهای NewApk و OldApk مسیر دو ساخت یک ویرایش و نوع یکسان هستند. اختلاف کل شامل سربار ZIP و همهٔ فایل‌هاست. جمع دسته‌های گزارش‌شده فقط محتوای غیرصوتی را پوشش می‌دهد.
 - برای سنجش، Serial را از ADB بگیرید. برنامهٔ Debug را از قبل در وضعیت موردنظر بگذارید. در حالت پیش‌فرض فرمان فقط پنجرهٔ اندازه‌گیری gfxinfo را بازنشانی می‌کند. برای آزمون حرکت روی نقشهٔ باز با عرض ۷۲۰ پیکسل، گزینهٔ `--pan` را اضافه کنید. فرمان شش حرکت افقی در هر نوبت انجام می‌دهد. در دستگاه‌های دیگر حرکت را دستی انجام دهید. برای مدیریت `--admin` بدهید. خروجی JSON بدون شناسهٔ دستگاه است. دسترسی به شمارندهٔ پردازنده در بعضی گوشی‌ها محدود است.
+
+### بازیابی و تحویل خصوصی
+
+برای فرمان‌های واسط، مسیر فایل‌ها را مطلق بدهید. آرشیو شامل public، metromax_private، mm_ops و mm_reference است. فقط شناسه‌های خارجی لازم برای کلیدهای ارجاعی auth.users ذخیره می‌شوند. آرشیو را خصوصی نگه دارید. بازیابی روی خوشهٔ موقت نوع، تعداد و هش ردیف‌ها را کنترل می‌کند. گزینهٔ `--rehearse` مهاجرت و درج نسخه را روی همان کپی تمرین می‌کند. نتیجهٔ تمرین محلی مجوز اعمال نیست.
+
+```powershell
+py -3.12 tools/publish/with_password.py inspect_reference_status.py
+py -3.12 tools/publish/with_password.py upgrade_ops.py --archive $ArchiveFolder
+py -3.12 tools/publish/with_password.py import_ops.py --live --review-xlsx $Workbook
+py -3.12 tools/publish/with_password.py asset_packages.py --revision $Revision --version $Sequence --min-app 162 --output $PrivateFolder
+python tools/test_asset_delivery.py --serial $DisposableEmulator "$PrivateFolder/guide@stories.json.mma"
+python tools/brt_transfer_import.py --apk-only --estimates $NewWorkbook
+python tools/apk_size.py $NewApk --before $OldApk --lossless-scenes $NewFolder
+```
+
+- اجرای upgrade_ops بدون گزینهٔ اعمال در پایان تراکنش برمی‌گردد. فقط پس از بازیابی موفق، بررسی پیش‌نمایش و مجوز تغییر خصوصی، همان فرمان را با `--apply $Plan` و هش پیش‌نمایش همان آرشیو اجرا کنید. تغییر وضعیت، مغایرت شبکه یا تفاوت رکوردهای مکمل عملیات را متوقف می‌کند. این ابزار برای مهاجرت اولیه است. تولید بعدی با ops_snapshot از خود سرور انجام می‌شود.
+- برای یکسان ماندن gzip، Python 3.12 ویندوز با zlib 1.3.1 و cryptography را برای ساخت و کنترل به کار ببرید. خروجی شامل شبکه و مکمل‌های مستقل با امضای Ed25519 است. شمارهٔ بسته باید افزایشی باشد. بدون output فقط پیش‌نمایش ساخته می‌شود. کلید امضا خارج از پروژه باقی می‌ماند. برای تحویل خصوصی Debug، فقط فایل تغییرکرده را پس از تکمیل انتقال با نام تولیدشده در cache/reference-inbox برنامه قرار دهید. ورود هنگام شروع، استفاده در اجرای بعدی و نگهداری نسخهٔ سالم قبلی انجام می‌شود. ابزار آزمون فقط برای شبیه‌ساز موقت با APK آزمون مسافر است.
+- برآورد اکسل از فاصلهٔ مستقیم است و تصمیم مالک را عوض نمی‌کند. گزینهٔ تصویر صرفاً فایل‌های کوچک‌تر با پیکسل‌های یکسان را در پوشهٔ جدید تولید می‌کند. جایگزینی خودکار انجام نمی‌شود.

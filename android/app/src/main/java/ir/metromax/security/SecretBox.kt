@@ -34,6 +34,22 @@ object SecretBox {
         String(cipher.doFinal(data, ivSize, data.size - ivSize), Charsets.UTF_8)
     }.getOrNull()
 
+    /** Authenticate a binary supplement without a second, Base64-encoded copy in memory. */
+    internal fun sealBytes(bytes: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        return byteArrayOf(cipher.iv.size.toByte()) + cipher.iv + cipher.doFinal(bytes)
+    }
+
+    /** Refuse modified ciphertext before any guide or map parser can consume it. */
+    internal fun openBytes(bytes: ByteArray): ByteArray {
+        val size = bytes.first().toInt()
+        require(size > 0 && size + 1 < bytes.size)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, bytes, 1, size))
+        return cipher.doFinal(bytes, size + 1, bytes.size - size - 1)
+    }
+
     @Synchronized
     private fun key(): SecretKey {
         val store = KeyStore.getInstance(STORE).apply { load(null) }

@@ -8,6 +8,6 @@ object PlatformWalkAsset {
     private const val FILE = "database/brt_transfers.csv"
 
     fun load(context: Context) {
-        PlatformWalks.install(context.assets.open(FILE).bufferedReader().use { it.readText() })
+        PlatformWalks.install(ReferenceAssets.open(context, FILE).bufferedReader().use { it.readText() })
     }
 }

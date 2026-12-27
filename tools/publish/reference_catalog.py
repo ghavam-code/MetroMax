@@ -176,12 +176,33 @@ def collect():
     return version, parts
 
 
+def verified_assets(cur, digest, include_maps=True, include_network=False):
+    """Check all part hashes on PostgreSQL but transfer only the assets requested by the caller."""
+    cur.execute("select data_version from mm_reference.revision where digest=%s", (digest,))
+    row = cur.fetchone()
+    if not row:
+        raise ValueError("Unknown revision")
+    cur.execute("select name,encode(sha256(payload),'hex') from mm_reference.part where revision=%s", (digest,))
+    hashes = dict(cur.fetchall())
+    if sha(encode([row[0], sorted(hashes.items())])) != digest:
+        raise ValueError("Revision integrity failure")
+    names = [name for name in hashes if
+             (name.startswith("asset/") and (include_maps or not name.startswith("asset/map/")))
+             or (include_network and name.startswith("network/"))]
+    cur.execute("select name,payload from mm_reference.part where revision=%s and name=any(%s)",
+                (digest, names), binary=True)
+    assets = {name: bytes(payload) for name, payload in cur}
+    if set(assets) != set(names) or any(sha(data) != hashes[name] for name, data in assets.items()):
+        raise ValueError("Asset integrity failure")
+    return row[0], assets
+
+
 def read_revision(cur, digest):
     cur.execute("SELECT data_version FROM mm_reference.revision WHERE digest=%s", (digest,))
     row = cur.fetchone()
     if not row:
         raise ValueError("Unknown revision")
-    cur.execute("SELECT name,payload FROM mm_reference.part WHERE revision=%s", (digest,))
+    cur.execute("SELECT name,payload FROM mm_reference.part WHERE revision=%s", (digest,), binary=True)
     parts = {name: bytes(payload) for name, payload in cur}
     if revision(row[0], parts) != digest:
         raise ValueError("Revision integrity failure")

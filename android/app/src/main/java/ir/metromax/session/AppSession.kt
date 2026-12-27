@@ -78,7 +78,10 @@ class AppSession(private val container: AppContainer) {
         scope.launch {
             // Language migration must see the DataStore before the install id is written.
             _deviceId.value = SessionStart.loadDeviceId(
-                migrate = { container.settings.migrate() },
+                migrate = {
+                    container.preparePlatformAssets()
+                    container.settings.migrate()
+                },
                 deviceId = { container.settings.deviceId() },
                 languageApplyFailure = { it is LocaleMirrorException || it is LocaleManagerException },
                 onLanguageApplyFailure = {

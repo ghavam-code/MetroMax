@@ -8,7 +8,7 @@ object BrtPlatformAsset {
     private const val FILE = "database/brt_platforms.csv"
 
     fun load(context: Context) {
-        val text = context.assets.open(FILE).bufferedReader().use { it.readText() }
+        val text = ReferenceAssets.open(context, FILE).bufferedReader().use { it.readText() }
         BrtPlatforms.install(parse(text))
     }
 

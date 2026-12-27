@@ -1,5 +1,7 @@
 package ir.metromax.data.guide
 
+import ir.metromax.data.reference.ReferenceAssets
+
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -157,7 +159,7 @@ class GuideRepository(private val context: Context) {
 
     suspend fun get(): GuideData = lock.withLock {
         cached ?: withContext(Dispatchers.IO) {
-            context.assets.open("guide/attractions.json").bufferedReader()
+            ReferenceAssets.open(context, "guide/attractions.json").bufferedReader()
                 .use { json.decodeFromString(GuideData.serializer(), it.readText()) }
         }.also { cached = it }
     }

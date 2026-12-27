@@ -235,6 +235,9 @@ def load_rows(cur, parts) -> None:
                ON CONFLICT (id) DO UPDATE SET name_fa=EXCLUDED.name_fa, network=EXCLUDED.network""",
             (slug, network, network),
         )
+    from asset_order import ordering
+    order = ordering(guide, stories, csv_rows(parts["asset/database/brt_transfers.csv"]))
+    cur.execute("insert into pg_temp.guide_header values ('asset_order',%s)", (json.dumps(order),))
     for name, document, excluded in (
         ("attractions", guide, {"places", "facilities", "brtLogical"}),
         ("stories", stories, {"stories"}),
