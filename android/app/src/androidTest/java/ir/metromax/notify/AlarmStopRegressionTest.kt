@@ -98,10 +98,46 @@ class AlarmStopRegressionTest {
                 Intent(app, TrackingService::class.java).setAction(TrackingActions.ACTION_STOP_ALARM)
             )
             SystemClock.sleep(1_500)
-            alarm.stop()
-            assertFalse(alarm.isRinging)
+            // The service owns its own player. This test rings a separate instance, so the
+            // shared vibrator owner is the witness. A direct alarm.stop() here would hide a miss.
+            assertTrue(Haptics.currentOwner() == Haptics.Owner.NONE)
         } finally {
             alarm.stop()
+        }
+    }
+
+    @Test
+    fun previewLeaveDoesNotCancelALiveAlarm() {
+        val live = DestinationAlarm(app)
+        val preview = DestinationAlarm(app)
+        try {
+            live.ring(destination(), silentVibrate())
+            preview.preview(silentVibrate())
+            preview.stopPreview()
+            preview.stopPreview()
+            assertTrue(live.isRinging)
+            assertTrue(Haptics.currentOwner() == Haptics.Owner.ALARM)
+        } finally {
+            preview.stopPreview()
+            live.stop()
+        }
+    }
+
+    @Test
+    fun liveAlarmWinsOverPreview() {
+        val live = DestinationAlarm(app)
+        val preview = DestinationAlarm(app)
+        try {
+            preview.preview(silentVibrate())
+            live.ring(destination(), silentVibrate())
+            preview.stopPreview()
+            assertTrue(live.isRinging)
+            assertTrue(Haptics.currentOwner() == Haptics.Owner.ALARM)
+            live.stop()
+            assertFalse(live.isRinging)
+        } finally {
+            preview.stopPreview()
+            live.stop()
         }
     }
 
@@ -189,6 +225,6 @@ class AlarmStopRegressionTest {
 
     private companion object {
         const val HOLD_BEFORE_STOP_MS = 4_000L
-        const val AFTER_REMOTE_STOP_MS = 12_000L
+        const val AFTER_REMOTE_STOP_MS = 32_000L
     }
 }

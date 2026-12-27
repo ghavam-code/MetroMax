@@ -141,30 +141,40 @@ class TripPlanner(
         }
 
     /** station -> stations within [PlannerConfig.linkM] on foot (not those the same line already connects). */
-    private val walkLinks: Map<Int, List<Pair<Int, Int>>> by lazy {
-        val out = HashMap<Int, MutableList<Pair<Int, Int>>>()
+    private val walkLinks: Map<Int, List<WalkHop>> by lazy {
+        val out = HashMap<Int, MutableList<WalkHop>>()
         val platforms = network.routes.asSequence().filter {
             network.lineById[it.lineId]?.mode == TransitMode.BRT &&
                 (it.id.endsWith(":B") || it.id.endsWith(":R"))
         }.flatMap { it.stationIds }.toHashSet()
-        // Only reviewed platform endpoints need to participate in the pair scan.
-        val stops = located.filter { it.id !in platforms || PlatformWalks.endpoint(it.id) }
+        val stops = located.filter { it.id !in platforms }
         for (i in stops.indices) for (j in i + 1 until stops.size) {
             val a = stops[i]
             val b = stops[j]
-            if ((a.id in platforms || b.id in platforms) && !PlatformWalks.approved(a.id, b.id)) continue
-            val d = PlatformWalks.walkM(a.id, b.id)?.toDouble()
-                ?: distanceM(a.lat!!, a.lon!!, b.lat!!, b.lon!!)
+            val d = distanceM(a.lat!!, a.lon!!, b.lat!!, b.lon!!)
             if (d > config.linkM) continue
             val shared =
                 network.linesOf(a.id).any { l -> network.linesOf(b.id).any { it.id == l.id } }
             if (shared) continue
-            out.getOrPut(a.id) { mutableListOf() }.add(b.id to d.toInt())
-            out.getOrPut(b.id) { mutableListOf() }.add(a.id to d.toInt())
+            val metres = d.toInt()
+            val seconds = walkSeconds(metres)
+            out.getOrPut(a.id) { mutableListOf() }.add(WalkHop(b.id, metres, seconds))
+            out.getOrPut(b.id) { mutableListOf() }.add(WalkHop(a.id, metres, seconds))
+        }
+        // Each reviewed transfer direction is added on its own, independent of station order.
+        for (row in PlatformWalks.transfers()) {
+            if (row.walkM > config.linkM) continue
+            val metres = row.walkM.toInt()
+            val seconds = if (row.walkS > 0) row.walkS else walkSeconds(metres)
+            if (row.exit) out.getOrPut(row.metroId) { mutableListOf() }
+                .add(WalkHop(row.platformId, metres, seconds))
+            if (row.enter) out.getOrPut(row.platformId) { mutableListOf() }
+                .add(WalkHop(row.metroId, metres, seconds))
         }
         out
     }
 
+    private data class WalkHop(val other: Int, val meters: Int, val seconds: Int)
     private data class State(val station: Int, val line: String?)
     private enum class Kind { BOARD, RIDE, ALIGHT, WALK }
     private class Edge(val to: State, val cost: Int, val kind: Kind, val meters: Int = 0)
@@ -236,13 +246,13 @@ class TripPlanner(
             for (line in network.linesOf(s.station)) {
                 wait(line.id, nowS)?.let { add(Edge(State(s.station, line.id), it, Kind.BOARD)) }
             }
-            walkLinks[s.station]?.forEach { (other, m) ->
+            walkLinks[s.station]?.forEach { hop ->
                 add(
                     Edge(
-                        State(other, null),
-                        walkSeconds(m),
+                        State(hop.other, null),
+                        hop.seconds,
                         Kind.WALK,
-                        m
+                        hop.meters
                     )
                 )
             }

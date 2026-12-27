@@ -51,17 +51,21 @@ import ir.metromax.data.guide.Attraction
 import ir.metromax.data.guide.AttractionCategory
 import ir.metromax.data.guide.Facility
 import ir.metromax.data.guide.FacilityKind
+import ir.metromax.data.guide.GuideData
+import ir.metromax.model.AppLanguage
 import ir.metromax.model.MetroNetwork
 import ir.metromax.ui.components.LineBadges
 import ir.metromax.ui.components.withFont
 import ir.metromax.ui.theme.BoardInk
 import ir.metromax.ui.theme.MetroYellow
+import ir.metromax.data.settings.AppLocale
 import ir.metromax.data.settings.shown
 import ir.metromax.data.settings.shownAccess
 import ir.metromax.data.settings.shownDesc
 import ir.metromax.data.settings.shownHours
 import ir.metromax.data.settings.shownName
 import ir.metromax.data.settings.shownWhere
+import ir.metromax.util.format.persianDigits
 
 @Composable
 internal fun CategoryTile(c: AttractionCategory, selected: Boolean, onClick: () -> Unit) {
@@ -99,12 +103,16 @@ internal fun CategoryTile(c: AttractionCategory, selected: Boolean, onClick: () 
 @Composable
 internal fun StationRow(
     network: MetroNetwork,
+    data: GuideData,
     stationId: Int,
     places: List<Attraction>,
     facilities: List<Facility>,
     onClick: () -> Unit
 ) {
     val station = network.stationById[stationId] ?: return
+    val group = network.stations.filter { data.logicalOf(it.id) == stationId }.map { it.id }
+        .ifEmpty { listOf(stationId) }
+    val lines = group.flatMap { network.linesOf(it) }.distinctBy { it.id }
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -123,7 +131,7 @@ internal fun StationRow(
                     itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(station.shown(), style = MaterialTheme.typography.titleMedium)
-                    LineBadges(network.linesOf(stationId), 20)
+                    LineBadges(lines, 20)
                     FacilityKind.entries.filter { k -> facilities.any { it.k == k.key } }
                         .forEach { k ->
                             FacilityMark(
@@ -134,6 +142,11 @@ internal fun StationRow(
                             )
                         }
                 }
+                if (network.isBrtStation(stationId)) Text(
+                    stringResource(R.string.guide_kind_brt),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 if (places.isNotEmpty()) Text(
                     places.joinToString(" • ") { it.shownName() },
                     style = MaterialTheme.typography.bodySmall,
@@ -194,6 +207,25 @@ internal fun AttractionCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     a.shownAccess()?.let { InfoPill(Icons.AutoMirrored.Filled.DirectionsWalk, it) }
                     a.shownHours()?.let { InfoPill(Icons.Default.Schedule, it) }
+                }
+                a.m?.let { metres ->
+                    val shown = if (AppLocale.current == AppLanguage.ENGLISH) metres.toString()
+                    else persianDigits(metres)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.guide_straight, shown),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                a.p?.let { platform ->
+                    network.stationById[platform]?.shown()?.let { name ->
+                        Text(
+                            stringResource(R.string.guide_platform, name),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

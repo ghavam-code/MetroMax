@@ -9,7 +9,7 @@ import ir.metromax.model.MetroNetwork
  * Station and line ids are unique across the cities.
  */
 class MetroCatalog(val network: MetroNetwork) {
-    fun stationName(id: Int): String? = network.stationById[id]?.nameFa
+    fun stationName(id: Int): String? = network.stationById[LegacyBrtIds.currentId(id)]?.nameFa
 
     /** The city a line belongs to. */
     fun cityOf(lineId: String): City {

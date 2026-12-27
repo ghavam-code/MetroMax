@@ -77,3 +77,4 @@ work/*
 !work/performance-optimization-qa
 !work/brt-trip-performance-qa
 work/brt-trip-performance-qa/private-*
+!work/poi-brt-final-qa

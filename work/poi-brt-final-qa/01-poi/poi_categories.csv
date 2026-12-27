@@ -1,0 +1,43 @@
+﻿kind,name,count
+category,مکان مهم,171
+category,میادین,167
+category,بیمارستان,131
+category,مراکز آموزش عالی,59
+category,سینما,56
+category,پارک,51
+category,حمل و نقل,47
+category,ادارات شهرداری,31
+category,مراکز خرید,27
+category,فرهنگسرا,25
+category,مراکز تجاری,18
+category,ادارات,16
+category,وزارت خانه,16
+category,سازمان ها,14
+category,مراکز مذهبی,14
+category,مراکز ورزشی,11
+category,هتل,10
+category,سازمان,6
+category,مراکز آموزشی,5
+category,مراکز انتظامی,4
+category,مراکز درمانی,4
+category,مجتمع تجاري اداري,3
+category,مراکز فرهنگی,3
+category,مراکز نظامی,3
+category,موزه,3
+category,تئاتر,2
+category,شرکت ها,2
+category,مراکز حقوقی,2
+category,مراکز زیارتی,2
+category,بهداشتی,1
+category,سفارت,1
+category,مراکز تفریحی,1
+category,مساجد,1
+category,پارکینگ,1
+type,مکان ها ی مهم,338
+type,فرهنگی - مذهبی - ورزشی,169
+type,درمانی-دارویی,136
+type,ادارات - شرکت ها - سازمان ها,85
+type,آموزشی,64
+type,اداری - تجاری,48
+type,حمل و نقل,48
+type,سایر,20

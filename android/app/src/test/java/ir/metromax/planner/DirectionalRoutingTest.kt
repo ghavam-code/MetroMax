@@ -57,7 +57,7 @@ class DirectionalRoutingTest {
         val walkOnly = requireNotNull(planner.plan(at(105429), at(142), noon))
         val walk = walkOnly.legs.filterIsInstance<Leg.Walk>().first { it.meters > 0 }
         assertTrue(walk.meters in 1..450)
-        assertTrue(walk.seconds > 0)
+        assertEquals(92, walk.seconds)
         val way = requireNotNull(planner.plan(at(105407), at(101), noon))
         assertTrue(way.rides.any { network.lineById[it.lineId]?.mode == TransitMode.BRT })
         assertTrue(way.rides.any { network.lineById[it.lineId]?.mode == TransitMode.METRO })

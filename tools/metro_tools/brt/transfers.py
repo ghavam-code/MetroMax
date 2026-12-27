@@ -1,6 +1,7 @@
 """Generate a separate non-routing review workbook. Never overwrite owner edits."""
 from collections import defaultdict
 from pathlib import Path
+import csv
 import math
 import sqlite3
 
@@ -12,7 +13,7 @@ from .. import paths, seed
 from .directional import save
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "work/brt-step2-qa/03-routing"
+OUT = ROOT / "work/poi-brt-final-qa/06-routing"
 OLD = ROOT / "work/Metro-BRT.xlsx"
 CUTOFF_M = 600.0
 
@@ -49,6 +50,43 @@ def old_nearest():
             }
     book.close()
     return found
+
+
+def approved_rows() -> list[dict]:
+    path = paths.SEED / "brt" / "transfers.csv"
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as fh:
+        return [row for row in csv.DictReader(fh) if row.get("valid") == "1"]
+
+
+def line_id_of(line) -> str:
+    """BRT line id from a route number (103 -> brt-3) or an already written line id."""
+    text = str(line)
+    if text.startswith("brt-"):
+        return text
+    for row in seed.read_csv(paths.SEED / "brt" / "patterns.csv"):
+        if row["number"] == text:
+            return row["line_id"]
+    return text
+
+
+def approved_pair(metro_id, line, pair) -> bool:
+    """A review row is approved only when a valid transfer names that metro and a real platform of this pair."""
+    line_id = line_id_of(line)
+    platforms = {p[0] for p in pair.values()}
+    directions = set(pair)
+    for row in approved_rows():
+        if int(row["metro_id"]) != int(metro_id):
+            continue
+        if row.get("line_id") and row["line_id"] != line_id:
+            continue
+        if int(row["platform_id"]) not in platforms:
+            continue
+        if row.get("direction") and row["direction"] not in directions:
+            continue
+        return True
+    return False
 
 
 def generate():
@@ -126,11 +164,11 @@ def generate():
                     f"قبلی: {prev['brt_name']} ({prev['brt_id']}) "
                     f"{prev['gap']} متر، نظر {prev['decision']}"
                 )
-            approved_here = mid == 142 and str(line) == "103"
+            approved_here = approved_pair(mid, line, pair)
             status = "تأیید" if approved_here and not covered else "بررسی نشده"
             note = ""
             if approved_here and not covered:
-                note = "اتصال تأییدشده مالک؛ سکوهای جدید ۱۰۵۴۲۹ و ۱۰۵۴۲۷ جایگزین شناسه قدیمی ۵۰۶۲"
+                note = "اتصال تأییدشده از جدول انتقال‌ها"
                 approved += 1
             else:
                 pending += 1

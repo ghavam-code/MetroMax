@@ -12,7 +12,7 @@ internal object PlatformWalks {
         val platformId: Int,
         val lineId: String,
         val direction: String,
-        val walkM: Int,
+        val walkM: Double,
         val walkS: Int,
         val enter: Boolean,
         val exit: Boolean,
@@ -47,18 +47,23 @@ internal object PlatformWalks {
         return lines.drop(1).mapNotNull { lineText ->
             val cells = splitCsv(lineText)
             if (cells.size <= valid) return@mapNotNull null
-            Transfer(
-                metroId = cells[metro].toInt(),
-                platformId = cells[platform].toInt(),
-                lineId = cells[line],
-                direction = cells[direction],
-                walkM = cells[walkM].toDouble().toInt(),
-                walkS = cells[walkS].toInt(),
-                enter = cells[enter] == "1",
-                exit = cells[exit] == "1",
-                valid = cells[valid] == "1",
-            )
-        }.filter { it.valid }
+            val parsed = runCatching {
+                Transfer(
+                    metroId = cells[metro].toInt(),
+                    platformId = cells[platform].toInt(),
+                    lineId = cells[line],
+                    direction = cells[direction],
+                    walkM = cells[walkM].toDouble(),
+                    walkS = cells[walkS].toInt(),
+                    enter = cells[enter] == "1",
+                    exit = cells[exit] == "1",
+                    valid = cells[valid] == "1",
+                )
+            }.getOrNull() ?: return@mapNotNull null
+            parsed.takeIf {
+                it.valid && it.walkM >= 0.0 && it.walkS >= 0 && it.metroId > 0 && it.platformId > 0
+            }
+        }
     }
 
     fun endpoint(id: Int): Boolean {
@@ -66,7 +71,11 @@ internal object PlatformWalks {
         return rows.any { it.metroId == id || it.platformId == id }
     }
 
-    /** Walking is allowed only for a reviewed pair, in a direction the row permits. */
+    /**
+     * Walking is allowed only for a reviewed pair, in a direction the row permits.
+     * [exit] = leaving the metro toward the platform (metro → platform).
+     * [enter] = leaving the platform toward the metro (platform → metro).
+     */
     fun approved(a: Int, b: Int): Boolean {
         ensure()
         return rows.any { row ->
@@ -75,12 +84,23 @@ internal object PlatformWalks {
         }
     }
 
-    fun walkM(a: Int, b: Int): Int? {
+    fun walkM(a: Int, b: Int): Double? {
         ensure()
-        return rows.firstOrNull {
-            (it.metroId == a && it.platformId == b) || (it.metroId == b && it.platformId == a)
-        }?.walkM
+        return rowOf(a, b)?.walkM
     }
+
+    /** Recorded walk seconds when the reviewed row has them; otherwise metres at [walkMps]. */
+    fun walkSeconds(a: Int, b: Int, walkMps: Double): Int? {
+        ensure()
+        val row = rowOf(a, b) ?: return null
+        if (row.walkS > 0) return row.walkS
+        return (row.walkM / walkMps).toInt()
+    }
+
+    private fun rowOf(a: Int, b: Int): Transfer? =
+        rows.firstOrNull {
+            (it.metroId == a && it.platformId == b) || (it.metroId == b && it.platformId == a)
+        }
 
     fun transfers(): List<Transfer> {
         ensure()

@@ -65,8 +65,27 @@ class FavouriteTripStore(private val context: Context, private val db: () -> His
                 ) dao.replaceFavourites(old.map(::rowOf))
                 context.oldFavouriteStore.edit { it.remove(key) }
             }
+            migrateLegacy()
             imported = true
         }
+    }
+
+    /** Unique retired BRT ids in saved trips become the logical station; ambiguous ids stay. */
+    private suspend fun migrateLegacy() {
+        val current = dao.favouritesNow().map(::tripOf)
+        val migrated = current.map { trip ->
+            trip.copy(
+                origin = trip.origin?.let { place ->
+                    place.stationId?.let { id ->
+                        ir.metromax.data.reference.LegacyBrtIds.mapped(id)?.let { place.copy(stationId = it) }
+                    } ?: place
+                },
+                destination = trip.destination.stationId?.let { id ->
+                    ir.metromax.data.reference.LegacyBrtIds.mapped(id)?.let { trip.destination.copy(stationId = it) }
+                } ?: trip.destination,
+            )
+        }
+        if (migrated != current) dao.replaceFavourites(migrated.map(::rowOf))
     }
 
     private companion object {

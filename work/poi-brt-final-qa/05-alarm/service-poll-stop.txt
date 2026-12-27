@@ -1,0 +1,4 @@
+HOST_TIME 2026-12-27 04:18:19
+vibrating=False
+current_null=True
+last_metro=createTime: 12-26 20:33:16.780, startTime: 01-01 03:30:00.000, endTime: 12-26 20:33:16.781, durationMs: 1, status: ignored_for_higher_importance, effect: Mono{mEffect=Composed{segments=[Step{amplitude=0.003921569, frequencyHz=0.0, duration=1}], repeat=-1}}, originalEffect: null, scale: 0.00, callerInfo: CallerInfo{ attrs=VibrationAttributes: Usage=TOUCH Audio Usage= USAGE_UNKNOWN Flags=0, uid=10567, displayId=-1, opPkg=ir.metromax.debug, reason=null}

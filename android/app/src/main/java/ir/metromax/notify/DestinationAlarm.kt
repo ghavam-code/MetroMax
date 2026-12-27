@@ -40,6 +40,7 @@ class DestinationAlarm(
     private var ringtone: Ringtone? = null
     private val volume = AppVolume(context)
     private val generation = AlarmGeneration()
+    private var previewSession: Int = 0
 
     var isRinging: Boolean = false
         private set
@@ -84,7 +85,8 @@ class DestinationAlarm(
             context,
             Haptics.ALARM,
             repeatFrom = 0,
-            alarm = true
+            alarm = true,
+            owner = Haptics.Owner.ALARM,
         )
         sayAgain?.let(handler::removeCallbacks)
         // No recorded phrase exists for "wrong way": only the station's name is said there.
@@ -163,10 +165,19 @@ class DestinationAlarm(
 
     /** Plays the alarm as configured for a few seconds (settings screen "test"). */
     fun preview(settings: AppSettings) {
-        if (isRinging) return
+        if (isRinging || Haptics.currentOwner() == Haptics.Owner.ALARM) return
         volume.apply(settings.alarmVolume, holdMs = PREVIEW_MS + 1_000L)
         startSound(settings)
-        if (settings.alarmVibrate) Haptics.vibrate(context, Haptics.ALARM, alarm = true)
+        if (settings.alarmVibrate && Haptics.currentOwner() != Haptics.Owner.ALARM) {
+            Haptics.vibrate(
+                context,
+                Haptics.ALARM,
+                repeatFrom = 0,
+                alarm = true,
+                owner = Haptics.Owner.PREVIEW,
+            )
+            previewSession = Haptics.currentSession()
+        }
         handler.removeCallbacks(endPreview)
         handler.postDelayed(endPreview, PREVIEW_MS)
     }
@@ -176,13 +187,20 @@ class DestinationAlarm(
         handler.removeCallbacks(endPreview)
         endPreview.run()
         volume.restore()
-        if (!isRinging) Haptics.cancel(raw)
+        cancelPreviewHaptics()
     }
 
     private val endPreview = Runnable {
-        if (!isRinging) {
-            runCatching { ringtone?.stop() }; ringtone = null
-            Haptics.cancel(raw)
+        runCatching { ringtone?.stop() }; ringtone = null
+        cancelPreviewHaptics()
+    }
+
+    /** Stops only a preview waveform that this instance started, never a live trip alarm. */
+    private fun cancelPreviewHaptics() {
+        if (Haptics.currentOwner() == Haptics.Owner.PREVIEW &&
+            Haptics.currentSession() == previewSession
+        ) {
+            Haptics.cancel(raw, Haptics.Owner.PREVIEW)
         }
     }
 

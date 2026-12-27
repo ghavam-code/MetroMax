@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.metromax.R
+import ir.metromax.data.reference.LegacyBrtIds
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.Station
 import ir.metromax.model.TransitMode
@@ -66,7 +67,7 @@ fun StationPickerField(
     modeFilter: Boolean = false,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val station = selectedId?.let { network.stationById[it] }
+    val station = selectedId?.let { network.stationById[LegacyBrtIds.currentId(it)] }
     OutlinedCard(Modifier
         .fillMaxWidth()
         .clickable { open = true }) {
@@ -123,7 +124,7 @@ fun StationSearchDialog(
         val found = network.search(query, ir.metromax.data.settings.AppLocale.current)
             .filter { !modeFilter || if (network.isBrtStation(it.id)) brtOn else metroOn }
         val every = network.search(query, ir.metromax.data.settings.AppLocale.current)
-        val pinned = pins.mapNotNull { id -> network.stationById[id] }
+        val pinned = pins.mapNotNull { id -> network.stationById[LegacyBrtIds.currentId(id)] }
             .filter { p -> every.any { it.id == p.id } }
         pinned + found.filter { f -> pinned.none { it.id == f.id } }
     }
@@ -160,7 +161,7 @@ fun StationSearchDialog(
                         }
                     }
                 }
-                val recent = recentStations.mapNotNull(network.stationById::get)
+                val recent = recentStations.mapNotNull { id -> network.stationById[LegacyBrtIds.currentId(id)] }
                 if (recent.isNotEmpty() && query.isBlank()) {
                     Text(
                         stringResource(R.string.trip_recent_origins),
@@ -183,7 +184,11 @@ fun StationSearchDialog(
             }
         },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp), state = list) {
+            LazyColumn(
+                Modifier.heightIn(max = 420.dp),
+                state = list,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 8.dp, bottom = 8.dp),
+            ) {
                 items(results, key = { it.id }) { station ->
                     Row(
                         Modifier

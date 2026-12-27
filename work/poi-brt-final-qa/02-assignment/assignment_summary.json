@@ -1,0 +1,19 @@
+{
+  "poi": 908,
+  "brt_platforms": 435,
+  "brt_logical": 301,
+  "metro_tehran": 145,
+  "old_guide_places": 626,
+  "add_both": 116,
+  "add_brt": 281,
+  "add_metro": 254,
+  "both_lt_500": 131,
+  "brt_lt_500": 284,
+  "closest_BRT": 439,
+  "closest_مترو": 469,
+  "metro_already": 48,
+  "metro_lt_500": 290,
+  "metro_other_station": 15,
+  "neither_lt_500": 465,
+  "brt_stations_with_places": 145
+}

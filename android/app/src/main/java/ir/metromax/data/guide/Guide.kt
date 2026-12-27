@@ -37,6 +37,12 @@ data class Attraction(
     val dEn: String = "",
     val hEn: String? = null,
     val aEn: String? = null,
+    /** Straight-line metres from the assigned station; not a walking route. */
+    val m: Int? = null,
+    /** Closer BRT platform when the logical station has two. */
+    val p: Int? = null,
+    /** Source Poi id, kept so a second import cannot duplicate the row. */
+    val poi: Int? = null,
 ) {
     val stationId get() = s
     val name get() = n
@@ -56,9 +62,16 @@ data class GuideData(
     val sources: Map<String, GuideSource>,
     val places: List<Attraction>,
     val facilities: List<Facility> = emptyList(),
+    /** Physical BRT platform id -> confirmed logical station id. */
+    val brtLogical: Map<String, Int> = emptyMap(),
 ) {
     val byStation: Map<Int, List<Attraction>> by lazy { places.groupBy { it.s } }
     val facilitiesOf: Map<Int, List<Facility>> by lazy { facilities.groupBy { it.s } }
+
+    /** The guide page of a BRT platform is its confirmed logical station; other ids stay themselves. */
+    fun logicalOf(stationId: Int): Int = brtLogical[stationId.toString()] ?: stationId
+
+    fun placesOf(stationId: Int): List<Attraction> = byStation[logicalOf(stationId)].orEmpty()
 
     /** Stations that have [kind]. */
     fun stationsWith(kind: FacilityKind): Set<Int> =

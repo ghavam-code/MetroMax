@@ -6,6 +6,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -28,6 +29,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.util.UUID
+import ir.metromax.data.reference.LegacyBrtIds
 import ir.metromax.planner.RecentOrigins
 
 data class AppSettings(
@@ -136,6 +138,7 @@ class SettingsRepository(private val context: Context) {
         val languageConfirmed = booleanPreferencesKey("language_confirmed")
         val languageMigrationDone = booleanPreferencesKey("language_migration_v1_done")
         val languageApplyPending = booleanPreferencesKey("language_apply_pending")
+        val brtLegacyMigrated = booleanPreferencesKey("brt_legacy_ids_v1")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -157,6 +160,10 @@ class SettingsRepository(private val context: Context) {
                     if (p[Keys.alarmDefaultV2] != true) {
                         p[Keys.alarmStopsBefore] = AppSettings().alarmStopsBefore
                         p[Keys.alarmDefaultV2] = true
+                    }
+                    if (p[Keys.brtLegacyMigrated] != true) {
+                        migrateLegacyBrtIds(p)
+                        p[Keys.brtLegacyMigrated] = true
                     }
                     val decision = LanguageMigration.decide(
                         LanguageMigration.Input(
@@ -365,6 +372,24 @@ class SettingsRepository(private val context: Context) {
             languageConfirmed = this[Keys.languageConfirmed] ?: d.languageConfirmed,
             languageApplyPending = this[Keys.languageApplyPending] == true,
         )
+    }
+
+    /** Rewrites unique retired BRT ids in pins and recents; ambiguous ids stay as stored. */
+    private fun migrateLegacyBrtIds(p: MutablePreferences) {
+        fun rewrite(raw: String?): String =
+            LegacyBrtIds.migrate(raw.orEmpty().split(',').mapNotNull { it.toIntOrNull() })
+                .joinToString(",")
+        p[Keys.pinsOrigin] = rewrite(p[Keys.pinsOrigin])
+        p[Keys.pinsDestination] = rewrite(p[Keys.pinsDestination])
+        val recents = RecentOrigins.decode(p[Keys.recentOrigins].orEmpty())
+            .mapValues { (_, ids) -> LegacyBrtIds.migrate(ids) }
+        p[Keys.recentOrigins] = RecentOrigins.encode(recents)
+        for (city in City.entries) {
+            val origin = stringPreferencesKey("${Keys.pinsOrigin.name}.${city.id}")
+            val dest = stringPreferencesKey("${Keys.pinsDestination.name}.${city.id}")
+            if (p[origin] != null) p[origin] = rewrite(p[origin])
+            if (p[dest] != null) p[dest] = rewrite(p[dest])
+        }
     }
 
     /** Random per-install id; identifies this phone's exports without any personal data. */

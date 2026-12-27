@@ -43,6 +43,7 @@ import ir.metromax.data.guide.AttractionCategory
 import ir.metromax.data.guide.FacilityKind
 import ir.metromax.data.guide.GuideData
 import ir.metromax.model.MetroNetwork
+import ir.metromax.model.TransitMode
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.SectionTitle
 import ir.metromax.ui.components.permissions.PermissionNeed
@@ -76,7 +77,8 @@ fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Un
                 g.version,
                 g.sources,
                 g.places.filter { it.s in network.stationById },
-                g.facilities.filter { it.s in network.stationById })
+                g.facilities.filter { it.s in network.stationById },
+                g.brtLogical)
         }
     } ?: return
     var stationId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -86,7 +88,7 @@ fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Un
         BackHandler { stationId = null }
         StationPage(
             vm, network, data, open, onBack = { stationId = null }, onOpenShops = onOpenShops,
-            onRoute = { gate(PermissionNeed.TRIP) { vm.startTrip(open, null); onRoute() } })
+            onRoute = { gate(PermissionNeed.TRIP) { vm.startTrip(data.logicalOf(open), null); onRoute() } })
     } else {
         GuideHome(network, data, here, onStation = { stationId = it })
     }
@@ -104,6 +106,7 @@ private fun GuideHome(
     var lineFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var facility by rememberSaveable { mutableStateOf<String?>(null) }
+    var modeFilter by rememberSaveable { mutableStateOf("all") }
     val cat = category?.let(AttractionCategory::of)
     val service = FacilityKind.entries.firstOrNull { it.key == facility }
     val usedCategories =
@@ -118,8 +121,8 @@ private fun GuideHome(
             data.places.filter {
                 SearchText.normalize(it.n).contains(key) ||
                     SearchText.normalize(it.nEn).contains(key)
-            }.forEach { ids += it.s }
-            ids
+            }.forEach { ids += data.logicalOf(it.s) }
+            ids.mapTo(HashSet()) { data.logicalOf(it) }
         }
     }
     LazyColumn(
@@ -173,12 +176,36 @@ private fun GuideHome(
             }
         }
         item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    "all" to R.string.guide_filter_all,
+                    "metro" to R.string.guide_filter_metro,
+                    "brt" to R.string.guide_filter_brt,
+                ).forEach { (key, label) ->
+                    FilterChip(
+                        selected = modeFilter == key,
+                        onClick = {
+                            modeFilter = key
+                            lineFilter = null
+                        },
+                        label = { Text(stringResource(label)) },
+                        colors = yellowChip(),
+                    )
+                }
+            }
+        }
+        item {
             val lineRow = rememberLazyListState()
             LaunchedEffect(lineFilter) { if (lineRow.canScrollBackward) lineRow.scrollToItem(0) }
-            val orderedLines = remember(
-                network,
-                lineFilter
-            ) { network.lines.sortedByDescending { it.id == lineFilter } }
+            val orderedLines = remember(network, lineFilter, modeFilter) {
+                network.lines.filter { line ->
+                    when (modeFilter) {
+                        "metro" -> line.mode != TransitMode.BRT
+                        "brt" -> line.mode == TransitMode.BRT
+                        else -> true
+                    }
+                }.sortedByDescending { it.id == lineFilter }
+            }
             LazyRow(state = lineRow, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(orderedLines, key = { it.id }) { l ->
                     FilterChip(
@@ -216,13 +243,13 @@ private fun GuideHome(
         }
 
         // Near you: sights at the current station.
-        val nearby = here?.let { data.byStation[it] }.orEmpty()
+        val nearby = here?.let { data.placesOf(it) }.orEmpty()
         if (nearby.isNotEmpty() && cat == null && service == null && query.isBlank()) {
             item {
                 SectionTitle(
                     stringResource(
                         R.string.guide_near_you,
-                        network.stationById[here]?.shown().orEmpty()
+                        network.stationById[here?.let(data::logicalOf)]?.shown().orEmpty()
                     )
                 )
             }
@@ -232,7 +259,9 @@ private fun GuideHome(
         if (cat != null) {
             // A category: the places themselves, across all stations.
             val list =
-                data.places.filter { it.category == cat && matches(network, it.s, lineFilter, found) }
+                data.places.filter {
+                    it.category == cat && matches(network, data, it.s, lineFilter, found, modeFilter)
+                }
             item { SectionTitle(stringResource(cat.label) + " • " + persianDigits(list.size)) }
             items(list) { a ->
                 AttractionCard(
@@ -245,8 +274,17 @@ private fun GuideHome(
             val withService = service?.let(data::stationsWith)
             // Stations with places first (most first), then those with only a toilet or bike parking (owner, Dec 2026:
             // they were missing from the list unless a service was chosen).
-            val stations = (withService ?: (data.byStation.keys + data.facilitiesOf.keys))
-                .filter { matches(network, it, lineFilter, found) }
+            val brtLogical = network.stations
+                .filter { network.isBrtStation(it.id) }
+                .map { data.logicalOf(it.id) }
+                .distinct()
+            val stations = (
+                withService?.map { data.logicalOf(it) }
+                    ?: (data.byStation.keys + data.facilitiesOf.keys + if (modeFilter != "metro") brtLogical else emptyList())
+                )
+                .map { data.logicalOf(it) }
+                .distinct()
+                .filter { matches(network, data, it, lineFilter, found, modeFilter) }
                 .sortedWith(compareByDescending<Int> {
                     data.byStation[it]?.size ?: 0
                 }.thenBy { network.stationById[it]?.shown() })
@@ -261,6 +299,7 @@ private fun GuideHome(
             items(stations, key = { it }) { id ->
                 StationRow(
                     network,
+                    data,
                     id,
                     data.byStation[id].orEmpty(),
                     data.facilitiesOf[id].orEmpty()
@@ -270,7 +309,20 @@ private fun GuideHome(
     }
 }
 
-private fun matches(network: MetroNetwork, stationId: Int, line: String?, found: Set<Int>?): Boolean {
-    if (line != null && network.linesOf(stationId).none { it.id == line }) return false
-    return found == null || stationId in found
+private fun matches(
+    network: MetroNetwork,
+    data: GuideData,
+    stationId: Int,
+    line: String?,
+    found: Set<Int>?,
+    modeFilter: String,
+): Boolean {
+    val logical = data.logicalOf(stationId)
+    val group = network.stations.filter { data.logicalOf(it.id) == logical }.map { it.id }
+        .ifEmpty { listOf(logical) }
+    val brt = group.any(network::isBrtStation)
+    if (modeFilter == "metro" && brt) return false
+    if (modeFilter == "brt" && !brt) return false
+    if (line != null && group.none { id -> network.linesOf(id).any { it.id == line } }) return false
+    return found == null || logical in found || group.any { it in found }
 }

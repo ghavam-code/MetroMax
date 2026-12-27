@@ -2,6 +2,7 @@ package ir.metromax.ui.history
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import ir.metromax.data.reference.LegacyBrtIds
 import ir.metromax.history.TravelPage
 import ir.metromax.model.distanceM
 import ir.metromax.ui.MetroViewModel
@@ -26,9 +27,11 @@ class TravelViewModel(application: Application) : MetroViewModel(application) {
             // Years of rides are added up off the main thread.
             _page.value = withContext(Dispatchers.Default) {
                 TravelPage.of(rides, System.currentTimeMillis()) { a, b ->
-                    val from = network.stationById[a]
-                    val to = network.stationById[b]
-                    if (from?.lat == null || from.lon == null || to?.lat == null || to.lon == null || b !in network.neighbors[a].orEmpty()) null
+                    val fromId = LegacyBrtIds.currentId(a)
+                    val toId = LegacyBrtIds.currentId(b)
+                    val from = network.stationById[fromId]
+                    val to = network.stationById[toId]
+                    if (from?.lat == null || from.lon == null || to?.lat == null || to.lon == null || toId !in network.neighbors[fromId].orEmpty()) null
                     else distanceM(from.lat, from.lon, to.lat, to.lon)
                 }
             }

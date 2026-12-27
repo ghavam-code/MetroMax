@@ -59,9 +59,13 @@ internal fun StationPage(
     vm: MainViewModel, network: MetroNetwork, data: GuideData, stationId: Int,
     onBack: () -> Unit, onOpenShops: (Int) -> Unit, onRoute: () -> Unit,
 ) {
-    val station = network.stationById[stationId] ?: return
-    val lines = network.linesOf(stationId)
-    val places = data.byStation[stationId].orEmpty()
+    val logicalId = data.logicalOf(stationId)
+    val station = network.stationById[logicalId] ?: network.stationById[stationId] ?: return
+    val groupIds = network.stations.filter { data.logicalOf(it.id) == logicalId }.map { it.id }
+        .ifEmpty { listOf(logicalId) }
+    val lines = groupIds.flatMap { network.linesOf(it) }.distinctBy { it.id }
+    val places = data.placesOf(logicalId)
+    val brt = network.isBrtStation(logicalId)
     val shopCount by viewModel<CommerceViewModel>().shopCounts.collectAsStateWithLifecycle()
     val stories by vm.stories.collectAsStateWithLifecycle()
 
@@ -100,6 +104,38 @@ internal fun StationPage(
                             style = MaterialTheme.typography.headlineLarge,
                             color = OnBoard
                         )
+                        Text(
+                            stringResource(if (brt) R.string.guide_kind_brt else R.string.guide_kind_metro),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OnBoardMuted,
+                        )
+                        if (brt) {
+                            val routes = groupIds.flatMap { network.busPatterns[it].orEmpty() }.distinctBy { it.id }
+                            routes.forEach { route ->
+                                Text(
+                                    stringResource(R.string.guide_direction, route.shown()),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = OnBoardMuted,
+                                )
+                            }
+                            if (groupIds.size == 1) {
+                                Text(
+                                    stringResource(R.string.guide_one_way),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = OnBoardMuted,
+                                )
+                            } else {
+                                groupIds.forEach { pid ->
+                                    network.stationById[pid]?.shown()?.let { name ->
+                                        Text(
+                                            stringResource(R.string.guide_platform_of, name),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = OnBoardMuted,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         station.shownSecondary()?.let { other ->
                             Text(
                                 other,
@@ -120,50 +156,55 @@ internal fun StationPage(
                             )
                         }
                         Spacer(Modifier.height(14.dp))
-                        ActionRow(
-                            { m ->
-                                Button(
-                                    onClick = onRoute,
-                                    modifier = m,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MetroYellow,
-                                        contentColor = BoardInk
-                                    )
-                                ) {
-                                    Text(
-                                        stringResource(R.string.guide_route_here),
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            },
-                            { m ->
-                                OutlinedButton(
-                                    onClick = { onOpenShops(stationId) },
-                                    modifier = m,
-                                    border = BorderStroke(1.dp, OnBoardMuted)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Storefront,
-                                        null,
-                                        tint = OnBoard,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    val n = shopCount[stationId] ?: 0
-                                    Text(
-                                        stringResource(R.string.guide_shops, persianDigits(n)),
-                                        color = OnBoard,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            },
-                        )
+                        val routeButton: @Composable (Modifier) -> Unit = { m ->
+                            Button(
+                                onClick = onRoute,
+                                modifier = m,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MetroYellow,
+                                    contentColor = BoardInk
+                                )
+                            ) {
+                                Text(
+                                    stringResource(R.string.guide_route_here),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                        if (brt) {
+                            ActionRow(routeButton)
+                        } else {
+                            ActionRow(
+                                routeButton,
+                                { m ->
+                                    OutlinedButton(
+                                        onClick = { onOpenShops(stationId) },
+                                        modifier = m,
+                                        border = BorderStroke(1.dp, OnBoardMuted)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Storefront,
+                                            null,
+                                            tint = OnBoard,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        val n = shopCount[stationId] ?: 0
+                                        Text(
+                                            stringResource(R.string.guide_shops, persianDigits(n)),
+                                            color = OnBoard,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
-        data.facilitiesOf[stationId]?.let { f -> item { FacilityCard(f) } }
-        stories?.byStation?.get(stationId)?.let { s -> item { StoryCard(s) } }
+        data.facilitiesOf[logicalId]?.let { f -> item { FacilityCard(f) } }
+        stories?.byStation?.get(logicalId)?.let { s -> item { StoryCard(s) } }
         if (places.isEmpty()) {
             item { SectionCard { Text(stringResource(R.string.guide_no_places)) } }
         } else {
