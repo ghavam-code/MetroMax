@@ -108,7 +108,8 @@ abstract class ReferenceDatabase : RoomDatabase() {
             if (BuildConfig.DEBUG) return true
             val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString(ACTIVE, LEGACY_NAME)!!
-            return context.getDatabasePath(name).isFile
+            val version = installedVersion(context) ?: return false
+            return context.getDatabasePath(name).isFile && OfflineSet.ready(context, version)
         }
 
         /** Old downloads were replaceable cleartext copies. Only retire them after the live database is readable. */

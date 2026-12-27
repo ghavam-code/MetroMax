@@ -116,6 +116,7 @@ class AppSession(private val container: AppContainer) {
     /** The city changed in Settings: the data is cut again (the sections follow [reference]). */
     suspend fun reloadReference() {
         _reference.value = container.reference.get()
+        if (!ir.metromax.BuildConfig.DEBUG) container.settings.applyLegacyBrtIds()
         _catalog.value = container.reference.catalog()
         withContext(Dispatchers.IO) { container.retireOldReferenceDownloads() }
     }

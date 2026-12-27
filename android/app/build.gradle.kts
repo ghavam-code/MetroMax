@@ -148,6 +148,11 @@ androidComponents {
         )
     }
     onVariants(selector().withBuildType("release")) { variant ->
+        // Release provisions the signed reference on first activation. Keep development assets in Debug only.
+        variant.androidResources.ignoreAssetsPatterns.addAll(
+            "metro.meta.json", "station_search_aliases.csv", "brt_legacy_ids.csv",
+            "brt_transfers.csv", "brt_platforms.csv", "attractions.json", "stories.json", "*.bin"
+        )
         val fingerprint = releaseSigner.get()
         require(fingerprint.matches(Regex("[0-9a-fA-F]{64}"))) { "Set a valid metromaxReleaseSignerSha256." }
         variant.buildConfigFields?.put(

@@ -56,6 +56,11 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
                 android.util.Log.w("ReferenceUpdates", "Rejected route package: " + e.javaClass.simpleName)
                 return@withContext ReferenceIssue.INVALID
             }
+            if (!BuildConfig.DEBUG) {
+                val previous = ReferenceDatabase.installedVersion(context) ?: 0L
+                if (bundle.first < previous) return@withContext ReferenceIssue.INVALID
+                OfflineDelivery.fetch(context, registration.value, bundle.first)?.let { return@withContext it }
+            }
             ReferenceImport.install(context, bundle.first, bundle.second)
             null
         }

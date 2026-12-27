@@ -14,7 +14,7 @@ internal class TripCityLocation(context: Context) {
     private val regions by lazy {
         runCatching {
             CityRegions.read { city ->
-                context.assets.open(city.map.bordersAsset).use {
+                ir.metromax.data.reference.ReferenceAssets.open(context, city.map.bordersAsset).use {
                     InflaterInputStream(it).bufferedReader(Charsets.UTF_8).readText()
                 }
             }

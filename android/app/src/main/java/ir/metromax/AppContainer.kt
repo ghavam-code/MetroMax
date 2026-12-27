@@ -112,8 +112,10 @@ class AppContainer(context: Context) {
 
     /** The settings migration must see the legacy ID table even before the first network download. */
     suspend fun preparePlatformAssets() = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        platformAssets
-        ir.metromax.data.reference.ReferenceAssets.importDebugInbox(app)
+        if (hasReference()) {
+            platformAssets
+            ir.metromax.data.reference.ReferenceAssets.importDebugInbox(app)
+        }
     }
 
     private val referenceDb by lazy {

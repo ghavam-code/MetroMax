@@ -57,6 +57,7 @@ internal object ReferenceAssets {
     /** Called by background readers only. Maps stay unopened until their city is requested. */
     @Synchronized
     fun open(context: Context, name: String): InputStream {
+        if (!BuildConfig.DEBUG) return OfflineSet.open(context, name)
         val root = File(context.noBackupFilesDir, FOLDER)
         if (!root.isDirectory || (name in pinned && pinned[name] == null)) {
             pinned[name] = null
@@ -94,6 +95,7 @@ internal object ReferenceAssets {
     /** Accept one private signed stream. Atomic rename leaves the last good copy intact on storage failure. */
     @Synchronized
     fun receive(context: Context, name: String, stream: InputStream) {
+        check(BuildConfig.DEBUG)
         val network = version(context)
         val dir = directory(context, name, network)
         context.assets.open(name).close()
