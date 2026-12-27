@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -120,6 +121,7 @@ fun MetroMap(
     /** What the person sees (zoom, position, following, names) and how gestures change it. */
     viewState: MapViewState = rememberMapViewState(),
     guide: GuideData? = null,
+    onGuideNeeded: (() -> Unit)? = null,
 ) {
     val geographic = !geometry.isSchematic
     val density = LocalDensity.current
@@ -635,6 +637,12 @@ fun MetroMap(
             )
         }
 
+        if (guide == null && onGuideNeeded != null && !hideNetwork && !moving) {
+            LaunchedEffect(view, density, onGuideNeeded) {
+                snapshotFlow { discoveryVisible(view.scale, density.density) }.first { it }
+                onGuideNeeded()
+            }
+        }
         if (guide != null && !hideNetwork && !moving) {
             DiscoveryLayer(guide, network, geometry, labels, view, offsetNow)
         }

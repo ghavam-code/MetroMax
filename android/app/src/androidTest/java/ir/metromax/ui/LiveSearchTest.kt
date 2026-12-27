@@ -43,9 +43,13 @@ class LiveSearchTest {
     @Test fun searchShowsTheActualLine() {
         val app = rule.activity.application as MetroApp
         val ref = runBlocking { app.container.reference.get() }
+        var guideRequests = 0
         rule.setContent {
             MetroTheme(ThemeMode.DARK) {
-                MapStationSearch(ref.network, ref.mapPlane, null, AppSettings()) {}
+                MapStationSearch(
+                    ref.network, ref.mapPlane, null, AppSettings(),
+                    onGuideNeeded = { guideRequests++ },
+                ) {}
             }
         }
         val input = rule.onNode(hasSetTextAction())
@@ -55,6 +59,7 @@ class LiveSearchTest {
         val count = ref.network.stations.count { it.id !in ref.network.passOnly }
         rule.onNode(list).performScrollToIndex(count - 1)
         val transfer = ref.network.stations.first { it.nameFa == "دروازه شمیران" }
+        rule.runOnIdle { check(guideRequests == 0) }
         input.performTextReplacement(transfer.nameFa)
         val lines = ref.network.linesOf(transfer.id)
         check(lines.size > 1)
@@ -75,6 +80,7 @@ class LiveSearchTest {
                 rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
             }
         }
+        rule.runOnIdle { check(guideRequests == 1) }
     }
 
     private companion object {

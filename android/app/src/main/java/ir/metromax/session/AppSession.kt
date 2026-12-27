@@ -15,6 +15,7 @@ import ir.metromax.planner.PlaceLinks
 import ir.metromax.profile.AdminAccess
 import ir.metromax.profile.Profile
 import ir.metromax.wallet.UserCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -90,10 +91,18 @@ class AppSession(private val container: AppContainer) {
         }
     }
 
-    /** Loads the guide the first time a screen needs it, not on a cold map start. */
+    /** The repository serializes concurrent search and map requests and caches the parsed guide. */
     fun ensureGuide() {
         if (_guide.value != null) return
-        scope.launch { _guide.value = runCatching { container.guide.get() }.getOrNull() }
+        scope.launch {
+            try {
+                _guide.value = container.guide.get()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w("AppSession", "Guide load failed", error)
+            }
+        }
     }
 
     fun ensureStories() {

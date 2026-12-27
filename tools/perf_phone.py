@@ -13,7 +13,7 @@ def pid():
 
 
 def top_is_app():
-    return PKG in sh("dumpsys", "activity", "activities", "|", "grep", "topResumedActivity")
+    return PKG + "/" in sh("dumpsys", "window", "|", "grep", "mCurrentFocus")
 
 
 def ticks(p):
@@ -90,42 +90,127 @@ def pan():
         sh("input", "swipe", "550", "1250", "150", "1000", "350")
 
 
-# ---- cold start
-sh("am", "force-stop", PKG); time.sleep(1)
-out = sh("am", "start", "-W", "-n", f"{PKG}/.ui.MainActivity")
-if "Error" in out:
-    out = sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-print("cold start:", re.findall(r"(TotalTime|WaitTime): (\d+)", out))
-time.sleep(8)
-assert top_is_app(), "MetroMax is not in front"
-mem("after start (live map)")
-cpu(30, "A. live map, idle, screen on")
-cpu(12, "B. live map, panning", pan)
-# layers: BRT + city map on
-tap_text("B") ; time.sleep(1)
-sh("input", "tap", "662", "1392"); time.sleep(4)
-cpu(20, "C. map with BRT + streets, idle")
-cpu(12, "D. map with BRT + streets, panning", pan)
-mem("with BRT + streets")
-sh("input", "tap", "662", "1392"); time.sleep(1); tap_text("B"); time.sleep(1)
-for name in ("معرفی ایستگاه", "فروشگاه", "رقابت قهرمانان", "پروفایل", "تنظیمات"):
-    if menu(name):
-        cpu(8, f"E. section {name}, scrolling", lambda: [sh("input", "swipe", "400", "1300", "400", "500", "300") for _ in range(4)])
-mem("after visiting sections")
-# ---- tracking
-menu("زنده")
-menu("سفر")
-tap_text("انتخاب"); time.sleep(2.5); tap_text("بسیج"); time.sleep(2.5); tap_text("شروع سفر"); time.sleep(6)
-print("tracking:", "TrackingService" in sh("dumpsys", "activity", "services", PKG))
-cpu(30, "F. tracking on, trip screen in front")
-menu("زنده")
-cpu(30, "G. tracking on, live map in front")
-mem("tracking, live map")
-sh("input", "keyevent", "HOME"); time.sleep(3)
-cpu(60, "H. tracking on, app in background")
-mem("tracking, background")
-sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4)
-assert top_is_app()
-menu("سفر")
-tap_text("لغو سفر"); time.sleep(2); tap_text("لغو سفر", last=True); time.sleep(5)
-print("tracking after cancel:", "TrackingService" in sh("dumpsys", "activity", "services", PKG))
+
+
+def legacy_scenarios():
+    """Original interactive test, including a trip. Only for a dedicated emulator."""
+    # ---- cold start
+    sh("am", "force-stop", PKG); time.sleep(1)
+    out = sh("am", "start", "-W", "-n", f"{PKG}/.ui.MainActivity")
+    if "Error" in out:
+        out = sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    print("cold start:", re.findall(r"(TotalTime|WaitTime): (\d+)", out))
+    time.sleep(8)
+    assert top_is_app(), "MetroMax is not in front"
+    mem("after start (live map)")
+    cpu(30, "A. live map, idle, screen on")
+    cpu(12, "B. live map, panning", pan)
+    # layers: BRT + city map on
+    tap_text("B") ; time.sleep(1)
+    sh("input", "tap", "662", "1392"); time.sleep(4)
+    cpu(20, "C. map with BRT + streets, idle")
+    cpu(12, "D. map with BRT + streets, panning", pan)
+    mem("with BRT + streets")
+    sh("input", "tap", "662", "1392"); time.sleep(1); tap_text("B"); time.sleep(1)
+    for name in ("معرفی ایستگاه", "فروشگاه", "رقابت قهرمانان", "پروفایل", "تنظیمات"):
+        if menu(name):
+            cpu(8, f"E. section {name}, scrolling", lambda: [sh("input", "swipe", "400", "1300", "400", "500", "300") for _ in range(4)])
+    mem("after visiting sections")
+    # ---- tracking
+    menu("زنده")
+    menu("سفر")
+    tap_text("انتخاب"); time.sleep(2.5); tap_text("بسیج"); time.sleep(2.5); tap_text("شروع سفر"); time.sleep(6)
+    print("tracking:", "TrackingService" in sh("dumpsys", "activity", "services", PKG))
+    cpu(30, "F. tracking on, trip screen in front")
+    menu("زنده")
+    cpu(30, "G. tracking on, live map in front")
+    mem("tracking, live map")
+    sh("input", "keyevent", "HOME"); time.sleep(3)
+    cpu(60, "H. tracking on, app in background")
+    mem("tracking, background")
+    sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4)
+    assert top_is_app()
+    menu("سفر")
+    tap_text("لغو سفر"); time.sleep(2); tap_text("لغو سفر", last=True); time.sleep(5)
+    print("tracking after cancel:", "TrackingService" in sh("dumpsys", "activity", "services", PKG))
+
+
+def metrics(frames, memory):
+    """Missing percentiles on a static screen are not zero-latency frames."""
+    def number(pattern, source):
+        match = re.search(pattern, source)
+        return float(match.group(1)) if match else None
+
+    n = number(r"Total frames rendered: (\d+)", frames)
+    return {
+        "frames": n,
+        "p50_ms": number(r"50th percentile: (\d+)ms", frames) if n else None,
+        "p95_ms": number(r"95th percentile: (\d+)ms", frames) if n else None,
+        "jank_pct": number(r"Janky frames: \d+ \(([\d.]+)%", frames) if n else None,
+        "pss_kb": number(r"TOTAL PSS:\s+(\d+)", memory),
+        "native_kb": number(r"Native Heap:\s+(\d+)", memory),
+        "graphics_kb": number(r"Graphics:\s+(\d+)", memory),
+    }
+
+
+def sample(seconds, move=False):
+    process = pid()
+    if not process.isdigit():
+        raise SystemExit("Open the selected Debug app first")
+    hz = int(sh("getconf", "CLK_TCK"))
+    sh("dumpsys", "gfxinfo", PKG, "reset")
+    start = ticks(process)
+    begin = time.monotonic()
+    if move:
+        for _ in range(3):
+            for start_x, end_x in ((240, 460), (460, 240)):
+                if not top_is_app():
+                    raise SystemExit("Map lost foreground")
+                sh("input", "swipe", str(start_x), "820", str(end_x), "820", "400")
+    time.sleep(max(0, seconds - (time.monotonic() - begin)))
+    end = ticks(process)
+    elapsed = time.monotonic() - begin
+    if pid() != process:
+        raise SystemExit("Process changed during measurement")
+    values = metrics(sh("dumpsys", "gfxinfo", PKG), sh("dumpsys", "meminfo", PKG))
+    values["cpu_pct"] = round(100 * (end - start) / hz / elapsed, 2)
+    return values
+
+
+def main():
+    import argparse
+    import json
+    import os
+    from statistics import median
+
+    global PKG
+    parser = argparse.ArgumentParser(description="Measure the current screen without starting a trip")
+    parser.add_argument("--serial", required=True)
+    parser.add_argument("--adb", default=os.environ.get("ADB", "adb"))
+    parser.add_argument("--admin", action="store_true")
+    parser.add_argument("--seconds", type=int, default=15)
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--scenario", required=True)
+    parser.add_argument("--pan", action="store_true", help="Six swipes on an open 720px MetroMax map")
+    parser.add_argument("--legacy-emulator-trip", action="store_true")
+    args = parser.parse_args()
+    if args.seconds < 1 or args.runs < 1:
+        parser.error("seconds and runs must be positive")
+    ui.ADB = args.adb
+    ui.env["ANDROID_SERIAL"] = args.serial
+    if args.legacy_emulator_trip:
+        if not args.serial.startswith("emulator-") or sh("getprop", "ro.kernel.qemu").strip() != "1":
+            parser.error("Legacy trip requires an emulator")
+        legacy_scenarios()
+        return
+    PKG = "ir.metromax.admin.debug" if args.admin else "ir.metromax.debug"
+    rows = [sample(args.seconds, args.pan) for _ in range(args.runs)]
+    summary = {}
+    for key in rows[0]:
+        valid = [row[key] for row in rows if row[key] is not None]
+        summary[key] = median(valid) if len(valid) == len(rows) else None
+    print(json.dumps(dict(scenario=args.scenario, seconds=args.seconds, runs=rows, median=summary)))
+
+
+if __name__ == "__main__":
+    main()

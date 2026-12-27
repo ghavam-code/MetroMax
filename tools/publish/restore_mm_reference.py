@@ -8,7 +8,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from urllib.parse import urlparse
+import os
 
 import psycopg
 
@@ -16,9 +16,12 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 def refuse_remote(dsn: str) -> None:
-    parsed = urlparse(dsn)
-    host = (parsed.hostname or "").lower()
-    if "supabase" in dsn.lower() or (host and host not in LOCAL_HOSTS and not host.startswith("/")):
+    """Check libpq's effective routing fields before connecting, including URI overrides."""
+    params = psycopg.conninfo.conninfo_to_dict(dsn)
+    host = params.get("host", "").lower()
+    addr = params.get("hostaddr", os.environ.get("PGHOSTADDR", ""))
+    if (host not in LOCAL_HOSTS or (addr and addr not in {"127.0.0.1", "::1"})
+            or params.get("service") or os.environ.get("PGSERVICE")):
         raise SystemExit("restore is allowed only on a local temporary PostgreSQL")
 
 

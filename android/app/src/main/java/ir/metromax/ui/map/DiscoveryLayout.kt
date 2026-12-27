@@ -1,5 +1,11 @@
 package ir.metromax.ui.map
 
+private const val MIN_HOP_DP = 92f
+
+/** Loading the guide and drawing its chips must agree on the first useful zoom. */
+internal fun discoveryVisible(scale: Float, density: Float) =
+    scale * DETAIL_DISTANCE_M >= MIN_HOP_DP * density
+
 /** Pixel bounds shared by labels, stations and guide chips so placement can be tested without Android. */
 internal data class DiscoveryBox(
     val left: Float,

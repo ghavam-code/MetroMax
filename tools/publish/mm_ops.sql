@@ -74,12 +74,12 @@ CREATE TABLE IF NOT EXISTS mm_ops.transfer (
 );
 CREATE TABLE IF NOT EXISTS mm_ops.cell_station (
   mcc text, mnc text, rat text, cid bigint, station_id integer REFERENCES mm_ops.station(id),
-  p text, samples integer, line_id text, route_id text,
+  p double precision, samples integer, line_id text, route_id text,
   PRIMARY KEY (mcc, mnc, rat, cid, station_id)
 );
 CREATE TABLE IF NOT EXISTS mm_ops.neighbor_station (
   mcc text, mnc text, rat text, arfcn integer, pci integer, station_id integer REFERENCES mm_ops.station(id),
-  p text, samples integer,
+  p double precision, samples integer,
   PRIMARY KEY (mcc, mnc, rat, arfcn, pci, station_id)
 );
 CREATE TABLE IF NOT EXISTS mm_ops.geo_track (
@@ -119,6 +119,11 @@ CREATE TABLE IF NOT EXISTS mm_ops.search_alias (
   station_id integer NOT NULL,
   alias text NOT NULL,
   PRIMARY KEY (station_id, alias)
+);
+ALTER TABLE mm_ops.search_alias ADD COLUMN IF NOT EXISTS note text;
+CREATE TABLE IF NOT EXISTS mm_ops.guide_header (
+  name text PRIMARY KEY,
+  payload jsonb NOT NULL
 );
 CREATE TABLE IF NOT EXISTS mm_ops.poi_source (
   id integer PRIMARY KEY,
@@ -183,6 +188,14 @@ CREATE TABLE IF NOT EXISTS mm_ops.import_log (
   imported_at timestamptz NOT NULL DEFAULT now(),
   row_count integer NOT NULL,
   sha256 text NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS mm_ops.sync_history (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  revision text NOT NULL,
+  parent text NOT NULL,
+  applied_at timestamptz NOT NULL DEFAULT now(),
+  changes jsonb NOT NULL
 );
 
 DO $$

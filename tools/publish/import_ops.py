@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import io
 import json
 import sys
@@ -44,51 +43,41 @@ def csv_rows(payload: bytes):
     return list(csv.DictReader(io.StringIO(text)))
 
 
-def upsert_network(cur, parts) -> None:
+def load_network(cur, parts):
+    """COPY into empty constrained staging tables so duplicate source keys fail."""
     for name, fields in FIELDS.items():
-        cols = fields.split(",")
-        records = rows_of(parts, name)
-        placeholders = ",".join(["%s"] * len(cols))
-        conflict = {
-            "line": "id",
-            "station": "id",
-            "route": "id",
-            "route_stop": "route_id, seq",
-            "cell_station": "mcc, mnc, rat, cid, station_id",
-            "neighbor_station": "mcc, mnc, rat, arfcn, pci, station_id",
-            "meta": "key",
-            "track_bend": "line_id, station_a, station_b, seq",
-            "tt_pattern": "id",
-            "tt_pattern_stop": "pattern_id, seq",
-            "tt_trip": "pattern_id, trip_no",
-            "line_time": "line_id",
-            "geo_track": "line_id, station_a, station_b, seq",
-        }[name]
-        updates = ",".join(f"{c}=EXCLUDED.{c}" for c in cols if c not in conflict.replace(" ", "").split(","))
-        sql = (
-            f"INSERT INTO mm_ops.{name} ({fields}) VALUES ({placeholders}) "
-            f"ON CONFLICT ({conflict}) DO UPDATE SET {updates}"
-            if updates
-            else f"INSERT INTO mm_ops.{name} ({fields}) VALUES ({placeholders}) ON CONFLICT ({conflict}) DO NOTHING"
-        )
-        values = []
-        for rec in records:
-            row = []
-            for col in cols:
-                value = rec[col]
-                if col == "p" and value is not None:
-                    value = json.dumps(value)
-                row.append(value)
-            values.append(tuple(row))
-        cur.executemany(sql, values)
+        table = json.loads(parts["network/" + name])
+        if table["columns"] != fields.split(","):
+            raise ValueError(f"Unexpected columns: {name}")
+        with cur.copy(f"COPY pg_temp.{name} ({fields}) FROM STDIN") as stream:
+            for row in table["rows"]:
+                stream.write_row(row)
 
 
-def import_all(cur, version, parts) -> dict:
-    apply_schema_safe(cur)
-    upsert_network(cur, parts)
+def load_transfers(cur, transfers):
+    """The full catalog and an Excel-only review share one transfer mapping."""
+    cur.executemany(
+        """INSERT INTO pg_temp.transfer(metro_id, platform_id, line_id, direction, walk_m, walk_s, enter, exit, valid, note)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+           ON CONFLICT (metro_id, platform_id, line_id, direction) DO UPDATE SET
+             walk_m=EXCLUDED.walk_m, walk_s=EXCLUDED.walk_s, enter=EXCLUDED.enter,
+             exit=EXCLUDED.exit, valid=EXCLUDED.valid, note=EXCLUDED.note""",
+        [
+            (
+                int(r["metro_id"]), int(r["platform_id"]), r["line_id"], r["direction"],
+                float(r["walk_m"]), int(r["walk_s"]), int(r["enter"]), int(r["exit"]),
+                int(r["valid"]), r.get("note"),
+            )
+            for r in transfers
+        ],
+    )
+
+
+def load_rows(cur, parts) -> None:
+    load_network(cur, parts)
     platforms = csv_rows(parts["asset/database/brt_platforms.csv"])
     cur.executemany(
-        """INSERT INTO mm_ops.brt_platform(platform_id, logical_id) VALUES (%s,%s)
+        """INSERT INTO pg_temp.brt_platform(platform_id, logical_id) VALUES (%s,%s)
            ON CONFLICT (platform_id) DO UPDATE SET logical_id=EXCLUDED.logical_id""",
         [(int(r["platform_id"]), int(r["logical_id"])) for r in platforms],
     )
@@ -96,7 +85,7 @@ def import_all(cur, version, parts) -> dict:
     if legacy:
         keys = list(legacy[0])
         cur.executemany(
-            """INSERT INTO mm_ops.brt_legacy(old_id, old_name, new_id, status, candidates)
+            """INSERT INTO pg_temp.brt_legacy(old_id, old_name, new_id, status, candidates)
                VALUES (%s,%s,%s,%s,%s)
                ON CONFLICT (old_id) DO UPDATE SET old_name=EXCLUDED.old_name, new_id=EXCLUDED.new_id,
                  status=EXCLUDED.status, candidates=EXCLUDED.candidates""",
@@ -111,32 +100,17 @@ def import_all(cur, version, parts) -> dict:
                 for r in legacy
             ],
         )
-    transfers = csv_rows(parts["asset/database/brt_transfers.csv"])
-    cur.executemany(
-        """INSERT INTO mm_ops.transfer(metro_id, platform_id, line_id, direction, walk_m, walk_s, enter, exit, valid, note)
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-           ON CONFLICT (metro_id, platform_id, line_id, direction) DO UPDATE SET
-             walk_m=EXCLUDED.walk_m, walk_s=EXCLUDED.walk_s, enter=EXCLUDED.enter,
-             exit=EXCLUDED.exit, valid=EXCLUDED.valid, note=EXCLUDED.note""",
-        [
-            (
-                int(r["metro_id"]), int(r["platform_id"]), r["line_id"], r["direction"],
-                float(r["walk_m"]), int(r["walk_s"]), int(r["enter"]), int(r["exit"]),
-                int(r["valid"]), r.get("note"),
-            )
-            for r in transfers
-        ],
-    )
+    load_transfers(cur, csv_rows(parts["asset/database/brt_transfers.csv"]))
     aliases = csv_rows(parts["asset/station_search_aliases.csv"])
     if aliases:
         alias_cols = list(aliases[0])
         cur.executemany(
-            """INSERT INTO mm_ops.search_alias(station_id, alias) VALUES (%s,%s)
+            """INSERT INTO pg_temp.search_alias(station_id, alias, note) VALUES (%s,%s,%s)
                ON CONFLICT DO NOTHING""",
-            [(int(r[alias_cols[0]]), r[alias_cols[1]]) for r in aliases],
+            [(int(r[alias_cols[0]]), r[alias_cols[1]], r.get("note")) for r in aliases],
         )
     cur.executemany(
-        """INSERT INTO mm_ops.poi_source(id, name, category, type, latitude, longitude)
+        """INSERT INTO pg_temp.poi_source(id, name, category, type, latitude, longitude)
            VALUES (%s,%s,%s,%s,%s,%s)
            ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category,
              type=EXCLUDED.type, latitude=EXCLUDED.latitude, longitude=EXCLUDED.longitude""",
@@ -147,7 +121,7 @@ def import_all(cur, version, parts) -> dict:
     )
     guide = json.loads(parts["asset/guide/attractions.json"])
     cur.executemany(
-        """INSERT INTO mm_ops.guide_place(station_id, name, category, poi, closer_platform, lat, lon, payload)
+        """INSERT INTO pg_temp.guide_place(station_id, name, category, poi, closer_platform, lat, lon, payload)
            VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
            ON CONFLICT (station_id, name, category) DO UPDATE SET
              poi=EXCLUDED.poi, closer_platform=EXCLUDED.closer_platform,
@@ -161,7 +135,7 @@ def import_all(cur, version, parts) -> dict:
         ],
     )
     cur.executemany(
-        """INSERT INTO mm_ops.facility(station_id, kind, note, payload) VALUES (%s,%s,%s,%s)
+        """INSERT INTO pg_temp.facility(station_id, kind, note, payload) VALUES (%s,%s,%s,%s)
            ON CONFLICT (station_id, kind, note) DO UPDATE SET payload=EXCLUDED.payload""",
         [
             (fac["s"], fac["k"], fac.get("t") or "", json.dumps(fac, ensure_ascii=False))
@@ -180,12 +154,12 @@ def import_all(cur, version, parts) -> dict:
                 story_items.append((int(sid), json.dumps(payload, ensure_ascii=False)))
     if story_items:
         cur.executemany(
-            """INSERT INTO mm_ops.story(station_id, payload) VALUES (%s,%s)
+            """INSERT INTO pg_temp.story(station_id, payload) VALUES (%s,%s)
                ON CONFLICT (station_id) DO UPDATE SET payload=EXCLUDED.payload""",
             story_items,
         )
     cur.executemany(
-        """INSERT INTO mm_ops.bus_stop(id, payload) VALUES (%s,%s)
+        """INSERT INTO pg_temp.bus_stop(id, payload) VALUES (%s,%s)
            ON CONFLICT (id) DO UPDATE SET payload=EXCLUDED.payload""",
         [
             (str(row["کد ایستگاه"]), json.dumps(row, ensure_ascii=False))
@@ -193,7 +167,7 @@ def import_all(cur, version, parts) -> dict:
         ],
     )
     cur.executemany(
-        """INSERT INTO mm_ops.bus_route(id, payload) VALUES (%s,%s)
+        """INSERT INTO pg_temp.bus_route(id, payload) VALUES (%s,%s)
            ON CONFLICT (id) DO UPDATE SET payload=EXCLUDED.payload""",
         [
             (str(row["شناسه مسیر"]), json.dumps(row, ensure_ascii=False))
@@ -201,7 +175,7 @@ def import_all(cur, version, parts) -> dict:
         ],
     )
     cur.executemany(
-        """INSERT INTO mm_ops.bus_stop_route(id, stop_id, route_id, payload) VALUES (%s,%s,%s,%s)
+        """INSERT INTO pg_temp.bus_stop_route(id, stop_id, route_id, payload) VALUES (%s,%s,%s,%s)
            ON CONFLICT (id) DO UPDATE SET stop_id=EXCLUDED.stop_id, route_id=EXCLUDED.route_id, payload=EXCLUDED.payload""",
         [
             (
@@ -214,7 +188,7 @@ def import_all(cur, version, parts) -> dict:
         ],
     )
     cur.executemany(
-        """INSERT INTO mm_ops.source_map(station_id, payload) VALUES (%s,%s)
+        """INSERT INTO pg_temp.source_map(station_id, payload) VALUES (%s,%s)
            ON CONFLICT (station_id) DO UPDATE SET payload=EXCLUDED.payload""",
         [
             (int(row["station_id"]), json.dumps(row, ensure_ascii=False))
@@ -222,7 +196,7 @@ def import_all(cur, version, parts) -> dict:
         ],
     )
     cur.executemany(
-        """INSERT INTO mm_ops.brt_pattern(route_id, payload) VALUES (%s,%s)
+        """INSERT INTO pg_temp.brt_pattern(route_id, payload) VALUES (%s,%s)
            ON CONFLICT (route_id) DO UPDATE SET payload=EXCLUDED.payload""",
         [
             (row["route_id"], json.dumps(row, ensure_ascii=False))
@@ -230,7 +204,7 @@ def import_all(cur, version, parts) -> dict:
         ],
     )
     cur.executemany(
-        """INSERT INTO mm_ops.interchange_review(metro_id, platform_id, line_id, direction, payload)
+        """INSERT INTO pg_temp.interchange_review(metro_id, platform_id, line_id, direction, payload)
            VALUES (%s,%s,%s,%s,%s)
            ON CONFLICT (metro_id, platform_id, line_id, direction) DO UPDATE SET payload=EXCLUDED.payload""",
         [
@@ -239,7 +213,7 @@ def import_all(cur, version, parts) -> dict:
         ],
     )
     cur.executemany(
-        """INSERT INTO mm_ops.map_asset(name, sha256, payload) VALUES (%s,%s,%s)
+        """INSERT INTO pg_temp.map_asset(name, sha256, payload) VALUES (%s,%s,%s)
            ON CONFLICT (name) DO UPDATE SET sha256=EXCLUDED.sha256, payload=EXCLUDED.payload""",
         [(name, sha(payload), payload) for name, payload in parts.items() if name.startswith("asset/map/")],
     )
@@ -257,24 +231,17 @@ def import_all(cur, version, parts) -> dict:
             "متروی تبریز": "tabriz",
         }.get(network, network)
         cur.execute(
-            """INSERT INTO mm_ops.city(id, name_fa, network) VALUES (%s,%s,%s)
+            """INSERT INTO pg_temp.city(id, name_fa, network) VALUES (%s,%s,%s)
                ON CONFLICT (id) DO UPDATE SET name_fa=EXCLUDED.name_fa, network=EXCLUDED.network""",
             (slug, network, network),
         )
-    counts = {}
-    for table in (
-        "station", "line", "route", "route_stop", "brt_platform", "transfer", "guide_place",
-        "facility", "poi_source", "bus_stop", "map_asset",
+    for name, document, excluded in (
+        ("attractions", guide, {"places", "facilities", "brtLogical"}),
+        ("stories", stories, {"stories"}),
     ):
-        cur.execute(f"select count(*) from mm_ops.{table}")
-        counts[table] = cur.fetchone()[0]
-    digest = hashlib.sha256(json.dumps(counts, sort_keys=True).encode()).hexdigest()
-    cur.execute(
-        """INSERT INTO mm_ops.import_log(source, row_count, sha256) VALUES (%s,%s,%s)
-           ON CONFLICT (source) DO UPDATE SET imported_at=now(), row_count=EXCLUDED.row_count, sha256=EXCLUDED.sha256""",
-        ("catalog", sum(counts.values()), digest),
-    )
-    return counts
+        metadata = {k: v for k, v in document.items() if k not in excluded}
+        cur.execute("insert into pg_temp.guide_header(name,payload) values(%s,%s)",
+                    (name, json.dumps(metadata, ensure_ascii=False)))
 
 
 def apply_schema_safe(cur) -> None:
@@ -285,6 +252,8 @@ def apply_schema_safe(cur) -> None:
     if not cur.fetchone():
         cur.execute("create role authenticated nologin")
     cur.execute((HERE / "mm_ops.sql").read_text(encoding="utf-8"))
+    from fix_ops_probability import migrate
+    migrate(cur)
 
 
 def snapshot_network(cur) -> dict:
@@ -310,35 +279,27 @@ def snapshot_network(cur) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    from ops_sync import synchronize
+    parser = argparse.ArgumentParser(description="Preview or apply a reviewed full catalog")
     parser.add_argument("--dsn")
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--apply", metavar="PLAN_SHA256")
+    parser.add_argument("--disable", action="append", default=[], help="Exact reviewed key from preview")
+    parser.add_argument("--review-xlsx", type=Path, help="Review only explicit workbook decisions against mm_ops")
     args = parser.parse_args()
-    version, parts = collect()
-    if args.live:
-        conn = connect_live()
-    elif args.dsn:
-        conn = connect_dsn(args.dsn)
-    else:
-        raise SystemExit("pass --dsn for local PostgreSQL or --live after a verified backup")
-    with conn, conn.cursor() as cur:
-        first = import_all(cur, version, parts)
-        second = import_all(cur, version, parts)
-        if first != second:
-            raise SystemExit(f"import is not idempotent: {first} vs {second}")
-        snap = snapshot_network(cur)
-        from reference_catalog import encode, network
-
-        local = network()[1]
-        mismatches = [
-            name for name in FIELDS
-            if [[("" if v is None else str(v)) for v in row] for row in snap[name]["rows"]]
-            != [[("" if v is None else str(v)) for v in row] for row in local[name]["rows"]]
-        ]
-        conn.commit()
-    print(json.dumps({"counts": first, "snapshot_mismatches": mismatches, "data_version": version}, ensure_ascii=False))
-    if mismatches:
-        raise SystemExit(1)
+    if bool(args.live) == bool(args.dsn):
+        parser.error("choose either --dsn or --live")
+    if not args.review_xlsx:
+        version, parts = collect()
+    with (connect_live() if args.live else connect_dsn(args.dsn)) as conn, conn.cursor() as cur:
+        if args.review_xlsx:
+            from ops_review import review
+            result = review(cur, args.review_xlsx, args.apply)
+        else:
+            result = synchronize(cur, version, parts, args.apply, args.disable)
+        if not args.apply:
+            conn.rollback()
+        print(json.dumps(result))
 
 
 if __name__ == "__main__":

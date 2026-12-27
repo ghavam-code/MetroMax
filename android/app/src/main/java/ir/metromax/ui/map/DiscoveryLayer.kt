@@ -38,7 +38,6 @@ import kotlin.math.roundToInt
 import ir.metromax.data.settings.shown
 
 private const val SETTLE_MS = 120L
-private const val MIN_HOP_DP = 92f
 private const val CHIP_HEIGHT = 48f
 private const val ICON_SIZE = 25f
 private const val CHIP_ALPHA = 0.96f
@@ -80,7 +79,7 @@ internal fun BoxScope.DiscoveryLayer(
         }.collectLatest { camera ->
             // Hide once at the start of a pan; do not rebuild or clear chips on every frame.
             settled = false
-            if (camera.scale * DETAIL_DISTANCE_M < MIN_HOP_DP * density.density) {
+            if (!discoveryVisible(camera.scale, density.density)) {
                 chips = emptyList()
                 settled = true
                 return@collectLatest

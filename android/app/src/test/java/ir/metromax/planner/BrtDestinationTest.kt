@@ -108,7 +108,13 @@ class BrtDestinationTest {
             val exit = lastRide?.stations?.lastOrNull()
             var metres = -1.0
             if (exit != null && BrtPlatforms.isPlatform(exit)) {
-                assertTrue(BrtPlatforms.isPlatform(exit))
+                // Both hospitals near 102183 have a closer walking exit on the same direction.
+                val expectedExit = if (destPlat == 102183) 103253 else destPlat
+                assertEquals(place.n, expectedExit, exit)
+                assertTrue(place.n, ref.brt!!.routes.any { candidate ->
+                    candidate.lineId == lastRide!!.lineId &&
+                        candidate.stopIds.windowed(lastRide.stations.size).contains(lastRide.stations)
+                })
                 val exitStation = ref.network.stationById.getValue(exit)
                 metres = ir.metromax.model.distanceM(lat, lon, exitStation.lat!!, exitStation.lon!!)
                 assertTrue("${place.n} exit $exit is ${metres.toInt()} m from the POI", metres <= 3000.0)
@@ -127,8 +133,8 @@ class BrtDestinationTest {
                 }
             }
             val explicit = requireNotNull(planner.plan(at(fromId), at(place.p!!), 12 * 3600)) { "${place.n} platform" }
-            val explicitExit = explicit.rides.lastOrNull()?.stations?.lastOrNull() ?: place.p
-            if (explicit.rides.isNotEmpty()) assertEquals(place.p, explicitExit)
+            val explicitExit = explicit.rides.lastOrNull()?.stations?.lastOrNull()
+            assertEquals(place.n, place.p, explicitExit)
             explicitKept++
             assertEquals(listOf(place.p), BrtPlatforms.access(place.p, ir.metromax.model.PlaceKind.PLATFORM))
             log.appendLine(
@@ -141,7 +147,7 @@ class BrtDestinationTest {
             "routed=$routed brtExit=$brtExit explicitKept=$explicitKept\n$log"
         )
         assertEquals(54, routed)
-        assertTrue("BRT exits $brtExit", brtExit >= 40)
+        assertTrue("BRT exits $brtExit", brtExit == added.size)
         assertEquals(54, explicitKept)
         val mehrgan = added.first { it.n.contains("مهرگان") }
         val poi = Place(mehrgan.n, mehrgan.lat!!, mehrgan.lon!!)

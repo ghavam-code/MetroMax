@@ -9,6 +9,7 @@ Previous confirmed rows stay unless the sheet explicitly rejects them.
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 import csv
 import math
 from pathlib import Path
@@ -62,6 +63,28 @@ def distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:
     ))
 
 
+def apk_network():
+    """Validate shipped platform memberships without requiring the private seed."""
+    import sqlite3
+
+    platforms = {int(r["platform_id"]): r for r in _rows(APK.with_name("brt_platforms.csv"))}
+    patterns, members = {}, set()
+    uri = APK.with_name("metro.db").as_uri() + "?mode=ro&immutable=1"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        coords = {sid: (lat, lon) for sid, lat, lon in db.execute(
+            "select id,lat,lon from station where lat is not null and lon is not null")}
+        for rid, lid, ref, sid in db.execute(
+            "select r.id,l.id,l.ref,t.station_id from route r join line l on l.id=r.line_id "
+            "join route_stop t on t.route_id=r.id where l.id like 'brt-%'"
+        ):
+            direction = rid.rsplit(":", 1)[-1]
+            number = ref.removeprefix("BRT")
+            row = dict(line_id=lid, number=number, route_id=rid)
+            patterns[lid, direction] = patterns[number, direction] = row
+            members.add((sid, lid, direction))
+    return platforms, patterns, members, coords, metro_cities()
+
+
 def load_network():
     platforms = {}
     for row in _rows(SOURCE_MAP):
@@ -102,7 +125,7 @@ def city_key(network: str | None) -> str | None:
 def metro_cities() -> dict[int, str]:
     import sqlite3
     db = ROOT / "android/app/src/main/assets/database/metro.db"
-    with sqlite3.connect(db.as_uri() + "?mode=ro&immutable=1", uri=True) as conn:
+    with closing(sqlite3.connect(db.as_uri() + "?mode=ro&immutable=1", uri=True)) as conn:
         rows = conn.execute(
             "select s.id, l.network from station s "
             "join route_stop t on t.station_id=s.id "
@@ -224,7 +247,7 @@ def validate(items, platforms, patterns, metro_ids: set[int], members=None, coor
             item["walk_m_computed"] = round(actual, 2)
         if item["walk_s"] not in (None, ""):
             seconds = int(item["walk_s"])
-            if seconds < 0 or seconds > MAX_WALK_S:
+            if seconds <= 0 or seconds > MAX_WALK_S or float(item["walk_s"]) != seconds:
                 errors.append(f"Bad walk seconds {item}")
             item["walk_s"] = seconds
         else:
@@ -236,7 +259,7 @@ def validate(items, platforms, patterns, metro_ids: set[int], members=None, coor
 def metro_station_ids() -> set[int]:
     import sqlite3
     db = ROOT / "android/app/src/main/assets/database/metro.db"
-    with sqlite3.connect(db.as_uri() + "?mode=ro&immutable=1", uri=True) as conn:
+    with closing(sqlite3.connect(db.as_uri() + "?mode=ro&immutable=1", uri=True)) as conn:
         return {row[0] for row in conn.execute(
             "select s.id from station s join route_stop t on t.station_id=s.id "
             "join route r on r.id=t.route_id join line l on l.id=r.line_id "
@@ -258,13 +281,15 @@ def apply_items(current: list[dict], items: list[dict]) -> tuple[list[dict], lis
             if enter is not True and exit_ is not True:
                 log.append(f"skip inactive {k}")
                 continue
+            if not item["walk_s"]:
+                raise ValueError(f"Missing walking time for {k}")
             row = {
                 "metro_id": str(item["metro_id"]),
                 "platform_id": str(item["platform_id"]),
                 "line_id": item["line_id"],
                 "direction": item["direction"],
                 "walk_m": f"{float(item['walk_m']):.2f}",
-                "walk_s": str(item["walk_s"] if item["walk_s"] is not None else 0),
+                "walk_s": str(item["walk_s"]),
                 "enter": "1" if enter is True else "0",
                 "exit": "1" if exit_ is True else "0",
                 "valid": "1",
@@ -285,15 +310,16 @@ def apply_items(current: list[dict], items: list[dict]) -> tuple[list[dict], lis
         if item["walk_s"] is not None and str(item["walk_s"]) != str(prev["walk_s"]):
             prev["walk_s"] = str(item["walk_s"])
             changed = True
-        if item["note"]:
+        if item["note"] and item["note"] != prev["note"]:
             prev["note"] = item["note"]
+            changed = True
         if prev["enter"] == "0" and prev["exit"] == "0":
             del by_key[k]
             log.append(f"remove {k}")
         elif changed:
             by_key[k] = prev
             log.append(f"update {k} enter={prev['enter']} exit={prev['exit']}")
-    ordered = [by_key[k] for k in sorted(by_key)]
+    ordered = [by_key[k] for k in sorted(by_key)] if log else list(current)
     return ordered, log
 
 
@@ -305,8 +331,8 @@ def write_csv(path: Path, rows: list[dict]) -> None:
             writer.writerow({name: row[name] for name in FIELDS})
 
 
-def write_decisions(items: list[dict]) -> None:
-    path = QA / "owner_decisions.csv"
+def write_decisions(items: list[dict], folder: Path) -> None:
+    path = folder / "owner_decisions.csv"
     fields = [
         "metro_id", "platform_id", "line_id", "direction", "enter", "exit",
         "walk_m", "walk_s", "note",
@@ -327,30 +353,58 @@ def backup_current() -> Path:
     return folder
 
 
-def run(xlsx: Path, apply: bool) -> dict:
-    platforms, patterns, members, coords, cities = load_network()
+def replace_pair(proposed, folder):
+    """Prepare both CSVs before switching either. Retain the recovery copies on failure."""
+    from tempfile import TemporaryDirectory
+    from shutil import copyfile
+
+    with TemporaryDirectory(dir=folder) as temp:
+        first, second = Path(temp) / "seed.csv", Path(temp) / "apk.csv"
+        write_csv(first, proposed)
+        copyfile(first, second)
+        if _rows(first) != proposed or _rows(second) != proposed:
+            raise ValueError("Transfer staging failed")
+        if (SEED.read_bytes() != (folder / "transfers.seed.csv").read_bytes() or
+                APK.read_bytes() != (folder / "brt_transfers.apk.csv").read_bytes()):
+            raise ValueError("Transfer files changed during review")
+        first.replace(SEED)
+        try:
+            second.replace(APK)
+        except OSError:
+            copyfile(folder / "transfers.seed.csv", first)
+            first.replace(SEED)
+            raise
+
+
+def run(xlsx: Path, apply: bool, *, apk_only=False) -> dict:
+    if apk_only and apply:
+        raise ValueError("APK validation is read-only")
+    platforms, patterns, members, coords, cities = apk_network() if apk_only else load_network()
     items = read_excel(xlsx)
     validate(items, platforms, patterns, metro_station_ids(), members, coords, cities)
-    current = _rows(SEED)
+    current = _rows(APK if apk_only else SEED)
     proposed, log = apply_items(current, items)
-    QA.mkdir(parents=True, exist_ok=True)
-    write_decisions(items)
     opinions = {"yes": 0, "no": 0, "skip": 0}
     for item in items:
         for side in ("enter", "exit"):
             opinions[item[side]] = opinions.get(item[side], 0) + 1
-    report = QA / "transfer_import_diff.txt"
-    report.write_text(
-        "\n".join([
-            f"excel_rows {len(items)}",
-            f"current {len(current)}",
-            f"proposed {len(proposed)}",
-            f"changes {len(log)}",
-            f"opinions {opinions}",
-            *log,
-        ]) + "\n",
-        encoding="utf-8",
-    )
+    if apply and proposed != current:
+        if _rows(APK) != current:
+            raise ValueError("Current transfer files disagree")
+        folder = backup_current()
+        write_decisions(items, folder)
+        report = folder / "transfer_import_diff.txt"
+        report.write_text(
+            "\n".join([
+                f"excel_rows {len(items)}",
+                f"current {len(current)}",
+                f"proposed {len(proposed)}",
+                f"changes {len(log)}",
+                f"opinions {opinions}",
+                *log,
+            ]) + "\n",
+            encoding="utf-8",
+        )
     result = {
         "excel_rows": len(items),
         "current": len(current),
@@ -359,14 +413,9 @@ def run(xlsx: Path, apply: bool) -> dict:
         "opinions": opinions,
         "applied": False,
     }
-    if apply:
-        if proposed == current and not log:
-            result["applied"] = False
-        else:
-            backup_current()
-            write_csv(SEED, proposed)
-            write_csv(APK, proposed)
-            result["applied"] = True
+    if apply and proposed != current:
+        replace_pair(proposed, folder)
+        result["applied"] = True
     print(result)
     return result
 
@@ -375,8 +424,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--xlsx", type=Path, default=DEFAULT_XLSX)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--apk-only", action="store_true", help="Validate against shipped assets only")
     args = parser.parse_args()
-    run(args.xlsx, args.apply)
+    run(args.xlsx, args.apply, apk_only=args.apk_only)
 
 
 if __name__ == "__main__":

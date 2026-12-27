@@ -87,3 +87,27 @@ python tools/ride_check.py --file "D:\Recording\ride.json" --session 0 --origin 
 - metro_tools بستهٔ پردازش شبکه، نقشه، زمان‌بندی و ورود ضبط است. راهنمای فرمان‌ها را از tools با `python -m metro_tools --help` ببینید.
 - publish ابزارهای انتشار، مهاجرت، حساب، پشتیبان‌گیری و پایگاه آنلاین را نگه می‌دارد. اجرای آن‌ها نیازمند رعایت مجوزهای پروژه است.
 - tests مجموعهٔ آزمون‌هاست. آزمون محدود بازپخش به پایگاه واقعی یا دستگاه وصل نمی‌شود.
+
+## کنترل مرجع و عملکرد
+
+از ریشهٔ مخزن در PowerShell اجرا کنید. [ترتیب عملیات و محدودیت‌ها](../docs/astra-final/README.md) را بخوانید. PostgreSQL محلی به pgserver و psycopg در Python 3.12 نیاز دارد.
+
+```powershell
+python tools/brt_transfer_import.py --apk-only
+py -3.12 tools/publish/test_ops_local.py
+py -3.12 tools/publish/catalog_archive.py --backup
+py -3.12 tools/publish/catalog_archive.py --verify $ArchiveFolder
+py -3.12 tools/publish/ops_snapshot.py --live
+py -3.12 tools/publish/import_ops.py --live --review-xlsx work/Metro-BRT-v3.xlsx
+python tools/apk_size.py android/app/build/outputs/apk/user/release/app-user-release-unsigned.apk
+python tools/apk_size.py $NewApk --before $OldApk
+python tools/perf_phone.py --adb "$env:ANDROID_HOME/platform-tools/adb.exe" --serial $Serial --scenario map-idle --runs 3 --seconds 15
+Push-Location tools
+python -m unittest tests.test_astra_tools tests.test_brt_transfer_import tests.test_brt tests.test_pipeline tests.test_catalog_projection.CatalogTests.test_mobile_projection tests.test_catalog_projection.CatalogTests.test_digest_binds_each_part_and_version
+Pop-Location
+```
+
+- فرمان اکسل فقط با دارایی‌های اپ تطبیق می‌دهد. آزمون عضویت و جهت در test_brt_transfer_import است. فرمان test_ops_local از آخرین پشتیبان با پوشهٔ mm_reference استفاده می‌کند و دو PostgreSQL موقت را به ترتیب می‌سازد. مسیر مشخص را با `--backup` بدهید.
+- برای سرور، متغیر امن SUPABASE_PASSWORD باید از قبل در محیط موجود باشد. مسیر چاپ‌شدهٔ آرشیو خصوصی را در متغیر ArchiveFolder بگذارید. verify فقط کلاستر موقت می‌سازد. برای پیش‌نمایش ورود کامل از منابع خصوصی، در محیط مجاز به خواندن seed از `py -3.12 tools/publish/import_ops.py --live` استفاده می‌شود. هیچ‌یک از فرمان‌های بالا انتشار عمومی انجام نمی‌دهد.
+- متغیرهای NewApk و OldApk مسیر دو ساخت یک ویرایش و نوع یکسان هستند. اختلاف کل شامل سربار ZIP و همهٔ فایل‌هاست. جمع دسته‌های گزارش‌شده فقط محتوای غیرصوتی را پوشش می‌دهد.
+- برای سنجش، Serial را از ADB بگیرید. برنامهٔ Debug را از قبل در وضعیت موردنظر بگذارید. در حالت پیش‌فرض فرمان فقط پنجرهٔ اندازه‌گیری gfxinfo را بازنشانی می‌کند. برای آزمون حرکت روی نقشهٔ باز با عرض ۷۲۰ پیکسل، گزینهٔ `--pan` را اضافه کنید. فرمان شش حرکت افقی در هر نوبت انجام می‌دهد. در دستگاه‌های دیگر حرکت را دستی انجام دهید. برای مدیریت `--admin` بدهید. خروجی JSON بدون شناسهٔ دستگاه است. دسترسی به شمارندهٔ پردازنده در بعضی گوشی‌ها محدود است.

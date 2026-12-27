@@ -53,6 +53,7 @@ internal fun MapStationSearch(
     plane: MapPlane,
     guide: GuideData?,
     settings: AppSettings,
+    onGuideNeeded: () -> Unit = {},
     onFind: (Int) -> Unit,
 ) = key(plane.city) {
     var query by remember { mutableStateOf("") }
@@ -65,6 +66,9 @@ internal fun MapStationSearch(
     val colors = MaterialTheme.colorScheme
     val pins = settings.pinnedDestinations + settings.pinnedOrigins
     val preferred = pins + settings.recentOrigins[plane.city.id].orEmpty()
+    LaunchedEffect(requested) {
+        if (requested && guide == null) onGuideNeeded()
+    }
     val areas by produceState<List<SearchPoint>?>(null, requested, plane) {
         if (requested) value = withContext(Dispatchers.IO) {
             BaseMap.load(context, plane.city, placesOnly = true)?.places.orEmpty()
@@ -77,7 +81,9 @@ internal fun MapStationSearch(
                 }
         }
     }
-    val index by produceState<StationSuggestions?>(null, network, areas, guide) {
+    var opened by remember { mutableStateOf(false) }
+    val index by produceState<StationSuggestions?>(null, opened, network, areas, guide) {
+        if (!opened) return@produceState
         value = withContext(Dispatchers.Default) {
             val coordinates = network.stations.mapNotNull { s ->
                 val lon = s.lon ?: return@mapNotNull null
@@ -141,7 +147,10 @@ internal fun MapStationSearch(
                     modifier = Modifier
                         .weight(1f)
                         .focusRequester(requester)
-                        .onFocusChanged { active = it.isFocused },
+                        .onFocusChanged {
+                            active = it.isFocused
+                            if (active) opened = true
+                        },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                     singleLine = true,
                     cursorBrush = SolidColor(colors.primary),

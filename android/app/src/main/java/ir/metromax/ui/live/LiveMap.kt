@@ -84,6 +84,7 @@ internal fun LiveMap(
     /** Lines not open yet: drawn greyed with a "closed" sign on the metro map, nothing more. */
     closed: MetroNetwork? = null,
     guide: GuideData? = null,
+    onGuideNeeded: () -> Unit,
 ) {
     val hasBrt = all.lines.size != metro.lines.size
     var layers by rememberSaveable(stateSaver = LiveLayersSaver) { mutableStateOf(LiveLayers()) }
@@ -187,6 +188,7 @@ internal fun LiveMap(
         MetroMap(
             network = mapNetwork,
             guide = guide.takeUnless { offline },
+            onGuideNeeded = onGuideNeeded.takeUnless { offline },
             geometry = geometry,
             estimate = mapEstimate,
             riding = riding,
