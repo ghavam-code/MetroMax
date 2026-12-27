@@ -39,7 +39,17 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.LaunchedEffect
 
 fun placeOfStation(station: Station): Place =
-    Place(station.shown(), station.lat ?: 0.0, station.lon ?: 0.0, station.id)
+    Place(
+        station.shown(),
+        station.lat ?: 0.0,
+        station.lon ?: 0.0,
+        station.id,
+        if (ir.metromax.model.BrtPlatforms.isPlatform(station.id)) {
+            ir.metromax.model.PlaceKind.PLATFORM
+        } else {
+            ir.metromax.model.PlaceKind.STATION
+        },
+    )
 
 /** The station nearest to a point, with its distance in metres. */
 fun nearestStation(network: MetroNetwork, lat: Double, lon: Double): Pair<Station, Int>? =

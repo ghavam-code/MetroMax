@@ -56,10 +56,13 @@ internal fun MetroClosedDialog(vm: MainViewModel, ref: ReferenceData) {
         text = { Text(stringResource(if (bus == null) R.string.trip_no_bus_option else R.string.trip_bus_option)) },
         confirmButton = {
             if (bus != null) TextButton(onClick = {
-                val ride = AutomaticJourney.from(bus, ref.network, from.stationId) ?: return@TextButton
+                val ride = AutomaticJourney.from(bus, ref.network, from.stationId, to) ?: return@TextButton
                 if (vm.trip.value !== trip) return@TextButton
                 dismissed = true
-                vm.startTrip(ride.destination, ride.origin, GuidedWay(System.currentTimeMillis(), from, to, bus), ride.legs)
+                vm.startTrip(
+                    ride.destination, ride.origin,
+                    GuidedWay(System.currentTimeMillis(), from, to, bus), ride.legs, to.kind,
+                )
             }) { Text(stringResource(R.string.trip_choose_bus)) }
         },
         dismissButton = {

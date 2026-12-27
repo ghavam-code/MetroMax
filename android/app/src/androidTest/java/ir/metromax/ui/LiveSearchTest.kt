@@ -79,7 +79,7 @@ class LiveSearchTest {
 
     private companion object {
         const val BASIJ = 142
-        const val MAHALLATI = 5062
+        const val MAHALLATI = 105429
         const val TIMEOUT_MS = 15_000L
     }
 }

@@ -17,6 +17,8 @@ data class Trip(
      * GPS alone, the metro by cells). Empty for a trip on one of them; the legs' own trips carry none ([WayLegs]).
      */
     val legs: List<TripLeg> = emptyList(),
+    /** How the destination was chosen; missing old trips keep the previous id-based inference. */
+    val destinationKind: ir.metromax.model.PlaceKind = BrtPlatforms.inferredKind(destinationId),
 )
 
 /** One stretch of a mixed way: one mode from a station to another, through [stationIds] (from first to last). */
@@ -112,7 +114,7 @@ class TripTracker(private val network: MetroNetwork, private val selected: List<
         // Past the destination without hearing it (a phone call, a quick stop missed): the destination lies between the
         // last station and this one. That is the destination's alarm, not a wrong way (owner, Dec 2026).
         if (idx == null && oldPlan != null && oldPos != null && !destinationFired) {
-            val via = network.plan(oldPlan[oldPos].stationId, stationId)
+            val via = network.plan(oldPlan[oldPos].stationId, stationId, destinationKind = trip.destinationKind)
             if (via != null && via.dropLast(1).any { sameStop(it.stationId, trip.destinationId) }) {
                 position = oldPlan.lastIndex
                 destinationFired = true
@@ -176,7 +178,8 @@ class TripTracker(private val network: MetroNetwork, private val selected: List<
     private fun sameStop(planId: Int, arrived: Int): Boolean {
         if (planId == arrived) return true
         val dest = trip?.destinationId ?: return false
-        return BrtPlatforms.matches(planId, dest) && BrtPlatforms.matches(arrived, dest)
+        val kind = trip?.destinationKind ?: BrtPlatforms.inferredKind(dest)
+        return BrtPlatforms.matches(planId, dest, kind) && BrtPlatforms.matches(arrived, dest, kind)
     }
 
     private fun countStops(plan: List<PlannedStop>, from: Int) = plan.drop(from).count(::isStop)
@@ -203,7 +206,7 @@ class TripTracker(private val network: MetroNetwork, private val selected: List<
                 }?.lineId
                 PlannedStop(id, line, false)
             }
-        } else network.plan(fromStationId, trip.destinationId)
+        } else network.plan(fromStationId, trip.destinationId, destinationKind = trip.destinationKind)
         position = if (plan != null) 0 else null
         // A new, longer route (wrong direction, missed transfer) deserves its own warning.
         plan?.let { if (countStops(it, 1) > trip.alarmStopsBefore) preAlarmFired = false }

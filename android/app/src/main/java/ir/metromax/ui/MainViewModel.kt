@@ -229,6 +229,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
 
     val guide: StateFlow<GuideData?> = session.guide
     val stories: StateFlow<StoryBook?> = session.stories
+    fun ensureGuide() = session.ensureGuide()
+    fun ensureStories() = session.ensureStories()
 
     internal val mixedPreview = MixedPreview(viewModelScope)
     private val tripSession = session.tripSession
@@ -291,7 +293,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     )
     private val routeSearch = AutomaticTripSearch(
         application, viewModelScope, reference, tripSession, tracking, trip, cityLocation,
-        ::startTracking, ::stopTracking, ::startTrip,
+        ::startTracking, ::stopTracking,
+        { dest, origin, guided, legs, kind -> startTrip(dest, origin, guided, legs, kind) },
     )
     internal val offlineRoute: StateFlow<OfflineRoute?> = tripCity.offlineRoute
     val routeSearchStarted: StateFlow<Long?> = routeSearch.started
@@ -366,7 +369,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
         destinationId: Int,
         originId: Int?,
         guided: GuidedWay? = null,
-        legs: List<TripLeg> = emptyList()
+        legs: List<TripLeg> = emptyList(),
+        destinationKind: ir.metromax.model.PlaceKind = ir.metromax.model.BrtPlatforms.inferredKind(destinationId),
     ) {
         if (tripCityDecision.value != null) return
         tripCity.prepareStart()
@@ -378,7 +382,8 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                 destinationId,
                 settings.value.alarmStopsBefore,
                 originId,
-                legs
+                legs,
+                destinationKind,
             )
         )
     }

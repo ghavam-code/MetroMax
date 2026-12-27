@@ -5,13 +5,28 @@ import ir.metromax.model.AppLanguage
 import ir.metromax.model.BrtPlatforms
 import ir.metromax.model.DisplayNames
 import ir.metromax.model.MetroNetwork
+import ir.metromax.model.PlaceKind
 import ir.metromax.model.TransitMode
 import ir.metromax.model.distanceM
 import ir.metromax.schedule.LineTiming
 import java.util.PriorityQueue
 
 /** A place to start from or get to: a station, or any point (a shared link, the user's position). */
-data class Place(val name: String, val lat: Double, val lon: Double, val stationId: Int? = null)
+data class Place(
+    val name: String,
+    val lat: Double,
+    val lon: Double,
+    val stationId: Int? = null,
+    val kind: PlaceKind = if (stationId == null) PlaceKind.POINT else PlaceKind.STATION,
+) {
+    /** Tracker destination: a logical stop keeps its id; a point uses the planned platform. */
+    fun trackedDestination(plannedId: Int): Pair<Int, PlaceKind> = when (kind) {
+        PlaceKind.LOGICAL -> (stationId ?: plannedId) to PlaceKind.LOGICAL
+        PlaceKind.PLATFORM, PlaceKind.STATION -> (stationId ?: plannedId) to kind
+        PlaceKind.POINT -> plannedId to
+            if (BrtPlatforms.isPlatform(plannedId)) PlaceKind.PLATFORM else PlaceKind.STATION
+    }
+}
 
 /** One stretch of a planned way: on foot, or on one line from a station to another. */
 sealed interface Leg {
@@ -280,7 +295,15 @@ class TripPlanner(
 
     /** Stops to start from (or end at) and the walk to each: a station itself, else the nearest of each mode. */
     private fun access(p: Place): Map<Int, Int> {
-        p.stationId?.let { id -> return BrtPlatforms.access(id).associateWith { 0 } }
+        p.stationId?.let { id ->
+            if (p.kind == PlaceKind.POINT) return@let
+            val kind = if (p.kind == PlaceKind.STATION && BrtPlatforms.isPlatform(id)) {
+                PlaceKind.PLATFORM
+            } else {
+                p.kind
+            }
+            return BrtPlatforms.access(id, kind).associateWith { 0 }.ifEmpty { mapOf(id to 0) }
+        }
         val byDistance = located.map { it to distanceM(p.lat, p.lon, it.lat!!, it.lon!!) }
             .filter { it.second <= config.accessReachM }
         return TransitMode.entries.flatMap { mode ->

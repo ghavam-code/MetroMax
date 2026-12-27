@@ -57,7 +57,10 @@ def main():
     else:
         version, tables = network()
         data = mobile(version, tables)
+    import gzip
+    raw = gzip.decompress(data)
     print(DATASET, version, len(data), sha(data), "min app", args.min_app)
+    print("uncompressed", len(raw), sha(raw))
     print("published" if args.yes else "preview only")
 
 

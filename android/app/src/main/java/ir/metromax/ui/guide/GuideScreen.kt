@@ -65,9 +65,15 @@ import ir.metromax.model.SearchText
  * browsable by category, line or name; each station page adds its shops and a route.
  */
 @Composable
-fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Unit) {
+fun GuideScreen(
+    vm: MainViewModel,
+    onOpenShops: (Int) -> Unit,
+    onRoute: () -> Unit,
+    onPlanTrip: () -> Unit = onRoute,
+) {
     val gate = rememberPermissionGate()
     val reference by vm.reference.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.ensureGuide() }
     val guide by vm.guide.collectAsStateWithLifecycle()
     val tracking = vm.tracking.collectAsStateWithLifecycle()
     val here by remember(tracking) { derivedStateOf { tracking.value.estimate.stationId } }
@@ -100,10 +106,24 @@ fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Un
                     val lon = placeLon
                     val name = placeName
                     if (lat != null && lon != null && name != null) {
-                        vm.setDestination(Place(name, lat, lon, data.logicalOf(open)))
+                        vm.setDestination(Place(name, lat, lon))
+                        onPlanTrip()
+                    } else {
+                        val station = network.stationById[open]
+                        if (station != null) {
+                            vm.setDestination(
+                                Place(
+                                    station.shown(),
+                                    station.lat ?: 0.0,
+                                    station.lon ?: 0.0,
+                                    open,
+                                    data.choiceOf(open),
+                                )
+                            )
+                        }
+                        vm.startTrip(data.routeStation(open), null, destinationKind = data.choiceOf(open))
+                        onRoute()
                     }
-                    vm.startTrip(data.routeStation(open), null)
-                    onRoute()
                 }
             })
     } else {

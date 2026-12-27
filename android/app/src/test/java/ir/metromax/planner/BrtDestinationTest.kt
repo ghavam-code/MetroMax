@@ -40,7 +40,18 @@ class BrtDestinationTest {
     }
 
     private fun at(id: Int) =
-        ref.network.stationById.getValue(id).let { Place(it.nameFa, it.lat!!, it.lon!!, it.id) }
+        ref.network.stationById.getValue(id).let {
+            Place(
+                it.nameFa, it.lat!!, it.lon!!, it.id,
+                if (BrtPlatforms.isPlatform(id)) ir.metromax.model.PlaceKind.PLATFORM
+                else ir.metromax.model.PlaceKind.STATION,
+            )
+        }
+
+    private fun logical(id: Int) =
+        ref.network.stationById.getValue(id).let {
+            Place(it.nameFa, it.lat!!, it.lon!!, it.id, ir.metromax.model.PlaceKind.LOGICAL)
+        }
 
     @Test
     fun fiftyFourCloserPlatformsStayInsideTheirLogicalStop() {
@@ -54,8 +65,11 @@ class BrtDestinationTest {
             assertNotEquals(place.s, closer)
             assertEquals(place.s, guide.routeStation(place.s))
             assertEquals(closer, guide.routeStation(closer))
-            assertTrue(BrtPlatforms.access(place.s).containsAll(listOf(place.s, closer)))
-            assertEquals(listOf(closer), BrtPlatforms.access(closer))
+            assertTrue(BrtPlatforms.access(place.s, ir.metromax.model.PlaceKind.LOGICAL).containsAll(listOf(place.s, closer)))
+            assertEquals(listOf(closer), BrtPlatforms.access(closer, ir.metromax.model.PlaceKind.PLATFORM))
+            if (place.s == BrtPlatforms.logical(place.s)) {
+                assertEquals(listOf(place.s), BrtPlatforms.access(place.s, ir.metromax.model.PlaceKind.PLATFORM))
+            }
         }
         assertTrue(added.any { it.n.contains("مهرگان") && it.s == 103415 && it.p == 103417 })
         assertTrue(added.any { it.n.contains("گمنام") && it.s == 105579 && it.p == 105581 })
@@ -63,24 +77,165 @@ class BrtDestinationTest {
     }
 
     @Test
+    fun fiftyFourPoiCoordinatesChooseAReachablePlatformOfTheLogicalStop() {
+        val added = guide.places.filter { it.src == "z" && it.p != null && it.p != it.s }
+        assertEquals(54, added.size)
+        val log = StringBuilder()
+        var routed = 0
+        var brtExit = 0
+        var explicitKept = 0
+        val origin = at(142)
+        for (place in added) {
+            val lat = requireNotNull(place.lat)
+            val lon = requireNotNull(place.lon)
+            val poi = Place(place.n, lat, lon)
+            val nearby = Place("نزدیک ${place.n}", lat + 0.002, lon)
+            val nearbyWay = requireNotNull(planner.plan(nearby, poi, 12 * 3600)) { place.n }
+            assertTrue(nearbyWay.legs.any { it is Leg.Walk && it.meters >= 0 })
+            val mixed = planner.plan(origin, poi, 12 * 3600) ?: nearbyWay
+            assertTrue(mixed.legs.any { it is Leg.Walk && it.meters >= 0 })
+            val destPlat = place.p!!
+            val route = requireNotNull(ref.brt).routes
+                .filter { destPlat in it.stopIds }
+                .maxBy { it.stopIds.indexOf(destPlat) }
+            val idx = route.stopIds.indexOf(destPlat)
+            val fromId = if (idx > 0) route.stopIds.first() else route.stopIds.last()
+            val way = requireNotNull(planner.plan(at(fromId), poi, 12 * 3600)) {
+                "${place.n} from $fromId to ${place.p}"
+            }
+            routed++
+            val lastRide = way.rides.lastOrNull()
+            val exit = lastRide?.stations?.lastOrNull()
+            var metres = -1.0
+            if (exit != null && BrtPlatforms.isPlatform(exit)) {
+                assertTrue(BrtPlatforms.isPlatform(exit))
+                val exitStation = ref.network.stationById.getValue(exit)
+                metres = ir.metromax.model.distanceM(lat, lon, exitStation.lat!!, exitStation.lon!!)
+                assertTrue("${place.n} exit $exit is ${metres.toInt()} m from the POI", metres <= 3000.0)
+                brtExit++
+                val (destId, destKind) = poi.trackedDestination(exit)
+                assertEquals(exit, destId)
+                assertEquals(ir.metromax.model.PlaceKind.PLATFORM, destKind)
+                val sibling = BrtPlatforms.platforms(BrtPlatforms.logical(exit)).firstOrNull { it != exit }
+                if (sibling != null) {
+                    val tracker = ir.metromax.engine.TripTracker(requireNotNull(ref.brt))
+                    tracker.start(
+                        ir.metromax.engine.Trip(destId, originId = lastRide!!.stations.first(), destinationKind = destKind),
+                        lastRide.stations.first(),
+                    )
+                    assertFalse(tracker.onArrived(sibling).any { it is ir.metromax.engine.TripEvent.DestinationReached })
+                }
+            }
+            val explicit = requireNotNull(planner.plan(at(fromId), at(place.p!!), 12 * 3600)) { "${place.n} platform" }
+            val explicitExit = explicit.rides.lastOrNull()?.stations?.lastOrNull() ?: place.p
+            if (explicit.rides.isNotEmpty()) assertEquals(place.p, explicitExit)
+            explicitKept++
+            assertEquals(listOf(place.p), BrtPlatforms.access(place.p, ir.metromax.model.PlaceKind.PLATFORM))
+            log.appendLine(
+                "${place.n}\ts=${place.s}\tp=${place.p}\texit=$exit\texplicit=$explicitExit\t" +
+                    "board=${lastRide?.stations?.firstOrNull()}\tline=${lastRide?.lineId}\tmetres=${metres.toInt()}\tfrom=$fromId"
+            )
+        }
+        File(repo, "work/database-brt-final-qa/05-brt-routing").mkdirs()
+        File(repo, "work/database-brt-final-qa/05-brt-routing/poi54-routes.txt").writeText(
+            "routed=$routed brtExit=$brtExit explicitKept=$explicitKept\n$log"
+        )
+        assertEquals(54, routed)
+        assertTrue("BRT exits $brtExit", brtExit >= 40)
+        assertEquals(54, explicitKept)
+        val mehrgan = added.first { it.n.contains("مهرگان") }
+        val poi = Place(mehrgan.n, mehrgan.lat!!, mehrgan.lon!!)
+        val way = requireNotNull(planner.plan(Place("نزدیک مهرگان", mehrgan.lat!! + 0.002, mehrgan.lon!!), poi, 12 * 3600))
+        assertTrue(way.legs.any { it is Leg.Walk })
+        val pinned = planner.plan(at(103417), at(103415), 12 * 3600)
+        if (pinned?.rides?.lastOrNull() != null) {
+            assertEquals(103415, pinned.rides.last().stations.last())
+        } else {
+            assertEquals(listOf(103415), BrtPlatforms.access(103415, ir.metromax.model.PlaceKind.PLATFORM))
+            assertFalse(PlatformWalks.approved(103417, 103415))
+        }
+        val sibling = planner.plan(at(103415), at(103417), 12 * 3600)
+        if (sibling?.rides?.lastOrNull() != null) {
+            assertEquals(103417, sibling.rides.last().stations.last())
+        } else {
+            assertEquals(listOf(103417), BrtPlatforms.access(103417, ir.metromax.model.PlaceKind.PLATFORM))
+            assertFalse(PlatformWalks.approved(103415, 103417))
+        }
+    }
+
+    @Test
+    fun namedStopsLinesAndOneWayPlatformsKeepTheChosenEnd() {
+        val names = listOf(
+            103415 to "سی و دوم",
+            105407 to "ائمه اطهار",
+            105415 to "قصر فیروزه",
+            105427 to "محلاتی",
+            105422 to "پاسدارگمنام",
+            105175 to "قیام",
+        )
+        for ((id, name) in names) {
+            assertTrue(ref.network.stationById.getValue(id).nameFa.contains(name) ||
+                ref.network.search(name).any { it.id == id })
+            assertEquals(listOf(id), BrtPlatforms.access(id, ir.metromax.model.PlaceKind.PLATFORM))
+        }
+        val line101 = requireNotNull(ref.brt).routes.filter { it.lineId == "brt-1" }
+        val line103 = requireNotNull(ref.brt).routes.filter { it.lineId == "brt-3" }
+        assertEquals(2, line101.size)
+        assertEquals(2, line103.size)
+        assertTrue(105429 in line103.flatMap { it.stopIds } || 105427 in line103.flatMap { it.stopIds })
+        val oneWay = 102953
+        assertEquals(listOf(oneWay), BrtPlatforms.access(oneWay, ir.metromax.model.PlaceKind.PLATFORM))
+        val route = requireNotNull(ref.brt).routes.first { oneWay in it.stopIds }
+        assertEquals("brt-1:B", route.id)
+        val next = route.stopIds[1]
+        val planned = requireNotNull(planner.plan(at(oneWay), at(next), 12 * 3600))
+        assertEquals(next, planned.rides.last().stations.last())
+        assertEquals(route.lineId, planned.rides.last().lineId)
+        val reverseIds = requireNotNull(ref.brt).routes.filter { it.lineId == route.lineId && it.id != route.id }
+            .flatMap { it.stopIds }
+        assertFalse(oneWay in reverseIds)
+        assertEquals(listOf(105429), BrtPlatforms.access(105429, ir.metromax.model.PlaceKind.PLATFORM))
+        val logicalMahallati = logical(105427)
+        val either = requireNotNull(planner.plan(at(142), logicalMahallati, 12 * 3600))
+        val last = either.rides.lastOrNull()?.stations?.last()
+        if (last != null) assertTrue(last == 105427 || last == 105429)
+        else assertTrue(either.legs.any { it is Leg.Walk })
+    }
+
+    @Test
     fun logicalDestinationMayFinishOnEitherPlatform() {
-        val fromB = requireNotNull(planner.plan(at(105429), at(105427), 12 * 3600))
+        val fromB = requireNotNull(planner.plan(at(105429), logical(105427), 12 * 3600))
         val last = fromB.rides.lastOrNull()?.stations?.last() ?: 105429
         assertTrue(last == 105427 || last == 105429)
-        val explicit = requireNotNull(planner.plan(at(105429), Place("x", 0.0, 0.0, 105429), 12 * 3600))
+        val explicit = requireNotNull(planner.plan(at(105429), at(105429), 12 * 3600))
         assertEquals(105429, explicit.rides.lastOrNull()?.stations?.last() ?: 105429)
     }
 
     @Test
     fun trackerTreatsSiblingArrivalAsLogicalDestinationOnly() {
         val tracker = TripTracker(requireNotNull(ref.brt))
-        tracker.start(Trip(105427, originId = 105429), 105429)
+        tracker.start(Trip(105427, originId = 105429, destinationKind = ir.metromax.model.PlaceKind.LOGICAL), 105429)
         val events = tracker.onArrived(105429)
         assertTrue(events.any { it is TripEvent.DestinationReached && it.destinationId == 105427 })
         val pinned = TripTracker(requireNotNull(ref.brt))
-        pinned.start(Trip(105429, originId = 105427), 105427)
+        pinned.start(Trip(105429, originId = 105427, destinationKind = ir.metromax.model.PlaceKind.PLATFORM), 105427)
         val other = pinned.onArrived(105427)
         assertFalse(other.any { it is TripEvent.DestinationReached })
+        val sameId = TripTracker(requireNotNull(ref.brt))
+        sameId.start(Trip(105427, originId = 105429, destinationKind = ir.metromax.model.PlaceKind.PLATFORM), 105429)
+        assertFalse(sameId.onArrived(105429).any { it is TripEvent.DestinationReached })
+    }
+
+    @Test
+    fun trackedDestinationKeepsTheChosenKind() {
+        val logical = Place("سی و دوم", 35.74, 51.41, 103415, ir.metromax.model.PlaceKind.LOGICAL)
+        assertEquals(103415 to ir.metromax.model.PlaceKind.LOGICAL, logical.trackedDestination(103417))
+        val platform = Place("سی و دوم", 35.74, 51.41, 103417, ir.metromax.model.PlaceKind.PLATFORM)
+        assertEquals(103417 to ir.metromax.model.PlaceKind.PLATFORM, platform.trackedDestination(103415))
+        val point = Place("بیمارستان مهرگان", 35.74, 51.41)
+        assertEquals(103417 to ir.metromax.model.PlaceKind.PLATFORM, point.trackedDestination(103417))
+        assertEquals(listOf(103415), BrtPlatforms.access(103415, ir.metromax.model.PlaceKind.PLATFORM))
+        assertTrue(BrtPlatforms.access(103415, ir.metromax.model.PlaceKind.LOGICAL).contains(103417))
     }
 
     @Test

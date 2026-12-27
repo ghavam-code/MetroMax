@@ -34,12 +34,13 @@ internal fun OfflineTripStart(
 ) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val journey =
-        remember(way, network) { AutomaticJourney.from(way.way, network, way.from.stationId) }
+        remember(way, network) { AutomaticJourney.from(way.way, network, way.from.stationId, way.to) }
     val gate = rememberPermissionGate()
     Button(
         onClick = {
             if (journey != null) gate(PermissionNeed.TRIP) {
-                vm.startTrip(journey.destination, journey.origin, way, journey.legs)
+                val (destId, destKind) = way.to.trackedDestination(journey.destination)
+                vm.startTrip(destId, journey.origin, way, journey.legs, destKind)
                 onStart()
             }
         },

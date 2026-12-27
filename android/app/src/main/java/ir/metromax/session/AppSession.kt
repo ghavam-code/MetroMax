@@ -88,7 +88,16 @@ class AppSession(private val container: AppContainer) {
         scope.launch(Dispatchers.IO) {
             if (container.hasReference()) reloadReference()
         }
+    }
+
+    /** Loads the guide the first time a screen needs it, not on a cold map start. */
+    fun ensureGuide() {
+        if (_guide.value != null) return
         scope.launch { _guide.value = runCatching { container.guide.get() }.getOrNull() }
+    }
+
+    fun ensureStories() {
+        if (_stories.value != null) return
         scope.launch { _stories.value = runCatching { container.stories.get() }.getOrNull() }
     }
 

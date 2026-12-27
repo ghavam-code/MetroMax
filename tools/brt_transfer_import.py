@@ -21,7 +21,13 @@ SEED = ROOT / "data/seed/brt/transfers.csv"
 APK = ROOT / "android/app/src/main/assets/database/brt_transfers.csv"
 SOURCE_MAP = ROOT / "data/seed/brt/source_map.csv"
 PATTERNS = ROOT / "data/seed/brt/patterns.csv"
-QA = ROOT / "work/online-db-final-qa"
+ROUTE_STOPS = ROOT / "data/seed/brt/route_stops.csv"
+BRT_STATIONS = ROOT / "data/seed/brt/stations.csv"
+METRO_STATIONS = ROOT / "data/seed/stations.csv"
+QA = ROOT / "work/database-brt-final-qa/04-transfers"
+# Excel stores rounded metres; the recomputed great-circle distance must stay this close.
+WALK_M_TOLERANCE = 1.5
+MAX_WALK_S = 3600
 FIELDS = [
     "metro_id", "platform_id", "line_id", "direction", "walk_m", "walk_s",
     "enter", "exit", "valid", "note",
@@ -40,15 +46,72 @@ def key_of(row: dict) -> tuple:
     return int(row["metro_id"]), int(row["platform_id"]), row["line_id"], row["direction"]
 
 
+def _coords(path: Path) -> dict[int, tuple[float, float]]:
+    out = {}
+    for row in _rows(path):
+        if row.get("lat") and row.get("lon"):
+            out[int(row["id"])] = (float(row["lat"]), float(row["lon"]))
+    return out
+
+
+def distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Great-circle metres, same formula as the interchange review."""
+    x, y, u, v = map(math.radians, (*a, *b))
+    return 12742017.6 * math.asin(math.sqrt(
+        math.sin((x - u) / 2) ** 2 + math.cos(x) * math.cos(u) * math.sin((y - v) / 2) ** 2
+    ))
+
+
 def load_network():
     platforms = {}
     for row in _rows(SOURCE_MAP):
         platforms[int(row["station_id"])] = row
     lines = {}
+    route_dir = {}
     for row in _rows(PATTERNS):
         lines[(row["line_id"], row["direction"])] = row
         lines[(str(row["number"]), row["direction"])] = row
-    return platforms, lines
+        route_dir[row["route_id"]] = (row["line_id"], row["direction"])
+    members = set()
+    for row in _rows(ROUTE_STOPS):
+        line_id, direction = route_dir[row["route_id"]]
+        members.add((int(row["station_id"]), line_id, direction))
+    coords = _coords(METRO_STATIONS)
+    coords.update(_coords(BRT_STATIONS))
+    cities = metro_cities()
+    return platforms, lines, members, coords, cities
+
+
+CITY_OF_NETWORK = {
+    "متروی تهران": "tehran",
+    "تندروی تهران": "tehran",
+    "متروی کرج": "karaj",
+    "متروی مشهد": "mashhad",
+    "متروی اصفهان": "isfahan",
+    "متروی شیراز": "shiraz",
+    "متروی تبریز": "tabriz",
+}
+
+
+def city_key(network: str | None) -> str | None:
+    if not network:
+        return None
+    return CITY_OF_NETWORK.get(network)
+
+
+def metro_cities() -> dict[int, str]:
+    import sqlite3
+    db = ROOT / "android/app/src/main/assets/database/metro.db"
+    with sqlite3.connect(db.as_uri() + "?mode=ro&immutable=1", uri=True) as conn:
+        rows = conn.execute(
+            "select s.id, l.network from station s "
+            "join route_stop t on t.station_id=s.id "
+            "join route r on r.id=t.route_id join line l on l.id=r.line_id"
+        )
+        cities: dict[int, str] = {}
+        for station_id, network in rows:
+            cities.setdefault(int(station_id), network)
+        return cities
 
 
 def line_id_of(line, patterns) -> str:
@@ -109,29 +172,65 @@ def read_excel(path: Path) -> list[dict]:
     return out
 
 
-def validate(items, platforms, patterns, metro_ids: set[int]):
+def validate(items, platforms, patterns, metro_ids: set[int], members=None, coords=None, cities=None):
+    if members is None or coords is None or cities is None:
+        _, _, members, coords, cities = load_network()
+    errors = []
     for item in items:
         if item["direction"] not in {"B", "R"}:
-            raise ValueError(f"Bad direction {item}")
+            errors.append(f"Bad direction {item}")
+            continue
         if item["metro_id"] not in metro_ids:
-            raise ValueError(f"Unknown metro {item['metro_id']}")
+            errors.append(f"Unknown metro {item['metro_id']}")
+            continue
         plat = platforms.get(item["platform_id"])
         if not plat:
-            raise ValueError(f"Unknown platform {item['platform_id']}")
-        line_id = line_id_of(item["line"], patterns)
+            errors.append(f"Unknown platform {item['platform_id']}")
+            continue
+        logical = int(plat["logical_id"])
+        if logical not in platforms and logical != item["platform_id"]:
+            errors.append(f"Unknown logical stop {logical} for {item['platform_id']}")
+        try:
+            line_id = line_id_of(item["line"], patterns)
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
         item["line_id"] = line_id
         if (line_id, item["direction"]) not in patterns and (str(item["line"]), item["direction"]) not in patterns:
-            raise ValueError(f"Unknown line/direction {item}")
+            errors.append(f"Unknown line/direction {item}")
+            continue
+        if (item["platform_id"], line_id, item["direction"]) not in members:
+            errors.append(
+                f"Platform {item['platform_id']} is not on {line_id} {item['direction']}"
+            )
+        metro_city = city_key(cities.get(item["metro_id"]))
+        platform_city = city_key(cities.get(item["platform_id"]))
+        if not metro_city or not platform_city or metro_city != platform_city:
+            errors.append(f"City mismatch metro {item['metro_id']} platform {item['platform_id']}")
         metres = float(item["walk_m"])
         if not math.isfinite(metres) or metres <= 0:
-            raise ValueError(f"Bad walk {item}")
+            errors.append(f"Bad walk {item}")
+            continue
+        metro_xy = coords.get(item["metro_id"])
+        plat_xy = coords.get(item["platform_id"])
+        if not metro_xy or not plat_xy:
+            errors.append(f"Missing coordinates {item['metro_id']} {item['platform_id']}")
+        else:
+            actual = distance_m(metro_xy, plat_xy)
+            if abs(actual - metres) > WALK_M_TOLERANCE:
+                errors.append(
+                    f"Walk mismatch {item['metro_id']}->{item['platform_id']}: excel {metres} computed {actual:.2f}"
+                )
+            item["walk_m_computed"] = round(actual, 2)
         if item["walk_s"] not in (None, ""):
             seconds = int(item["walk_s"])
-            if seconds < 0:
-                raise ValueError(f"Bad walk seconds {item}")
+            if seconds < 0 or seconds > MAX_WALK_S:
+                errors.append(f"Bad walk seconds {item}")
             item["walk_s"] = seconds
         else:
             item["walk_s"] = None
+    if errors:
+        raise ValueError("Invalid transfer rows:\n" + "\n".join(errors))
 
 
 def metro_station_ids() -> set[int]:
@@ -206,13 +305,40 @@ def write_csv(path: Path, rows: list[dict]) -> None:
             writer.writerow({name: row[name] for name in FIELDS})
 
 
+def write_decisions(items: list[dict]) -> None:
+    path = QA / "owner_decisions.csv"
+    fields = [
+        "metro_id", "platform_id", "line_id", "direction", "enter", "exit",
+        "walk_m", "walk_s", "note",
+    ]
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        for item in items:
+            writer.writerow({name: item.get(name, "") for name in fields})
+
+
+def backup_current() -> Path:
+    stamp = __import__("datetime").datetime.now().strftime("%Y%m%d-%H%M%S")
+    folder = QA / f"rollback-{stamp}"
+    folder.mkdir(parents=True, exist_ok=True)
+    folder.joinpath("transfers.seed.csv").write_bytes(SEED.read_bytes())
+    folder.joinpath("brt_transfers.apk.csv").write_bytes(APK.read_bytes())
+    return folder
+
+
 def run(xlsx: Path, apply: bool) -> dict:
-    platforms, patterns = load_network()
+    platforms, patterns, members, coords, cities = load_network()
     items = read_excel(xlsx)
-    validate(items, platforms, patterns, metro_station_ids())
+    validate(items, platforms, patterns, metro_station_ids(), members, coords, cities)
     current = _rows(SEED)
     proposed, log = apply_items(current, items)
     QA.mkdir(parents=True, exist_ok=True)
+    write_decisions(items)
+    opinions = {"yes": 0, "no": 0, "skip": 0}
+    for item in items:
+        for side in ("enter", "exit"):
+            opinions[item[side]] = opinions.get(item[side], 0) + 1
     report = QA / "transfer_import_diff.txt"
     report.write_text(
         "\n".join([
@@ -220,6 +346,7 @@ def run(xlsx: Path, apply: bool) -> dict:
             f"current {len(current)}",
             f"proposed {len(proposed)}",
             f"changes {len(log)}",
+            f"opinions {opinions}",
             *log,
         ]) + "\n",
         encoding="utf-8",
@@ -229,12 +356,14 @@ def run(xlsx: Path, apply: bool) -> dict:
         "current": len(current),
         "proposed": len(proposed),
         "changes": log,
+        "opinions": opinions,
         "applied": False,
     }
     if apply:
         if proposed == current and not log:
             result["applied"] = False
         else:
+            backup_current()
             write_csv(SEED, proposed)
             write_csv(APK, proposed)
             result["applied"] = True

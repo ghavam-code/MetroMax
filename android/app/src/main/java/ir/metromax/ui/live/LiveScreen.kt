@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
     val advisor by vm.advisor.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val searchSettings by vm.settings.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.ensureGuide() }
     val discoveryGuide by vm.guide.collectAsStateWithLifecycle()
     val guided by vm.guidedWay.collectAsStateWithLifecycle()
     val offlineCity by vm.offlineTripCity.collectAsStateWithLifecycle()

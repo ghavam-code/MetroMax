@@ -29,10 +29,33 @@ FIELDS = {
     "line_time": "line_id,hop_s,headway_day_s,headway_night_s,first_s,last_s",
     "geo_track": "line_id,station_a,station_b,seq,lat,lon",
 }
+# Deterministic row order. Stop sequences keep their published seq; they are not resorted by name.
+ORDER = {
+    "line": "id",
+    "station": "id",
+    "route": "id",
+    "route_stop": "route_id, seq",
+    "cell_station": "mcc, mnc, rat, cid, station_id",
+    "neighbor_station": "mcc, mnc, rat, arfcn, pci, station_id",
+    "meta": "key",
+    "track_bend": "line_id, station_a, station_b, seq",
+    "tt_pattern": "id",
+    "tt_pattern_stop": "pattern_id, seq",
+    "tt_trip": "pattern_id, trip_no",
+    "line_time": "line_id",
+    "geo_track": "line_id, station_a, station_b, seq",
+}
 
 
 def encode(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+
+
+def canonical_text(data: bytes) -> bytes:
+    """Text assets are stored as UTF-8 with LF so Windows and Linux make the same revision."""
+    if data.startswith(b"\xef\xbb\xbf"):
+        data = data[3:]
+    return data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
 
 
 def sha(data):
@@ -55,7 +78,7 @@ def network():
             cols = fields.split(",")
             if [r[1] for r in db.execute(f"pragma table_info({table})")] != cols:
                 raise ValueError(f"Unexpected columns: {table}")
-            rows = db.execute(f"SELECT {fields} FROM {table}").fetchall()
+            rows = db.execute(f"SELECT {fields} FROM {table} ORDER BY {ORDER[table]}").fetchall()
             if not rows or (table != "meta" and len(rows) != meta["counts"][table]):
                 raise ValueError(f"Bad row count: {table}")
             tables[table] = {"columns": cols, "rows": rows}
@@ -95,7 +118,7 @@ def mobile(version, tables):
     if int(dict(tables["meta"]["rows"])["data_version"]) != version:
         raise ValueError("Version mismatch")
     raw = encode(tables)
-    data = gzip.compress(raw, mtime=0)
+    data = gzip.compress(raw, compresslevel=9, mtime=0)
     if len(data) > 1_500_000 or len(raw) > 16 * 1024**2:
         raise ValueError("Mobile payload too large")
     return data
@@ -143,7 +166,7 @@ def collect():
         "guide/attractions.json",
         "guide/stories.json",
     ):
-        parts["asset/" + name] = (ASSETS / name).read_bytes()
+        parts["asset/" + name] = canonical_text((ASSETS / name).read_bytes())
     for path in sorted((ASSETS / "map").glob("*.bin")):
         parts["asset/map/" + path.name] = path.read_bytes()
     if parts["asset/database/brt_transfers.csv"].replace(b"\r\n", b"\n") != (

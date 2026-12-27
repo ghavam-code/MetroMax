@@ -39,7 +39,7 @@ internal class AutomaticTripSearch(
     private val cityLocation: TripCityLocation,
     private val startTracking: () -> Unit,
     private val stopTracking: () -> Unit,
-    private val startTrip: (Int, Int?, GuidedWay, List<TripLeg>) -> Unit,
+    private val startTrip: (Int, Int?, GuidedWay, List<TripLeg>, ir.metromax.model.PlaceKind) -> Unit,
 ) {
     private val _routeSearchStarted = MutableStateFlow<Long?>(null)
     val started: StateFlow<Long?> = _routeSearchStarted
@@ -115,16 +115,19 @@ internal class AutomaticTripSearch(
                                 AutomaticJourney.from(
                                     it,
                                     ref.network,
-                                    origin.stationId
+                                    origin.stationId,
+                                    destination,
                                 )
                             }
                             if (!isCurrent(ref, destination)) break
                             if (journey != null) {
+                                val (destId, destKind) = destination.trackedDestination(journey.destination)
                                 startTrip(
-                                    journey.destination,
+                                    destId,
                                     journey.origin,
                                     GuidedWay(now, origin, destination, way),
-                                    journey.legs
+                                    journey.legs,
+                                    destKind,
                                 )
                                 launched = true
                                 break

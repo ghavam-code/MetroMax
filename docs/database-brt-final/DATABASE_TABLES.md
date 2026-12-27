@@ -1,0 +1,1 @@
+شمارش زنده 2026-12-27: station ۶۸۷، line ۲۸، route ۵۵، route_stop ۹۸۲، brt_platform ۴۳۵، transfer ۲، guide_place ۱۱۵۶، facility ۱۲۱، poi_source ۹۰۸، bus_stop ۴۸۱۷. `public.stations` هنوز ۴۹۶ است. جزئیات: `work/database-brt-final-qa/DATABASE_TABLES.md`.

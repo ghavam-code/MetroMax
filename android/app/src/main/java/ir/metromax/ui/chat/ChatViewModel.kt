@@ -127,6 +127,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         if (!shown) {
             leftAt = now; return
         }
+        session.ensureGuide()
         if (gameOn.value && leftAt > 0 && now - leftAt > AWAY_STOPS_GAME_MS) gameOn.value = false
     }
 

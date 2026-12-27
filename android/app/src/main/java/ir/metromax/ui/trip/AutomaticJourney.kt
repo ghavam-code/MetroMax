@@ -13,16 +13,22 @@ internal data class AutomaticJourney(
     val legs: List<TripLeg>
 ) {
     companion object {
-        fun from(way: PlannedWay, network: MetroNetwork, detectedStation: Int?): AutomaticJourney? {
+        fun from(
+            way: PlannedWay,
+            network: MetroNetwork,
+            detectedStation: Int?,
+            destination: ir.metromax.planner.Place? = null,
+        ): AutomaticJourney? {
             val mixed = way.tripLegs { network.lineById[it]?.mode }
             if (mixed.isNotEmpty()) return AutomaticJourney(
-                mixed.last().toId,
+                destination?.trackedDestination(mixed.last().toId)?.first ?: mixed.last().toId,
                 detectedStation?.takeIf { it in mixed.first().stationIds }, mixed
             )
             val ride = way.rides.firstOrNull() ?: return null
             val mode = network.lineById[ride.lineId]?.mode ?: return null
             if (mode == TransitMode.BRT) return AutomaticJourney(
-                way.rides.last().stations.last(),
+                destination?.trackedDestination(way.rides.last().stations.last())?.first
+                    ?: way.rides.last().stations.last(),
                 detectedStation?.takeIf { it in ride.stations }, emptyList()
             )
             val metro =

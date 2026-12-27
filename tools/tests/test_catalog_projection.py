@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from metro_tools.brt import review, transfers
 from openpyxl import load_workbook
-from publish.reference_catalog import FIELDS, mobile, network, revision
+from publish.reference_catalog import FIELDS, canonical_text, collect, mobile, network, revision, sha
 
 
 class CatalogTests(unittest.TestCase):
@@ -25,6 +25,22 @@ class CatalogTests(unittest.TestCase):
         tables["station"]["columns"].append("private_field")
         with self.assertRaises(ValueError):
             mobile(version, tables)
+
+    def test_canonical_catalog_is_repeatable_and_lf(self):
+        version, parts = collect()
+        again = collect()
+        self.assertEqual(parts, again[1])
+        self.assertEqual(revision(version, parts), revision(*again))
+        for name, payload in parts.items():
+            if name.startswith("asset/") and not name.startswith("asset/map/"):
+                self.assertEqual(payload, canonical_text(payload))
+                self.assertNotIn(b"\r\n", payload)
+        tables = network()[1]
+        packed = mobile(version, tables)
+        self.assertEqual(packed, mobile(version, tables))
+        raw = gzip.decompress(packed)
+        self.assertEqual(raw, gzip.decompress(mobile(version, network()[1])))
+        self.assertEqual(sha(raw), sha(gzip.decompress(packed)))
 
     def test_digest_binds_each_part_and_version(self):
         parts = {"a": b"1", "b": b"2"}

@@ -1,0 +1,1 @@
+SQLCipher برای داده‌های شخصی ماند. Release مرجع را پس از امضا رمز می‌کند. assetهای راهنما و نقشه هنوز مستقیم در APK هستند. حفاظت صددرصد ادعا نمی‌شود. جزئیات: `work/database-brt-final-qa/OFFLINE_SECURITY.md`.

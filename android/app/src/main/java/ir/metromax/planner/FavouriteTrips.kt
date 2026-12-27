@@ -8,13 +8,15 @@ data class SavedPlace(
     val name: String,
     val lat: Double,
     val lon: Double,
-    val stationId: Int? = null
+    val stationId: Int? = null,
+    val kind: ir.metromax.model.PlaceKind =
+        if (stationId == null) ir.metromax.model.PlaceKind.POINT else ir.metromax.model.PlaceKind.STATION,
 ) {
-    fun toPlace(): Place = Place(name, lat, lon, stationId)
+    fun toPlace(): Place = Place(name, lat, lon, stationId, kind)
 
     companion object {
         fun of(place: Place): SavedPlace =
-            SavedPlace(place.name, place.lat, place.lon, place.stationId)
+            SavedPlace(place.name, place.lat, place.lon, place.stationId, place.kind)
     }
 }
 

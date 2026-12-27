@@ -173,7 +173,8 @@ private val CoreSections: List<Section> = with(SectionKeys) {
             GuideScreen(
                 viewModel(),
                 onOpenShops = { nav.openShopId = null; nav.shopsStation = it; nav.go(SHOPS) },
-                onRoute = { nav.go(LIVE) })
+                onRoute = { nav.go(LIVE) },
+                onPlanTrip = { nav.go(TRIP) })
         },
         Section(SHOPS, R.string.tab_shops, Icons.Default.Storefront, MenuGroup.CITY) { nav ->
             ShopsScreen(

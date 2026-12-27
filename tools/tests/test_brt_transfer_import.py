@@ -72,12 +72,43 @@ class TransferImportTest(unittest.TestCase):
         self.assertEqual([], log)
 
     def test_unknown_ids_fail_closed(self):
-        platforms, patterns = self.imp.load_network()
+        platforms, patterns, members, coords, cities = self.imp.load_network()
         with self.assertRaises(ValueError):
             self.imp.validate([{
                 "metro_id": 1, "platform_id": 105429, "line": 103, "direction": "B",
                 "exit": "yes", "enter": "yes", "walk_s": 10, "note": "", "walk_m": 10,
-            }], platforms, patterns, {142})
+            }], platforms, patterns, {142}, members, coords, cities)
+
+    def test_platform_must_belong_to_line_and_direction(self):
+        platforms, patterns, members, coords, cities = self.imp.load_network()
+        with self.assertRaises(ValueError) as raised:
+            self.imp.validate([{
+                "metro_id": 142, "platform_id": 102107, "line": "brt-1", "direction": "B",
+                "exit": "yes", "enter": "yes", "walk_s": 80, "note": "", "walk_m": 10,
+            }], platforms, patterns, {142}, members, coords, cities)
+        self.assertIn("not on brt-1 B", str(raised.exception))
+        metres = self.imp.distance_m(coords[142], coords[102107])
+        self.imp.validate([{
+            "metro_id": 142, "platform_id": 102107, "line": 110, "direction": "B",
+            "exit": "skip", "enter": "skip", "walk_s": 80, "note": "", "walk_m": metres,
+        }], platforms, patterns, {142}, members, coords, cities)
+
+    def test_excel_distance_must_match_coordinates(self):
+        platforms, patterns, members, coords, cities = self.imp.load_network()
+        with self.assertRaises(ValueError) as raised:
+            self.imp.validate([{
+                "metro_id": 142, "platform_id": 105429, "line": 103, "direction": "B",
+                "exit": "skip", "enter": "skip", "walk_s": 92, "note": "", "walk_m": 10,
+            }], platforms, patterns, {142}, members, coords, cities)
+        self.assertIn("Walk mismatch", str(raised.exception))
+
+    def test_owner_workbook_dry_run_changes_nothing(self):
+        result = self.imp.run(self.imp.DEFAULT_XLSX, apply=False)
+        self.assertEqual(137, result["excel_rows"])
+        self.assertEqual(2, result["current"])
+        self.assertEqual(2, result["proposed"])
+        self.assertEqual([], result["changes"])
+        self.assertFalse(result["applied"])
 
 
 if __name__ == "__main__":

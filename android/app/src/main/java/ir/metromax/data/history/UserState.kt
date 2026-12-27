@@ -28,6 +28,8 @@ data class FavouriteTripEntity(
     @ColumnInfo(name = "destination_lat") val destinationLat: Double,
     @ColumnInfo(name = "destination_lon") val destinationLon: Double,
     @ColumnInfo(name = "destination_station") val destinationStation: Int?,
+    @ColumnInfo(name = "origin_kind") val originKind: String? = null,
+    @ColumnInfo(name = "destination_kind") val destinationKind: String? = null,
 )
 
 /** One mission's progress in its current period. */

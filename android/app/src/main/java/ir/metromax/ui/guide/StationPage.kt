@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +68,7 @@ internal fun StationPage(
     val places = data.placesOf(logicalId)
     val brt = network.isBrtStation(logicalId)
     val shopCount by viewModel<CommerceViewModel>().shopCounts.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.ensureStories() }
     val stories by vm.stories.collectAsStateWithLifecycle()
 
     LazyColumn(

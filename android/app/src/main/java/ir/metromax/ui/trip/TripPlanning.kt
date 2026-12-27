@@ -113,7 +113,10 @@ internal fun TripPlanning(
     val start: (destinationId: Int, originId: Int?, guided: GuidedWay?, legs: List<TripLeg>) -> Unit =
         { to, from, guided, legs ->
             val launch = {
-                vm.startTrip(to, from, guided, legs)
+                val chosen = destination ?: places.destination
+                val (destId, destKind) = chosen?.trackedDestination(to) ?: (to to
+                    ir.metromax.model.BrtPlatforms.inferredKind(to))
+                vm.startTrip(destId, from, guided, legs, destKind)
                 vm.setOrigin(null)
                 onOpenLive()
             }
@@ -263,7 +266,10 @@ private fun MetroTripStart(
         approachMap()
         return
     }
-    val plan = remember(from, destination, network) { network.plan(from, destination) }
+    val destKind = places.destination?.kind ?: ir.metromax.model.BrtPlatforms.inferredKind(destination)
+    val plan = remember(from, destination, destKind, network) {
+        network.plan(from, destination, destinationKind = destKind)
+    }
     if (plan == null) {
         Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)
         approachMap()
@@ -359,7 +365,7 @@ private fun MixedTripStart(
                     legs.last().toId,
                     from.stationId?.takeIf { it in legs.first().stationIds },
                     guided(),
-                    legs
+                    legs,
                 )
             }
         }

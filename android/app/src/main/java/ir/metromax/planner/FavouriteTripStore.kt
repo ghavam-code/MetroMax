@@ -92,6 +92,7 @@ class FavouriteTripStore(private val context: Context, private val db: () -> His
         fun rowOf(t: FavouriteTrip) = FavouriteTripEntity(
             t.id, t.city, t.name, t.origin?.name, t.origin?.lat, t.origin?.lon, t.origin?.stationId,
             t.destination.name, t.destination.lat, t.destination.lon, t.destination.stationId,
+            t.origin?.kind?.name, t.destination.kind.name,
         )
 
         fun tripOf(r: FavouriteTripEntity) = FavouriteTrip(
@@ -103,10 +104,19 @@ class FavouriteTripStore(private val context: Context, private val db: () -> His
                     it,
                     requireNotNull(r.originLat),
                     requireNotNull(r.originLon),
-                    r.originStation
+                    r.originStation,
+                    kindOf(r.originKind, r.originStation),
                 )
             },
-            SavedPlace(r.destinationName, r.destinationLat, r.destinationLon, r.destinationStation),
+            SavedPlace(
+                r.destinationName, r.destinationLat, r.destinationLon, r.destinationStation,
+                kindOf(r.destinationKind, r.destinationStation),
+            ),
         )
+
+        fun kindOf(raw: String?, stationId: Int?): ir.metromax.model.PlaceKind =
+            raw?.let { runCatching { ir.metromax.model.PlaceKind.valueOf(it) }.getOrNull() }
+                ?: if (stationId == null) ir.metromax.model.PlaceKind.POINT
+                else ir.metromax.model.BrtPlatforms.inferredKind(stationId)
     }
 }

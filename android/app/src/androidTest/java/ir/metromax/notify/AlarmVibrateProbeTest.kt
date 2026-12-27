@@ -40,6 +40,6 @@ class AlarmVibrateProbeTest {
 
     private companion object {
         const val RING_MS = 6_000L
-        const val AFTER_STOP_MS = 8_000L
+        const val AFTER_STOP_MS = 32_000L
     }
 }

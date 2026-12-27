@@ -84,6 +84,15 @@ data class GuideData(
     /** An explicit platform stays; a logical stop keeps its representative id for planning to expand. */
     fun routeStation(open: Int): Int = if (open != logicalOf(open)) open else logicalOf(open)
 
+    fun choiceOf(open: Int): ir.metromax.model.PlaceKind =
+        if (open != logicalOf(open)) ir.metromax.model.PlaceKind.PLATFORM
+        else if (platformsOf(open).size > 1) ir.metromax.model.PlaceKind.LOGICAL
+        else if (brtLogical.containsKey(open.toString()) || open in brtLogical.values) {
+            ir.metromax.model.PlaceKind.PLATFORM
+        } else {
+            ir.metromax.model.PlaceKind.STATION
+        }
+
     fun placesOf(stationId: Int): List<Attraction> = byStation[logicalOf(stationId)].orEmpty()
 
     /** Stations that have [kind]. */

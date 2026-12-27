@@ -21,22 +21,34 @@ def main():
     with connect() as conn, conn.cursor() as cur:
         cur.execute("select table_name from information_schema.tables where table_schema='public' and table_type='BASE TABLE' order by 1")
         tables = [r[0] for r in cur.fetchall()]
-        schema, counts = [], []
-        for t in tables:
-            ident = sql.Identifier("public", t)
-            quoted = ident.as_string(cur)
-            cur.execute("""select column_name, data_type, col_description(%s::regclass, ordinal_position)
-                           from information_schema.columns where table_schema='public' and table_name=%s order by ordinal_position""",
-                        (quoted, t))
-            cols = cur.fetchall()
-            cur.execute("select obj_description(%s::regclass)", (quoted,))
-            schema.append(f"-- {cur.fetchone()[0] or ''}\ncreate table public.{t} (\n" +
-                          ",\n".join(f"    {c} {ty}  -- {d or ''}" for c, ty, d in cols) + "\n);\n")
-            with open(out / f"{t}.csv", "wb") as f, cur.copy(sql.SQL("copy {} to stdout with (format csv, header)").format(ident)) as copy:
-                for block in copy:
-                    f.write(block)
-            cur.execute(sql.SQL("select count(*) from {}").format(ident))
-            counts.append(f"{t}\t{cur.fetchone()[0]}")
+    schema, counts = [], []
+    for t in tables:
+        last_error = None
+        for attempt in range(3):
+            try:
+                with connect() as conn, conn.cursor() as cur:
+                    ident = sql.Identifier("public", t)
+                    quoted = ident.as_string(cur)
+                    cur.execute("""select column_name, data_type, col_description(%s::regclass, ordinal_position)
+                                   from information_schema.columns where table_schema='public' and table_name=%s order by ordinal_position""",
+                                (quoted, t))
+                    cols = cur.fetchall()
+                    cur.execute("select obj_description(%s::regclass)", (quoted,))
+                    schema.append(f"-- {cur.fetchone()[0] or ''}\ncreate table public.{t} (\n" +
+                                  ",\n".join(f"    {c} {ty}  -- {d or ''}" for c, ty, d in cols) + "\n);\n")
+                    with open(out / f"{t}.csv", "wb") as f, cur.copy(sql.SQL("copy {} to stdout with (format csv, header)").format(ident)) as copy:
+                        for block in copy:
+                            f.write(block)
+                    cur.execute(sql.SQL("select count(*) from {}").format(ident))
+                    counts.append(f"{t}\t{cur.fetchone()[0]}")
+                last_error = None
+                break
+            except Exception as exc:
+                last_error = exc
+                schema[:] = [line for line in schema if f"create table public.{t} " not in line]
+                counts[:] = [line for line in counts if not line.startswith(t + "\t")]
+        if last_error:
+            raise last_error
     (out / "schema.sql").write_text("\n".join(schema), encoding="utf-8")
     (out / "counts.txt").write_text("\n".join(counts) + "\n", encoding="utf-8")
     (out / "definitions.sql").write_text(definitions(), encoding="utf-8")

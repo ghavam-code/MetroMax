@@ -217,9 +217,14 @@ class MetroNetwork(
      * Fewest stops, then fewest line changes (a change costs [transferCost] stops).
      * Returns null when the stations are not connected.
      */
-    fun plan(from: Int, to: Int, transferCost: Int = 3): List<PlannedStop>? {
+    fun plan(
+        from: Int,
+        to: Int,
+        transferCost: Int = 3,
+        destinationKind: PlaceKind = BrtPlatforms.inferredKind(to),
+    ): List<PlannedStop>? {
         if (from !in stationById || to !in stationById) return null
-        val goals = BrtPlatforms.access(to).filter { it in stationById }.toSet().ifEmpty { setOf(to) }
+        val goals = BrtPlatforms.access(to, destinationKind).filter { it in stationById }.toSet().ifEmpty { setOf(to) }
         if (from in goals) return listOf(PlannedStop(from, null, false))
 
         data class State(val station: Int, val line: String?)
