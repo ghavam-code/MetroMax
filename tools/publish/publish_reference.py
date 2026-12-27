@@ -1,27 +1,10 @@
-"""Publishes the app's metro data (android/app/src/main/assets/database/metro.db, as `export-app` made it) as a signed
-bundle: phones that hold an older data_version download it, check the signature and the checksum, and use it from
-their next start (docs/DATABASE_DESIGN.md §10). Nothing is sent without --yes.
+"""Local preview by default. Publish only a reviewed, stored revision with --revision SHA256 --min-app CODE --yes."""
 
-    python tools/publish/with_password.py publish_reference.py           # shows what would be published
-    python tools/publish/with_password.py publish_reference.py --yes     # signs, uploads, raises data_version
+import argparse
 
---min-app <versionCode>: phones older than this keep their data (a schema change needs a newer app).
-"""
-import hashlib
-import gzip
-import sqlite3
-import json
-import sys
-from pathlib import Path
+from reference_catalog import mobile, network, read_revision, sha
 
-from online_db import connect
-from signing import sign
-
-REPO = Path(__file__).resolve().parents[2]
-ASSETS = REPO / "android/app/src/main/assets/database"
 DATASET = "network_rows_v1"
-# The RPC answers in hex: keep the bundle well under the app's 4 MB response limit.
-MAX_BYTES = 1_500_000
 
 
 def message(dataset: str, version: int, checksum: str, min_app: int) -> str:
@@ -29,32 +12,53 @@ def message(dataset: str, version: int, checksum: str, min_app: int) -> str:
     return f"metromax-bundle-v1|{dataset}|{version}|{checksum}|{min_app}"
 
 
-def main() -> None:
-    with sqlite3.connect((ASSETS / "metro.db").as_uri() + "?mode=ro", uri=True) as source:
-        tables = {}
-        for table in ("line", "station", "route", "route_stop", "cell_station", "neighbor_station", "meta",
-                      "track_bend", "tt_pattern", "tt_pattern_stop", "tt_trip", "line_time", "geo_track"):
-            result = source.execute(f'SELECT * FROM "{table}"')
-            tables[table] = {"columns": [c[0] for c in result.description], "rows": result.fetchall()}
-    data = gzip.compress(json.dumps(tables, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0)
-    version = json.loads((ASSETS / "metro.meta.json").read_text(encoding="utf-8"))["data_version"]
-    min_app = int(sys.argv[sys.argv.index("--min-app") + 1]) if "--min-app" in sys.argv else 0
-    checksum = hashlib.sha256(data).hexdigest()
-    assert len(data) <= MAX_BYTES, f"{len(data)} bytes: too large for one answer"
-    print(f"dataset {DATASET}, version {version}, {len(data)} bytes, sha256 {checksum[:16]}..., min app {min_app}")
-    if "--yes" not in sys.argv:
-        print("nothing was sent; add --yes to publish")
-        return
-    signature = sign(message(DATASET, version, checksum, min_app))
-    with connect() as conn, conn.cursor() as cur:
-        cur.execute("""insert into public.reference_bundle(dataset, version, data, checksum_sha256, signature, min_app_version)
-                       values (%s, %s, %s, %s, %s, %s) on conflict (dataset, version) do nothing""",
-                    (DATASET, version, data, checksum, signature, min_app))
-        cur.execute("update public.data_version set version = greatest(version, %s), checksum_sha256 = %s, size_bytes = %s, "
-                    "min_app_version = %s, updated_at = now() where dataset = %s and version <= %s",
-                    (version, checksum, len(data), min_app, "network", version))
-        conn.commit()
-    print("published")
+def publish(cur, version, data, min_app, signature):
+    """Advance the pointer only when a new matching bundle was inserted in this transaction."""
+    checksum = sha(data)
+    cur.execute("SELECT version FROM public.data_version WHERE dataset='network' FOR UPDATE")
+    current = cur.fetchone()
+    if not current or version <= current[0]:
+        raise ValueError("Missing network or non-increasing data_version")
+    cur.execute(
+        """INSERT INTO public.reference_bundle
+                   (dataset,version,data,checksum_sha256,signature,min_app_version)
+                   VALUES (%s,%s,%s,%s,%s,%s)""",
+        (DATASET, version, data, checksum, signature, min_app),
+    )
+    cur.execute(
+        """UPDATE public.data_version SET version=%s,checksum_sha256=%s,size_bytes=%s,
+                   min_app_version=%s,updated_at=now() WHERE dataset='network'""",
+        (version, checksum, len(data), min_app),
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--revision")
+    parser.add_argument("--min-app", type=int)
+    parser.add_argument("--yes", action="store_true")
+    args = parser.parse_args()
+    if (args.min_app is not None and args.min_app < 0) or (
+        args.yes and not (args.revision and args.min_app)
+    ):
+        parser.error("Publishing requires --revision and an explicit positive --min-app")
+    if args.revision:
+        from online_db import connect
+
+        with connect() as conn, conn.cursor() as cur:
+            version, data = read_revision(cur, args.revision)
+            if args.yes:
+                from signing import KEY_FILE, sign
+
+                if not KEY_FILE.is_file():
+                    raise ValueError("Missing existing signing key")
+                signature = sign(message(DATASET, version, sha(data), args.min_app))
+                publish(cur, version, data, args.min_app, signature)
+    else:
+        version, tables = network()
+        data = mobile(version, tables)
+    print(DATASET, version, len(data), sha(data), "min app", args.min_app)
+    print("published" if args.yes else "preview only")
 
 
 if __name__ == "__main__":

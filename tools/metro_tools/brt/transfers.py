@@ -74,18 +74,12 @@ def line_id_of(line) -> str:
 def approved_pair(metro_id, line, pair) -> bool:
     """A review row is approved only when a valid transfer names that metro and a real platform of this pair."""
     line_id = line_id_of(line)
-    platforms = {p[0] for p in pair.values()}
-    directions = set(pair)
     for row in approved_rows():
-        if int(row["metro_id"]) != int(metro_id):
+        if int(row["metro_id"]) != int(metro_id) or row["line_id"] != line_id:
             continue
-        if row.get("line_id") and row["line_id"] != line_id:
-            continue
-        if int(row["platform_id"]) not in platforms:
-            continue
-        if row.get("direction") and row["direction"] not in directions:
-            continue
-        return True
+        platform = pair.get(row["direction"])
+        if platform and int(row["platform_id"]) == platform[0]:
+            return True
     return False
 
 
