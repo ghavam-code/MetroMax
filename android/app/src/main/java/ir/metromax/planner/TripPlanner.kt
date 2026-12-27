@@ -2,6 +2,7 @@ package ir.metromax.planner
 
 import ir.metromax.engine.TripLeg
 import ir.metromax.model.AppLanguage
+import ir.metromax.model.BrtPlatforms
 import ir.metromax.model.DisplayNames
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
@@ -279,7 +280,7 @@ class TripPlanner(
 
     /** Stops to start from (or end at) and the walk to each: a station itself, else the nearest of each mode. */
     private fun access(p: Place): Map<Int, Int> {
-        p.stationId?.let { return mapOf(it to 0) }
+        p.stationId?.let { id -> return BrtPlatforms.access(id).associateWith { 0 } }
         val byDistance = located.map { it to distanceM(p.lat, p.lon, it.lat!!, it.lon!!) }
             .filter { it.second <= config.accessReachM }
         return TransitMode.entries.flatMap { mode ->

@@ -15,6 +15,7 @@ import ir.metromax.data.journal.JournalDatabase
 import ir.metromax.data.journal.JournalRepository
 import ir.metromax.data.outbox.OutboxDatabase
 import ir.metromax.data.outbox.OutboxEntity
+import ir.metromax.data.reference.BrtPlatformAsset
 import ir.metromax.data.reference.LegacyBrtAsset
 import ir.metromax.data.reference.PlatformWalkAsset
 import ir.metromax.data.reference.ReferenceDatabase
@@ -89,6 +90,7 @@ class AppContainer(context: Context) {
     init {
         // Reviewed metro–BRT walks: loaded once from the bundled table, not from planner constants.
         PlatformWalkAsset.load(app)
+        BrtPlatformAsset.load(app)
         LegacyBrtAsset.install(app)
     }
 

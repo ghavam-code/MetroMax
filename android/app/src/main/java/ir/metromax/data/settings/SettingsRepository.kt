@@ -161,7 +161,7 @@ class SettingsRepository(private val context: Context) {
                         p[Keys.alarmStopsBefore] = AppSettings().alarmStopsBefore
                         p[Keys.alarmDefaultV2] = true
                     }
-                    if (p[Keys.brtLegacyMigrated] != true) {
+                    if (p[Keys.brtLegacyMigrated] != true && LegacyBrtIds.installed()) {
                         migrateLegacyBrtIds(p)
                         p[Keys.brtLegacyMigrated] = true
                     }
@@ -372,6 +372,20 @@ class SettingsRepository(private val context: Context) {
             languageConfirmed = this[Keys.languageConfirmed] ?: d.languageConfirmed,
             languageApplyPending = this[Keys.languageApplyPending] == true,
         )
+    }
+
+    /**
+     * Rewrites unique retired BRT ids now. The success flag is written only after the map is loaded,
+     * so a start that ran before the table was ready can finish on the next call.
+     */
+    suspend fun applyLegacyBrtIds() {
+        languageLock.withLock {
+            context.dataStore.edit { p ->
+                if (!LegacyBrtIds.installed()) return@edit
+                migrateLegacyBrtIds(p)
+                p[Keys.brtLegacyMigrated] = true
+            }
+        }
     }
 
     /** Rewrites unique retired BRT ids in pins and recents; ambiguous ids stay as stored. */

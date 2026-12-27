@@ -48,6 +48,9 @@ class PoiAssignRulesTest(unittest.TestCase):
         self.assertIn("Square", titled_english("میدان ونک"))
         self.assertIn("University", titled_english("دانشگاه تهران"))
         self.assertIn("Azadi", english_for("میدان آزادی"))
+        self.assertEqual("Sharif University of Technology", english_for("دانشگاه صنعتی شریف"))
+        self.assertEqual("Iran Meteorological Organization", english_for("سازمان هواشناسی"))
+        self.assertEqual("Markazi Cinema", english_for("سینما مرکزی"))
         self.assertFalse(any("\u0600" <= ch <= "\u06FF" for ch in titled_english("سینما آزادی")))
 
     def test_assignment_summary_matches_independent_counts(self):

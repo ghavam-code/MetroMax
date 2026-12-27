@@ -477,8 +477,9 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
                     activeSessionId = tracking.value.sessionId,
                     stationName = { id -> reference.value?.network?.stationById?.get(id)?.shown() },
                     lineName = { id -> reference.value?.network?.lineById?.get(id)?.shown() },
+                    outingOpen = tracking.value.running,
                 )
-                // Nothing new to write (the automatic export after a stop already did): share the latest recording instead.
+                // Nothing new to write (the outing is still running, or the automatic export already did): share the latest recording instead.
                 val toShare = file ?: RecordingFiles(getApplication()).list().firstOrNull()?.file
                 _events.send(if (toShare != null) UiEvent.Exported(toShare) else UiEvent.NothingToExport)
             } catch (cancelled: CancellationException) {

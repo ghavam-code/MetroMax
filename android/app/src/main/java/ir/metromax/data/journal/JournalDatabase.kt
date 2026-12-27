@@ -82,6 +82,10 @@ interface JournalDao {
     @Query("SELECT * FROM session WHERE ended_at IS NOT NULL AND exported_at IS NULL ORDER BY started_at")
     suspend fun sessionsToExport(): List<SessionEntity>
 
+    /** Sessions still receiving scans; a file waits until this is zero. */
+    @Query("SELECT COUNT(*) FROM session WHERE ended_at IS NULL")
+    suspend fun openSessionCount(): Int
+
     @Query("SELECT * FROM scan WHERE session_id = :sessionId ORDER BY t")
     suspend fun scansOf(sessionId: String): List<ScanEntity>
 

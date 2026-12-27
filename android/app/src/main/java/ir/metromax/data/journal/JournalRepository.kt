@@ -29,6 +29,20 @@ class JournalRepository(private val dao: JournalDao) {
 
     private val lifecycle = Mutex()
     private var recovered = false
+    /** True while the last session of an outing is still being closed; export must not recover it as a crash. */
+    @Volatile
+    var outingClosing: Boolean = false
+        private set
+
+    /** The service is ending: keep export waiting until [releaseOuting] after the last session is closed. */
+    fun holdOuting() {
+        outingClosing = true
+    }
+
+    /** The last session is closed; a waiting export may write the outing's file. */
+    fun releaseOuting() {
+        outingClosing = false
+    }
 
     /** Only sessions predating this repository can be orphans. Never trust a stale UI snapshot. */
     private suspend fun recover(active: String?) {
@@ -138,7 +152,8 @@ class JournalRepository(private val dao: JournalDao) {
 
     /**
      * Writes all finished, not yet exported sessions to [dir] and flags them as exported.
-     * The session still being recorded ([activeSessionId]) is left for a later export.
+     * While the outing is still running ([outingOpen]) or a session is still open, nothing is written:
+     * trip and survey pieces of the same outing then leave together in one file.
      * Returns null when there is nothing to export.
      */
     suspend fun export(
@@ -149,10 +164,13 @@ class JournalRepository(private val dao: JournalDao) {
         activeSessionId: String?,
         stationName: (Int) -> String? = { null },
         lineName: (String) -> String? = { null },
+        outingOpen: Boolean = false,
     ): File? =
         withContext(Dispatchers.IO) {
             lifecycle.withLock {
+                if (!OutingExport.mayWrite(outingOpen, openSessions = 0, outingClosing)) return@withLock null
                 recover(activeSessionId)
+                if (!OutingExport.mayWrite(outingOpen, dao.openSessionCount(), outingClosing)) return@withLock null
                 val eligible = dao.sessionsToExport().filterNot { it.id == activeSessionId }
                 if (eligible.isEmpty()) return@withLock null
                 check(dir.isDirectory || dir.mkdirs())

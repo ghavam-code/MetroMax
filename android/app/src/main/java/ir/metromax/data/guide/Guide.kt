@@ -43,6 +43,9 @@ data class Attraction(
     val p: Int? = null,
     /** Source Poi id, kept so a second import cannot duplicate the row. */
     val poi: Int? = null,
+    /** Source coordinates of a new Poi; absent on the original guide rows. */
+    val lat: Double? = null,
+    val lon: Double? = null,
 ) {
     val stationId get() = s
     val name get() = n
@@ -70,6 +73,16 @@ data class GuideData(
 
     /** The guide page of a BRT platform is its confirmed logical station; other ids stay themselves. */
     fun logicalOf(stationId: Int): Int = brtLogical[stationId.toString()] ?: stationId
+
+    /** Physical platforms of a logical BRT stop; other ids stay themselves. */
+    fun platformsOf(stationId: Int): List<Int> {
+        val logical = logicalOf(stationId)
+        val ids = brtLogical.filterValues { it == logical }.keys.map { it.toInt() }.sorted()
+        return ids.ifEmpty { listOf(stationId) }
+    }
+
+    /** An explicit platform stays; a logical stop keeps its representative id for planning to expand. */
+    fun routeStation(open: Int): Int = if (open != logicalOf(open)) open else logicalOf(open)
 
     fun placesOf(stationId: Int): List<Attraction> = byStation[logicalOf(stationId)].orEmpty()
 

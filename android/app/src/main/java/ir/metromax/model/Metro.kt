@@ -219,7 +219,8 @@ class MetroNetwork(
      */
     fun plan(from: Int, to: Int, transferCost: Int = 3): List<PlannedStop>? {
         if (from !in stationById || to !in stationById) return null
-        if (from == to) return listOf(PlannedStop(from, null, false))
+        val goals = BrtPlatforms.access(to).filter { it in stationById }.toSet().ifEmpty { setOf(to) }
+        if (from in goals) return listOf(PlannedStop(from, null, false))
 
         data class State(val station: Int, val line: String?)
         data class Item(val cost: Int, val state: State)
@@ -234,7 +235,7 @@ class MetroNetwork(
         while (queue.isNotEmpty()) {
             val (cost, state) = queue.poll()!!
             if (cost > (best[state] ?: Int.MAX_VALUE)) continue
-            if (state.station == to) {
+            if (state.station in goals) {
                 goal = state; break
             }
             for ((next, line) in edges[state.station].orEmpty()) {

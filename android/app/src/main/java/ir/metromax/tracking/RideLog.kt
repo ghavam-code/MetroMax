@@ -24,7 +24,7 @@ class RideLog(
     private val journal: JournalRepository,
     private val scope: CoroutineScope,
     private val settings: () -> AppSettings,
-    /** A session was closed: the admin edition sends it online (see UploadWorker). */
+    /** The outing ended: the admin edition writes one file and sends it (see UploadWorker). */
     private val ended: () -> Unit = {},
 ) {
     /** The session receiving the scans; null = not recording. */
@@ -80,7 +80,7 @@ class RideLog(
         }
     }
 
-    /** Closes the session because the mode changed (a new one opens for the new mode). */
+    /** Closes the session because the mode changed (a new one opens for the new mode). The file waits until the outing ends. */
     suspend fun closeForModeSwitch() {
         val sid = sessionId ?: return
         val summary = summary()
@@ -90,19 +90,25 @@ class RideLog(
             journal.event(sid, EventType.STOP, detail = "mode_switch")
             journal.endSession(sid)
         }
-        ended()
     }
 
     /** Ends the session when the service ends; the writing is finished in the background. */
     fun end() {
-        val sid = sessionId ?: return
+        val sid = sessionId
         val summary = summary()
         sessionId = null
+        journal.holdOuting()
         scope.launch(Dispatchers.IO) {
-            if (summary != null) journal.event(sid, EventType.TRIP_SUMMARY, detail = summary)
-            journal.event(sid, EventType.STOP)
-            journal.endSession(sid)
-            ended()
+            try {
+                if (sid != null) {
+                    if (summary != null) journal.event(sid, EventType.TRIP_SUMMARY, detail = summary)
+                    journal.event(sid, EventType.STOP)
+                    journal.endSession(sid)
+                }
+            } finally {
+                journal.releaseOuting()
+                ended()
+            }
         }
     }
 

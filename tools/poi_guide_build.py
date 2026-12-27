@@ -95,6 +95,8 @@ def build_places(rows: list[dict], known: dict[str, str]) -> tuple[list[dict], l
                     "dEn": "",
                     "m": round_display(metro_d),
                     "poi": int(row["id"]),
+                    "lat": float(row["latitude"]),
+                    "lon": float(row["longitude"]),
                 })
                 stats["metro_added"] += 1
         if row["add_brt"] == "1" and brt_d is not None and brt_d < NEAR_M:
@@ -113,6 +115,8 @@ def build_places(rows: list[dict], known: dict[str, str]) -> tuple[list[dict], l
                     "m": round_display(brt_d),
                     "p": int(row["brt_closer_platform"] or row["brt_platform_id"]),
                     "poi": int(row["id"]),
+                    "lat": float(row["latitude"]),
+                    "lon": float(row["longitude"]),
                 }
                 brt_added.append(item)
                 stats["brt_added"] += 1

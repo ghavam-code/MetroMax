@@ -10,6 +10,9 @@ object LegacyBrtIds {
     @Volatile
     private var rows: Map<Int, Row> = emptyMap()
 
+    /** True after a non-empty retired-id table is loaded; an empty map must not count as a finished migration. */
+    fun installed(): Boolean = rows.isNotEmpty()
+
     fun install(text: String) {
         val parsed = LinkedHashMap<Int, Row>()
         val lines = text.removePrefix("\uFEFF").lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()

@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 /**
  * The data the admin edition collects on the phone (finished rides and surveys) goes to the online
  * database (table phone_uploads). Sent files remain available for sharing. Runs through WorkManager whenever there is
- * a network: every few hours, and right after a ride ends ([uploadSoon]). The ride being recorded is never sent.
+ * a network: every few hours, and right after an outing ends ([uploadSoon]). Nothing of a running outing is written yet.
  * The user edition collects nothing, so this never runs there.
  */
 class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -59,6 +59,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             appVersion = BuildConfig.VERSION_NAME,
             referenceDataVersion = referenceVersion,
             activeSessionId = container.tracking.state.value.sessionId,
+            outingOpen = container.tracking.state.value.running,
         ) != null) kotlinx.coroutines.yield()
         if (!OnlineDatabase.configured) return Result.success()
         val files = dir.listFiles { f -> f.extension == "json" }?.sortedBy { it.name } ?: return Result.retry()
@@ -129,7 +130,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             )
         }
 
-        /** A ride or survey just ended: export locally even offline; retry failed uploads. */
+        /** An outing just ended: export its pieces as one file even offline; retry failed uploads. */
         fun uploadSoon(context: Context) {
             if (!BuildConfig.ADMIN_EDITION) return
             WorkManager.getInstance(context).enqueueUniqueWork(

@@ -214,9 +214,20 @@ def load_known() -> dict[str, str]:
     return known
 
 
+def load_place_phrases() -> dict[str, str]:
+    try:
+        from poi_place_english import PHRASES
+    except ImportError:
+        from tools.poi_place_english import PHRASES
+    return {normalize_name(fa): en for fa, en in PHRASES.items()}
+
+
 def english_for(name: str, known: dict[str, str] | None = None) -> str:
-    table = known if known is not None else load_known()
+    phrases = load_place_phrases()
     key = normalize_name(name)
+    if key in phrases:
+        return phrases[key]
+    table = known if known is not None else load_known()
     if key in table:
         return table[key]
     return titled_english(name)

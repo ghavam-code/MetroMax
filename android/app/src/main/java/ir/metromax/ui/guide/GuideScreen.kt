@@ -42,8 +42,10 @@ import ir.metromax.R
 import ir.metromax.data.guide.AttractionCategory
 import ir.metromax.data.guide.FacilityKind
 import ir.metromax.data.guide.GuideData
+import ir.metromax.data.guide.Attraction
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
+import ir.metromax.planner.Place
 import ir.metromax.ui.MainViewModel
 import ir.metromax.ui.components.SectionTitle
 import ir.metromax.ui.components.permissions.PermissionNeed
@@ -82,15 +84,39 @@ fun GuideScreen(vm: MainViewModel, onOpenShops: (Int) -> Unit, onRoute: () -> Un
         }
     } ?: return
     var stationId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var placeName by rememberSaveable { mutableStateOf<String?>(null) }
+    var placeLat by rememberSaveable { mutableStateOf<Double?>(null) }
+    var placeLon by rememberSaveable { mutableStateOf<Double?>(null) }
 
     val open = stationId
     if (open != null) {
-        BackHandler { stationId = null }
+        BackHandler { stationId = null; placeName = null; placeLat = null; placeLon = null }
         StationPage(
-            vm, network, data, open, onBack = { stationId = null }, onOpenShops = onOpenShops,
-            onRoute = { gate(PermissionNeed.TRIP) { vm.startTrip(data.logicalOf(open), null); onRoute() } })
+            vm, network, data, open, onBack = { stationId = null; placeName = null; placeLat = null; placeLon = null },
+            onOpenShops = onOpenShops,
+            onRoute = {
+                gate(PermissionNeed.TRIP) {
+                    val lat = placeLat
+                    val lon = placeLon
+                    val name = placeName
+                    if (lat != null && lon != null && name != null) {
+                        vm.setDestination(Place(name, lat, lon, data.logicalOf(open)))
+                    }
+                    vm.startTrip(data.routeStation(open), null)
+                    onRoute()
+                }
+            })
     } else {
-        GuideHome(network, data, here, onStation = { stationId = it })
+        GuideHome(
+            network, data, here,
+            onStation = { stationId = it; placeName = null; placeLat = null; placeLon = null },
+            onPlace = { place ->
+                stationId = data.logicalOf(place.s)
+                placeName = place.n
+                placeLat = place.lat
+                placeLon = place.lon
+            },
+        )
     }
 }
 
@@ -100,7 +126,8 @@ private fun GuideHome(
     network: MetroNetwork,
     data: GuideData,
     here: Int?,
-    onStation: (Int) -> Unit
+    onStation: (Int) -> Unit,
+    onPlace: (Attraction) -> Unit,
 ) {
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var lineFilter by rememberSaveable { mutableStateOf<String?>(null) }
@@ -111,6 +138,9 @@ private fun GuideHome(
     val service = FacilityKind.entries.firstOrNull { it.key == facility }
     val usedCategories =
         remember(data) { AttractionCategory.entries.filter { c -> data.places.any { it.category == c } } }
+    val groups = remember(network, data) {
+        network.stations.groupBy({ data.logicalOf(it.id) }, { it.id })
+    }
 
     // Resolve the query once, even when many attractions share one station.
     val q = query.trim()
@@ -253,14 +283,14 @@ private fun GuideHome(
                     )
                 )
             }
-            items(nearby) { AttractionCard(it, network, showStation = false) }
+            items(nearby) { AttractionCard(it, network, showStation = false, onStation = { onPlace(it) }) }
         }
 
         if (cat != null) {
             // A category: the places themselves, across all stations.
             val list =
                 data.places.filter {
-                    it.category == cat && matches(network, data, it.s, lineFilter, found, modeFilter)
+                    it.category == cat && matches(network, data, it.s, lineFilter, found, modeFilter, groups)
                 }
             item { SectionTitle(stringResource(cat.label) + " • " + persianDigits(list.size)) }
             items(list) { a ->
@@ -268,7 +298,7 @@ private fun GuideHome(
                     a,
                     network,
                     showStation = true,
-                    onStation = { onStation(a.s) })
+                    onStation = { onPlace(a) })
             }
         } else {
             val withService = service?.let(data::stationsWith)
@@ -284,7 +314,7 @@ private fun GuideHome(
                 )
                 .map { data.logicalOf(it) }
                 .distinct()
-                .filter { matches(network, data, it, lineFilter, found, modeFilter) }
+                .filter { matches(network, data, it, lineFilter, found, modeFilter, groups) }
                 .sortedWith(compareByDescending<Int> {
                     data.byStation[it]?.size ?: 0
                 }.thenBy { network.stationById[it]?.shown() })
@@ -316,9 +346,10 @@ private fun matches(
     line: String?,
     found: Set<Int>?,
     modeFilter: String,
+    groups: Map<Int, List<Int>> = emptyMap(),
 ): Boolean {
     val logical = data.logicalOf(stationId)
-    val group = network.stations.filter { data.logicalOf(it.id) == logical }.map { it.id }
+    val group = groups[logical] ?: network.stations.filter { data.logicalOf(it.id) == logical }.map { it.id }
         .ifEmpty { listOf(logical) }
     val brt = group.any(network::isBrtStation)
     if (modeFilter == "metro" && brt) return false

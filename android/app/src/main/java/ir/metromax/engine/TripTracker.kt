@@ -1,5 +1,6 @@
 package ir.metromax.engine
 
+import ir.metromax.model.BrtPlatforms
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.PlannedStop
 import ir.metromax.model.TransitMode
@@ -81,7 +82,7 @@ class TripTracker(private val network: MetroNetwork, private val selected: List<
     fun unexpectedArrival(stationId: Int): Boolean {
         val currentPlan = plan ?: return false
         val pos = position ?: return false
-        return currentPlan.indices.none { it >= pos && currentPlan[it].stationId == stationId }
+        return currentPlan.indices.none { it >= pos && sameStop(currentPlan[it].stationId, stationId) }
     }
 
     private var lastArrivalId: Int? = null
@@ -102,8 +103,8 @@ class TripTracker(private val network: MetroNetwork, private val selected: List<
         val oldPlan = plan
         val oldPos = position
         val idx = oldPlan?.let { stops ->
-            stops.indices.firstOrNull { it >= (oldPos ?: 0) && stops[it].stationId == stationId }
-                ?: stops.indexOfFirst { it.stationId == stationId }.takeIf { it >= 0 }
+            stops.indices.firstOrNull { it >= (oldPos ?: 0) && sameStop(stops[it].stationId, stationId) }
+                ?: stops.indexOfFirst { sameStop(it.stationId, stationId) }.takeIf { it >= 0 }
         }
         val goingBack = idx != null && oldPos != null && idx < oldPos
         // With an origin chosen the very first station is judged too (alarm-scenarios A2): a station one stop
@@ -112,14 +113,14 @@ class TripTracker(private val network: MetroNetwork, private val selected: List<
         // last station and this one. That is the destination's alarm, not a wrong way (owner, Dec 2026).
         if (idx == null && oldPlan != null && oldPos != null && !destinationFired) {
             val via = network.plan(oldPlan[oldPos].stationId, stationId)
-            if (via != null && via.dropLast(1).any { it.stationId == trip.destinationId }) {
+            if (via != null && via.dropLast(1).any { sameStop(it.stationId, trip.destinationId) }) {
                 position = oldPlan.lastIndex
                 destinationFired = true
                 return listOf(TripEvent.DestinationReached(trip.destinationId))
             }
         }
         if (idx == null || goingBack) {
-            if (!rapidCorrection && oldPlan != null && oldPos != null && stationId != oldPlan[oldPos].stationId) {
+            if (!rapidCorrection && oldPlan != null && oldPos != null && !sameStop(oldPlan[oldPos].stationId, stationId)) {
                 val from = oldPlan[oldPos].stationId
                 val wrongWay = goingBack || stationId in network.neighbors[from].orEmpty()
                 events += TripEvent.OffRoute(stationId, nextStopAfter(oldPlan, oldPos), wrongWay)
@@ -171,6 +172,13 @@ class TripTracker(private val network: MetroNetwork, private val selected: List<
 
     private fun isStop(stop: PlannedStop) = network.isStop(stop.lineId, stop.stationId)
 
+    /** A logical BRT destination is reached at any of its platforms; an explicit platform stays exact. */
+    private fun sameStop(planId: Int, arrived: Int): Boolean {
+        if (planId == arrived) return true
+        val dest = trip?.destinationId ?: return false
+        return BrtPlatforms.matches(planId, dest) && BrtPlatforms.matches(arrived, dest)
+    }
+
     private fun countStops(plan: List<PlannedStop>, from: Int) = plan.drop(from).count(::isStop)
 
     private fun nextStopAfter(plan: List<PlannedStop>, pos: Int): Int? =
@@ -184,7 +192,8 @@ class TripTracker(private val network: MetroNetwork, private val selected: List<
             return
         }
         val index = selected.indexOf(fromStationId)
-        val route = if (index >= 0 && selected.lastOrNull() == trip.destinationId) selected.drop(index) else emptyList()
+        val last = selected.lastOrNull()
+        val route = if (index >= 0 && last != null && sameStop(last, trip.destinationId)) selected.drop(index) else emptyList()
         plan = if (route.size > 1 && route.all { it in network.stationById }) {
             route.mapIndexed { i, id ->
                 val from = route.getOrNull(i - 1) ?: id

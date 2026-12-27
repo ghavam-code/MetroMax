@@ -1,6 +1,8 @@
 package ir.metromax.planner
 
+import ir.metromax.data.reference.BrtPlatformAsset
 import ir.metromax.engine.ReplayTest
+import ir.metromax.model.BrtPlatforms
 import ir.metromax.model.TransitMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,6 +24,11 @@ class DirectionalRoutingTest {
         val repo = File(System.getProperty("metromax.repo") ?: "../..")
         PlatformWalks.install(
             File(repo, "android/app/src/main/assets/database/brt_transfers.csv").readText()
+        )
+        BrtPlatforms.install(
+            BrtPlatformAsset.parse(
+                File(repo, "android/app/src/main/assets/database/brt_platforms.csv").readText()
+            )
         )
     }
 
@@ -66,7 +73,13 @@ class DirectionalRoutingTest {
         val reachable = requireNotNull(planner.plan(at(142), at(105409), noon))
         assertTrue(reachable.legs.filterIsInstance<Leg.Walk>().any { it.meters > 0 && it.seconds > 0 })
         assertTrue(reachable.rides.any { it.lineId == "brt-3" && it.stations.contains(105409) })
-        assertTrue(planner.plan(at(142), at(105407), noon) == null)
+        // 105407 is a logical stop: either platform may be the exit, but no unreviewed walk is added.
+        assertFalse(PlatformWalks.approved(142, 105407))
+        val toLogical = planner.plan(at(142), at(105407), noon)
+        if (toLogical != null) {
+            val last = toLogical.rides.lastOrNull()?.stations?.last()
+            assertTrue(last == null || last in BrtPlatforms.platforms(105407))
+        }
     }
 
     @Test

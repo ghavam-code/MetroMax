@@ -1,0 +1,254 @@
+"""Import owner decisions from Metro-BRT-v3.xlsx. Default is a dry run; never rewrites the workbook.
+
+  python tools/brt_transfer_import.py
+  python tools/brt_transfer_import.py --apply
+
+Empty or «بررسی نشده» is not approval. «رد» removes only that direction.
+Previous confirmed rows stay unless the sheet explicitly rejects them.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import math
+from pathlib import Path
+
+from openpyxl import load_workbook
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_XLSX = ROOT / "work/Metro-BRT-v3.xlsx"
+SEED = ROOT / "data/seed/brt/transfers.csv"
+APK = ROOT / "android/app/src/main/assets/database/brt_transfers.csv"
+SOURCE_MAP = ROOT / "data/seed/brt/source_map.csv"
+PATTERNS = ROOT / "data/seed/brt/patterns.csv"
+QA = ROOT / "work/online-db-final-qa"
+FIELDS = [
+    "metro_id", "platform_id", "line_id", "direction", "walk_m", "walk_s",
+    "enter", "exit", "valid", "note",
+]
+YES = {"تأیید", "تاييد"}
+NO = {"رد"}
+SKIP = {"", "بررسی نشده", "بررسي نشده", "None"}
+
+
+def _rows(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8-sig", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def key_of(row: dict) -> tuple:
+    return int(row["metro_id"]), int(row["platform_id"]), row["line_id"], row["direction"]
+
+
+def load_network():
+    platforms = {}
+    for row in _rows(SOURCE_MAP):
+        platforms[int(row["station_id"])] = row
+    lines = {}
+    for row in _rows(PATTERNS):
+        lines[(row["line_id"], row["direction"])] = row
+        lines[(str(row["number"]), row["direction"])] = row
+    return platforms, lines
+
+
+def line_id_of(line, patterns) -> str:
+    text = str(line).strip()
+    if text.startswith("brt-"):
+        return text
+    for (lid, _direction), row in patterns.items():
+        if lid == text or str(row["number"]) == text:
+            return row["line_id"]
+    raise ValueError(f"Unknown BRT line {line}")
+
+
+def opinion(value) -> str:
+    text = "" if value is None else str(value).strip()
+    if text in YES:
+        return "yes"
+    if text in NO:
+        return "no"
+    if text in SKIP:
+        return "skip"
+    raise ValueError(f"Unknown opinion {value!r}")
+
+
+def read_excel(path: Path) -> list[dict]:
+    book = load_workbook(path, read_only=True, data_only=True)
+    try:
+        sheet = book["بررسی سکوها"]
+        rows = list(sheet.iter_rows(values_only=True))
+    finally:
+        book.close()
+    header = [str(h).strip() if h is not None else "" for h in rows[0]]
+    need = [
+        "نظر مترو به سکو", "نظر سکو به مترو", "زمان پیشنهادی (ثانیه)", "یادداشت",
+        "شناسه مترو", "شناسه سکو", "خط", "جهت", "متر مستقیم",
+    ]
+    idx = {name: header.index(name) for name in need}
+    out = []
+    seen = set()
+    for raw in rows[1:]:
+        if raw[idx["شناسه مترو"]] is None:
+            continue
+        item = {
+            "metro_id": int(raw[idx["شناسه مترو"]]),
+            "platform_id": int(raw[idx["شناسه سکو"]]),
+            "line": raw[idx["خط"]],
+            "direction": str(raw[idx["جهت"]]).strip(),
+            "exit": opinion(raw[idx["نظر مترو به سکو"]]),
+            "enter": opinion(raw[idx["نظر سکو به مترو"]]),
+            "walk_s": raw[idx["زمان پیشنهادی (ثانیه)"]],
+            "note": "" if raw[idx["یادداشت"]] is None else str(raw[idx["یادداشت"]]).strip(),
+            "walk_m": raw[idx["متر مستقیم"]],
+        }
+        k = (item["metro_id"], item["platform_id"], str(item["line"]), item["direction"])
+        if k in seen:
+            raise ValueError(f"Duplicate Excel row {k}")
+        seen.add(k)
+        out.append(item)
+    return out
+
+
+def validate(items, platforms, patterns, metro_ids: set[int]):
+    for item in items:
+        if item["direction"] not in {"B", "R"}:
+            raise ValueError(f"Bad direction {item}")
+        if item["metro_id"] not in metro_ids:
+            raise ValueError(f"Unknown metro {item['metro_id']}")
+        plat = platforms.get(item["platform_id"])
+        if not plat:
+            raise ValueError(f"Unknown platform {item['platform_id']}")
+        line_id = line_id_of(item["line"], patterns)
+        item["line_id"] = line_id
+        if (line_id, item["direction"]) not in patterns and (str(item["line"]), item["direction"]) not in patterns:
+            raise ValueError(f"Unknown line/direction {item}")
+        metres = float(item["walk_m"])
+        if not math.isfinite(metres) or metres <= 0:
+            raise ValueError(f"Bad walk {item}")
+        if item["walk_s"] not in (None, ""):
+            seconds = int(item["walk_s"])
+            if seconds < 0:
+                raise ValueError(f"Bad walk seconds {item}")
+            item["walk_s"] = seconds
+        else:
+            item["walk_s"] = None
+
+
+def metro_station_ids() -> set[int]:
+    import sqlite3
+    db = ROOT / "android/app/src/main/assets/database/metro.db"
+    with sqlite3.connect(db.as_uri() + "?mode=ro&immutable=1", uri=True) as conn:
+        return {row[0] for row in conn.execute(
+            "select s.id from station s join route_stop t on t.station_id=s.id "
+            "join route r on r.id=t.route_id join line l on l.id=r.line_id "
+            "where l.id like 'tehran-%' or l.id like 'karaj-%'"
+        )}
+
+
+def apply_items(current: list[dict], items: list[dict]) -> tuple[list[dict], list[str]]:
+    by_key = {key_of(row): dict(row) for row in current}
+    log = []
+    for item in items:
+        k = (item["metro_id"], item["platform_id"], item["line_id"], item["direction"])
+        prev = by_key.get(k)
+        enter = None if item["enter"] == "skip" else item["enter"] == "yes"
+        exit_ = None if item["exit"] == "skip" else item["exit"] == "yes"
+        if enter is None and exit_ is None:
+            continue
+        if prev is None:
+            if enter is not True and exit_ is not True:
+                log.append(f"skip inactive {k}")
+                continue
+            row = {
+                "metro_id": str(item["metro_id"]),
+                "platform_id": str(item["platform_id"]),
+                "line_id": item["line_id"],
+                "direction": item["direction"],
+                "walk_m": f"{float(item['walk_m']):.2f}",
+                "walk_s": str(item["walk_s"] if item["walk_s"] is not None else 0),
+                "enter": "1" if enter is True else "0",
+                "exit": "1" if exit_ is True else "0",
+                "valid": "1",
+                "note": item["note"] or "تأیید مالک",
+            }
+            if row["enter"] == "0" and row["exit"] == "0":
+                continue
+            by_key[k] = row
+            log.append(f"add {k} enter={row['enter']} exit={row['exit']}")
+            continue
+        changed = False
+        if enter is not None and prev["enter"] != ("1" if enter else "0"):
+            prev["enter"] = "1" if enter else "0"
+            changed = True
+        if exit_ is not None and prev["exit"] != ("1" if exit_ else "0"):
+            prev["exit"] = "1" if exit_ else "0"
+            changed = True
+        if item["walk_s"] is not None and str(item["walk_s"]) != str(prev["walk_s"]):
+            prev["walk_s"] = str(item["walk_s"])
+            changed = True
+        if item["note"]:
+            prev["note"] = item["note"]
+        if prev["enter"] == "0" and prev["exit"] == "0":
+            del by_key[k]
+            log.append(f"remove {k}")
+        elif changed:
+            by_key[k] = prev
+            log.append(f"update {k} enter={prev['enter']} exit={prev['exit']}")
+    ordered = [by_key[k] for k in sorted(by_key)]
+    return ordered, log
+
+
+def write_csv(path: Path, rows: list[dict]) -> None:
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=FIELDS, lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({name: row[name] for name in FIELDS})
+
+
+def run(xlsx: Path, apply: bool) -> dict:
+    platforms, patterns = load_network()
+    items = read_excel(xlsx)
+    validate(items, platforms, patterns, metro_station_ids())
+    current = _rows(SEED)
+    proposed, log = apply_items(current, items)
+    QA.mkdir(parents=True, exist_ok=True)
+    report = QA / "transfer_import_diff.txt"
+    report.write_text(
+        "\n".join([
+            f"excel_rows {len(items)}",
+            f"current {len(current)}",
+            f"proposed {len(proposed)}",
+            f"changes {len(log)}",
+            *log,
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    result = {
+        "excel_rows": len(items),
+        "current": len(current),
+        "proposed": len(proposed),
+        "changes": log,
+        "applied": False,
+    }
+    if apply:
+        if proposed == current and not log:
+            result["applied"] = False
+        else:
+            write_csv(SEED, proposed)
+            write_csv(APK, proposed)
+            result["applied"] = True
+    print(result)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--xlsx", type=Path, default=DEFAULT_XLSX)
+    parser.add_argument("--apply", action="store_true")
+    args = parser.parse_args()
+    run(args.xlsx, args.apply)
+
+
+if __name__ == "__main__":
+    main()

@@ -2,7 +2,9 @@ package ir.metromax.data.reference
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -32,6 +34,10 @@ class LegacyBrtMigrationTest {
         assertNull(LegacyBrtIds.mapped(142))
         assertEquals(listOf(105427, 142, 5099), LegacyBrtIds.migrate(listOf(5062, 142, 5099)))
         assertEquals(listOf(105427, 142), LegacyBrtIds.migrate(listOf(5062, 105427, 142)))
+        assertTrue(LegacyBrtIds.installed())
+        LegacyBrtIds.install("")
+        assertFalse(LegacyBrtIds.installed())
+        assertEquals(listOf(5062), LegacyBrtIds.migrate(listOf(5062)))
     }
 
     @Test

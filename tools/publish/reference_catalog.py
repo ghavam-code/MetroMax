@@ -139,6 +139,7 @@ def collect():
         "station_search_aliases.csv",
         "database/brt_legacy_ids.csv",
         "database/brt_transfers.csv",
+        "database/brt_platforms.csv",
         "guide/attractions.json",
         "guide/stories.json",
     ):
