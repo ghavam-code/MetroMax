@@ -139,3 +139,18 @@ python tools/apk_size.py $NewApk --before $OldApk --lossless-scenes $NewFolder
 - `python tools/check_release_assets.py <user.apk> <admin.apk>` حضور فایل‌های پایه یا کپی یکسان آن‌ها در Release را بررسی می‌کند.
 - اسکریپت `tools/publish/offline_delivery.sql` فقط برای استقرار با مجوز جداگانه است. پیش از توزیع Release، پس از پشتیبان‌گیری و آزمایش روی کپی، تابع verified_offline_chunk و جدول خصوصی آن باید مستقر شوند. در تراکنش انتشار مجاز، تابع پایتون `offline_files.provision(cur, folder)` را برای مجموعهٔ امضاشدهٔ همان شبکه پیش از ثبت بسته شبکه فراخوانی کنید. در صورت شکست کل تراکنش را برگردانید. هر نسخهٔ شبکه یک مجموعه ثابت دارد. برای تغییر مکمل‌ها نسخهٔ شبکه را افزایش دهید. نسخه‌هایی که اپ ممکن است از verified_reference بگیرد باید هر ۱۶ مکمل سازگار را داشته باشند.
 - نصب تازه و اولین ارتقا از نسخهٔ فاقد فایل‌های رمزدار، یک بار اینترنت لازم دارند. هر قطع دانلود فقط باعث تکرار فایل ناتمام می‌شود. در راه‌اندازی بعدی فایل‌های محلی با Keystore و امضا کنترل می‌شوند. در صورت از دست رفتن کلید یا خرابی فایل باید دوباره دریافت شود. Debug همچنان داده‌های آزمایشی محلی دارد و برای توزیع مناسب نیست.
+
+## Private offline probe and CPU sampling
+
+Use JDK 17 and a fresh disposable emulator only. Run `powershell -File tools/offline_qa/build.ps1`
+from the root. This Gradle init script applies the probe only to the isolated User Release build.
+Install `work/brt-offline-performance-final/probe/outputs/apk/user/release/app-user-release.apk`
+with `adb -s emulator-5592 install <apk>` on the chosen offline emulator, then run
+`python tools/offline_qa/run.py --serial emulator-5592 work/astra-completion-qa/packages`.
+Substitute the emulator serial and local signed package folder. Keep the emulator disconnected
+from outside networks. The loopback server uses adb reverse on 18762 for the first pass only.
+Never distribute the probe, temporary keystore or private fixtures. Cold start runs without the tunnel.
+
+Add `--profile` to `python tools/perf_phone.py --serial SERIAL --runs 3 --seconds 15`
+to compare CPU milliseconds for surviving threads. Use `--trace --seconds 6` separately
+for a short filtered atrace summary. Scheduler wakeups are not device wakeups or energy measurements.

@@ -302,7 +302,9 @@ private fun SearchResult(hit: StationHit, network: MetroNetwork, pinned: Boolean
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface
                 )
-                if (bus) ir.metromax.ui.components.PlatformDirection(network, hit.station.id)
+                if (bus) ir.metromax.model.BrtPlatforms.platforms(hit.station.id).forEach {
+                    ir.metromax.ui.components.PlatformDirection(network, it)
+                }
                 val note = when {
                     hit.area != null -> stringResource(R.string.map_search_area, hit.area)
                     hit.landmark != null -> stringResource(R.string.map_search_place, hit.landmark)

@@ -1,6 +1,9 @@
 package ir.metromax.planner
 
 import ir.metromax.model.AppLanguage
+import ir.metromax.model.BrtPlatforms
+import ir.metromax.model.PlaceKind
+import ir.metromax.model.distanceM
 import ir.metromax.model.MetroNetwork
 import ir.metromax.model.TransitMode
 import ir.metromax.schedule.LineTiming
@@ -27,6 +30,23 @@ class RouteAlternatives(
         planner.plan(endpoint(from, mode), endpoint(to, mode), nowS, mode)
             ?.takeIf { it.rides.isNotEmpty() }
 
+    /** Offer a different alighting point only by consent. The gap is not a walkable graph edge. */
+    fun otherPlatform(from: Place, to: Place, nowS: Int, exact: PlannedWay?): PlatformOption? {
+        val id = to.stationId ?: return null
+        if (to.kind != PlaceKind.PLATFORM || BrtPlatforms.platforms(id).size < 2) return null
+        val chosen = network.stationById[id] ?: return null
+        val way = planner.plan(from, to.copy(kind = PlaceKind.LOGICAL), nowS) ?: return null
+        val last = way.rides.lastOrNull()?.stations?.lastOrNull() ?: return null
+        if (last == id || last !in BrtPlatforms.platforms(id)) return null
+        val stop = network.stationById[last] ?: return null
+        val lat = stop.lat ?: return null
+        val lon = stop.lon ?: return null
+        val metres = distanceM(lat, lon, chosen.lat ?: return null, chosen.lon ?: return null)
+        val seconds = (metres / PlannerConfig().walkMps).toInt()
+        if (exact != null && way.seconds + seconds >= exact.seconds) return null
+        return PlatformOption(to.copy(stationId = last, lat = lat, lon = lon), way, metres.toInt(), seconds)
+    }
+
     /** Automatic GPS origins are free points. A manually selected bus stop remains a valid choice. */
     fun preferred(
         from: Place, to: Place, nowS: Int,
@@ -37,3 +57,6 @@ class RouteAlternatives(
         return RoutePreference.choose(fast, metro, bus)
     }
 }
+
+/** A separate preview, never a confirmation of arrival on the requested side. */
+data class PlatformOption(val stop: Place, val way: PlannedWay, val metres: Int, val seconds: Int)

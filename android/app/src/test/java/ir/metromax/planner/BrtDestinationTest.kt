@@ -245,6 +245,37 @@ class BrtDestinationTest {
     }
 
     @Test
+    fun azadeganRoutes() {
+        val origin = at(ref.network.stations.single { it.nameFa == "آزادگان" && !BrtPlatforms.isPlatform(it.id) }.id)
+        val routes = RouteAlternatives(ref.network, ref.lineTimes)
+        val now = 12 * 3600
+        val network = ref.network
+        for (query in listOf("ائمه اطهار", "Aemmeh Athar")) {
+            assertEquals(listOf(105407), network.stopSearch(query).map { it.id })
+        }
+        for (id in listOf(105407, 105409)) {
+            val hospital = guide.placesOf(id).single { it.poi == 89 }
+            assertEquals(105409, hospital.p)
+        }
+        val exact = routes.preferred(origin, at(105407), now)
+        val option = requireNotNull(routes.otherPlatform(origin, at(105407), now, exact))
+        assertEquals(105409, option.stop.stationId)
+        assertEquals(14, option.metres)
+        assertEquals(11, option.seconds)
+        assertEquals(listOf(105427, 105415, 105409), option.way.rides.last().stations)
+        assertEquals(option.way, routes.preferred(origin, logical(105407), now))
+        assertEquals(option.way, routes.preferred(origin, at(105409), now))
+        assertEquals(listOf(105407, 105417, 105429),
+            routes.preferred(logical(105407), origin, now)!!.rides.first().stations)
+        for (end in listOf(logical(105407), at(105407), at(105409))) {
+            for ((a, b) in listOf(origin to end, end to origin)) {
+                val way = RouteAlternatives(ref.network, ref.lineTimes).preferred(a, b, 12 * 3600)
+                println("PATH ${a.stationId} ${b.stationId} ${end.kind} ${way?.seconds} ${way?.legs}")
+            }
+        }
+    }
+
+    @Test
     fun noFreeWalkBetweenStreetSides() {
         assertFalse(PlatformWalks.approved(105429, 105427))
         assertFalse(PlatformWalks.approved(105427, 105429))

@@ -198,6 +198,12 @@ class MetroNetwork(
     internal fun namesOf(station: Station): List<String> =
         listOf(station.nameFa, station.nameEn) + searchAliases[station.id].orEmpty() + busAliases[station.id].orEmpty()
 
+    /** Match all aliases before grouping so a name on either platform finds the stop. */
+    fun stopSearch(query: String, language: AppLanguage = AppLanguage.Default): List<Station> =
+        search(query, language).distinctBy { BrtPlatforms.logical(it.id) }
+            .map { stationById[BrtPlatforms.logical(it.id)] ?: it }
+
+    /** Physical results for direction-specific tools and the guide's membership checks. */
     fun search(query: String, language: AppLanguage = AppLanguage.Default): List<Station> {
         val q = normalize(query)
         fun shown(station: Station) = DisplayNames.station(station, language)

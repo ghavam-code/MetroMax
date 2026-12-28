@@ -5,6 +5,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OfflineReceiptTest {
+    @Test
+    fun readerRollbackAndOnePartialAreRetained() {
+        val versions = (1L..8L).toList()
+        org.junit.Assert.assertEquals(setOf(2L, 4L, 5L, 8L), OfflineReceipt.retained(5, 4, 2, versions))
+        org.junit.Assert.assertEquals(setOf(4L, 5L, 8L), OfflineReceipt.retained(5, 4, null, versions))
+    }
+
+    @Test
+    fun streamedDigestIncludesTheLastPartialBlock() {
+        val bytes = ByteArray(17001) { it.toByte() }
+        org.junit.Assert.assertEquals(OfflineReceipt.sha256(bytes), OfflineReceipt.sha256(bytes.inputStream()))
+    }
+
     private val hashes = mapOf(
         "guide/stories.json" to "a".repeat(64),
         "map/tehran.bin" to "b".repeat(64),

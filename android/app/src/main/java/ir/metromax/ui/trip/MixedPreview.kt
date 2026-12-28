@@ -17,6 +17,7 @@ internal class MixedPreview(private val scope: CoroutineScope) {
         val ref: ReferenceData, val from: Place, val to: Place, val way: PlannedWay?,
         val metro: PlannedWay? = null, val bus: PlannedWay? = null,
         val language: AppLanguage = AppLocale.current,
+        val alternative: ir.metromax.planner.PlatformOption? = null,
     ) {
         fun matches(data: ReferenceData, origin: Place, destination: Place) =
             ref === data && from == origin && to == destination &&
@@ -41,9 +42,10 @@ internal class MixedPreview(private val scope: CoroutineScope) {
                 )
                 val metro = routes.only(from, to, clock.nowS, TransitMode.METRO)
                 val bus = routes.only(from, to, clock.nowS, TransitMode.BRT)
+                val best = routes.preferred(from, to, clock.nowS, metro)
                 Snapshot(
-                    ref, from, to, routes.preferred(from, to, clock.nowS, metro), metro, bus,
-                    AppLocale.current,
+                    ref, from, to, best, metro, bus, AppLocale.current,
+                    routes.otherPlatform(from, to, clock.nowS, best),
                 )
             }
             minute = requested

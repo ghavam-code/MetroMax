@@ -58,6 +58,12 @@ abstract class ReferenceDatabase : RoomDatabase() {
         private const val PREFS = "reference_db"
         private const val INSTALLED = "installed_data_version"
         private const val ACTIVE = "encrypted_filename"
+        private const val PREVIOUS = "previous_filename"
+        private const val PREVIOUS_VERSION = "previous_version"
+        @Volatile private var reader: String? = null
+
+        internal fun previousVersion(context: Context): Long? =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PREVIOUS_VERSION, null)?.toLongOrNull()
         private const val DEBUG_NAME = "reference-debug.db"
         private const val DEBUG_ASSET = "database/debug-reference.db"
         private const val TAG = "ReferenceDatabase"
@@ -104,24 +110,43 @@ abstract class ReferenceDatabase : RoomDatabase() {
                 ?.toLongOrNull()
 
         /** Upgrades can use their existing database offline; a missing reference requires activation. */
+        @Synchronized
         fun available(context: Context): Boolean {
-            if (BuildConfig.DEBUG) return true
-            val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString(ACTIVE, LEGACY_NAME)!!
-            val version = installedVersion(context) ?: return false
-            return context.getDatabasePath(name).isFile && OfflineSet.ready(context, version)
+            if (BuildConfig.DEBUG || reader != null) return true
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            fun select(name: String?, version: Long?): Boolean {
+                if (name == null || version == null || !context.getDatabasePath(name).isFile) return false
+                if (!OfflineSet.ready(context, version)) return false
+                reader = name
+                return true
+            }
+            return select(prefs.getString(ACTIVE, LEGACY_NAME), installedVersion(context)) ||
+                select(prefs.getString(PREVIOUS, null), previousVersion(context))
+        }
+
+        /** Request a repair even when the previous generation allowed an offline start. */
+        @Synchronized
+        internal fun needsRepair(context: Context): Boolean {
+            if (BuildConfig.DEBUG) return false
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val active = prefs.getString(ACTIVE, LEGACY_NAME) ?: return true
+            return !context.getDatabasePath(active).isFile ||
+                !OfflineSet.complete(context, installedVersion(context) ?: return true)
         }
 
         /** Old downloads were replaceable cleartext copies. Only retire them after the live database is readable. */
+        @Synchronized
         internal fun retireOldDownloads(context: Context) {
             val directory = java.io.File(context.filesDir, "reference_update")
             directory.listFiles()
                 ?.filter { it.name == "metro-staged.db" || it.name.matches(Regex("metro-[0-9]+\\.db\\.part")) }
                 ?.forEach { file -> java.nio.file.Files.deleteIfExists(file.toPath()) }
             if (BuildConfig.DEBUG) return
-            val active = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(ACTIVE, null) ?: return
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val active = prefs.getString(ACTIVE, null) ?: return
+            val keep = setOfNotNull(active, reader, prefs.getString(PREVIOUS, null))
             context.databaseList()
-                .filter { it.startsWith("reference-") && it.endsWith(".db") && it != active }
+                .filter { it.startsWith("reference-") && it.endsWith(".db") && it !in keep }
                 .forEach { context.deleteDatabase(it) }
             installedVersion(context)?.let { OfflineSet.retain(context, it) }
         }
@@ -138,10 +163,8 @@ abstract class ReferenceDatabase : RoomDatabase() {
                     .setJournalMode(JournalMode.TRUNCATE)
                     .build()
             }
-            val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString(ACTIVE, LEGACY_NAME)!!
             check(available(context)) { "Reference activation required" }
-            return encryptedRoom(context, name)
+            return encryptedRoom(context, checkNotNull(reader))
         }
 
         internal fun encryptedRoom(context: Context, name: String): ReferenceDatabase =
@@ -149,11 +172,20 @@ abstract class ReferenceDatabase : RoomDatabase() {
                 .setJournalMode(JournalMode.TRUNCATE).encrypted(context).build()
 
         /** Publishes a fully closed and validated database in one preferences transaction. */
+        @Synchronized
         internal fun activate(context: Context, name: String, version: Long) {
-            check(
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                    .putString(ACTIVE, name).putString(INSTALLED, version.toString()).commit()
-            )
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val old = installedVersion(context)
+            val edit = prefs.edit()
+            if (!BuildConfig.DEBUG) {
+                require(old == null || version >= old)
+                check(OfflineSet.complete(context, version))
+                if (old != null && old != version && OfflineSet.complete(context, old)) {
+                    edit.putString(PREVIOUS, prefs.getString(ACTIVE, LEGACY_NAME))
+                        .putString(PREVIOUS_VERSION, old.toString())
+                }
+            }
+            check(edit.putString(ACTIVE, name).putString(INSTALLED, version.toString()).commit())
         }
     }
 }

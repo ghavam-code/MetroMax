@@ -38,6 +38,14 @@ import ir.metromax.data.settings.shown
 import androidx.annotation.StringRes
 import androidx.compose.runtime.LaunchedEffect
 
+/** A user selecting the name accepts either heading. Recorded sightings remain exact. */
+fun stopPlace(station: Station): Place {
+    val place = placeOfStation(station)
+    if (!ir.metromax.model.BrtPlatforms.isPlatform(station.id)) return place
+    return place.copy(stationId = ir.metromax.model.BrtPlatforms.logical(station.id),
+        kind = ir.metromax.model.PlaceKind.LOGICAL)
+}
+
 fun placeOfStation(station: Station): Place =
     Place(
         station.shown(),
@@ -129,6 +137,9 @@ fun PlaceField(
                         place?.shown(network) ?: emptyText,
                         style = MaterialTheme.typography.titleMedium
                     )
+                    if (place?.kind == ir.metromax.model.PlaceKind.PLATFORM) {
+                        place.stationId?.let { ir.metromax.ui.components.PlatformDirection(network, it) }
+                    }
                 }
                 if (place != null) TextButton(onClick = { onPick(null) }) { Text("\u2715") }
             }
@@ -149,7 +160,8 @@ fun PlaceField(
         StationSearchDialog(
             network,
             onDismiss = { open = false },
-            onSelect = { onPick(placeOfStation(it)); open = false },
+            onSelect = { onPick(stopPlace(it)); open = false },
+            onPlatform = { onPick(placeOfStation(it)); open = false },
             modeFilter = true,
             pins = pins,
             onPinsChange = onPinsChange,

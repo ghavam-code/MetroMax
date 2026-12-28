@@ -21,7 +21,9 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
 
     /** Returns null when ready or already current. Background refresh never replaces a good file on failure. */
     suspend fun check(initial: Boolean = false): ReferenceIssue? = lock.withLock {
-        val installed = ReferenceDatabase.available(context)
+        val installed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            ReferenceDatabase.available(context) && !ReferenceDatabase.needsRepair(context)
+        }
         if (initial && installed) return@withLock null
         val have = if (installed) ReferenceDatabase.installedVersion(context) ?: 0 else 0
         fetch(installed, have, retrySession = initial)

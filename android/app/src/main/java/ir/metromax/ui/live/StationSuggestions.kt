@@ -1,6 +1,7 @@
 package ir.metromax.ui.live
 
 import ir.metromax.model.MetroNetwork
+import ir.metromax.model.BrtPlatforms
 import ir.metromax.model.Station
 import ir.metromax.data.settings.shown
 
@@ -39,7 +40,7 @@ internal class StationSuggestions(
     fun find(text: String, preferred: List<Int>): List<StationHit> {
         val raw = text.trim()
         if (raw.isEmpty()) return (preferred.mapNotNull(stations::get) + metro.sortedBy { it.shown() } + stations.values.sortedBy { it.shown() })
-            .distinctBy { it.id }.map { StationHit(it) }
+            .distinctBy { BrtPlatforms.logical(it.id) }.map { StationHit(it) }
         val q = clean(raw.replaceFirst(prefix, ""))
         if (q.isEmpty()) return emptyList()
         val hits = linkedMapOf<Int, StationHit>()
@@ -78,7 +79,7 @@ internal class StationSuggestions(
         }
         // The live list is lazy; a corridor lookup must include both complete directions.
         return if (q.removePrefix("brt").toIntOrNull() in 101..110) hits.values.toList()
-        else hits.values.take(RESULT_LIMIT)
+        else hits.values.distinctBy { BrtPlatforms.logical(it.station.id) }.take(RESULT_LIMIT)
     }
 
     private companion object {

@@ -14,9 +14,11 @@ import ir.metromax.sensors.GpsTracker
  */
 class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     private val surface = SurfaceWatch()
+    private val gpsClient = GpsTracker.Client()
+    fun request() = tracker.setWanted(gpsClient, true)
     private val jam = GpsJamFilter()
     private var observeRoadUntil = 0L
-    private var undergroundHold = false
+    private val evidence = UndergroundEvidence()
 
     /** Do not cut a GPS burst short between the first two bus stops. */
     fun observeRoad(now: Long) {
@@ -57,15 +59,15 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     ): Int? {
         val atSurface = tripOn && !brtRide && (surface.wanted(metro, estimate) || callFallback)
         val station = estimate.stationId
-        val undergroundHeard = tripOn && !brtRide && estimate.knownServing > 0 &&
-            (station == null || metro?.isSurface(station, estimate.lineId) != true)
-        undergroundHold = GpsNeed.holdUnderground(
-            undergroundHold, tripOn, brtRide, atSurface, undergroundHeard
+        val undergroundHold = evidence.update(
+            tripOn && !brtRide && !atSurface,
+            station?.takeIf { metro != null && it in metro.stationById && !metro.isSurface(it, estimate.lineId) },
+            estimate.probability, estimate.knownServing, estimate.unknownServing,
         )
         if (undergroundHold) observeRoadUntil = 0L
         // Survey (admin): the fix is recorded with every scan for the whole ride, to replay and tune the GPS's share later.
         tracker.setWanted(
-            GpsTracker.CLIENT_TRACKING,
+            gpsClient,
             GpsNeed.receiverOn(
                 surveyOn = surveyOn,
                 surveyOnBrtLine = surveyOnBrtLine,
@@ -89,14 +91,14 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     /** Rearms the approach warning for the next trip. */
     fun resetTrip() {
         observeRoadUntil = 0L
-        undergroundHold = false
+        evidence.reset()
         surface.reset()
     }
 
     fun stop() {
         resetTrip(); jam.reset(); fix = null; sample = null
-        tracker.setWanted(GpsTracker.CLIENT_TRACKING, false)
+        tracker.setWanted(gpsClient, false)
     }
 
-    fun release() = tracker.release(GpsTracker.CLIENT_TRACKING)
+    fun release() = tracker.release(gpsClient)
 }

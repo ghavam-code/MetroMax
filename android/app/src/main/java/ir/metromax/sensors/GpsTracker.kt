@@ -23,10 +23,13 @@ import ir.metromax.model.GpsFix
 class GpsTracker(private val context: Context) {
     private val manager = ContextCompat.getSystemService(context, LocationManager::class.java)
     private var thread: HandlerThread? = null
-    private val clients = mutableSetOf<String>()
+    /** Each lifecycle owns a distinct request, even when two screens use the same feature. */
+    class Client
+    private val clients = mutableSetOf<Client>()
     @Volatile
     var latest: GpsFix? = null
         private set
+    @Volatile
     var isOn = false
         private set
 
@@ -40,7 +43,7 @@ class GpsTracker(private val context: Context) {
         @Deprecated("Deprecated in Android")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
         override fun onProviderEnabled(provider: String) = Unit
-        override fun onProviderDisabled(provider: String) = Unit
+        override fun onProviderDisabled(provider: String) { latest = null }
     }
 
     /** Turns the receiver on or off; does nothing without the location permission. */
@@ -50,15 +53,21 @@ class GpsTracker(private val context: Context) {
 
     /** One process-wide receiver: the last client that still needs a fix keeps it on. */
     @Synchronized
-    fun setWanted(client: String, wanted: Boolean) {
+    fun setWanted(client: Client, wanted: Boolean) {
         if (wanted) clients.add(client) else clients.remove(client)
         if (clients.isEmpty()) stop() else start()
     }
 
     @SuppressLint("MissingPermission")
     private fun start() {
-        if (isOn || manager == null || !granted()) return
-        if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) return
+        if (manager == null) return
+        if (!granted()) {
+            stop()
+            latest = null
+            return
+        }
+        // Android resumes registered listeners when the provider is re-enabled.
+        if (isOn) return
         val t = thread ?: HandlerThread("metromax-gps").also { it.start(); thread = it }
         try {
             manager.requestLocationUpdates(
@@ -88,7 +97,7 @@ class GpsTracker(private val context: Context) {
     }
 
     @Synchronized
-    fun release(client: String) {
+    fun release(client: Client) {
         clients.remove(client)
         if (clients.isNotEmpty()) return
         stop()
@@ -131,11 +140,7 @@ class GpsTracker(private val context: Context) {
     }
 
     companion object {
-        const val CLIENT_PHONE = "phone"
-        const val CLIENT_TRACKING = "tracking"
-        const val CLIENT_SEARCH = "search"
-        const val CLIENT_CITY = "city"
-        private const val CLIENT_LEGACY = "legacy"
+        private val CLIENT_LEGACY = Client()
         private const val TAG = "GpsTracker"
 
         /** One fix every two seconds: the scans come every three. */

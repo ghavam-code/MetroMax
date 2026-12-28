@@ -7,10 +7,26 @@ import java.security.MessageDigest
  * without decrypting every supplement again. Opening a file still authenticates that one payload.
  */
 internal object OfflineReceipt {
-    private const val FORMAT = "metromax-offline-receipt-v1"
+    private const val FORMAT = "metromax-offline-receipt-v2"
 
     fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** Bound memory while checking encrypted map files on cold startup. */
+    fun sha256(input: java.io.InputStream): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val block = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            val count = input.read(block)
+            if (count < 0) break
+            digest.update(block, 0, count)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Keep the live reader, rollback generation and at most one interrupted newer transfer. */
+    fun retained(active: Long, previous: Long?, pinned: Long?, versions: List<Long>): Set<Long> =
+        setOfNotNull(active, previous, pinned, versions.filter { it > active }.maxOrNull())
 
     fun encode(version: Long, hashes: Map<String, String>): String {
         require(version > 0 && hashes.isNotEmpty())

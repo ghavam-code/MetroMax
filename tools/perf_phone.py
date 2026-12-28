@@ -153,11 +153,59 @@ def metrics(frames, memory):
     }
 
 
-def sample(seconds, move=False):
+def trace_summary(trace, tids):
+    """Count scheduler wakeup events for the sampled process only, excluding unrelated system events."""
+    from collections import Counter
+    wakes, sections = Counter(), Counter()
+    for line in trace.splitlines():
+        match = re.search(r"sched_wakeup(?:_new)?: .*?\bpid=(\d+)\b", line)
+        if match and match[1] in tids:
+            wakes[tids[match[1]][2]] += 1
+        marker = re.search(r"tracing_mark_write: B\|(\d+)\|([a-zA-Z0-9._:$ ]+)", line)
+        if marker and marker[1] in tids:
+            for label in ("Choreographer", "DrawFrame", "performTraversals", "GC", "inflate", "dispatchInputEvent"):
+                if label in marker[2]:
+                    sections[label] += 1
+    return dict(wakeups=dict(wakes) if "sched_wakeup:" in trace else None,
+                sections=dict(sections), overwritten="entries-in-buffer/entries-written" in trace and
+                any(a != b for a, b in re.findall(r"entries-in-buffer/entries-written:\s*(\d+)/(\d+)", trace)))
+
+
+def task_times(process):
+    """Read cumulative per-thread runtime and scheduling counts. A dispatch is not a hardware wakeup."""
+    if not process.isdigit():
+        raise ValueError("Invalid process")
+    result = {}
+    text = sh(f'for d in /proc/{process}/task/*; do read stat < "$d/schedstat" && read name < "$d/comm" && echo "${{d##*/}} $stat $name"; done')
+    for line in text.splitlines():
+        match = re.fullmatch(r"(\d+) (\d+) (\d+) (\d+) (.+)", line.strip())
+        if match:
+            tid, runtime, _, count, name = match.groups()
+            result[tid] = (int(runtime), int(count), "main" if tid == process else name)
+    return result
+
+
+def thread_delta(before, after):
+    """Account for surviving threads only. Keep the process total independent of thread churn."""
+    totals = {}
+    for tid in before.keys() & after.keys():
+        runtime, switches, name = after[tid]
+        old, previous, _ = before[tid]
+        if runtime < old or switches < previous:
+            continue
+        row = totals.setdefault(name, [0, 0])
+        row[0] += runtime - old
+        row[1] += switches - previous
+    return [{"thread": name, "cpu_ms": round(ns / 1e6, 2), "dispatches": count}
+            for name, (ns, count) in sorted(totals.items(), key=lambda row: -row[1][0])[:10]]
+
+
+def sample(seconds, move=False, profile=False):
     process = pid()
     if not process.isdigit():
         raise SystemExit("Open the selected Debug app first")
     hz = int(sh("getconf", "CLK_TCK"))
+    before = task_times(process) if profile else {}
     sh("dumpsys", "gfxinfo", PKG, "reset")
     start = ticks(process)
     begin = time.monotonic()
@@ -172,8 +220,11 @@ def sample(seconds, move=False):
     elapsed = time.monotonic() - begin
     if pid() != process:
         raise SystemExit("Process changed during measurement")
+    after = task_times(process) if profile else {}
     values = metrics(sh("dumpsys", "gfxinfo", PKG), sh("dumpsys", "meminfo", PKG))
     values["cpu_pct"] = round(100 * (end - start) / hz / elapsed, 2)
+    if profile:
+        values["threads"] = thread_delta(before, after)
     return values
 
 
@@ -192,7 +243,9 @@ def main():
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--scenario", required=True)
     parser.add_argument("--pan", action="store_true", help="Six swipes on an open 720px MetroMax map")
+    parser.add_argument("--profile", action="store_true", help="Report surviving threads from schedstat")
     parser.add_argument("--legacy-emulator-trip", action="store_true")
+    parser.add_argument("--trace", action="store_true", help="Summarize a short atrace without saving system data")
     args = parser.parse_args()
     if args.seconds < 1 or args.runs < 1:
         parser.error("seconds and runs must be positive")
@@ -204,9 +257,19 @@ def main():
         legacy_scenarios()
         return
     PKG = "ir.metromax.admin.debug" if args.admin else "ir.metromax.debug"
-    rows = [sample(args.seconds, args.pan) for _ in range(args.runs)]
+    if args.trace:
+        process = pid()
+        tasks = task_times(process)
+        trace = sh("atrace", "-t", str(args.seconds), "-b", "16384", "sched", "gfx", "view", "dalvik")
+        if pid() != process:
+            raise SystemExit("Process changed")
+        print(json.dumps(trace_summary(trace, tasks)))
+        return
+    rows = [sample(args.seconds, args.pan, args.profile) for _ in range(args.runs)]
     summary = {}
     for key in rows[0]:
+        if key == "threads":
+            continue
         valid = [row[key] for row in rows if row[key] is not None]
         summary[key] = median(valid) if len(valid) == len(rows) else None
     print(json.dumps(dict(scenario=args.scenario, seconds=args.seconds, runs=rows, median=summary)))

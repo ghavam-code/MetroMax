@@ -23,10 +23,13 @@ internal object OfflineDelivery {
     }
 
     /** The caller holds the network refresh mutex. The signed network is installed only after success. */
-    suspend fun fetch(context: Context, token: String, version: Long): ReferenceIssue? {
+    suspend fun fetch(
+        context: Context, token: String, version: Long,
+        chunk: suspend (JsonObject) -> ServerResult<JsonElement> = { ServerApi.call("verified_offline_chunk", it) },
+    ): ReferenceIssue? {
         for (name in OfflineSet.names) {
             if (OfflineSet.present(context, version, name)) continue
-            suspend fun request(offset: Int) = ServerApi.call("verified_offline_chunk", buildJsonObject {
+            suspend fun request(offset: Int) = chunk(buildJsonObject {
                 put("p_token", token)
                 put("p_network", version)
                 put("p_name", name)
@@ -53,7 +56,7 @@ internal object OfflineDelivery {
                 return ReferenceIssue.INVALID
             }
         }
-        return null
+        return if (OfflineSet.complete(context, version)) null else ReferenceIssue.INVALID
     }
 
     private class TransferFailure(val issue: ReferenceIssue) : Exception()

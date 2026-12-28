@@ -91,13 +91,14 @@ internal class TripCityPlanning(
     private suspend fun watchTripCity(active: Trip) {
         val ref = reference.value ?: return
         val receiver = GpsTracker.shared(app)
+        val gpsClient = GpsTracker.Client()
         val started = SystemClock.elapsedRealtime()
         var verifiedHere = false
         try {
             while (trip.value == active && reference.value === ref && session.tripCityDecision.value == null) {
                 val probing =
                     !verifiedHere && SystemClock.elapsedRealtime() - started < CITY_PROBE_MS
-                receiver.setWanted(GpsTracker.CLIENT_CITY, probing)
+                receiver.setWanted(gpsClient, probing)
                 val cached = if (probing) withContext(Dispatchers.IO) {
                     receiver.lastKnownOrigins()
                 } else emptyList()
@@ -122,7 +123,7 @@ internal class TripCityPlanning(
                 delay(CITY_CHECK_INTERVAL_MS)
             }
         } finally {
-            receiver.setWanted(GpsTracker.CLIENT_CITY, false)
+            receiver.setWanted(gpsClient, false)
         }
     }
 

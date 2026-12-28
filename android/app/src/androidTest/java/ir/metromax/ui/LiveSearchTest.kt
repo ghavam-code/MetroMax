@@ -21,7 +21,6 @@ class LiveSearchTest {
 
     /** A failed first request should leave a reachable retry and replace the old error. */
     @Test fun activationRetriesInPlace() {
-        val app = rule.activity.application
         var first = true
         rule.setContent {
             MetroTheme(ThemeMode.LIGHT) {
@@ -33,10 +32,10 @@ class LiveSearchTest {
                 }
             }
         }
-        rule.onNodeWithText(app.getString(R.string.settings_reference_network)).assertIsDisplayed()
-        rule.onNodeWithText(app.getString(R.string.settings_reference_retry)).performScrollTo().performClick()
-        rule.onNodeWithText(app.getString(R.string.settings_reference_unavailable)).assertExists()
-        rule.onNodeWithText(app.getString(R.string.settings_reference_network)).assertDoesNotExist()
+        rule.onNodeWithText(rule.activity.getString(R.string.settings_reference_network)).assertIsDisplayed()
+        rule.onNodeWithText(rule.activity.getString(R.string.settings_reference_retry)).performScrollTo().performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.settings_reference_unavailable)).assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.settings_reference_network)).assertDoesNotExist()
     }
 
     /** Check actual results for the metro platform and the bus stop used in the transfer. */
@@ -56,7 +55,12 @@ class LiveSearchTest {
         input.performClick()
         val list = hasScrollToIndexAction()
         rule.waitUntil(TIMEOUT_MS) { rule.onAllNodes(list).fetchSemanticsNodes().isNotEmpty() }
-        val count = ref.network.stations.count { it.id !in ref.network.passOnly }
+        val count = ref.network.stations.filterNot { it.id in ref.network.passOnly }
+            .distinctBy { ir.metromax.model.BrtPlatforms.logical(it.id) }.size
+        val stop = ref.network.stationById.getValue(105407)
+        for (name in listOf(stop.nameFa, stop.nameEn)) {
+            check(ref.network.stopSearch(name).filter { it.id == 105407 || it.id == 105409 } == listOf(stop))
+        }
         rule.onNode(list).performScrollToIndex(count - 1)
         val transfer = ref.network.stations.first { it.nameFa == "دروازه شمیران" }
         rule.runOnIdle { check(guideRequests == 0) }
@@ -64,14 +68,14 @@ class LiveSearchTest {
         val lines = ref.network.linesOf(transfer.id)
         check(lines.size > 1)
         for (line in lines) {
-            val label = app.getString(R.string.mode_metro_line, persianDigits(line.ref))
+            val label = rule.activity.getString(R.string.mode_metro_line, persianDigits(line.ref))
             rule.waitUntil(TIMEOUT_MS) { rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
         }
         for (id in listOf(BASIJ, MAHALLATI)) {
             val station = ref.network.stationById.getValue(id)
             val line = ref.network.linesOf(id).first()
             val bus = ref.network.isBrtStation(id)
-            val label = app.getString(
+            val label = rule.activity.getString(
                 if (bus) R.string.mode_brt_line else R.string.mode_metro_line,
                 persianDigits(if (bus) line.ref.filter(Char::isDigit) else line.ref)
             )

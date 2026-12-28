@@ -341,6 +341,13 @@ private fun MixedTripStart(
         vm.mixedPreview.refresh(ref, from, destination, route)
     }
     val current = preview?.takeIf { it.matches(ref, from, destination) } ?: return
+    current.alternative?.let { option ->
+        Banner(stringResource(R.string.trip_other_platform, option.metres, option.seconds,
+            option.way.seconds + option.seconds))
+        androidx.compose.material3.TextButton(onClick = { vm.setDestination(option.stop) }) {
+            androidx.compose.material3.Text(stringResource(R.string.trip_choose_other_platform))
+        }
+    }
     val way = choosePreview(current, !places.awaitsAutomaticOriginFor(destination) || !canTrack)
     if (way == null) {
         Banner(stringResource(R.string.trip_no_route), MaterialTheme.colorScheme.errorContainer)

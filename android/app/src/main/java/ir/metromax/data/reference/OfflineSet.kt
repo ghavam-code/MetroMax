@@ -45,16 +45,16 @@ internal object OfflineSet {
         for (name in names) {
             val path = file(context, version, name)
             if (!path.isFile || path.length() !in 1L..(MAX_FILE + 64L)) return null
-            found[name] = OfflineReceipt.sha256(path.readBytes())
+            found[name] = path.inputStream().use { OfflineReceipt.sha256(it) }
         }
         return found
     }
 
     private fun receiptHolds(context: Context, version: Long): Boolean {
         val path = receiptFile(context, version)
-        if (!path.isFile) return false
-        val hashes = hashes(context, version) ?: return false
+        if (!path.isFile || path.length() !in 1L..MAX_RECEIPT) return false
         return try {
+            val hashes = hashes(context, version) ?: return false
             OfflineReceipt.matches(SecretBox.openBytes(path.readBytes()).decodeToString(), version, hashes)
         } catch (e: Exception) {
             Log.w(TAG, "Offline receipt unreadable", e)
@@ -62,8 +62,7 @@ internal object OfflineSet {
         }
     }
 
-    private fun writeReceipt(context: Context, version: Long) {
-        val hashes = hashes(context, version) ?: return
+    private fun writeReceipt(context: Context, version: Long, hashes: Map<String, String>) {
         val path = receiptFile(context, version)
         val dir = requireNotNull(path.parentFile)
         check(dir.mkdirs() || dir.isDirectory)
@@ -84,7 +83,6 @@ internal object OfflineSet {
     fun present(context: Context, version: Long, name: String): Boolean {
         val path = file(context, version, name)
         if (!path.isFile) return false
-        if (receiptHolds(context, version)) return true
         return try {
             read(path, version, name)
             true
@@ -95,17 +93,36 @@ internal object OfflineSet {
         }
     }
 
-    /** Called on IO before opening the database. Authenticate each file once per process. */
+    /** A receipt can bind only the exact ciphertext that passed GCM, signature and payload checks. */
+    @Synchronized
+    fun complete(context: Context, version: Long): Boolean {
+        if (version in checked) return true
+        if (!receiptHolds(context, version)) {
+            val verified = mutableMapOf<String, String>()
+            for (name in names) {
+                val path = file(context, version, name)
+                if (!path.isFile || path.length() !in 1L..(MAX_FILE + 64L)) return false
+                try {
+                    val sealed = path.readBytes()
+                    verify(SecretBox.openBytes(sealed), version, name)
+                    verified[name] = OfflineReceipt.sha256(sealed)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Offline set requires repair: $name", e)
+                    return false
+                }
+            }
+            writeReceipt(context, version, verified)
+        }
+        checked.add(version)
+        return true
+    }
+
+    /** Download verification alone must never rebind a running reader to a newer network. */
     @Synchronized
     fun ready(context: Context, version: Long): Boolean {
-        if (version !in checked) {
-            val intact = receiptHolds(context, version) || names.all { present(context, version, it) }
-            if (!intact) return false
-            if (!receiptHolds(context, version)) writeReceipt(context, version)
-            checked.add(version)
-        }
-        if (pinned == null) pinned = version
-        retain(context, version)
+        if (pinned != null && pinned != version) return false
+        if (!complete(context, version)) return false
+        pinned = version
         return true
     }
 
@@ -141,20 +158,23 @@ internal object OfflineSet {
         } finally {
             Files.deleteIfExists(temp.toPath())
         }
-        receiptFile(context, version).delete()
-        if (names.all { file(context, version, it).isFile }) writeReceipt(context, version)
+        checked.remove(version)
+        Files.deleteIfExists(receiptFile(context, version).toPath())
     }
 
     /** Drop generations older than the active one. A newer unfinished download stays for retry. */
     @Synchronized
     fun retain(context: Context, active: Long) {
         val root = File(context.noBackupFilesDir, "offline-set")
-        root.listFiles().orEmpty().forEach { folder ->
-            val version = folder.name.toLongOrNull() ?: return@forEach
-            if (version < active) folder.deleteRecursively()
+        val folders = root.listFiles().orEmpty().mapNotNull { it.name.toLongOrNull() }
+        val keep = OfflineReceipt.retained(active, ReferenceDatabase.previousVersion(context), pinned, folders)
+        for (version in folders - keep) {
+            checked.remove(version)
+            if (!dir(context, version).deleteRecursively()) Log.w(TAG, "Offline cleanup deferred")
         }
     }
 
+    private const val MAX_RECEIPT = 8192L
     private const val TAG = "OfflineSet"
     private const val RECEIPT = "receipt"
 }

@@ -50,7 +50,7 @@ import ir.metromax.ui.components.permissions.rememberPermissionGate
 import ir.metromax.ui.components.rememberConfirm
 import ir.metromax.util.format.bidiIsolate
 import ir.metromax.ui.map.StationFocus
-import ir.metromax.ui.trip.placeOfStation
+import ir.metromax.ui.trip.stopPlace
 import ir.metromax.data.settings.shown
 
 @Composable
@@ -102,7 +102,7 @@ fun LiveScreen(vm: MainViewModel, onOpenTrip: () -> Unit = {}) {
                     onSetDestination = { dest, fix ->
                         val station = ref.network.stationById[dest]
                         if (station != null) {
-                            vm.setDestination(placeOfStation(station))
+                            vm.setDestination(stopPlace(station))
                             vm.setOrigin(fix?.takeIf {
                                 RecentFix.usableOrigin(
                                     it,

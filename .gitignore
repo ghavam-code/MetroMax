@@ -91,3 +91,11 @@ work/offline-battery-final-qa/*
 !work/offline-battery-final-qa/PERFORMANCE.md
 !work/offline-battery-final-qa/BATTERY.md
 !work/offline-battery-final-qa/OFFLINE_SECURITY.md
+!work/brt-offline-performance-final/
+work/brt-offline-performance-final/*
+!work/brt-offline-performance-final/REPORT.md
+!work/brt-offline-performance-final/BRT_ROUTING.md
+!work/brt-offline-performance-final/OFFLINE_SECURITY.md
+!work/brt-offline-performance-final/BOTTLENECKS.md
+!work/brt-offline-performance-final/BATTERY.md
+!work/brt-offline-performance-final/RESUME.md

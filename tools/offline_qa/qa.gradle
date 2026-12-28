@@ -1,0 +1,19 @@
+// Invocation only via -I. Never add the probe to the distributed app.
+allprojects { project ->
+    project.pluginManager.withPlugin("com.android.application") {
+        def qa = project.rootProject.file("../tools/offline_qa")
+        def output = project.rootProject.file("../work/brt-offline-performance-final/probe")
+        project.layout.buildDirectory.set(output)
+        project.androidComponents.finalizeDsl { dsl ->
+            def signing = dsl.signingConfigs.create("disposable")
+            signing.storeFile = new File(System.getenv("MM_PROBE_STORE"))
+            signing.storePassword = System.getenv("MM_PROBE_PASSWORD")
+            signing.keyAlias = "offlineprobe"
+            signing.keyPassword = signing.storePassword
+            dsl.buildTypes.release.applicationIdSuffix = ".offlineqa"
+            dsl.buildTypes.release.signingConfig = signing
+            dsl.sourceSets.release.kotlin.srcDir(new File(qa, "src"))
+            dsl.sourceSets.release.manifest.srcFile(new File(qa, "AndroidManifest.xml"))
+        }
+    }
+}

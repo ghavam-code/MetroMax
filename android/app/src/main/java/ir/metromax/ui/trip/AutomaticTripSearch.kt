@@ -55,6 +55,7 @@ internal class AutomaticTripSearch(
         val start = SystemClock.elapsedRealtime()
         val hadTracking = tracking.value.trackingOn
         val receiver = GpsTracker.shared(app)
+        val gpsClient = GpsTracker.Client()
         _routeSearchExpired.value = false
         _routeSearchStarted.value = start
         if (!hadTracking) startTracking()
@@ -67,7 +68,7 @@ internal class AutomaticTripSearch(
                         reference.value?.city == ref.city && Permissions.isLocationEnabled(app) &&
                         !Permissions.isAirplaneMode(app)
                     ) {
-                        receiver.setWanted(GpsTracker.CLIENT_SEARCH, true)
+                        receiver.setWanted(gpsClient, true)
                         val now = System.currentTimeMillis()
                         val fixes = listOfNotNull(receiver.latest, tracking.value.gps) +
                                 withContext(Dispatchers.IO) { receiver.lastKnownOrigins() }
@@ -139,7 +140,7 @@ internal class AutomaticTripSearch(
                 }
                 _routeSearchExpired.value = resolved == null
             } finally {
-                receiver.setWanted(GpsTracker.CLIENT_SEARCH, false)
+                receiver.setWanted(gpsClient, false)
                 _routeSearchStarted.value = null
                 if (!launched && !hadTracking && trip.value == null) stopTracking()
             }

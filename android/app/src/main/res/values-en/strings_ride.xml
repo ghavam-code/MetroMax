@@ -372,4 +372,6 @@
     <string name="ride_walk_bus">Walk to the %1$s BRT stop. %2$d m, about %3$d min</string>
     <string name="ride_walk_rail">Walk to %1$s metro station. %2$d m, about %3$d min</string>
     <string name="map_alight_only">Final stop · Alight only</string>
+    <string name="trip_other_platform">The faster BRT route ends at the other platform. Your selected platform is %1$d m away in a straight line. Estimated walk: %2$d seconds. Estimated total: %3$d seconds. Check whether you can cross safely. The alert will sound only for the alternative platform.</string>
+    <string name="trip_choose_other_platform">Switch to the other platform and show the route</string>
 </resources>

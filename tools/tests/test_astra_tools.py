@@ -22,6 +22,14 @@ class ToolTests(unittest.TestCase):
     def test_typed_values_never_collapse(self):
         self.assertEqual(6, len({encode(v) for v in (0, 0.0, "0", "", None, False)}))
 
+    def test_thread_churn_and_trace_scope(self):
+        before = {"1": (0, 0, "main"), "2": (3, 5, "old")}
+        after = {"1": (3000000, 4, "main"), "3": (2, 1, "new")}
+        self.assertEqual([dict(thread="main", cpu_ms=3, dispatches=4)], perf_phone.thread_delta(before, after))
+        trace = "sched_wakeup: comm=test pid=1 prio=120\nsched_wakeup: comm=other pid=9 prio=120"
+        self.assertEqual({"main": 1}, perf_phone.trace_summary(trace, before)["wakeups"])
+        self.assertIsNone(perf_phone.trace_summary("", before)["wakeups"])
+
     def test_frame_and_memory_summary(self):
         values = perf_phone.metrics(
             "Total frames rendered: 50\nJanky frames: 2 (4.0%)\n50th percentile: 12ms\n95th percentile: 44ms",

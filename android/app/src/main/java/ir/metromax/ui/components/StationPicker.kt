@@ -2,6 +2,8 @@
 
 package ir.metromax.ui.components
 
+import ir.metromax.model.BrtPlatforms
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,6 +109,7 @@ fun StationSearchDialog(
     onPinsChange: ((List<Int>) -> Unit)? = null,
     recentStations: List<Int> = emptyList(),
     onAutomatic: (() -> Unit)? = null,
+    onPlatform: ((Station) -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
@@ -120,12 +123,16 @@ fun StationSearchDialog(
     var metroOn by rememberSaveable { mutableStateOf(true) }
     var brtOn by rememberSaveable { mutableStateOf(false) }
     // Pinned stations come first; the filters do not hide them.
-    val results = remember(query, metroOn, brtOn, modeFilter, pins) {
-        val found = network.search(query, ir.metromax.data.settings.AppLocale.current)
+    val results = remember(network, query, metroOn, brtOn, modeFilter, pins) {
+        val every = if (onPlatform == null) network.search(query, ir.metromax.data.settings.AppLocale.current)
+            else network.stopSearch(query, ir.metromax.data.settings.AppLocale.current)
+        val found = every
             .filter { !modeFilter || if (network.isBrtStation(it.id)) brtOn else metroOn }
-        val every = network.search(query, ir.metromax.data.settings.AppLocale.current)
-        val pinned = pins.mapNotNull { id -> network.stationById[LegacyBrtIds.currentId(id)] }
-            .filter { p -> every.any { it.id == p.id } }
+        val byId = every.associateBy { it.id }
+        val pinned = pins.mapNotNull { id ->
+            val current = LegacyBrtIds.currentId(id)
+            byId[if (onPlatform == null) current else BrtPlatforms.logical(current)]
+        }.distinctBy { it.id }
         pinned + found.filter { f -> pinned.none { it.id == f.id } }
     }
     AlertDialog(
@@ -211,7 +218,14 @@ fun StationSearchDialog(
                         }
                         Column(Modifier.weight(1f)) {
                             Text(station.shown(), style = MaterialTheme.typography.bodyLarge)
-                            PlatformDirection(network, station.id)
+                            if (onPlatform == null) PlatformDirection(network, station.id)
+                            else for (id in BrtPlatforms.platforms(station.id)) {
+                                val platform = network.stationById[id] ?: continue
+                                if (network.busPatterns[id].isNullOrEmpty()) continue
+                                TextButton(onClick = { onPlatform(platform) }) {
+                                    Column { PlatformDirection(network, id) }
+                                }
+                            }
                             station.shownSecondary()?.let { other ->
                                 Text(
                                     other, style = MaterialTheme.typography.bodySmall,
@@ -224,10 +238,14 @@ fun StationSearchDialog(
                             LineBadges(network.linesOf(station.id), 20)
                         }
                         if (onPinsChange != null) {
-                            val pinned = station.id in pins
+                            val matching = pins.filter { id ->
+                                val current = LegacyBrtIds.currentId(id)
+                                current == station.id || (onPlatform != null && BrtPlatforms.logical(current) == station.id)
+                            }
+                            val pinned = matching.isNotEmpty()
                             IconButton(
                                 onClick = {
-                                    if (pinned) onPinsChange(pins - station.id)
+                                    if (pinned) onPinsChange(pins - matching.toSet())
                                     else if (pins.size < 3) onPinsChange(pins + station.id)
                                 },
                                 enabled = pinned || pins.size < 3,
