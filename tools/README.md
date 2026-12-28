@@ -175,3 +175,18 @@ for a short filtered atrace summary. Scheduler wakeups are not device wakeups or
     python tools/upgrade_replay.py --serial emulator-5586 service --edition admin
 
 برای بوت سرد، هر دو بسته را در همان شبیه‌ساز متوقف کنید، شبیه‌ساز را بدون Snapshot و با همان دیسک باز کنید و پس از تأیید قطع شبکه verify را تکرار کنید. seed نشست مصنوعی محلی می‌سازد. upgrade با install -r ساخت 165 را نصب می‌کند. replay مالکیت گیرنده و شمارنده‌ها را می‌آزماید. service سرویس واقعی مدیریت را بدون برنامهٔ سفر اجرا می‌کند. این دو مرحله مجوزهای آزمایش را فقط در شبیه‌ساز تغییر می‌دهند. این ابزار ورود آنلاین یا سفر میدانی را تأیید نمی‌کند.
+
+### پایش اختیاری Firebase
+حالت عادی `metroFirebase=off` است. این ساخت وابستگی، تنظیمات و صفحهٔ Firebase ندارد. برای آزمون محلی روی شبیه‌ساز جدید MetroMonitorQA، حالت پرواز را فعال و Wi-Fi و داده را غیرفعال کنید. از داخل android با JDK 17 اجرا کنید. پس از تأمین وابستگی‌ها از --offline استفاده کنید.
+
+    .\gradlew.bat --max-workers=1 -PmetroFirebase=check :app:assembleUserDebug :app:assembleAdminDebug :app:assembleUserDebugAndroidTest :app:assembleAdminDebugAndroidTest :app:testUserDebugUnitTest --tests "*ReportPrivacyTest" :app:testAdminDebugUnitTest --tests "*ReportPrivacyTest"
+
+ابتدا بدون تنظیمات، سپس با افزودن `-PmetroLocalFixture=true` به همین فرمان تست کنید. دومی فقط برای Debug آزمایشی است، مقادیر مصنوعی دارد و مجوز اینترنت را حذف می‌کند. خروجی check قابل انتشار نیست. APK برنامه و androidTest متناظر را با adb -s و install -r فقط روی شبیه‌ساز مستقل نصب کنید. برای مدیریت، بسته را با ir.metromax.admin.debug.test جایگزین کنید.
+
+    adb -s emulator-5590 shell am instrument -w -e class ir.metromax.monitoring.ConsentTest ir.metromax.debug.test/androidx.test.runner.AndroidJUnitRunner
+
+برای مقایسهٔ اجرا، APK مسافر check بدون تنظیمات را پیش از ساخت عادی در مسیر خصوصی نگه دارید. از ریشه روی شبیه‌ساز مجزا اجرا کنید. این ابزار از perf_phone استفاده می‌کند و پیش از هر نصب، نام شبیه‌ساز و قطع شبکه را بررسی می‌کند.
+
+    python tools/firebase_benchmark.py --serial emulator-5590 --off android/app/build/outputs/apk/user/debug/app-user-debug.apk --check work/battery-login-161-qa/sdk-check.apk --runs 3
+
+اتصال واقعی فقط با انتخاب صریح `-PmetroFirebase=enabled` و google-services.json معتبر متناسب با applicationId انجام می‌شود. فایل مشترک در android/app یا تنظیمات تفکیک‌شده در android/app/src/userDebug و adminDebug و userRelease و adminRelease قرار می‌گیرند. شناسه‌ها ir.metromax و ir.metromax.admin و برای Debug همین دو با پسوند .debug هستند. فایل کلید خصوصی یا حساب سرویس لازم نیست. ارسال خودکار mapping در Gradle خاموش است. پیش از هر انتشار دربارهٔ نگهداری و ارسال فایل نگاشت و آزمون جداگانهٔ رویدادهای واقعی تصمیم بگیرید. build عادی را بدون گزینه‌های آزمایش دوباره اجرا کنید.

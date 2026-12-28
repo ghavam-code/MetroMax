@@ -4,9 +4,9 @@ import java.time.ZoneId
 buildscript {
     if (providers.gradleProperty("metroFirebase").orNull == "enabled") {
         repositories {
-            google()
             mavenCentral()
             maven("https://maven.aliyun.com/repository/google")
+            google()
         }
         dependencies {
             classpath("com.google.gms:google-services:4.4.4")
@@ -44,8 +44,26 @@ val productionSupabaseHost = "dhdfumrmiymbyfdnlois.supabase.co"
 android {
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     val monitorSource = if (monitoring == "off") "noFirebase" else "firebase"
-    sourceSets.getByName("main").java.srcDir("src/$monitorSource/java")
-    if (monitoring != "off") sourceSets.getByName("main").res.srcDir("src/firebase/res")
+    sourceSets.getByName("main").kotlin.directories.add("src/$monitorSource/java")
+    if (monitoring != "off") {
+        sourceSets.getByName("test").kotlin.directories.add("src/firebaseTest/java")
+        if (monitoring == "check") {
+            sourceSets.getByName("androidTest").kotlin.directories.add("src/firebaseAndroidTest/java")
+            // Only a disposable, offline Debug emulator may use these non-routable test values.
+            if (providers.gradleProperty("metroLocalFixture").orNull == "true") {
+                defaultConfig {
+                    resValue("string", "google_app_id", "1:000000000000:android:0000000000000000")
+                    resValue("string", "google_api_key", "A" + "0".repeat(38))
+                    resValue("string", "project_id", "metro-local-fixture")
+                    resValue("string", "com.google.firebase.crashlytics.mapping_file_id", "offline-test")
+                }
+            }
+        }
+        sourceSets.getByName("main").res.directories.add("src/firebase/res")
+        listOf("debug", "release").forEach {
+            sourceSets.getByName(it).manifest.srcFile("src/firebase/AndroidManifest.xml")
+        }
+    }
     namespace = "ir.metromax"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
@@ -102,6 +120,11 @@ android {
 
     // Two editions from one code base: "admin" (مترومکس مدیریت) records data and has the survey and admin
     // sections; "user" (مترومکس) is for passengers. Both install side by side.
+    if (monitoring == "check" && providers.gradleProperty("metroLocalFixture").orNull == "true") {
+        productFlavors.configureEach {
+            sourceSets.maybeCreate(name).manifest.srcFile("src/firebaseAndroidTest/AndroidManifest.xml")
+        }
+    }
     flavorDimensions += "edition"
     productFlavors {
         create("admin") {
@@ -173,6 +196,8 @@ androidComponents {
             PrepareDebugReference::assets
         )
     }
+    // A dependency/size check must never produce a publishable unconfigured release.
+    if (monitoring == "check") beforeVariants(selector().withBuildType("release")) { it.enable = false }
     onVariants(selector().withBuildType("release")) { variant ->
         // Release provisions the signed reference on first activation. Keep development assets in Debug only.
         variant.androidResources.ignoreAssetsPatterns.addAll(

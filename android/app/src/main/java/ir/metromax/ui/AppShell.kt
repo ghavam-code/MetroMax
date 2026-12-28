@@ -220,6 +220,7 @@ private fun MainUi(vm: MainViewModel) {
     }
     // An admin-only section never shows on other phones, even restored from saved state.
     val section = sectionOf(nav.current).takeIf { !it.adminOnly || admin } ?: AppSections.first()
+    ir.metromax.monitoring.Monitor.Screen(section.key)
     // Back from any section goes to the live one first; from there it leaves the app as usual
     // (tracking, its notification and the station banner carry on).
     BackHandler(enabled = section.key != home && !drawer.isOpen) { nav.back(section, home) }

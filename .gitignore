@@ -116,3 +116,8 @@ work/battery-login-161-qa/*
 !work/battery-login-161-qa/LOGIN_UPGRADE.md
 !work/battery-login-161-qa/DIAGNOSTICS.md
 !work/battery-login-161-qa/RESUME.md
+
+# Firebase client configuration and administrative credentials
+**/google-services.json
+**/*firebase-adminsdk*.json
+**/service-account*.json

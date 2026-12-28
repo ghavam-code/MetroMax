@@ -34,11 +34,13 @@ object ServerApi {
     suspend fun call(function: String, args: JsonObject): ServerResult<JsonElement> {
         if (!OnlineDatabase.configured && function !in OnlineDatabase.accountFunctions) return ServerResult.Offline
         val response = runCatching {
-            OnlineDatabase.request(
-                "POST",
-                "rest/v1/rpc/$function",
-                body = args.toString()
-            )
+            ir.metromax.monitoring.Monitor.rpc {
+                OnlineDatabase.request(
+                    "POST",
+                    "rest/v1/rpc/$function",
+                    body = args.toString()
+                )
+            }
         }
             .getOrElse {
                 if (it is kotlinx.coroutines.CancellationException) throw it
