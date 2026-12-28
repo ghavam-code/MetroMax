@@ -54,6 +54,7 @@ python tools/ride_check.py --file "D:\Recording\ride.json" --session 0 --origin 
 | adb_ui.py | تعامل با رابط گوشی از طریق ADB |
 | unlock_phone.py | باز کردن قفل الگوی گوشی مالک برای آزمون دستگاه؛ الگو فقط در فایل محلی نادیده‌گرفته‌شده است |
 | perf_phone.py | اندازه‌گیری پردازنده و فریم روی گوشی |
+| battery_phone.py | نمونهٔ مصرف منابع روی یک دستگاه نام‌برده؛ اگر USB وصل باشد درصد باتری را معتبر نمی‌داند |
 | register_passenger.py | ثبت مسافر توسط مالک در محیط خصوصی |
 | db_quota.py | گزارش خواندنی حجم پایگاه آنلاین |
 | db_doc_data.py | متن توضیح جدول‌ها و ستون‌ها |

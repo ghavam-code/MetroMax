@@ -2,6 +2,7 @@ package ir.metromax.online
 
 import android.content.Context
 import ir.metromax.BuildConfig
+import ir.metromax.data.reference.OfflineSet
 import ir.metromax.data.reference.ReferenceDatabase
 import ir.metromax.data.reference.ReferenceImport
 import ir.metromax.security.Signatures
@@ -62,6 +63,7 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
                 OfflineDelivery.fetch(context, registration.value, bundle.first)?.let { return@withContext it }
             }
             ReferenceImport.install(context, bundle.first, bundle.second)
+            if (!BuildConfig.DEBUG) OfflineSet.retain(context, bundle.first)
             null
         }
     }

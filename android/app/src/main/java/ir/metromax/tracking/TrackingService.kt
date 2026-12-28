@@ -159,7 +159,7 @@ class TrackingService : LifecycleService(), RideHost {
             dependencies.appScope
         )
         brt = BrtWatch(dependencies.journal, dependencies.appScope, rideLog)
-        gps = GpsPolicy(GpsTracker(this), brt)
+        gps = GpsPolicy(GpsTracker.shared(this), brt)
         schedule = ScheduleWatch(controller, rideLog) { brt.hopsS.toList() }
         screenLog = ScreenEventLog(this, rideLog)
         recorder = RideRecorder(
@@ -325,7 +325,7 @@ class TrackingService : LifecycleService(), RideHost {
             TrackingMode.TRIP -> tripOn = true
             TrackingMode.SURVEY -> surveyOn = true
         }
-        if (surveyOn) gps.tracker.setWanted(true)
+        if (surveyOn) gps.tracker.setWanted(GpsTracker.CLIENT_TRACKING, true)
         if (loopJob?.isActive == true) {
             lifecycleScope.launch { applyFeatures() }
             return
@@ -355,7 +355,7 @@ class TrackingService : LifecycleService(), RideHost {
             pressure.start()
             wakeLock.acquire()
             safely("open session") { rideLog.openIfNeeded() }
-            if (rideLog.sessionId != null) gps.tracker.setWanted(true)
+            if (rideLog.sessionId != null) gps.tracker.setWanted(GpsTracker.CLIENT_TRACKING, true)
             logStart(ref.dataVersion, ref.knowledge.servingCellCount)
             controller.publish {
                 TrackingState(
@@ -751,7 +751,7 @@ class TrackingService : LifecycleService(), RideHost {
             if (loopJob?.isActive != true) return
             rideLog.mode = sessionMode()
             rideLog.openIfNeeded()
-            if (rideLog.sessionId != null) gps.tracker.setWanted(true)
+            if (rideLog.sessionId != null) gps.tracker.setWanted(GpsTracker.CLIENT_TRACKING, true)
             if (loopJob?.isActive != true) {
                 rideLog.closeForModeSwitch()
                 return

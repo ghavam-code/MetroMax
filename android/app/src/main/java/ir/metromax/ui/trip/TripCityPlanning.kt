@@ -90,14 +90,14 @@ internal class TripCityPlanning(
     /** Checks explicitly started trips too, even where the tracking service has no GPS fix of its own. */
     private suspend fun watchTripCity(active: Trip) {
         val ref = reference.value ?: return
-        val receiver = GpsTracker(app)
+        val receiver = GpsTracker.shared(app)
         val started = SystemClock.elapsedRealtime()
         var verifiedHere = false
         try {
             while (trip.value == active && reference.value === ref && session.tripCityDecision.value == null) {
                 val probing =
                     !verifiedHere && SystemClock.elapsedRealtime() - started < CITY_PROBE_MS
-                receiver.setWanted(probing)
+                receiver.setWanted(GpsTracker.CLIENT_CITY, probing)
                 val cached = if (probing) withContext(Dispatchers.IO) {
                     receiver.lastKnownOrigins()
                 } else emptyList()
@@ -122,7 +122,7 @@ internal class TripCityPlanning(
                 delay(CITY_CHECK_INTERVAL_MS)
             }
         } finally {
-            receiver.release()
+            receiver.setWanted(GpsTracker.CLIENT_CITY, false)
         }
     }
 

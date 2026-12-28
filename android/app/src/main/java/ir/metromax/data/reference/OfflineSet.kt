@@ -22,10 +22,15 @@ internal object OfflineSet {
     private var pinned: Long? = null
     private val checked = mutableSetOf<Long>()
 
+    private fun dir(context: Context, version: Long) =
+        File(context.noBackupFilesDir, "offline-set/$version")
+
     private fun file(context: Context, version: Long, name: String): File {
         require(version > 0 && name in names)
-        return File(context.noBackupFilesDir, "offline-set/$version/$name")
+        return File(dir(context, version), name)
     }
+
+    private fun receiptFile(context: Context, version: Long) = File(dir(context, version), RECEIPT)
 
     private fun verify(bytes: ByteArray, version: Long, name: String) =
         AssetPackage.read(bytes.inputStream(), name, version, BuildConfig.VERSION_CODE)
@@ -35,17 +40,57 @@ internal object OfflineSet {
         return verify(SecretBox.openBytes(path.readBytes()), version, name)
     }
 
+    private fun hashes(context: Context, version: Long): Map<String, String>? {
+        val found = mutableMapOf<String, String>()
+        for (name in names) {
+            val path = file(context, version, name)
+            if (!path.isFile || path.length() !in 1L..(MAX_FILE + 64L)) return null
+            found[name] = OfflineReceipt.sha256(path.readBytes())
+        }
+        return found
+    }
+
+    private fun receiptHolds(context: Context, version: Long): Boolean {
+        val path = receiptFile(context, version)
+        if (!path.isFile) return false
+        val hashes = hashes(context, version) ?: return false
+        return try {
+            OfflineReceipt.matches(SecretBox.openBytes(path.readBytes()).decodeToString(), version, hashes)
+        } catch (e: Exception) {
+            Log.w(TAG, "Offline receipt unreadable", e)
+            false
+        }
+    }
+
+    private fun writeReceipt(context: Context, version: Long) {
+        val hashes = hashes(context, version) ?: return
+        val path = receiptFile(context, version)
+        val dir = requireNotNull(path.parentFile)
+        check(dir.mkdirs() || dir.isDirectory)
+        val temp = File.createTempFile("receipt", ".tmp", dir)
+        try {
+            temp.outputStream().use {
+                it.write(SecretBox.sealBytes(OfflineReceipt.encode(version, hashes).toByteArray()))
+                it.fd.sync()
+            }
+            Files.move(temp.toPath(), path.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(temp.toPath())
+        }
+    }
+
     /** Resume only at authenticated file boundaries, including after a lost Keystore key. */
     @Synchronized
     fun present(context: Context, version: Long, name: String): Boolean {
         val path = file(context, version, name)
         if (!path.isFile) return false
+        if (receiptHolds(context, version)) return true
         return try {
             read(path, version, name)
             true
         } catch (e: Exception) {
             checked.remove(version)
-            Log.w("OfflineSet", "Repair required for $name", e)
+            Log.w(TAG, "Repair required for $name", e)
             false
         }
     }
@@ -54,10 +99,13 @@ internal object OfflineSet {
     @Synchronized
     fun ready(context: Context, version: Long): Boolean {
         if (version !in checked) {
-            if (!names.all { present(context, version, it) }) return false
+            val intact = receiptHolds(context, version) || names.all { present(context, version, it) }
+            if (!intact) return false
+            if (!receiptHolds(context, version)) writeReceipt(context, version)
             checked.add(version)
         }
         if (pinned == null) pinned = version
+        retain(context, version)
         return true
     }
 
@@ -69,6 +117,7 @@ internal object OfflineSet {
             return read(file(context, v, name), v, name).payload.inputStream()
         } catch (e: Exception) {
             checked.remove(v)
+            receiptFile(context, v).delete()
             throw IOException("Invalid offline asset: $name", e)
         }
     }
@@ -92,5 +141,20 @@ internal object OfflineSet {
         } finally {
             Files.deleteIfExists(temp.toPath())
         }
+        receiptFile(context, version).delete()
+        if (names.all { file(context, version, it).isFile }) writeReceipt(context, version)
     }
+
+    /** Drop generations older than the active one. A newer unfinished download stays for retry. */
+    @Synchronized
+    fun retain(context: Context, active: Long) {
+        val root = File(context.noBackupFilesDir, "offline-set")
+        root.listFiles().orEmpty().forEach { folder ->
+            val version = folder.name.toLongOrNull() ?: return@forEach
+            if (version < active) folder.deleteRecursively()
+        }
+    }
+
+    private const val TAG = "OfflineSet"
+    private const val RECEIPT = "receipt"
 }

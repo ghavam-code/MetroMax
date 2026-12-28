@@ -118,6 +118,12 @@ abstract class ReferenceDatabase : RoomDatabase() {
             directory.listFiles()
                 ?.filter { it.name == "metro-staged.db" || it.name.matches(Regex("metro-[0-9]+\\.db\\.part")) }
                 ?.forEach { file -> java.nio.file.Files.deleteIfExists(file.toPath()) }
+            if (BuildConfig.DEBUG) return
+            val active = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(ACTIVE, null) ?: return
+            context.databaseList()
+                .filter { it.startsWith("reference-") && it.endsWith(".db") && it != active }
+                .forEach { context.deleteDatabase(it) }
+            installedVersion(context)?.let { OfflineSet.retain(context, it) }
         }
 
         fun open(context: Context): ReferenceDatabase {

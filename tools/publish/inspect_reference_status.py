@@ -86,11 +86,11 @@ def main():
         )
         for row in cur.fetchall():
             print("rls", row[0], "on" if row[1] else "off", "force" if row[2] else "noforce")
-        cur.execute("select to_regclass('mm_reference.revision'), to_regclass('mm_reference.part')")
+        cur.execute("select to_regclass('mm_reference.revision'), to_regclass('mm_reference.part'), to_regclass('mm_reference.offline_file')")
         print("mm_reference", cur.fetchone())
         cur.execute(
             """select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-               where n.nspname='public' and p.proname in ('verified_reference','network_rows_v1')
+               where n.nspname='public' and p.proname in ('verified_reference','network_rows_v1','verified_offline_chunk')
                order by 1"""
         )
         print("rpcs", [r[0] for r in cur.fetchall()])

@@ -23,6 +23,7 @@ import ir.metromax.model.GpsFix
 class GpsTracker(private val context: Context) {
     private val manager = ContextCompat.getSystemService(context, LocationManager::class.java)
     private var thread: HandlerThread? = null
+    private val clients = mutableSetOf<String>()
     @Volatile
     var latest: GpsFix? = null
         private set
@@ -44,7 +45,14 @@ class GpsTracker(private val context: Context) {
 
     /** Turns the receiver on or off; does nothing without the location permission. */
     fun setWanted(wanted: Boolean) {
-        if (wanted) start() else stop()
+        setWanted(CLIENT_LEGACY, wanted)
+    }
+
+    /** One process-wide receiver: the last client that still needs a fix keeps it on. */
+    @Synchronized
+    fun setWanted(client: String, wanted: Boolean) {
+        if (wanted) clients.add(client) else clients.remove(client)
+        if (clients.isEmpty()) stop() else start()
     }
 
     @SuppressLint("MissingPermission")
@@ -76,6 +84,13 @@ class GpsTracker(private val context: Context) {
     }
 
     fun release() {
+        release(CLIENT_LEGACY)
+    }
+
+    @Synchronized
+    fun release(client: String) {
+        clients.remove(client)
+        if (clients.isNotEmpty()) return
         stop()
         thread?.quitSafely()
         thread = null
@@ -115,10 +130,23 @@ class GpsTracker(private val context: Context) {
         )
     }
 
-    private companion object {
-        const val TAG = "GpsTracker"
+    companion object {
+        const val CLIENT_PHONE = "phone"
+        const val CLIENT_TRACKING = "tracking"
+        const val CLIENT_SEARCH = "search"
+        const val CLIENT_CITY = "city"
+        private const val CLIENT_LEGACY = "legacy"
+        private const val TAG = "GpsTracker"
 
         /** One fix every two seconds: the scans come every three. */
         const val INTERVAL_MS = 2_000L
+
+        @Volatile
+        private var shared: GpsTracker? = null
+
+        fun shared(context: Context): GpsTracker =
+            shared ?: synchronized(this) {
+                shared ?: GpsTracker(context.applicationContext).also { shared = it }
+            }
     }
 }

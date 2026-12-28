@@ -83,3 +83,11 @@ work/astra-completion-qa/*
 !work/astra-completion-qa/REPORT.md
 !work/astra-completion-qa/STATUS.md
 !work/astra-completion-qa/RESUME.md
+!work/offline-battery-final-qa/
+work/offline-battery-final-qa/*
+!work/offline-battery-final-qa/REPORT.md
+!work/offline-battery-final-qa/STATUS.md
+!work/offline-battery-final-qa/RESUME.md
+!work/offline-battery-final-qa/PERFORMANCE.md
+!work/offline-battery-final-qa/BATTERY.md
+!work/offline-battery-final-qa/OFFLINE_SECURITY.md

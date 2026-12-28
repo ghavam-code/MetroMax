@@ -16,6 +16,7 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     private val surface = SurfaceWatch()
     private val jam = GpsJamFilter()
     private var observeRoadUntil = 0L
+    private var undergroundHold = false
 
     /** Do not cut a GPS burst short between the first two bus stops. */
     fun observeRoad(now: Long) {
@@ -55,14 +56,32 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
         callFallback: Boolean = false,
     ): Int? {
         val atSurface = tripOn && !brtRide && (surface.wanted(metro, estimate) || callFallback)
+        val station = estimate.stationId
+        val undergroundHeard = tripOn && !brtRide && estimate.knownServing > 0 &&
+            (station == null || metro?.isSurface(station, estimate.lineId) != true)
+        undergroundHold = GpsNeed.holdUnderground(
+            undergroundHold, tripOn, brtRide, atSurface, undergroundHeard
+        )
+        if (undergroundHold) observeRoadUntil = 0L
         // Survey (admin): the fix is recorded with every scan for the whole ride, to replay and tune the GPS's share later.
         tracker.setWanted(
-            surveyOn || atSurface || brtRide || (tripOn && now < observeRoadUntil) || brt.gpsWanted(
-                now,
-                tracking = tripOn,
-                surveying = surveyOn,
-                surveyOnBrtLine = surveyOnBrtLine
-            )
+            GpsTracker.CLIENT_TRACKING,
+            GpsNeed.receiverOn(
+                surveyOn = surveyOn,
+                surveyOnBrtLine = surveyOnBrtLine,
+                tripOn = tripOn,
+                brtRide = brtRide,
+                surfaceWanted = atSurface,
+                callFallback = callFallback,
+                observeRoad = tripOn && now < observeRoadUntil,
+                undergroundHold = undergroundHold,
+                burstWanted = brt.gpsWanted(
+                    now,
+                    tracking = tripOn,
+                    surveying = surveyOn,
+                    surveyOnBrtLine = surveyOnBrtLine
+                ),
+            ),
         )
         return if (tripOn && !brtRide) surface.check(metro, estimate, fix, now) else null
     }
@@ -70,12 +89,14 @@ class GpsPolicy(val tracker: GpsTracker, private val brt: BrtWatch) {
     /** Rearms the approach warning for the next trip. */
     fun resetTrip() {
         observeRoadUntil = 0L
+        undergroundHold = false
         surface.reset()
     }
 
     fun stop() {
-        resetTrip(); jam.reset(); fix = null; sample = null; tracker.stop()
+        resetTrip(); jam.reset(); fix = null; sample = null
+        tracker.setWanted(GpsTracker.CLIENT_TRACKING, false)
     }
 
-    fun release() = tracker.release()
+    fun release() = tracker.release(GpsTracker.CLIENT_TRACKING)
 }
