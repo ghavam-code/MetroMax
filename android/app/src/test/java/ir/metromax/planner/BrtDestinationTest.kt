@@ -39,6 +39,24 @@ class BrtDestinationTest {
         )
     }
 
+    /** Both directions stay reachable after grouping, even beyond the twelfth result. */
+    @Test fun lineSearchIncludesEachLogicalStopOnce() {
+        val network = ref.network
+        val search = ir.metromax.ui.live.StationSuggestions(network, emptyMap(), emptyList(), emptyList())
+        for (number in 101..110) {
+            val stops = network.routes.filter { it.lineId == "brt-${number - 100}" }.flatMap { it.stationIds }
+            val expected = stops.map(BrtPlatforms::logical).toSet()
+            assertTrue(expected.isNotEmpty())
+            val persian = number.toString().map { '۰' + it.digitToInt() }.joinToString("")
+            for (query in listOf(number.toString(), "BRT$number", persian)) {
+                val ids = search.find(query, emptyList()).map { it.station.id }
+                assertEquals(query, expected, ids.map(BrtPlatforms::logical).toSet())
+                assertEquals(query, expected.size, ids.size)
+                assertTrue(ids.flatMap(BrtPlatforms::platforms).containsAll(stops))
+            }
+        }
+    }
+
     private fun at(id: Int) =
         ref.network.stationById.getValue(id).let {
             Place(

@@ -52,6 +52,10 @@ internal class StationSuggestions(
             hits.putIfAbsent(id, StationHit(stations.getValue(id)))
         }
         matches.filter { q in names.getValue(it.first) }.forEach { add(it.first) }
+        // Exact line aliases include both directions. Limit only ordinary text searches.
+        if (q.removePrefix("brt").toIntOrNull() in 101..110 && hits.isNotEmpty()) {
+            return hits.values.distinctBy { BrtPlatforms.logical(it.station.id) }
+        }
         if (q.length >= 2) {
             val area = areaNames.firstOrNull { (name, _) ->
                 name == q || (q.length >= 3 && name.startsWith(q))
@@ -77,9 +81,7 @@ internal class StationSuggestions(
         if (q.length >= MIN_FUZZY_LENGTH && hits.size < FUZZY_THRESHOLD) {
             names.filterValues { values -> values.any { oneEdit(q, it) } }.keys.forEach(::add)
         }
-        // The live list is lazy; a corridor lookup must include both complete directions.
-        return if (q.removePrefix("brt").toIntOrNull() in 101..110) hits.values.toList()
-        else hits.values.distinctBy { BrtPlatforms.logical(it.station.id) }.take(RESULT_LIMIT)
+        return hits.values.distinctBy { BrtPlatforms.logical(it.station.id) }.take(RESULT_LIMIT)
     }
 
     private companion object {

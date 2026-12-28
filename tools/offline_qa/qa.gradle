@@ -1,4 +1,8 @@
 // Invocation only via -I. Never add the probe to the distributed app.
+settingsEvaluated { settings ->
+    def isolated = System.getenv("MM_QA_APP")
+    if (isolated) settings.project(":app").projectDir = new File(isolated)
+}
 allprojects { project ->
     project.pluginManager.withPlugin("com.android.application") {
         def qa = project.rootProject.file("../tools/offline_qa")

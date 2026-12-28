@@ -141,12 +141,22 @@ def metrics(frames, memory):
         match = re.search(pattern, source)
         return float(match.group(1)) if match else None
 
+    totals = re.search(r"(?m)^\s*TOTAL\s+(\d+)\s+(\d+)\s+(\d+)", memory)
     n = number(r"Total frames rendered: (\d+)", frames)
     return {
         "frames": n,
         "p50_ms": number(r"50th percentile: (\d+)ms", frames) if n else None,
         "p95_ms": number(r"95th percentile: (\d+)ms", frames) if n else None,
         "jank_pct": number(r"Janky frames: \d+ \(([\d.]+)%", frames) if n else None,
+        "swap_pss_kb": number(r"TOTAL SWAP PSS:\s+(\d+)", memory),
+        "rss_kb": number(r"TOTAL RSS:\s+(\d+)", memory),
+        "private_dirty_kb": int(totals[2]) if totals else None,
+        "private_clean_kb": int(totals[3]) if totals else None,
+        "java_kb": number(r"Java Heap:\s+(\d+)", memory),
+        "code_kb": number(r"Code:\s+(\d+)", memory),
+        "stack_kb": number(r"Stack:\s+(\d+)", memory),
+        "other_mmap_kb": number(r"Other mmap\s+(\d+)", memory),
+        "dex_kb": number(r"\.dex mmap\s+(\d+)", memory),
         "pss_kb": number(r"TOTAL PSS:\s+(\d+)", memory),
         "native_kb": number(r"Native Heap:\s+(\d+)", memory),
         "graphics_kb": number(r"Graphics:\s+(\d+)", memory),
@@ -228,6 +238,90 @@ def sample(seconds, move=False, profile=False):
     return values
 
 
+def memory_cycles(count):
+    """Exercise the Persian 720px Honor layout. Stop on any unexpected screen or active trip."""
+    import json
+    if sh("getprop", "ro.product.model").strip() != "ALT-LX2" or PKG != "ir.metromax.debug":
+        raise SystemExit("Expected Honor passenger Debug")
+    process = pid()
+    component = sh("cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN",
+                   "-c", "android.intent.category.LAUNCHER", PKG).strip().splitlines()[-1]
+    if not component.startswith(PKG + "/"):
+        raise SystemExit("Launcher unavailable")
+
+    def guard():
+        if not top_is_app() or pid() != process or "TrackingService" in sh("dumpsys", "activity", "services", PKG):
+            raise SystemExit("Lost idle foreground")
+
+    def tap(x, y):
+        guard()
+        sh("input", "tap", str(x), str(y))
+        time.sleep(.65)
+
+    def screen():
+        guard()
+        return ui.adb("exec-out", "uiautomator", "dump", "/dev/tty")
+
+    def require(label):
+        if label not in screen():
+            raise SystemExit("Expected " + label)
+
+    def page(label):
+        tap(673, 128)
+        xml = screen()
+        point = ui.find(label, "".join(node for node in xml.split("<node") if f'text="{label}"' in node))
+        if not point:
+            raise SystemExit("Missing menu item " + label)
+        tap(*point)
+        time.sleep(.8)
+
+    def record(index):
+        guard()
+        row = metrics(sh("dumpsys", "gfxinfo", PKG), sh("dumpsys", "meminfo", PKG))
+        print(json.dumps(dict(cycle=index, **row)), flush=True)
+
+    require("لایه‌های نقشه")
+    record(0)
+    for index in range(1, count + 1):
+        for x, y in [(662, 1296), (662, 1379)]:
+            tap(x, y)
+        for start, end in [(240, 460), (460, 240)]:
+            guard()
+            sh("input", "swipe", str(start), "820", str(end), "820", "400")
+        for _ in range(2):
+            tap(662, 1474)
+            # The layer panel times out before a full accessibility dump can finish.
+            tap(510, 992)
+            tap(510, 1172)
+            time.sleep(9)
+        tap(650, 235)
+        require("ایستگاه، محله")
+        guard()
+        sh("input", "text", "103")
+        time.sleep(1)
+        tap(650, 235)
+        if "پاک کردن جست‌وجو" in screen():
+            tap(650, 235)
+        require("جستجوی ایستگاه")
+        page("معرفی ایستگاه‌ها")
+        require("جستجوی ایستگاه")
+        page("سفر")
+        require("ایستگاه مقصد")
+        page("تنظیمات")
+        page("نقشه زنده")
+        require("لایه‌های نقشه")
+        guard()
+        sh("input", "keyevent", "HOME")
+        time.sleep(2)
+        sh("am", "start", "-W", "-n", component)
+        time.sleep(3)
+        if "LocationSettingsCheckerActivity" in sh("dumpsys", "window", "|", "grep", "mCurrentFocus"):
+            sh("input", "keyevent", "BACK")
+            time.sleep(1)
+        require("لایه‌های نقشه")
+        record(index)
+
+
 def main():
     import argparse
     import json
@@ -246,6 +340,7 @@ def main():
     parser.add_argument("--profile", action="store_true", help="Report surviving threads from schedstat")
     parser.add_argument("--legacy-emulator-trip", action="store_true")
     parser.add_argument("--trace", action="store_true", help="Summarize a short atrace without saving system data")
+    parser.add_argument("--cycles", type=int, help="Idle Honor memory cycles, JSON lines")
     args = parser.parse_args()
     if args.seconds < 1 or args.runs < 1:
         parser.error("seconds and runs must be positive")
@@ -257,6 +352,9 @@ def main():
         legacy_scenarios()
         return
     PKG = "ir.metromax.admin.debug" if args.admin else "ir.metromax.debug"
+    if args.cycles:
+        memory_cycles(args.cycles)
+        return
     if args.trace:
         process = pid()
         tasks = task_times(process)

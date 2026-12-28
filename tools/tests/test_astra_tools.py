@@ -38,6 +38,26 @@ class ToolTests(unittest.TestCase):
         self.assertEqual((50, 4, 12, 44, 10000, 2000, 3456), tuple(
             values[k] for k in ("frames", "jank_pct", "p50_ms", "p95_ms", "pss_kb", "native_kb", "graphics_kb")))
 
+    def test_hardware_report_requires_a_state(self):
+        from alarm_phone import state
+        self.assertTrue(state("mIsVibrating=true, mCurrentAmplitude=0.1"))
+        self.assertFalse(state("mIsVibrating=false"))
+        with self.assertRaises(RuntimeError):
+            state("permission denied")
+
+    def test_art_summary_uses_cpu_not_wall_time(self):
+        import struct
+        from art_summary import summarize
+        head = b"*version\n3\ndata-file-overflow=false\nclock=dual\n*threads\n1\tmain\n*methods\n0x4\tir.metromax.Map\tdraw\t()V\n*end\n"
+        data = b"SLOW\x03\x00\x20\x00" + bytes(24)
+        data += struct.pack("<HIII", 1, 4, 10, 100) + struct.pack("<HIII", 1, 5, 15, 250)
+        self.assertEqual([("ir.metromax.Map.draw", 5)], summarize(head + data)["app_inclusive_us"])
+
+    def test_memory_split(self):
+        row = perf_phone.metrics("", " TOTAL 120 90 10 0 250\n .dex mmap 54 0\nCode: ۶۰\nTOTAL RSS: 250")
+        self.assertEqual([90, 10, 54, 60, 250], [row[key + "_kb"] for key in
+                         ("private_dirty", "private_clean", "dex", "code", "rss")])
+
     def test_static_window_has_no_percentiles(self):
         self.assertIsNone(perf_phone.metrics("Total frames rendered: 0\n95th percentile: 0ms", "")["p95_ms"])
 

@@ -7,7 +7,7 @@ import pgserver
 import psycopg
 
 
-def check():
+def check(folder_to_test=None):
     with TemporaryDirectory() as folder:
         server = pgserver.get_server(Path(folder))
         try:
@@ -20,6 +20,33 @@ def check():
                     $$select 1, 'active'::text where $1='test'$$;
                     create table public.reference_bundle(dataset text, version bigint);
                 """)
+                if folder_to_test:
+                    from offline_deploy import migration
+                    from offline_files import android_key, verified_set
+                    import hashlib
+                    rows = verified_set(folder_to_test, android_key())
+                    payload = (folder_to_test / "network_rows_v1.gz").read_bytes()
+                    db.execute("alter table public.reference_bundle add data bytea, add checksum_sha256 text")
+                    db.execute("create table public.data_version(dataset text, version bigint, checksum_sha256 text)")
+                    db.execute("insert into public.data_version values ('network_rows_v1', 42, 'unchanged')")
+                    db.execute("insert into public.reference_bundle values ('network_rows_v1', %s, %s, %s)",
+                               (rows[0][0], payload, hashlib.sha256(payload).hexdigest()))
+                    # Exercise the same archive boundary as deployment without retaining synthetic backups.
+                    import catalog_archive
+                    from unittest.mock import patch
+                    db.execute("create schema mm_ops; create table mm_ops.sample(id bigint primary key)")
+                    db.execute("insert into mm_ops.sample values (1)")
+                    db.execute("create schema metromax_private; create table mm_reference.sample(id int)")
+                    with TemporaryDirectory() as temp, patch.object(catalog_archive, "ROOT", Path(temp)):
+                        with psycopg.connect(server.get_uri()) as source:
+                            backup = catalog_archive.archive(source)
+                        catalog_archive.verify(backup)
+                    with db.transaction(force_rollback=True), db.cursor() as cur:
+                        migration(cur, folder_to_test, "test")
+                        migration(cur, folder_to_test, "test")
+                    assert not db.execute("select to_regclass('mm_reference.offline_file')").fetchone()[0]
+                    db.execute("delete from public.reference_bundle")
+                    print("Signed staging, repeat and rollback passed")
                 db.execute(Path(__file__).with_name("offline_delivery.sql").read_text())
                 data = bytes(range(256)) * 4096 + b'end'
                 db.execute("insert into mm_reference.offline_file values (1,'one',%s)", (data,))

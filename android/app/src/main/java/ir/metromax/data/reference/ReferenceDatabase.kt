@@ -109,19 +109,47 @@ abstract class ReferenceDatabase : RoomDatabase() {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(INSTALLED, null)
                 ?.toLongOrNull()
 
+        private var damaged: String? = null
+
+        /** Check Room identity and a small set of encrypted pages before pinning assets to this process. */
+        private fun readable(context: Context, name: String, version: Long): Boolean {
+            val file = context.getDatabasePath(name)
+            if (!file.isFile || file.length() == 0L) return false
+            return try {
+                val room = encryptedRoom(context, name)
+                try {
+                    val db = room.openHelper.readableDatabase
+                    fun scalar(sql: String) = db.query(sql).use { cursor ->
+                        check(cursor.moveToFirst())
+                        cursor.getLong(0)
+                    }
+                    scalar("SELECT value FROM meta WHERE key='data_version'") == version &&
+                        scalar("PRAGMA page_count") * scalar("PRAGMA page_size") == file.length() &&
+                        scalar("SELECT EXISTS(SELECT 1 FROM station)") == 1L
+                } finally {
+                    room.close()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Reference unavailable: " + e.javaClass.simpleName)
+                false
+            }
+        }
+
         /** Upgrades can use their existing database offline; a missing reference requires activation. */
         @Synchronized
         fun available(context: Context): Boolean {
             if (BuildConfig.DEBUG || reader != null) return true
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             fun select(name: String?, version: Long?): Boolean {
-                if (name == null || version == null || !context.getDatabasePath(name).isFile) return false
+                if (name == null || version == null || !readable(context, name, version)) return false
                 if (!OfflineSet.ready(context, version)) return false
                 reader = name
                 return true
             }
-            return select(prefs.getString(ACTIVE, LEGACY_NAME), installedVersion(context)) ||
-                select(prefs.getString(PREVIOUS, null), previousVersion(context))
+            val active = prefs.getString(ACTIVE, LEGACY_NAME)
+            if (select(active, installedVersion(context))) return true
+            damaged = active
+            return select(prefs.getString(PREVIOUS, null), previousVersion(context))
         }
 
         /** Request a repair even when the previous generation allowed an offline start. */
@@ -130,7 +158,7 @@ abstract class ReferenceDatabase : RoomDatabase() {
             if (BuildConfig.DEBUG) return false
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val active = prefs.getString(ACTIVE, LEGACY_NAME) ?: return true
-            return !context.getDatabasePath(active).isFile ||
+            return active == damaged || !context.getDatabasePath(active).isFile ||
                 !OfflineSet.complete(context, installedVersion(context) ?: return true)
         }
 
@@ -180,7 +208,9 @@ abstract class ReferenceDatabase : RoomDatabase() {
             if (!BuildConfig.DEBUG) {
                 require(old == null || version >= old)
                 check(OfflineSet.complete(context, version))
-                if (old != null && old != version && OfflineSet.complete(context, old)) {
+                if (old != null && old != version && prefs.getString(ACTIVE, LEGACY_NAME) != damaged &&
+                    OfflineSet.complete(context, old)
+                ) {
                     edit.putString(PREVIOUS, prefs.getString(ACTIVE, LEGACY_NAME))
                         .putString(PREVIOUS_VERSION, old.toString())
                 }

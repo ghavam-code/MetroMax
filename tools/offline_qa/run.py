@@ -18,7 +18,17 @@ APP = "ir.metromax.offlineqa"
 CHUNK = 1024 * 1024
 
 
-def run(adb, serial, folder):
+def check_apk(apk, folder):
+    """Fail closed if Gradle compiled the regular public key into the isolated probe."""
+    from zipfile import ZipFile
+    key = (folder / "public.hex").read_bytes()
+    with ZipFile(apk) as archive:
+        dex = [archive.read(name) for name in archive.namelist() if name.endswith(".dex")]
+    if not any(key in entry for entry in dex) or any(android_key().encode() in entry for entry in dex):
+        raise ValueError("Unexpected verifier in probe")
+
+
+def run(adb, serial, folder, restart=False):
     if not re.fullmatch(r"emulator-\d+", serial):
         raise ValueError("Disposable emulator required")
 
@@ -27,13 +37,29 @@ def run(adb, serial, folder):
 
     if command("shell", "getprop", "ro.kernel.qemu").strip() != "1":
         raise RuntimeError("Not an emulator")
-    rows = verified_set(folder, android_key())
-    files = {name: data for _, name, data in rows}
-    index = json.loads((folder / "index.json").read_text())["network_rows_v1"]
-    _, dataset, version, digest, minimum = index["header"].split("|")
-    network = dict(dataset=dataset, version=int(version), min_app_version=int(minimum),
-                   checksum_sha256=digest, signature=index["signature"],
-                   data=(folder / "network_rows_v1.gz").read_bytes().hex())
+    paired = (folder / "public.hex").is_file()
+    key = (folder / "public.hex").read_text(encoding="ascii").strip() if paired else android_key()
+
+    def load(folder):
+        rows = verified_set(folder, key)
+        files = {name: data for _, name, data in rows}
+        index = json.loads((folder / "index.json").read_text())["network_rows_v1"]
+        _, dataset, version, digest, minimum = index["header"].split("|")
+        network = dict(dataset=dataset, version=int(version), min_app_version=int(minimum),
+                       checksum_sha256=digest, signature=index["signature"],
+                       data=(folder / "network_rows_v1.gz").read_bytes().hex())
+        return files, network
+
+    files, network = load(folder / "1001" if paired else folder)
+
+    if restart and (not paired or not command("emu", "avd", "name").startswith("MetroMax_OfflineQA_")):
+        raise ValueError("Reboot requires the dedicated disposable MetroMax_OfflineQA_ AVD and paired fixtures")
+    if restart:
+        # The disposable AVD can re-enable cellular connectivity across reboot even without a phone service.
+        command("shell", "cmd", "connectivity", "airplane-mode", "enable")
+        command("shell", "svc", "wifi", "disable")
+    interrupt = threading.Event()
+    interrupted = threading.Event()
 
     class Fixture(socketserver.StreamRequestHandler):
         def handle(self):
@@ -43,6 +69,11 @@ def run(adb, serial, folder):
             if name == "network":
                 answer = network
             else:
+                if interrupt.is_set() and offset > 0:
+                    interrupt.clear()
+                    interrupted.set()
+                    command("shell", "am", "force-stop", APP)
+                    return
                 blob = files[name]
                 if not 0 <= offset < len(blob) or offset % CHUNK:
                     return
@@ -51,6 +82,7 @@ def run(adb, serial, folder):
             self.wfile.write(struct.pack(">I", len(payload)) + payload)
 
     def exercise(phase):
+        command("shell", "am", "force-stop", APP)
         result = command("shell", "am", "instrument", "-w", "-e", "phase", phase,
                          APP + "/ir.metromax.online.OfflineProbe")
         if "probe=PASS-" + phase not in result:
@@ -63,11 +95,66 @@ def run(adb, serial, folder):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             exercise("first")
+            if paired:
+                command("reverse", "--remove", route)
+                if restart:
+                    import time
+                    boot = command("shell", "cat", "/proc/sys/kernel/random/boot_id")
+                    command("reboot")
+                    time.sleep(6)
+                    command("wait-for-device")
+                    for _ in range(90):
+                        if command("shell", "getprop", "sys.boot_completed").strip() == "1":
+                            break
+                        time.sleep(3)
+                    else:
+                        raise TimeoutError("Emulator boot")
+                    if boot == command("shell", "cat", "/proc/sys/kernel/random/boot_id"):
+                        raise RuntimeError("Reboot not verified")
+                    if "Active default network: none" not in command("shell", "dumpsys", "connectivity"):
+                        raise RuntimeError("Test requires an offline emulator")
+                    print("verified offline reboot", flush=True)
+                exercise("coldA")
+                command("reverse", route, route)
+                files, network = load(folder / "1002")
+                if restart:
+                    interrupt.set()
+                    try:
+                        exercise("update")
+                    except (RuntimeError, subprocess.CalledProcessError):
+                        if not interrupted.is_set():
+                            raise
+                    else:
+                        raise RuntimeError("Expected process interruption")
+                    command("reverse", "--remove", route)
+                    exercise("coldA")
+                    command("reverse", route, route)
+                exercise("update")
+                command("reverse", "--remove", route)
+                exercise("coldB")
+                if restart:
+                    exercise("lostKey")
+                    exercise("broken")
+                    return
+                command("reverse", route, route)
+                files, network = load(folder / "1001")
+                exercise("downgrade")
+                exercise("schema")
+                exercise("rollback")
+                files, network = load(folder / "1002")
+                exercise("update")
         finally:
             server.shutdown()
-            command("reverse", "--remove", route)
-    command("shell", "am", "force-stop", APP)
-    exercise("cold")
+            if route in command("reverse", "--list"):
+                command("reverse", "--remove", route)
+    if paired:
+        exercise("coldB")
+        exercise("damage")
+        exercise("rollback")
+        exercise("truncate")
+        exercise("broken")
+    else:
+        exercise("cold")
 
 
 if __name__ == "__main__":
@@ -75,5 +162,6 @@ if __name__ == "__main__":
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--serial", required=True)
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--restart", action="store_true", help="Reboot dedicated disposable AVD and kill partial B")
     args = parser.parse_args()
-    run(args.adb, args.serial, args.folder)
+    run(args.adb, args.serial, args.folder, args.restart)

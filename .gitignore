@@ -99,3 +99,12 @@ work/brt-offline-performance-final/*
 !work/brt-offline-performance-final/BOTTLENECKS.md
 !work/brt-offline-performance-final/BATTERY.md
 !work/brt-offline-performance-final/RESUME.md
+!work/memory-offline-final-qa/
+work/memory-offline-final-qa/*
+!work/memory-offline-final-qa/REPORT.md
+!work/memory-offline-final-qa/MEMORY.md
+!work/memory-offline-final-qa/PERFORMANCE.md
+!work/memory-offline-final-qa/OFFLINE_SECURITY.md
+!work/memory-offline-final-qa/DEPLOYMENT.md
+!work/memory-offline-final-qa/BRT-Platform-Review.xlsx
+!work/memory-offline-final-qa/RESUME.md
