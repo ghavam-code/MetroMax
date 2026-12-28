@@ -52,6 +52,7 @@ python tools/ride_check.py --file "D:\Recording\ride.json" --session 0 --origin 
 | install_android.py | ساخت و نصب نسخه‌ها، فقط ساخت با --build-only |
 | sign_android.ps1 | امضای انتشار با اطلاعات محلی مالک |
 | adb_ui.py | تعامل با رابط گوشی از طریق ADB |
+| unlock_phone.py | باز کردن قفل الگوی گوشی مالک برای آزمون دستگاه؛ الگو فقط در فایل محلی نادیده‌گرفته‌شده است |
 | perf_phone.py | اندازه‌گیری پردازنده و فریم روی گوشی |
 | register_passenger.py | ثبت مسافر توسط مالک در محیط خصوصی |
 | db_quota.py | گزارش خواندنی حجم پایگاه آنلاین |
