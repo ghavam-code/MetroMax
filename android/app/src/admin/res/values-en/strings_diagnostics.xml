@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_diagnostics">Resource diagnostics</string>
+    <string name="diag_explain">This page only shows counters the app already keeps. It does not start location, radio scans or a new service.</string>
+    <string name="diag_current">Current ride or run</string>
+    <string name="diag_last">Last ride</string>
+    <string name="diag_refresh">Refresh report</string>
+    <string name="diag_share">Share report</string>
+    <string name="diag_version">Version %1$s (%2$s)</string>
+    <string name="diag_gps_requested">GPS requested: %1$s</string>
+    <string name="diag_gps_hardware">GPS listener registered (hardware state unknown): %1$s</string>
+    <string name="diag_gps_reasons">Request reason: %1$s</string>
+    <string name="diag_gps_clients">Clients: %1$s</string>
+    <string name="diag_gps_on_ms">GPS request duration: %1$s ms</string>
+    <string name="diag_gps_starts">Starts %1$s, stops %2$s</string>
+    <string name="diag_gps_fixes">Fixes received: %1$s</string>
+    <string name="diag_gps_gap">Gap between fixes: %1$s ms</string>
+    <string name="diag_fix_age">Last fix age %1$s ms, accuracy %2$s m</string>
+    <string name="diag_cells">Cell scans %1$s, mean gap %2$s ms</string>
+    <string name="diag_cell_slots">Scans per SIM: %1$s</string>
+    <string name="diag_trip">Trip %1$s, manual recording %2$s, automatic log %3$s</string>
+    <string name="diag_vehicle">Vehicle %1$s, underground hold %2$s</string>
+    <string name="diag_service">Service duration: %1$s ms</string>
+    <string name="diag_wake">Wake lock %1$s, duration %2$s ms</string>
+    <string name="diag_report_ms">Report duration: %1$s ms</string>
+    <string name="diag_enable">Enable diagnostics</string>
+    <string name="diag_disable">Disable diagnostics</string>
+</resources>

@@ -12,6 +12,8 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import ir.metromax.BuildConfig
+import ir.metromax.diagnostics.ResourceDiagnostics
 import ir.metromax.model.GpsFix
 
 /**
@@ -25,7 +27,7 @@ class GpsTracker(private val context: Context) {
     private var thread: HandlerThread? = null
     /** Each lifecycle owns a distinct request, even when two screens use the same feature. */
     class Client
-    private val clients = mutableSetOf<Client>()
+    private val clients = mutableMapOf<Client, String>()
     @Volatile
     var latest: GpsFix? = null
         private set
@@ -38,6 +40,7 @@ class GpsTracker(private val context: Context) {
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             latest = location.toFix()
+            if (BuildConfig.ADMIN_EDITION) ResourceDiagnostics.onFix(latest)
         }
 
         @Deprecated("Deprecated in Android")
@@ -48,13 +51,14 @@ class GpsTracker(private val context: Context) {
 
     /** Turns the receiver on or off; does nothing without the location permission. */
     fun setWanted(wanted: Boolean) {
-        setWanted(CLIENT_LEGACY, wanted)
+        setWanted(CLIENT_LEGACY, wanted, why = "legacy")
     }
 
     /** One process-wide receiver: the last client that still needs a fix keeps it on. */
     @Synchronized
-    fun setWanted(client: Client, wanted: Boolean) {
-        if (wanted) clients.add(client) else clients.remove(client)
+    fun setWanted(client: Client, wanted: Boolean, why: String = "app") {
+        if (wanted) clients[client] = why else clients.remove(client)
+        if (BuildConfig.ADMIN_EDITION) ResourceDiagnostics.onClients(clients.values.toList(), isOn)
         if (clients.isEmpty()) stop() else start()
     }
 
@@ -78,6 +82,7 @@ class GpsTracker(private val context: Context) {
                 t.looper
             )
             isOn = true
+            if (BuildConfig.ADMIN_EDITION) ResourceDiagnostics.onReceiver(true, clients.values.toList())
             // A restarted receiver may take long for its first fix: start from the last one it had (callers check its age).
             if (latest == null) manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                 ?.let { latest = it.toFix() }
@@ -90,6 +95,7 @@ class GpsTracker(private val context: Context) {
         if (!isOn) return
         manager?.removeUpdates(listener)
         isOn = false
+        if (BuildConfig.ADMIN_EDITION) ResourceDiagnostics.onReceiver(false, clients.values.toList())
     }
 
     fun release() {
@@ -99,6 +105,7 @@ class GpsTracker(private val context: Context) {
     @Synchronized
     fun release(client: Client) {
         clients.remove(client)
+        if (BuildConfig.ADMIN_EDITION) ResourceDiagnostics.onClients(clients.values.toList(), isOn)
         if (clients.isNotEmpty()) return
         stop()
         thread?.quitSafely()

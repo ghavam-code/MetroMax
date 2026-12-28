@@ -68,7 +68,7 @@ internal class AutomaticTripSearch(
                         reference.value?.city == ref.city && Permissions.isLocationEnabled(app) &&
                         !Permissions.isAirplaneMode(app)
                     ) {
-                        receiver.setWanted(gpsClient, true)
+                        receiver.setWanted(gpsClient, true, why = "search")
                         val now = System.currentTimeMillis()
                         val fixes = listOfNotNull(receiver.latest, tracking.value.gps) +
                                 withContext(Dispatchers.IO) { receiver.lastKnownOrigins() }
@@ -140,7 +140,7 @@ internal class AutomaticTripSearch(
                 }
                 _routeSearchExpired.value = resolved == null
             } finally {
-                receiver.setWanted(gpsClient, false)
+                receiver.setWanted(gpsClient, false, why = "search")
                 _routeSearchStarted.value = null
                 if (!launched && !hadTracking && trip.value == null) stopTracking()
             }

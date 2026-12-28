@@ -1,12 +1,35 @@
 import java.time.LocalDate
 import java.time.ZoneId
 
+buildscript {
+    if (providers.gradleProperty("metroFirebase").orNull == "enabled") {
+        repositories {
+            google()
+            mavenCentral()
+            maven("https://maven.aliyun.com/repository/google")
+        }
+        dependencies {
+            classpath("com.google.gms:google-services:4.4.4")
+            classpath("com.google.firebase:firebase-crashlytics-gradle:3.0.8")
+        }
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+}
+
+// Keep the default offline build independent of Firebase configuration and SDKs.
+val monitoring = providers.gradleProperty("metroFirebase").orElse("off").get()
+require(monitoring in setOf("off", "check", "enabled"))
+if (monitoring == "enabled") {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+    tasks.matching { it.name.startsWith("uploadCrashlytics") }.configureEach { enabled = false }
 }
 
 val expiresOn = "2027-03-04"
@@ -20,6 +43,9 @@ val releaseSigner = providers.gradleProperty("metromaxReleaseSignerSha256")
 val productionSupabaseHost = "dhdfumrmiymbyfdnlois.supabase.co"
 android {
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    val monitorSource = if (monitoring == "off") "noFirebase" else "firebase"
+    sourceSets.getByName("main").java.srcDir("src/$monitorSource/java")
+    if (monitoring != "off") sourceSets.getByName("main").res.srcDir("src/firebase/res")
     namespace = "ir.metromax"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
@@ -33,8 +59,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 164
-        versionName = "1.1.160"
+        versionCode = 165
+        versionName = "1.1.161"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -191,6 +217,11 @@ room {
 }
 
 dependencies {
+    if (monitoring != "off") {
+        implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+        implementation("com.google.firebase:firebase-crashlytics")
+        implementation("com.google.firebase:firebase-perf")
+    }
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

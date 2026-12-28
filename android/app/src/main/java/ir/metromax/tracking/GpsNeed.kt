@@ -3,6 +3,7 @@ package ir.metromax.tracking
 /**
  * Whether the satellite receiver should run after a scan. Underground metro holds the receiver off
  * so a silent tunnel does not start the BRT look-around or keep a leftover road watch alive.
+ * [surveyOn] is only the owner's manual recording; an automatic admin ride log is not a survey.
  */
 internal object GpsNeed {
     fun receiverOn(

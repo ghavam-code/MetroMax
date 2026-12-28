@@ -3,6 +3,7 @@ package ir.metromax.admin
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.EditLocationAlt
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.metromax.R
@@ -10,6 +11,7 @@ import ir.metromax.ui.MenuGroup
 import ir.metromax.ui.Section
 import ir.metromax.ui.SectionKeys
 import ir.metromax.ui.admin.AdminScreen
+import ir.metromax.ui.diagnostics.DiagnosticsScreen
 import ir.metromax.ui.online.OnlineDataScreen
 import ir.metromax.ui.survey.SurveyScreen
 
@@ -35,5 +37,11 @@ fun createAdminFeatures(): AdminFeatures = object : AdminFeatures {
             Icons.Default.Storage,
             MenuGroup.APP
         ) { OnlineDataScreen(viewModel()) },
+        Section(
+            "diagnostics",
+            R.string.tab_diagnostics,
+            Icons.Default.Speed,
+            MenuGroup.APP
+        ) { DiagnosticsScreen(viewModel()) },
     )
 }

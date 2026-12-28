@@ -33,13 +33,13 @@ internal fun rememberPhoneFix(
     val fix by produceState<GpsFix?>(null, enabled, tracker, lifecycle, maxAgeMs) {
         val gpsClient = GpsTracker.Client()
         if (!enabled) {
-            tracker.setWanted(gpsClient, false); value = null; return@produceState
+            tracker.setWanted(gpsClient, false, why = "map"); value = null; return@produceState
         }
         try {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 try {
                     while (true) {
-                        tracker.setWanted(gpsClient, true)
+                        tracker.setWanted(gpsClient, true, why = "map")
                         // The same fix object means nothing changed: no recomposition. A fix grown too old (no new
                         // ones: indoors, location switched off) turns to null, so the dot goes instead of staying.
                         value =
@@ -47,11 +47,11 @@ internal fun rememberPhoneFix(
                         delay(periodMs)
                     }
                 } finally {
-                    tracker.setWanted(gpsClient, false)
+                    tracker.setWanted(gpsClient, false, why = "map")
                 }
             }
         } finally {
-            tracker.setWanted(gpsClient, false)
+            tracker.setWanted(gpsClient, false, why = "map")
         }
     }
     return fix

@@ -54,7 +54,8 @@ python tools/ride_check.py --file "D:\Recording\ride.json" --session 0 --origin 
 | adb_ui.py | تعامل با رابط گوشی از طریق ADB |
 | unlock_phone.py | باز کردن قفل الگوی گوشی مالک برای آزمون دستگاه؛ الگو فقط در فایل محلی نادیده‌گرفته‌شده است |
 | perf_phone.py | اندازه‌گیری پردازنده و فریم روی گوشی |
-| battery_phone.py | نمونهٔ مصرف منابع روی یک دستگاه نام‌برده؛ اگر USB وصل باشد درصد باتری را معتبر نمی‌داند |
+| battery_phone.py | نمونهٔ مصرف منابع روی یک دستگاه نام‌برده؛ اگر USB وصل باشد درصد باتری را معتبر نمی‌داند. `--gps-totals` جمع تاریخی درخواست GPS را بدون تغییر تنظیم گوشی می‌نویسد |
+
 | register_passenger.py | ثبت مسافر توسط مالک در محیط خصوصی |
 | db_quota.py | گزارش خواندنی حجم پایگاه آنلاین |
 | db_doc_data.py | متن توضیح جدول‌ها و ستون‌ها |
@@ -158,7 +159,19 @@ for a short filtered atrace summary. Scheduler wakeups are not device wakeups or
 ## حافظه، بازبینی سکو و نسل‌های امضاشده
 - روی گوشی تست Honor با رابط فارسی ۷۲۰ پیکسلی، نقشهٔ زندهٔ Debug مسافر و بدون سفر از `python tools/perf_phone.py --serial SERIAL --scenario memory --cycles 30` استفاده کنید. در طول آزمون از گوشی استفاده نکنید. خروجی هر چرخه یک خط JSON است. در صورت توقف، صفحه و فرایند را پیش از ادامه بررسی کنید. برای مقایسهٔ CPU از اجرای مستقل `--profile --pan --seconds 15 --runs 3` با وضعیت ART یکسان استفاده کنید.
 - `python tools/art_summary.py PRIVATE.trace` برای فایل ART v3 غیرجریانی با ساعت dual و نمونه‌برداری am profile start --sampling 5000 است. خروجی شامل زمان تقریبی نخ اصلی به میکروثانیه است. فقط روی دستگاه مجاز و فرایند آزمایشی کار کنید. فایل خام خارج Git بماند.
+- برای جمع تاریخی درخواست GPS بدون تغییر تنظیم گوشی: `python tools/battery_phone.py --serial SERIAL --scenario gps --gps-totals`. نمونهٔ یک وضعیت با `--scenario NAME --seconds 60` و برای مدیریت `--admin`. درصد باتری وقتی USB وصل است معتبر نیست.
 - `python tools/alarm_phone.py --serial SERIAL` فقط روی Honor مجاز، با صفحهٔ خاموش، بدون سفر، با APK تست مسافر و بدون ویبرهٔ دیگر اجرا شود. پس از مشاهدهٔ ویبرهٔ اولیه، ۵، ۱۵ و ۳۰ ثانیه پس از زمان مورد انتظار توقف کنترلر، وضعیت سیستم خوانده می‌شود.
 - `python tools/brt_platform_review.py work/memory-offline-final-qa/BRT-Platform-Review.xlsx` با openpyxl و ورودی فقط‌خواندنی Android اجرا می‌شود. برای حفظ تصمیم مالک حتماً نام تازه بدهید. فاصله مستقیم است.
 - برای آزمایش دو نسل، ابتدا `python tools/offline_qa/generations.py work/astra-completion-qa/packages work/memory-offline-final-qa/sets` را با مسیر خروجی جدید اجرا کنید. کلید خصوصی موقت تنها در حافظه است. سپس در Windows با JDK 17 از `powershell -File tools/offline_qa/build.ps1 -Generations work/memory-offline-final-qa/sets` استفاده کنید. ماژول تست در work شامل junction به منابع اصلی است. این مسیرها را بازگشتی پاک نکنید. APK آزمایشی را طبق راهنمای بالا فقط روی AVD تازه، ایزوله و بدون شبکه نصب کنید. `python tools/offline_qa/run.py --serial emulator-5592 work/memory-offline-final-qa/sets` به عمد هر دو پایگاه خصوصی آزمایش را خراب می‌کند. روی AVD دارای اطلاعات قبلی اجرا نشود. گزینهٔ `--restart` را در یک اجرای مستقل فقط روی AVD یک‌بارمصرف با پیشوند MetroMax_OfflineQA_ به کار ببرید. پس از راه‌اندازی دوباره، وقفهٔ فرایند و حذف کلید آزمایشی مختص بستهٔ offlineqa را می‌آزماید.
 - `python tools/publish/offline_deploy.py PACKAGES` فقط اعتبارسنجی محلی می‌کند. گزینهٔ `--local --bin work/astra-completion-qa/pgsql/bin` با pgserver و psycopg و cryptography و ابزار کامل PostgreSQL دارای pgcrypto و uuid-ossp، آرشیو، بازیابی، نصب و بازگردانی را در PostgreSQL موقت می‌آزماید. `--verify-archive ARCHIVE` فقط برای آرشیو مورد اعتماد catalog_archive است. جزئیات استقرار و مجوزها در work/memory-offline-final-qa/DEPLOYMENT.md هستند.
+
+### ارتقای آزمایشی نشست و بازپخش سرویس
+فقط شبیه‌ساز یک‌بارمصرف API 36 با نام MetroAudit161B و بدون حساب واقعی. پیش از نصب، حالت پرواز را فعال و Wi-Fi و دیتای شبیه‌ساز را خاموش کنید. نبود شبکهٔ پیش‌فرض را با dumpsys connectivity تأیید کنید. هیچ‌گاه این محیط را آنلاین نکنید. هر دو Debug آرشیوی 164 را نصب کنید. از android با Gradle کارهای assembleUserDebug، assembleAdminDebug، assembleUserDebugAndroidTest و assembleAdminDebugAndroidTest را اجرا کنید. سپس از ریشه:
+
+    python tools/upgrade_replay.py --serial emulator-5586 seed
+    python tools/upgrade_replay.py --serial emulator-5586 upgrade
+    python tools/upgrade_replay.py --serial emulator-5586 verify
+    python tools/upgrade_replay.py --serial emulator-5586 replay
+    python tools/upgrade_replay.py --serial emulator-5586 service --edition admin
+
+برای بوت سرد، هر دو بسته را در همان شبیه‌ساز متوقف کنید، شبیه‌ساز را بدون Snapshot و با همان دیسک باز کنید و پس از تأیید قطع شبکه verify را تکرار کنید. seed نشست مصنوعی محلی می‌سازد. upgrade با install -r ساخت 165 را نصب می‌کند. replay مالکیت گیرنده و شمارنده‌ها را می‌آزماید. service سرویس واقعی مدیریت را بدون برنامهٔ سفر اجرا می‌کند. این دو مرحله مجوزهای آزمایش را فقط در شبیه‌ساز تغییر می‌دهند. این ابزار ورود آنلاین یا سفر میدانی را تأیید نمی‌کند.

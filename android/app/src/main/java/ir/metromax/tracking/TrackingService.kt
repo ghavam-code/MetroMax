@@ -199,7 +199,11 @@ class TrackingService : LifecycleService(), RideHost {
         }
     }
 
+    /** A queued restart belongs to a newer start ID and must survive the preceding stop. */
+    private var latestStartId = 0
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        latestStartId = startId
         super.onStartCommand(intent, flags, startId)
         if (dependencies.baseSettings.settings.value.requiresUpdate()) {
             shutdown()
@@ -325,7 +329,8 @@ class TrackingService : LifecycleService(), RideHost {
             TrackingMode.TRIP -> tripOn = true
             TrackingMode.SURVEY -> surveyOn = true
         }
-        if (surveyOn) gps.request()
+        if (BuildConfig.ADMIN_EDITION) ir.metromax.diagnostics.ResourceDiagnostics.beginRide(tripOn, surveyOn)
+        if (surveyOn) gps.survey(true)
         if (loopJob?.isActive == true) {
             lifecycleScope.launch { applyFeatures() }
             return
@@ -355,7 +360,6 @@ class TrackingService : LifecycleService(), RideHost {
             pressure.start()
             wakeLock.acquire()
             safely("open session") { rideLog.openIfNeeded() }
-            if (rideLog.sessionId != null) gps.request()
             logStart(ref.dataVersion, ref.knowledge.servingCellCount)
             controller.publish {
                 TrackingState(
@@ -624,8 +628,7 @@ class TrackingService : LifecycleService(), RideHost {
             update.estimate,
             now,
             tripOn,
-            surveyOn || rideLog.sessionId != null,
-            surveyOnBrtLine,
+            surveyOn,
             brtRide = ride != null,
             callFallback = callFallbackOn(ride)
         )?.takeUnless { preAlarmFor(update.events, it) }?.let { id ->
@@ -702,12 +705,22 @@ class TrackingService : LifecycleService(), RideHost {
             ).copy(detection = decision)
         }
         refreshNotification()
+        if (BuildConfig.ADMIN_EDITION) {
+            ir.metromax.diagnostics.ResourceDiagnostics.onTracking(
+                trip = tripOn,
+                survey = surveyOn,
+                logging = rideLog.sessionId != null,
+                rideVehicle = if (brtRide != null) "brt" else "metro",
+                underground = gps.undergroundHeld,
+                wake = wakeLock.held,
+            )
+        }
     }
 
     /** The wait between two scans: the user's interval, longer while the metro is silent (see [ScanPacer]). */
     private fun nextIntervalMs(): Long =
         // A BRT trip is followed at the full pace: out of the metro's reach is where it lives.
-        if (brtRide != null || rideLog.sessionId != null) settings.scanIntervalSeconds * 1000L else scanInterval.next(
+        if (brtRide != null || surveyOn) settings.scanIntervalSeconds * 1000L else scanInterval.next(
             settings.scanIntervalSeconds * 1000L,
             leftMetro.silentMs(SystemClock.elapsedRealtime())
         ) { seconds ->
@@ -751,7 +764,7 @@ class TrackingService : LifecycleService(), RideHost {
             if (loopJob?.isActive != true) return
             rideLog.mode = sessionMode()
             rideLog.openIfNeeded()
-            if (rideLog.sessionId != null) gps.request()
+            if (surveyOn) gps.survey(true)
             if (loopJob?.isActive != true) {
                 rideLog.closeForModeSwitch()
                 return
@@ -785,11 +798,12 @@ class TrackingService : LifecycleService(), RideHost {
                 controller.clearTrip()
                 brtRide = null
                 events.reset(); leftMetro.reset(); checks.reset(); recorder.end()
-                if (!surveyOn) gps.stop()
+                gps.stop()
             }
 
             TrackingMode.SURVEY -> {
                 surveyOn = false; surveyOnBrtLine = false
+                gps.survey(false)
             }
         }
         if (!tripOn && !surveyOn) {
@@ -842,7 +856,9 @@ class TrackingService : LifecycleService(), RideHost {
         brtRide = null
         calls.reset()
         callGps = null
+        gps.survey(false)
         gps.stop()
+        if (BuildConfig.ADMIN_EDITION) ir.metromax.diagnostics.ResourceDiagnostics.endRide()
         rerouting.reset()
         brt.reset()
         tripOn = false; surveyOn = false; surveyOnBrtLine = false
@@ -859,14 +875,15 @@ class TrackingService : LifecycleService(), RideHost {
         notificationGate.reset()
         // A trip ends with the tracking; otherwise its alarm would ring again on a later ride.
         controller.clearTrip()
+        // Finish the old foreground request before observers can react to the stopped state.
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf(latestStartId)
         controller.publish {
             it.copy(running = false, sessionId = null, alarmRinging = false, overshoot = emptyList(), missed = null, estimate = Estimate.Empty, snapshot = null,
                 pendingFeedback = null, schedule = null, passedStationIds = emptyList(), notes = 0,
                 mixedRoute = null, transit = TransitMode.METRO, gpsOn = false, gps = null, trackingOn = false, surveyOn = false,
                 brtStopId = null, brtStopDistanceM = null)
         }
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     override fun onDestroy() {

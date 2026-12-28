@@ -20,6 +20,17 @@ sealed interface ServerResult<out T> {
  * checked on the server; this only carries the calls and reads the answers.
  */
 object ServerApi {
+    /** Only the explicit RPC exception can retire a session. Gateway prose and retryable errors cannot. */
+    internal fun isSessionRejection(status: Int, body: String): Boolean {
+        if (status !in 400..499) return false
+        val error = try {
+            Json.parse(body) as? JsonObject ?: return false
+        } catch (_: IllegalArgumentException) {
+            return false
+        }
+        return error["code"] == JsonPrimitive("P0001") && error["message"] == JsonPrimitive("session_ended")
+    }
+
     suspend fun call(function: String, args: JsonObject): ServerResult<JsonElement> {
         if (!OnlineDatabase.configured && function !in OnlineDatabase.accountFunctions) return ServerResult.Offline
         val response = runCatching {
@@ -36,7 +47,7 @@ object ServerApi {
             }
         if (response.code in 200..299) return runCatching { ServerResult.Ok(Json.parse(response.body)) }
             .getOrElse { ServerResult.Failed(response.code, "unreadable answer") }
-        if ("session_ended" in response.body) return ServerResult.SessionEnded
+        if (isSessionRejection(response.code, response.body)) return ServerResult.SessionEnded
         return ServerResult.Failed(response.code, response.body.take(MAX_ERROR))
     }
 

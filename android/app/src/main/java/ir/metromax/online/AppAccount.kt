@@ -40,11 +40,20 @@ class AppAccount(context: Context, private val reset: suspend () -> Unit = {}, p
     suspend fun token(): String? = (tokenResult() as? ServerResult.Ok)?.value
 
     /** First launch and background sync share one registration and the same sealed token. */
-    suspend fun tokenResult(): ServerResult<String> = lock.withLock {
-        prefs.getString(KEY_TOKEN, null)?.let { sealed ->
-            val saved = SecretBox.open(sealed)
-            if (saved != null) return@withLock ServerResult.Ok(saved)
-            sessionEnded()
+    suspend fun tokenResult(recover: Boolean = false): ServerResult<String> = lock.withLock {
+        val sealed = prefs.getString(KEY_TOKEN, null)
+        val opened = sealed?.let(SecretBox::openStatus)
+        val read = when (opened?.status) {
+            null -> TokenRetain.Read.ABSENT
+            SecretBox.Status.READY -> TokenRetain.Read.READY
+            SecretBox.Status.TEMPORARY -> TokenRetain.Read.TEMPORARY
+            SecretBox.Status.LOST -> TokenRetain.Read.LOST
+        }
+        when (TokenRetain.next(read, recover)) {
+            TokenRetain.Next.USE -> return@withLock ServerResult.Ok(opened!!.plain!!)
+            TokenRetain.Next.WAIT, TokenRetain.Next.HOLD ->
+                return@withLock ServerResult.Failed(0, if (read == TokenRetain.Read.TEMPORARY) "keystore" else "token_unreadable")
+            TokenRetain.Next.REGISTER -> Unit
         }
         when (val result = ServerApi.register(deviceId(), BuildConfig.VERSION_CODE, BuildConfig.APPLICATION_ID.removeSuffix(".debug"))) {
             is ServerResult.Ok -> {
@@ -63,7 +72,8 @@ class AppAccount(context: Context, private val reset: suspend () -> Unit = {}, p
 
     /** A late rejection must not clear a newer registration obtained by a concurrent sync. */
     suspend fun forgetRejected(token: String) = lock.withLock {
-        if (prefs.getString(KEY_TOKEN, null)?.let(SecretBox::open) == token) sessionEnded()
+        val opened = prefs.getString(KEY_TOKEN, null)?.let(SecretBox::openStatus) ?: return@withLock
+        if (opened.status == SecretBox.Status.READY && opened.plain == token) sessionEnded()
     }
 
     /** The server no longer knows this token: forget it (the outbox keeps what was not sent). */
@@ -78,7 +88,8 @@ class AppAccount(context: Context, private val reset: suspend () -> Unit = {}, p
 
     /** Apply responses only to the token which requested them, including delayed sync replies. */
     suspend fun current(token: String, action: suspend () -> Unit): Boolean = lock.withLock {
-        if (prefs.getString(KEY_TOKEN, null)?.let(SecretBox::open) != token) return@withLock false
+        val opened = prefs.getString(KEY_TOKEN, null)?.let(SecretBox::openStatus)
+        if (opened?.status != SecretBox.Status.READY || opened.plain != token) return@withLock false
         action()
         true
     }

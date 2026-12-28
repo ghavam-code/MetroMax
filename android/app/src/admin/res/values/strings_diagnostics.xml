@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_diagnostics">عیب‌یابی مصرف منابع</string>
+    <string name="diag_explain">این صفحه فقط شمارنده‌های موجود را نشان می‌دهد و موقعیت، آنتن یا سرویس تازه‌ای روشن نمی‌کند.</string>
+    <string name="diag_current">سفر یا اجرای جاری</string>
+    <string name="diag_last">آخرین سفر</string>
+    <string name="diag_refresh">تازه‌سازی گزارش</string>
+    <string name="diag_share">اشتراک گزارش</string>
+    <string name="diag_version">نسخه %1$s (%2$s)</string>
+    <string name="diag_gps_requested">درخواست GPS: %1$s</string>
+    <string name="diag_gps_hardware">درخواست GPS ثبت شده است (وضعیت سخت‌افزار نامشخص): %1$s</string>
+    <string name="diag_gps_reasons">دلیل درخواست: %1$s</string>
+    <string name="diag_gps_clients">مصرف‌کنندگان: %1$s</string>
+    <string name="diag_gps_on_ms">مدت تجمعی درخواست GPS: %1$s میلی‌ثانیه</string>
+    <string name="diag_gps_starts">روشن شدن %1$s، خاموش شدن %2$s</string>
+    <string name="diag_gps_fixes">موقعیت دریافت‌شده: %1$s</string>
+    <string name="diag_gps_gap">فاصلهٔ موقعیت‌ها: %1$s میلی‌ثانیه</string>
+    <string name="diag_fix_age">عمر آخرین موقعیت %1$s میلی‌ثانیه، دقت %2$s متر</string>
+    <string name="diag_cells">اسکن آنتن %1$s، میانگین فاصله %2$s میلی‌ثانیه</string>
+    <string name="diag_cell_slots">اسکن هر سیم: %1$s</string>
+    <string name="diag_trip">سفر %1$s، ثبت دستی %2$s، ثبت خودکار %3$s</string>
+    <string name="diag_vehicle">وسیله %1$s، نگه‌داشت زیرزمین %2$s</string>
+    <string name="diag_service">مدت سرویس: %1$s میلی‌ثانیه</string>
+    <string name="diag_wake">قفل بیداری %1$s، مدت %2$s میلی‌ثانیه</string>
+    <string name="diag_report_ms">مدت گزارش: %1$s میلی‌ثانیه</string>
+    <string name="diag_enable">فعال‌سازی عیب‌یابی</string>
+    <string name="diag_disable">توقف عیب‌یابی</string>
+</resources>

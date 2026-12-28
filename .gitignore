@@ -108,3 +108,11 @@ work/memory-offline-final-qa/*
 !work/memory-offline-final-qa/DEPLOYMENT.md
 !work/memory-offline-final-qa/BRT-Platform-Review.xlsx
 !work/memory-offline-final-qa/RESUME.md
+!work/battery-login-161-qa/
+work/battery-login-161-qa/*
+!work/battery-login-161-qa/REPORT.md
+!work/battery-login-161-qa/GPS_ANALYSIS.md
+!work/battery-login-161-qa/BATTERY.md
+!work/battery-login-161-qa/LOGIN_UPGRADE.md
+!work/battery-login-161-qa/DIAGNOSTICS.md
+!work/battery-login-161-qa/RESUME.md

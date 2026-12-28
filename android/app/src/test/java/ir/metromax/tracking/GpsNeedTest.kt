@@ -25,6 +25,12 @@ class GpsNeedTest {
     }
 
     @Test
+    fun ordinaryTripDoesNotKeepGpsJustBecauseARideIsLogged() {
+        assertFalse(need(surveyOn = false, undergroundHold = true))
+        assertTrue(need(surveyOn = true, undergroundHold = true))
+    }
+
+    @Test
     fun holdStartsWhenUndergroundCellsAreHeardAndEndsAtTheSurface() {
         assertTrue(GpsNeed.holdUnderground(false, tripOn = true, brtRide = false, surfaceWanted = false, undergroundHeard = true))
         assertTrue(GpsNeed.holdUnderground(true, tripOn = true, brtRide = false, surfaceWanted = false, undergroundHeard = false))

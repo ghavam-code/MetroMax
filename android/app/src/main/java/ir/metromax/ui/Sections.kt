@@ -151,6 +151,7 @@ internal val Section.feature: ir.metromax.profile.Feature
         "chat" -> ir.metromax.profile.Feature.CHAT_VIEW
         "travel" -> ir.metromax.profile.Feature.TRAVEL_ANALYSIS
         "watch_guide" -> ir.metromax.profile.Feature.SETTINGS
+        "diagnostics" -> ir.metromax.profile.Feature.SETTINGS
         else -> ir.metromax.profile.Feature.valueOf(key.uppercase(java.util.Locale.ROOT))
     }
 

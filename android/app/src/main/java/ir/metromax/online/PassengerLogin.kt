@@ -15,6 +15,10 @@ import kotlinx.serialization.json.*
 private const val HTTP_TOO_MANY = 429
 
 internal enum class LoginAction { SEND, VERIFY, PASSWORD, CHANGE, SET, LOGOUT, CHECK }
+/** Only starting authentication can request replacement of an unreadable credential. */
+internal fun LoginRequest.canRecoverToken(): Boolean =
+    action == LoginAction.PASSWORD || (action == LoginAction.SEND && purpose != "change")
+
 internal enum class LoginReply { MONTH, UNKNOWN, WAIT, DAILY, SESSION, MATCH, DIFFERENT, MISSING, OK, OFFLINE, UNAVAILABLE, INVALID, WRONG, EXPIRED, CONFLICT, LIMIT, REAUTH, WEAK, ENDED }
 
 /** What the server still says about one saved operation. Reading it never sends a message. */
@@ -86,7 +90,7 @@ internal class PassengerLogin(private val app: Context, private val container: A
 
     private suspend fun exchange(input: LoginRequest): LoginReply {
         val action = input.action
-        val token = when (val registration = account.tokenResult()) {
+        val token = when (val registration = account.tokenResult(recover = input.canRecoverToken())) {
             is ServerResult.Ok -> registration.value
             is ServerResult.Failed -> return LoginReply.UNAVAILABLE
             ServerResult.SessionEnded -> return LoginReply.ENDED

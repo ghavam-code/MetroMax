@@ -98,7 +98,7 @@ internal class TripCityPlanning(
             while (trip.value == active && reference.value === ref && session.tripCityDecision.value == null) {
                 val probing =
                     !verifiedHere && SystemClock.elapsedRealtime() - started < CITY_PROBE_MS
-                receiver.setWanted(gpsClient, probing)
+                receiver.setWanted(gpsClient, probing, why = "city")
                 val cached = if (probing) withContext(Dispatchers.IO) {
                     receiver.lastKnownOrigins()
                 } else emptyList()
@@ -123,7 +123,7 @@ internal class TripCityPlanning(
                 delay(CITY_CHECK_INTERVAL_MS)
             }
         } finally {
-            receiver.setWanted(gpsClient, false)
+            receiver.setWanted(gpsClient, false, why = "city")
         }
     }
 

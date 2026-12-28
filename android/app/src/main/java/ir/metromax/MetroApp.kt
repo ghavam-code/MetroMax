@@ -29,6 +29,7 @@ class MetroApp : Application() {
         AppTargets.service = TrackingService::class.java
         BuildExpiry.now(this)   // loads the latest time ever seen
         container = AppContainer(this)
+        ir.metromax.diagnostics.ResourceDiagnostics.attach(this, container.appScope)
         container.recentCrashes.install()
         // Rides recorded before the history existed are taken over before any upload can delete them.
         container.appScope.launch { container.history.ready() }

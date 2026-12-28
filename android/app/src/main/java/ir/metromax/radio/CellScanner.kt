@@ -11,10 +11,14 @@ import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import ir.metromax.BuildConfig
+import ir.metromax.diagnostics.ResourceDiagnostics
 import ir.metromax.model.CellObservation
 import ir.metromax.model.RadioSnapshot
 import ir.metromax.model.SimInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -35,6 +39,7 @@ class CellScanner(private val context: Context) {
     private val subscriptions =
         ContextCompat.getSystemService(context, SubscriptionManager::class.java)
     private val executor = Executors.newSingleThreadExecutor()
+    private val scanLock = Mutex()
 
     fun hasLocationPermission(): Boolean = granted(Manifest.permission.ACCESS_FINE_LOCATION)
 
@@ -62,6 +67,7 @@ class CellScanner(private val context: Context) {
 
     /** One scan of all SIMs; the binder calls run off the main thread. */
     suspend fun scan(now: Long = System.currentTimeMillis()): RadioSnapshot =
+        scanLock.withLock {
         withContext(Dispatchers.IO) {
             if (!hasLocationPermission()) return@withContext RadioSnapshot(
                 now,
@@ -90,7 +96,11 @@ class CellScanner(private val context: Context) {
                     }
                 }.awaitAll().flatten()
             }
+            if (BuildConfig.ADMIN_EDITION) {
+                ResourceDiagnostics.onCellScan(targets.mapNotNull { it.first?.slot })
+            }
             RadioSnapshot(now, sims, dedupe(cells))
+        }
         }
 
     @SuppressLint("MissingPermission")

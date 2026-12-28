@@ -10,17 +10,24 @@ import androidx.core.content.ContextCompat
  */
 class TrackingWakeLock(private val context: Context) {
     private var lock: PowerManager.WakeLock? = null
+    private var acquiredAt = 0L
+
+    val held: Boolean get() = lock?.isHeld == true
+    val heldMs: Long
+        get() = if (held && acquiredAt > 0L) android.os.SystemClock.elapsedRealtime() - acquiredAt else 0L
 
     fun acquire() {
         if (lock?.isHeld == true) return
         lock = ContextCompat.getSystemService(context, PowerManager::class.java)
             ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG)
             ?.apply { acquire(MAX_HOLD_MS) }
+        acquiredAt = android.os.SystemClock.elapsedRealtime()
     }
 
     fun release() {
         lock?.takeIf { it.isHeld }?.release()
         lock = null
+        acquiredAt = 0L
     }
 
     private companion object {

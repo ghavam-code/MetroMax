@@ -148,6 +148,9 @@ class AppContainer(context: Context) {
         rideClosed = { val owner = serverAccount.captureOwner(); { id -> rideClosed(id, owner) } }, checkRank = { checkRank() },
     )
 
+    // Chat starts collecting during construction and may read this delegate immediately.
+    val baseSettings by lazy { BaseSettingsStore(app) }
+
     private fun chatOnline(): Boolean = baseSettings.settings.value.let {
         it.chatEnabled && it.int(
             BaseSettings.CHAT_ONLINE,
@@ -206,7 +209,6 @@ class AppContainer(context: Context) {
     }
     internal val login by lazy { ir.metromax.online.PassengerLogin(app, this) }
     val recentCrashes by lazy { ir.metromax.online.RecentCrashes(app) }
-    val baseSettings by lazy { BaseSettingsStore(app) }
 
     /** The server's own count of points and medals (the phone's is a preview). */
     val serverStanding by lazy { ServerStanding(app) }
