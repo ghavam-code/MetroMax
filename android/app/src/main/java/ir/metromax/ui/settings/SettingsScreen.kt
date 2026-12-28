@@ -121,7 +121,6 @@ fun SettingsScreen(vm: MainViewModel, onCityChanged: () -> Unit = {}) {
             }
         }
 
-        ir.metromax.monitoring.Monitor.Preferences()
         VersionCard(vm.appVersion)
     }
 }

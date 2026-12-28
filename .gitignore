@@ -121,3 +121,4 @@ work/battery-login-161-qa/*
 **/google-services.json
 **/*firebase-adminsdk*.json
 **/service-account*.json
+tools/firebase/credentials.json

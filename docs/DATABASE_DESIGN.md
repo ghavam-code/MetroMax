@@ -146,7 +146,7 @@ Not on the phone: wallet, transactions, documents, full mobile/national code, se
 
 Done: server v2 applied and self-checked (`apply_schema_v2.py --check`, 55 checks); access model of §4
 (`profile/AccessPolicy.kt`); wallet top-up merged; `base_setting` client (min version, maintenance,
-`chat_online`/`shops_online`) and section switches from the snapshot's `sections`; outbox with rides sent to `submit_rides` (each ride on its own: a bad one is
+`chat_online`/`shops_online`/`firebase_reports`) and section switches from the snapshot's `sections`; outbox with rides sent to `submit_rides` (each ride on its own: a bad one is
 refused alone, an item failing 10 times is parked); app lock (reuses rememberDeviceAuth).
 - **Server:** one guest per phone and edition (§3), idle guests removed nightly (pg_cron `remove-idle-guests`), odd rides
   kept with their doubt (§9), points exchanged on the server (`points_to_pro`). The first design's 20 functions and

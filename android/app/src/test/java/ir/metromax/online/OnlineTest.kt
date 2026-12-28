@@ -30,6 +30,14 @@ class OnlineTest {
         assertTrue(s.maintenance)
         assertEquals("تعمیرات", s.maintenanceText)
         assertEquals(5, s.int("something_new", 0))
+        assertTrue(s.firebaseReports)
+    }
+
+    @Test
+    fun firebaseReportsFollowTheServerSwitchAndDefaultToOn() {
+        assertTrue(BaseSettings.parse("[]").firebaseReports)
+        assertTrue(BaseSettings.parse("""[{"name":"firebase_reports","int_value":1}]""").firebaseReports)
+        assertFalse(BaseSettings.parse("""[{"name":"firebase_reports","int_value":0}]""").firebaseReports)
     }
 
     @Test

@@ -361,6 +361,9 @@ create table if not exists public.base_setting (
     int_value bigint, text_value text, updated_at timestamptz not null default now()
 );
 comment on table public.base_setting is 'تنظیمات سراسری؛ هر ردیف یک تنظیم (اپ نام ناشناخته را نادیده می‌گیرد)';
+insert into public.base_setting(setting_id, name, description, int_value, text_value)
+select 24, 'firebase_reports', 'ارسال گزارش خرابی و عملکرد به Firebase (۰ یا ۱)', 1, null
+where not exists (select 1 from public.base_setting where name = 'firebase_reports' or setting_id = 24);
 -- Preserve row identities across upgrades and leave future operator values alone on a rerun.
 update public.base_setting set name='min_version_Mandatory',text_value='001001109',int_value=null,updated_at=now()
 where name='min_version';

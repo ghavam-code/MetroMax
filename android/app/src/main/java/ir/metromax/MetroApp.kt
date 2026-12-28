@@ -31,7 +31,7 @@ class MetroApp : Application() {
         container = AppContainer(this)
         ir.metromax.diagnostics.ResourceDiagnostics.attach(this, container.appScope)
         container.recentCrashes.install()
-        ir.metromax.monitoring.Monitor.attach(this, container.appScope)
+        ir.metromax.monitoring.Monitor.attach(this, container.appScope, container.baseSettings.settings)
         // Rides recorded before the history existed are taken over before any upload can delete them.
         container.appScope.launch { container.history.ready() }
         // A run that died while the alarm stream was at full leaves the phone's own level to be put back.

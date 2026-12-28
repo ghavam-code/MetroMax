@@ -77,6 +77,8 @@ data class BaseSettings(
         VersionReminder.below(version, texts["min_version_Mandatory"])
 
     val sendRecentBugs: Boolean get() = int("Send_100_Recently_BugApp_to_Server", 0) == 1L
+    /** Owner switch for Crashlytics and Performance. Missing row means send, as agreed Dec 2026. */
+    val firebaseReports: Boolean get() = int(FIREBASE_REPORTS, 1) == 1L
     val chatEnabled: Boolean
         get() = sections["ChatGame"]?.active
             ?: if (sections.isEmpty()) int(CHAT_ENABLED, 1) == 1L else false
@@ -104,6 +106,7 @@ data class BaseSettings(
 
         /** 1: chat goes through the server (0: kept on the phone). */
         const val CHAT_ONLINE = "chat_online"
+        const val FIREBASE_REPORTS = "firebase_reports"
 
         private val json = Json { ignoreUnknownKeys = true }
 

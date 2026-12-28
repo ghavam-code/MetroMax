@@ -47,6 +47,7 @@ SETTINGS = [
     (22, "min_version_Optional", "کف نسخه برای یادآوری روزانه", None, "001001109"),
     (23, "Send_100_Recently_BugApp_to_Server", "ارسال صد خطای اخیر برنامه", 1, None),
     (25, "local_companions_count", "تعداد همراه‌های محلی", 2, None),
+    (24, "firebase_reports", "ارسال گزارش خرابی و عملکرد به Firebase (۰ یا ۱)", 1, None),
 ]
 TOMAN = 10   # rials
 LIMITS = [  # (user type, operation, daily max in rials; None = no limit)
@@ -75,6 +76,10 @@ def seed(cur) -> None:
     for row in SETTINGS:
         cur.execute("""insert into public.base_setting(setting_id, name, description, int_value, text_value) values (%s, %s, %s, %s, %s)
                        on conflict (setting_id) do nothing""", row)
+    cur.execute("""insert into public.base_setting(setting_id, name, description, int_value, text_value)
+                   select coalesce((select max(setting_id) from public.base_setting), 0) + 1,
+                          'firebase_reports', 'ارسال گزارش خرابی و عملکرد به Firebase (۰ یا ۱)', 1, null
+                   where not exists (select 1 from public.base_setting where name = 'firebase_reports')""")
     for user_type, op, limit in LIMITS:
         cur.execute("""insert into public.limit_rule(user_type, operation, daily_max_rial)
                        select %s, %s, %s where not exists (select 1 from public.limit_rule where user_type = %s and operation = %s and user_id is null)""",
