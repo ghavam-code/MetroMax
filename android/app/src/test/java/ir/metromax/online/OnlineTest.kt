@@ -30,12 +30,17 @@ class OnlineTest {
         assertTrue(s.maintenance)
         assertEquals("تعمیرات", s.maintenanceText)
         assertEquals(5, s.int("something_new", 0))
-        assertTrue(s.firebaseReports)
+        assertFalse(s.firebaseReports)
     }
 
     @Test
-    fun firebaseReportsFollowTheServerSwitchAndDefaultToOn() {
-        assertTrue(BaseSettings.parse("[]").firebaseReports)
+    fun firebaseReportsFollowTheServerSwitchAndDefaultToOff() {
+        assertFalse(BaseSettings.parse("[]").firebaseReports)
+        for (value in listOf("null", "true", "2", "-1", "1.0", "\"1\"")) {
+            assertFalse(BaseSettings.parse("""[{"name":"firebase_reports","int_value":$value}]""").firebaseReports)
+        }
+        val row = """{"name":"firebase_reports","int_value":1}"""
+        assertFalse(BaseSettings.parse("[$row,$row]").firebaseReports)
         assertTrue(BaseSettings.parse("""[{"name":"firebase_reports","int_value":1}]""").firebaseReports)
         assertFalse(BaseSettings.parse("""[{"name":"firebase_reports","int_value":0}]""").firebaseReports)
     }

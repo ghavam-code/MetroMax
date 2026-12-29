@@ -10,6 +10,7 @@ APK = ROOT / "android/app/build/outputs/apk"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default="adb")
+    parser.add_argument("--from-code", type=int, choices=(164, 165), default=164)
     parser.add_argument("--serial", required=True)
     parser.add_argument("stage", choices=("seed", "upgrade", "verify", "replay", "service"))
     parser.add_argument("--edition", choices=("user", "admin", "both"), default="both")
@@ -35,13 +36,13 @@ def main():
         target = APK / edition / "debug" / f"app-{edition}-debug.apk"
         runner = APK / "androidTest" / edition / "debug" / f"app-{edition}-debug-androidTest.apk"
         if args.stage in ("seed", "upgrade"):
-            if "versionCode=164 " not in adb("shell", "dumpsys", "package", pkg):
-                raise RuntimeError("Start with archived Debug 164")
+            if f"versionCode={args.from_code} " not in adb("shell", "dumpsys", "package", pkg):
+                raise RuntimeError(f"Expected archived Debug {args.from_code}")
             apk = runner if args.stage == "seed" else target
             if "Success" not in adb("install", "-r", str(apk)):
                 raise RuntimeError("Installation failed")
-        if args.stage != "seed" and "versionCode=165 " not in adb("shell", "dumpsys", "package", pkg):
-            raise RuntimeError("Expected build 165")
+        if args.stage != "seed" and f"versionCode={args.from_code + 1} " not in adb("shell", "dumpsys", "package", pkg):
+            raise RuntimeError(f"Expected build {args.from_code + 1}")
         if args.stage == "service" and edition != "admin":
             parser.error("Use --edition admin for service replay")
         if args.stage in ("replay", "service"):

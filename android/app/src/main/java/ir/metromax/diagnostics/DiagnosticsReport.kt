@@ -35,6 +35,9 @@ internal object DiagnosticsReport {
         appendLine("last_fix_accuracy_m: ${s.lastFixAccuracyM ?: "-"}")
         appendLine("mean_cell_gap_ms: ${s.meanCellGapMs ?: "-"}")
         appendLine("cell_scans: ${s.cellScans}")
+        s.modem.forEach { (slot, m) ->
+            appendLine("modem: $slot,${m.requests},${m.replies},${m.timeouts},${m.errors}")
+        }
         appendLine("cell_scan_gap_ms: ${s.cellScanGapMs ?: "-"}")
         appendLine("cell_by_slot: ${s.cellBySlot.entries.joinToString { "${it.key}=${it.value}" }}")
         appendLine("trip_on: ${s.tripOn}")
@@ -73,6 +76,11 @@ internal object DiagnosticsReport {
                 val slot = item.trim().substringBefore("=").toIntOrNull() ?: return@mapNotNull null
                 val count = item.substringAfter("=", "").toIntOrNull() ?: return@mapNotNull null
                 slot to count
+            }.toMap(),
+            modem = text.lineSequence().takeWhile { !it.startsWith("## last") }.filter { it.startsWith("modem: ") }.mapNotNull { line ->
+                val parts = line.removePrefix("modem: ").split(",").map { it.toIntOrNull() ?: return@mapNotNull null }
+                if (parts.size != 5) return@mapNotNull null
+                parts[0] to ModemCounts(parts[1], parts[2], parts[3], parts[4])
             }.toMap(),
             tripOn = value("trip_on") == "true",
             surveyOn = value("survey_on") == "true",

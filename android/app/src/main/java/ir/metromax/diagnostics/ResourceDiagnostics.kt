@@ -32,6 +32,21 @@ object ResourceDiagnostics {
     private var lastFixAccuracy: Float? = null
     private var lastFixAgeBase = 0L
     private var cellScans = 0
+    private val modem = mutableMapOf<Int, ModemCounts>()
+
+    /** Null slot denotes the default manager with no identifiable SIM slot. */
+    @Synchronized
+    fun onModem(slot: Int?, submitted: Boolean, success: Boolean, timeout: Boolean) {
+        if (!BuildConfig.ADMIN_EDITION || !enabled.value) return
+        val key = slot ?: -1
+        val old = modem[key] ?: ModemCounts(0, 0, 0, 0)
+        modem[key] = ModemCounts(
+            old.requests + if (submitted) 1 else 0,
+            old.replies + if (success) 1 else 0,
+            old.timeouts + if (timeout) 1 else 0,
+            old.errors + if (!success && !timeout) 1 else 0
+        )
+    }
     private var firstCellAt = 0L
     private var lastCellAt = 0L
     private var lastCellGap = 0L
@@ -232,6 +247,7 @@ object ResourceDiagnostics {
             cellScans = cellScans,
             cellScanGapMs = lastCellGap.takeIf { it > 0L },
             cellBySlot = cellBySlot.toMap(),
+            modem = modem.toMap(),
             tripOn = tripOn,
             surveyOn = surveyOn,
             autoLog = autoLog,
@@ -265,6 +281,7 @@ object ResourceDiagnostics {
         cellScans = 0
         lastCellGap = 0L
         cellBySlot.clear()
+        modem.clear()
         serviceAt = 0L
     }
 

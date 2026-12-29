@@ -25,4 +25,5 @@
     <string name="diag_report_ms">مدت گزارش: %1$s میلی‌ثانیه</string>
     <string name="diag_enable">فعال‌سازی عیب‌یابی</string>
     <string name="diag_disable">توقف عیب‌یابی</string>
+    <string name="diag_modem">سیم‌کارت %1$s، درخواست %2$d، پاسخ %3$d، اتمام مهلت %4$d، خطا %5$d</string>
 </resources>

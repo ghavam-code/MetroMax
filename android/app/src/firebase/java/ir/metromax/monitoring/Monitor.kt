@@ -15,6 +15,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /** Follows the server switch firebase_reports. A telemetry failure must not break travel or account calls. */
@@ -37,7 +39,7 @@ internal object Monitor {
         if (watching) return
         watching = true
         scope.launch(worker) {
-            settings.collect { configure(it.firebaseReports) }
+            settings.map { it.firebaseReports }.distinctUntilChanged().collect { configure(it) }
         }
     }
 
@@ -48,22 +50,31 @@ internal object Monitor {
             if (!installed) {
                 if (!enable) return
                 val previous = checkNotNull(Thread.getDefaultUncaughtExceptionHandler())
-                checkNotNull(FirebaseApp.initializeApp(application))
-                FirebaseCrashlytics.getInstance()
-                val handler = checkNotNull(Thread.getDefaultUncaughtExceptionHandler())
-                check(handler !== previous)
+                val relay = CrashRelay(previous)
+                Thread.setDefaultUncaughtExceptionHandler(relay)
+                val handler = try {
+                    checkNotNull(FirebaseApp.initializeApp(application))
+                    FirebaseCrashlytics.getInstance()
+                    checkNotNull(Thread.getDefaultUncaughtExceptionHandler()).also {
+                        check(it !== relay && it !== previous)
+                    }
+                } catch (failure: Throwable) {
+                    Thread.setDefaultUncaughtExceptionHandler(previous)
+                    throw failure
+                }
                 // Never pass a request body, exception message, causes or suppressed errors to the SDK.
                 Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-                    if (active.value) handler.uncaughtException(thread, ReportPrivacy.redact(error))
+                    if (active.value) relay.report(thread, error, handler)
                     else previous.uncaughtException(thread, error)
                 }
                 installed = true
             }
             val crashes = FirebaseCrashlytics.getInstance()
             val performance = FirebasePerformance.getInstance()
-            crashes.setCrashlyticsCollectionEnabled(enable)
+            // Automatic permission persists across processes. Authorize only the current pending batch.
+            crashes.setCrashlyticsCollectionEnabled(false)
             performance.isPerformanceCollectionEnabled = enable
-            if (!enable) crashes.deleteUnsentReports()
+            if (enable) crashes.sendUnsentReports() else crashes.deleteUnsentReports()
             active.value = enable
         } catch (e: RuntimeException) {
             Log.w(TAG, "Monitoring configuration failed: ${e.javaClass.simpleName}")

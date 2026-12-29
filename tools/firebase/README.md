@@ -49,14 +49,14 @@ Analytics، ورود با گوگل، Firestore و دیتابیس جدا اضاف
 
 مقدار فعلی توافق‌شده `1` است تا از همین اول گزارش برود.
 
-اگر ردیف هنوز روی سرور نباشد، برنامه همان `1` را فرض می‌کند.
+پیش‌فرض محلی صفر است. فقط عدد صحیح ۱ در یک ردیف معتبر اجازهٔ گزارش می‌دهد. در حالت آفلاین آخرین تصویر ذخیره‌شده خوانده می‌شود.
 
 دو لایه جدا هست:
 
-1. **ساخت برنامه.** ساخت معمولی الان Firebase ندارد (`metroFirebase=off`). در این حالت عوض کردن `firebase_reports` اثری ندارد، چون خود ابزار داخل APK نیست.
+1. **ساخت برنامه.** ساخت معمولی Firebase دارد. برای حذف SDK از `-PmetroFirebase=off` استفاده کنید. در این حالت عوض کردن `firebase_reports` اثری ندارد، چون خود ابزار داخل APK نیست.
 2. **اگر ساخت با Firebase روشن شود** (`-PmetroFirebase=enabled`). برنامه مقدار `firebase_reports` را از سرور می‌خواند و ارسال را روشن یا خاموش می‌کند.
 
-اعمال این ردیف روی دیتابیس زنده هنوز انجام نشده است.
+ردیف شمارهٔ ۲۴ با مقدار ۱ در دیتابیس زنده و خروجی تابع تنظیمات تأیید شد.
 
 ## گزارش‌ها کجا ذخیره می‌شوند؟
 
@@ -68,15 +68,26 @@ Analytics، ورود با گوگل، Firestore و دیتابیس جدا اضاف
 
 ## چطور به گزارش‌ها دسترسی دارید؟
 
-با همان حساب گوگل وارد شوید:
+صفحهٔ کنسول Firebase روی این شبکه قابل اعتماد نیست. توضیح دقیق و اسکریپت اتصال در `tools/firebase/CONNECT.md` است.
+
+از ریشهٔ مخزن، بدون کروم:
+
+```powershell
+$env:PYTHONIOENCODING='utf-8'
+python tools/firebase/connect.py probe
+python tools/firebase/connect.py status
+python tools/firebase/connect.py crashes
+```
+
+`probe` ورود نمی‌خواهد. `status` و `crashes` توکن کوتاه‌عمر گوگل می‌خواهند. حساب سرویس نسازید.
+
+اگر کنسول وب لازم شد و باز شد:
 
 1. صفحهٔ گزارش خرابی: [Crashlytics](https://console.firebase.google.com/project/metromax-monitor/crashlytics)
 2. صفحهٔ عملکرد: [Performance](https://console.firebase.google.com/project/metromax-monitor/performance)
 3. خود پروژه در Google Cloud: [داشبورد MetroMax](https://console.cloud.google.com/home/dashboard?project=metromax-monitor)
 
-اگر صفحهٔ اصلی Firebase را باز کردید و فهرست `0 of 0` دیدید، پروژه گم نشده است. کنسول Firebase در این شبکه فهرست را خالی نشان می‌دهد یا خطای پذیرش شرایط می‌دهد. لینک مستقیم بالا یا داشبورد Google Cloud را باز کنید.
-
-پروژهٔ جدید از دکمهٔ «Create a new Firebase project» نسازید؛ پروژهٔ تکراری ساخته می‌شود.
+اگر صفحهٔ اصلی Firebase را باز کردید و فهرست `0 of 0` دیدید، پروژه گم نشده است. پروژهٔ جدید نسازید.
 
 ## آیا حجم می‌گیرند؟
 
@@ -109,9 +120,13 @@ Analytics، ورود با گوگل، Firestore و دیتابیس جدا اضاف
 | همین فایل در Git | نمی‌رود |
 | کلید روشن و خاموش | جدول `base_setting`، ردیف `firebase_reports`؛ مقدار توافق‌شده `1` |
 | توضیح همین پوشه | `tools/firebase/README.md` |
+| راهنمای اتصال بدون کنسول | `tools/firebase/CONNECT.md` |
+| اسکریپت اتصال محلی | `tools/firebase/connect.py` |
+| اسکریپت بررسی داخل Cloud Shell | `tools/firebase/cloudshell_check.py` |
 | شناسه‌ها و اطلاعات ورود | `tools/firebase/credentials.json`؛ در Git نمی‌رود |
+| توکن موقت محلی | `tools/firebase/.access-token`؛ در Git نمی‌رود |
 | ساخت معمولی | Firebase خاموش است |
-| ساخت وصل‌شده | فقط با `-PmetroFirebase=enabled` |
+| ساخت وصل‌شده | پیش‌فرض `metroFirebase=enabled` |
 
 `google-services.json` رمز نیست، ولی شناسهٔ پروژه و کلید عمومی اندروید را دارد. برای همین در Git گذاشته نشد.
 
@@ -122,6 +137,6 @@ Analytics، ورود با گوگل، Firestore و دیتابیس جدا اضاف
 - ورود گوگل / Authentication
 - Firestore یا دیتابیس جدا
 - ارسال خودکار فایل mapping مربوط به Release
-- نصب روی گوشی
+- نصب Release روی گوشی
 
-ساخت معمولی را بدون گزینهٔ Firebase نگه دارید، مگر خودتان بخواهید نسخهٔ وصل‌شده ساخته یا نصب شود.
+در نسخهٔ ۱۶۶ هر دو Debug روی گوشی با حفظ داده نصب شدند. برای ساخت مستقل و بدون Firebase گزینهٔ off را صریحاً تعیین کنید.

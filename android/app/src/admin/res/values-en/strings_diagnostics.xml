@@ -25,4 +25,5 @@
     <string name="diag_report_ms">Report duration: %1$s ms</string>
     <string name="diag_enable">Enable diagnostics</string>
     <string name="diag_disable">Disable diagnostics</string>
+    <string name="diag_modem">SIM %1$s, submitted %2$d, replies %3$d, timeouts %4$d, errors %5$d</string>
 </resources>

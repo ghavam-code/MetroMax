@@ -8,6 +8,16 @@ import org.junit.Test
 class OpenAccessTest {
     private val now = 1_000_000L
 
+    @Test fun restoredIdentityRetainsServerVerificationWhileManualEditsInvalidateIt() {
+        val empty = Profile().withServerKyc(1)
+        val filled = empty.copy(mobile = "fixture", nationalId = "test")
+        assertTrue(filled.checkedIdentity(empty, 1).verified)
+        assertFalse(filled.checkedIdentity(empty, 0).verified)
+        assertFalse(filled.checkedIdentity(empty, null).verified)
+        assertFalse(filled.copy(nationalId = "changed").checkedIdentity(filled, null).verified)
+        assertFalse(filled.copy(mobile = "changed").checkedIdentity(filled, null).mobileVerified)
+    }
+
     @Test
     fun theFreePeriodOpensTheProFeatures() {
         val p = Profile(openAccess = true)

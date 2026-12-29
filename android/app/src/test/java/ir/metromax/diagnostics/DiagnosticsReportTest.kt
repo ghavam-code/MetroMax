@@ -17,6 +17,7 @@ class DiagnosticsReportTest {
             gpsRequested = true, gpsRegistered = true, gpsReasons = listOf("survey"),
             gpsClients = listOf("survey"), gpsOnMs = 1000, gpsStarts = 1, gpsStops = 0,
             gpsFixes = 3, gpsFixGapMs = 2000, lastFixAgeMs = 400, lastFixAccuracyM = 12f,
+            modem = mapOf(0 to ModemCounts(4, 2, 1, 1), 1 to ModemCounts(3, 3, 0, 0)),
             cellScans = 4, meanCellGapMs = 4000, cellScanGapMs = 3000, cellBySlot = mapOf(0 to 4, 1 to 4),
             tripOn = true, surveyOn = true, autoLog = false, vehicle = "metro",
             undergroundHold = false, serviceMs = 5000, wakeHeld = true, wakeMs = 5000,

@@ -65,3 +65,11 @@ data class Profile(
     val verified: Boolean
         get() = devAccess?.let { it.kyc >= 1 } ?: (mobileVerified && identityVerified)
 }
+
+/** Restoring verified fields is not a manual edit. A local change still invalidates its verification. */
+internal fun Profile.checkedIdentity(old: Profile, serverLevel: Int?): Profile = when {
+    serverLevel != null -> withServerKyc(serverLevel)
+    mobile != old.mobile -> copy(mobileVerified = false, identityVerified = false)
+    nationalId != old.nationalId -> copy(identityVerified = false)
+    else -> this
+}

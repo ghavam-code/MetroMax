@@ -28,7 +28,7 @@ def check_apk(apk, folder):
         raise ValueError("Unexpected verifier in probe")
 
 
-def run(adb, serial, folder, restart=False):
+def run(adb, serial, folder, restart=False, recover=False, edges=False):
     if not re.fullmatch(r"emulator-\d+", serial):
         raise ValueError("Disposable emulator required")
 
@@ -50,7 +50,12 @@ def run(adb, serial, folder, restart=False):
                        data=(folder / "network_rows_v1.gz").read_bytes().hex())
         return files, network
 
-    files, network = load(folder / "1001" if paired else folder)
+    if recover or edges:
+        if (recover and edges) or restart or not paired or not command("emu", "avd", "name").startswith("MetroMax_OfflineQA_"):
+            raise ValueError("Recovery requires previously tested disposable offline QA AVD")
+        if "Active default network: none" not in command("shell", "dumpsys", "connectivity"):
+            raise ValueError("Disconnect the test emulator before recovery")
+    files, network = load(folder / ("1002" if recover else "1001") if paired else folder)
 
     if restart and (not paired or not command("emu", "avd", "name").startswith("MetroMax_OfflineQA_")):
         raise ValueError("Reboot requires the dedicated disposable MetroMax_OfflineQA_ AVD and paired fixtures")
@@ -94,7 +99,32 @@ def run(adb, serial, folder, restart=False):
         command("reverse", route, route)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
+            if recover:
+                exercise("broken")
+                exercise("first")
+                command("reverse", "--remove", route)
+                exercise("coldB")
+                return
             exercise("first")
+            if edges:
+                files, network = load(folder / "1002")
+                result = command("shell", "am", "instrument", "-w", "-e", "phase", "precommit",
+                                 APP + "/ir.metromax.online.OfflineProbe")
+                if "Process crashed" not in result and "Process died" not in result:
+                    raise RuntimeError("Publication interruption not confirmed")
+                exercise("coldA")
+                exercise("resume")
+                exercise("coldB")
+                exercise("interior")
+                exercise("rollback")
+                exercise("resume")
+                exercise("coldB")
+                exercise("lostKey")
+                exercise("broken")
+                exercise("reinstall")
+                command("reverse", "--remove", route)
+                exercise("coldB")
+                return
             if paired:
                 command("reverse", "--remove", route)
                 if restart:
@@ -163,5 +193,7 @@ if __name__ == "__main__":
     parser.add_argument("--serial", required=True)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--restart", action="store_true", help="Reboot dedicated disposable AVD and kill partial B")
+    parser.add_argument("--recover", action="store_true", help="Redeliver signed B after lostKey and verify offline")
+    parser.add_argument("--edges", action="store_true", help="Fresh disposable probe only: interrupt commit and recover key loss")
     args = parser.parse_args()
-    run(args.adb, args.serial, args.folder, args.restart)
+    run(args.adb, args.serial, args.folder, args.restart, args.recover, args.edges)

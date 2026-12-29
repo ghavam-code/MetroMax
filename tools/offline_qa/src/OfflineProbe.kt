@@ -57,7 +57,7 @@ class OfflineProbe : Instrumentation() {
             check(!keys.containsAlias(alias))
             return
         }
-        if (phase in setOf("damage", "truncate", "schema")) {
+        if (phase in setOf("damage", "truncate", "schema", "interior")) {
             val prefs = app.getSharedPreferences("reference_db", 0)
             val name = checkNotNull(prefs.getString(if (phase == "truncate") "previous_filename" else "encrypted_filename", null))
             if (phase == "schema") {
@@ -69,9 +69,10 @@ class OfflineProbe : Instrumentation() {
                 java.io.RandomAccessFile(app.getDatabasePath(name), "rw").use { file ->
                     if (phase == "truncate") file.setLength(file.length() / 2)
                     else {
-                        file.seek(64)
+                        val offset = if (phase == "interior") file.length() / 2 else 64L
+                        file.seek(offset)
                         val byte = file.read()
-                        file.seek(64)
+                        file.seek(offset)
                         file.write(byte xor 1)
                     }
                 }
@@ -107,6 +108,15 @@ class OfflineProbe : Instrumentation() {
             calls++
             if (stop && calls == STOP_AT) ServerResult.Offline
             else ServerResult.Ok(request(name, offset))
+        }
+        if (phase in setOf("precommit", "resume", "reinstall")) {
+            check(version == B)
+            if (phase == "reinstall") check(!ReferenceDatabase.available(app)) else verifyReader(A)
+            check(deliver(false) == null)
+            if (phase == "precommit") check(File(app.filesDir, "qa-interrupt").createNewFile())
+            ReferenceImport.install(app, B, data)
+            check(phase != "precommit")
+            return
         }
         if (phase == "update") {
             check(version == B)

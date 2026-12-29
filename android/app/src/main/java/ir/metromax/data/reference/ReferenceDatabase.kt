@@ -1,6 +1,7 @@
 package ir.metromax.data.reference
 
 import android.content.Context
+import ir.metromax.data.crypto.EncryptedDatabases
 import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import androidx.room.Dao
@@ -58,6 +59,8 @@ abstract class ReferenceDatabase : RoomDatabase() {
         private const val PREFS = "reference_db"
         private const val INSTALLED = "installed_data_version"
         private const val ACTIVE = "encrypted_filename"
+        private const val ACTIVE_TIME = "active_modified"
+        private const val PREVIOUS_TIME = "previous_modified"
         private const val PREVIOUS = "previous_filename"
         private const val PREVIOUS_VERSION = "previous_version"
         @Volatile private var reader: String? = null
@@ -123,6 +126,15 @@ abstract class ReferenceDatabase : RoomDatabase() {
                         check(cursor.moveToFirst())
                         cursor.getLong(0)
                     }
+                    // Reference files are immutable after activation. Read all pages only on a changed timestamp.
+                    val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    val stamp = if (prefs.getString(ACTIVE, null) == name) ACTIVE_TIME else PREVIOUS_TIME
+                    val expected = prefs.getLong(stamp, 0)
+                    if (expected > 0 && file.lastModified() != expected) {
+                        db.query("PRAGMA quick_check").use { cursor ->
+                            check(cursor.moveToFirst() && cursor.getString(0) == "ok" && !cursor.moveToNext())
+                        }
+                    }
                     scalar("SELECT value FROM meta WHERE key='data_version'") == version &&
                         scalar("PRAGMA page_count") * scalar("PRAGMA page_size") == file.length() &&
                         scalar("SELECT EXISTS(SELECT 1 FROM station)") == 1L
@@ -175,7 +187,7 @@ abstract class ReferenceDatabase : RoomDatabase() {
             val keep = setOfNotNull(active, reader, prefs.getString(PREVIOUS, null))
             context.databaseList()
                 .filter { it.startsWith("reference-") && it.endsWith(".db") && it !in keep }
-                .forEach { context.deleteDatabase(it) }
+                .forEach { EncryptedDatabases.discardReference(context, it) }
             installedVersion(context)?.let { OfflineSet.retain(context, it) }
         }
 
@@ -213,8 +225,10 @@ abstract class ReferenceDatabase : RoomDatabase() {
                 ) {
                     edit.putString(PREVIOUS, prefs.getString(ACTIVE, LEGACY_NAME))
                         .putString(PREVIOUS_VERSION, old.toString())
+                        .putLong(PREVIOUS_TIME, prefs.getLong(ACTIVE_TIME, 0))
                 }
             }
+            edit.putLong(ACTIVE_TIME, context.getDatabasePath(name).lastModified())
             check(edit.putString(ACTIVE, name).putString(INSTALLED, version.toString()).commit())
         }
     }

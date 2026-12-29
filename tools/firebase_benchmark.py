@@ -55,10 +55,22 @@ def main():
             if not perf.top_is_app():
                 raise RuntimeError("Unexpected foreground")
             sample = perf.sample(8)
-            rows[label].append([elapsed, sample["pss_kb"], sample["cpu_pct"]])
+            adb("shell", "input", "keyevent", "HOME")
+            time.sleep(2)
+            background = perf.sample(5)
+            warm = adb("shell", "am", "start", "-W", "-n", perf.PKG + "/ir.metromax.ui.MainActivity")
+            timing = re.search(r"TotalTime: (\d+)", warm)
+            rows[label].append([elapsed, sample["pss_kb"], sample["cpu_pct"], sample["java_kb"],
+                                sample["native_kb"], sample["jank_pct"], background["cpu_pct"],
+                                int(timing[1]) if timing else None])
             adb("shell", "am", "force-stop", perf.PKG)
-    print(json.dumps({"columns": ["cold_ms", "pss_kb", "cpu_pct"], "runs": rows,
-                      "medians": {k: list(map(statistics.median, zip(*v))) for k, v in rows.items()}}))
+    def median(values):
+        present = [v for v in values if v is not None]
+        return statistics.median(present) if len(present) == args.runs else None
+
+    print(json.dumps({"columns": ["cold_ms", "pss_kb", "cpu_pct", "java_kb", "native_kb", "jank_pct",
+                                  "background_cpu_pct", "resume_ms"], "runs": rows,
+                      "medians": {k: list(map(median, zip(*v))) for k, v in rows.items()}}))
 
 
 if __name__ == "__main__":

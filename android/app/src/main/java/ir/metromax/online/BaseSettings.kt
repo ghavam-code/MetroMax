@@ -77,8 +77,8 @@ data class BaseSettings(
         VersionReminder.below(version, texts["min_version_Mandatory"])
 
     val sendRecentBugs: Boolean get() = int("Send_100_Recently_BugApp_to_Server", 0) == 1L
-    /** Owner switch for Crashlytics and Performance. Missing row means send, as agreed Dec 2026. */
-    val firebaseReports: Boolean get() = int(FIREBASE_REPORTS, 1) == 1L
+    /** Owner switch for Crashlytics and Performance. Missing or malformed settings cannot authorize telemetry. */
+    val firebaseReports: Boolean get() = int(FIREBASE_REPORTS, 0) == 1L
     val chatEnabled: Boolean
         get() = sections["ChatGame"]?.active
             ?: if (sections.isEmpty()) int(CHAT_ENABLED, 1) == 1L else false
@@ -120,9 +120,16 @@ data class BaseSettings(
                 if (snapshot == null) payload as JsonArray else snapshot.getValue("settings") as JsonArray
             val ints = HashMap<String, Long>()
             val texts = HashMap<String, String>()
+            var reportsSeen = false
             for (row in rows) {
                 val o = row.jsonObject
                 val name = o["name"]?.jsonPrimitive?.contentOrNull ?: continue
+                if (name == FIREBASE_REPORTS) {
+                    // Only one unquoted JSON integer can authorize reporting.
+                    ints[name] = if (!reportsSeen && o["int_value"]?.toString() == "1") 1L else 0L
+                    reportsSeen = true
+                    continue
+                }
                 o["int_value"]?.jsonPrimitive?.longOrNull?.let { ints[name] = it }
                 o["text_value"]?.jsonPrimitive?.contentOrNull?.let { texts[name] = it }
             }

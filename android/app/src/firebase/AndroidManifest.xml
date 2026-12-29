@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <application>
-        <!-- The application initializes Firebase only after a local opt-in. -->
+        <!-- The application initializes Firebase only when the settings snapshot permits reporting. -->
         <provider android:name="com.google.firebase.provider.FirebaseInitProvider"
             android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />
         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />

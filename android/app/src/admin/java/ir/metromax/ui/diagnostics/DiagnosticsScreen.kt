@@ -90,6 +90,10 @@ private fun RideCard(title: String, snap: DiagnosticsSnapshot) {
         Line(stringResource(R.string.diag_gps_gap, snap.gpsFixGapMs?.toString() ?: "-"))
         Line(stringResource(R.string.diag_fix_age, snap.lastFixAgeMs?.toString() ?: "-", snap.lastFixAccuracyM?.toInt()?.toString() ?: "-"))
         Line(stringResource(R.string.diag_cells, snap.cellScans.toString(), snap.meanCellGapMs?.toString() ?: "-"))
+        snap.modem.forEach { (slot, m) ->
+            Line(stringResource(R.string.diag_modem, if (slot < 0) "-" else (slot + 1).toString(),
+                m.requests, m.replies, m.timeouts, m.errors))
+        }
         Line(stringResource(R.string.diag_cell_slots, snap.cellBySlot.entries.joinToString { "${it.key}:${it.value}" }.ifEmpty { "-" }))
         Line(stringResource(R.string.diag_trip, yesNo(snap.tripOn), yesNo(snap.surveyOn), yesNo(snap.autoLog)))
         Line(stringResource(R.string.diag_vehicle, snap.vehicle, yesNo(snap.undergroundHold)))

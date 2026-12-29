@@ -28,8 +28,12 @@ data class DiagnosticsSnapshot(
     val wakeHeld: Boolean,
     val wakeMs: Long,
     val meanCellGapMs: Long? = null,
+    val modem: Map<Int, ModemCounts> = emptyMap(),
 )
 
 /** N scans span N-1 intervals, including irregular pauses between callbacks. */
 internal fun meanScanGap(first: Long, last: Long, count: Int): Long? =
     if (count > 1 && last >= first) (last - first) / (count - 1) else null
+
+/** Counts framework calls and callbacks, never subscription IDs or radio hardware events. */
+data class ModemCounts(val requests: Int, val replies: Int, val timeouts: Int, val errors: Int)

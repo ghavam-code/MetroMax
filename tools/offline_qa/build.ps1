@@ -15,7 +15,7 @@ if ($Generations) {
     foreach ($rel in 'build.gradle.kts','proguard-rules.pro','src/main/AndroidManifest.xml','src/main/baseline-prof.txt') {
         Copy-Item -LiteralPath "$app/$rel" -Destination "$stage/$rel"
     }
-    foreach ($rel in 'src/main/res','src/main/assets','src/user','src/release') {
+    foreach ($rel in 'src/main/res','src/main/assets','src/user','src/release','src/noFirebase') {
         New-Item -ItemType Junction -Path "$stage/$rel" -Target "$app/$rel" | Out-Null
     }
     Copy-Item -Recurse -LiteralPath "$app/schemas" -Destination "$stage/schemas"
@@ -36,6 +36,13 @@ if ($Generations) {
     $named = 'private suspend fun productionChunk(args: JsonObject): ServerResult<JsonElement> = ServerApi.call("verified_offline_chunk", args)'
     $body = $body.Replace($lambda, '::productionChunk').Replace($anchor, "$anchor`n    $named")
     [IO.File]::WriteAllText($transport, $body, [Text.UTF8Encoding]::new($false))
+    # Inject a kill point only into the isolated copy immediately before the atomic publish.
+    $reference = "$stage/src/main/java/ir/metromax/data/reference/ReferenceDatabase.kt"
+    $body = [IO.File]::ReadAllText($reference)
+    $publish = 'check(edit.putString(ACTIVE, name).putString(INSTALLED, version.toString()).commit())'
+    if ([regex]::Matches($body, [regex]::Escape($publish)).Count -ne 1) { throw 'Review publish boundary' }
+    $interrupt = 'if (java.io.File(context.filesDir, "qa-interrupt").delete()) android.os.Process.killProcess(android.os.Process.myPid())'
+    [IO.File]::WriteAllText($reference, $body.Replace($publish, "$interrupt`n            $publish"), [Text.UTF8Encoding]::new($false))
     $env:MM_QA_SETS = (Resolve-Path $Generations).Path
     $env:MM_QA_APP = $stage
 } else { $env:MM_QA_PUBLIC = $null; $env:MM_QA_APP = $null }
@@ -43,7 +50,7 @@ Push-Location (Join-Path $root 'android')
 try {
     & "$env:JAVA_HOME/bin/keytool.exe" -genkeypair -keystore $env:MM_PROBE_STORE -storepass:env MM_PROBE_PASSWORD -keypass:env MM_PROBE_PASSWORD -alias offlineprobe -keyalg RSA -keysize 2048 -validity 3 -dname 'CN=Local offline QA'
     if ($LASTEXITCODE) { throw 'QA keystore creation failed' }
-    .\gradlew.bat --offline --max-workers=1 "-Pkotlin.incremental=false" -I ../tools/offline_qa/qa.gradle :app:assembleUserRelease
+    .\gradlew.bat --offline --max-workers=1 -PmetroFirebase=off "-Pkotlin.incremental=false" -I ../tools/offline_qa/qa.gradle :app:assembleUserRelease
     if ($LASTEXITCODE) { throw 'QA build failed' }
     if ($Generations) {
         $apk = Join-Path $output.FullName 'outputs/apk/user/release/app-user-release.apk'

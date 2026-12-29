@@ -101,9 +101,31 @@ def artifacts(kind="debug", edition="both"):
         yield package, apk, ROOT / "dist" / f"{name}-{version}.apk", version, code
 
 
+def verify_mapping(apk, package):
+    """Match the generated mapping ID to the signed APK and archive the map by APK digest."""
+    import hashlib
+    import xml.etree.ElementTree as ET
+    import zipfile
+    edition = "admin" if package.endswith(".admin") else "user"
+    build = ANDROID / "app/build"
+    resource = build / f"generated/res/injectCrashlyticsMappingFileId{edition.title()}Release/values"
+    mid = ET.parse(resource / "com_google_firebase_crashlytics_mappingfileid.xml").find("string").text
+    with zipfile.ZipFile(apk) as archive:
+        table = archive.read("resources.arsc")
+    if not mid or not any(mid.encode(enc) in table for enc in ("utf-8", "utf-16le")):
+        raise ValueError("APK mapping ID mismatch")
+    digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+    folder = ROOT / "work/firebase-final-162-qa" / "private-mappings" / digest
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(build / f"outputs/mapping/{edition}Release/mapping.txt", folder)
+    (folder / "id.txt").write_text(mid, encoding="ascii")
+
+
 def main():
     """Build selected APKs and verify the phone reports the expected versions."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upload-mapping-166", action="store_true",
+                        help="Build and upload authorized Firebase release 166 mappings together")
     parser.add_argument("--release", action="store_true", help="Sign release packages with the local Windows key")
     parser.add_argument("--edition", choices=("both", "user", "admin"), default="both")
     parser.add_argument("--serial", help="Target ADB device serial")
@@ -118,7 +140,13 @@ def main():
             serial = select_device(adb, args.serial)
         env = os.environ.copy()
         env.setdefault("JAVA_HOME", "D:/DevTools/jdk-17")
+        if args.upload_mapping_166:
+            build = (ANDROID / "app/build.gradle.kts").read_text(encoding="utf-8")
+            if not args.release or not args.build_only or not re.search(r"versionCode\s*=\s*166\b", build):
+                raise ValueError("Mapping upload requires release build-only 166")
         tasks = tasks_for(kind, args.edition)
+        if args.upload_mapping_166:
+            tasks = ["-PmetroUploadMapping=166", "-PmetroFirebase=enabled", *tasks]
         if args.check:
             command(os.sys.executable, "-m", "unittest", "discover", "-s", "tests", cwd=ROOT / "tools")
             tasks = [":app:testUserDebugUnitTest", ":app:testAdminDebugUnitTest",
@@ -130,6 +158,8 @@ def main():
             for package, apk, archive, _, _ in outputs:
                 if args.release:
                     apk = signed_release(apk, Path(work), env, adb, serial, package)
+                if args.upload_mapping_166:
+                    verify_mapping(apk, package)
                 prepared.append((apk, archive))
             for apk, archive in prepared:
                 archive.parent.mkdir(parents=True, exist_ok=True)

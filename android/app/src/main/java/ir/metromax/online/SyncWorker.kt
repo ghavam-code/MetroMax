@@ -119,7 +119,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val restored = AccountRestore.parse(restoredText) ?: return
         container.serverAccount.current(token) {
             container.serverStanding.saveRestore(restored)
-            container.profile.update { p ->
+            container.profile.restore(restored.kycLevel) { p ->
                 val named = p.firstName.isBlank() && restored.firstName.isNotBlank()
                 p.copy(
                     firstName = if (named) restored.firstName else p.firstName,
@@ -130,7 +130,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     quizPoints = maxOf(p.quizPoints, restored.quizPoints),
                     quizCorrect = maxOf(p.quizCorrect, restored.quizCorrect),
                     missionPoints = maxOf(p.missionPoints, restored.missionPoints),
-                ).withServerKyc(restored.kycLevel)
+                )
             }
             container.missions.restore(restored.missions)
         }

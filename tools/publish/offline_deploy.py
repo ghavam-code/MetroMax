@@ -53,15 +53,47 @@ def migration(cur, folder, token):
     return version
 
 
+def inspect_live(folder, version):
+    """Compare the signed local network and exposed roles without running migration SQL."""
+    from online_db import connect
+    digest = hashlib.sha256((folder / "network_rows_v1.gz").read_bytes()).hexdigest()
+    with connect() as db, db.cursor() as cur:
+        cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        cur.execute("SET LOCAL statement_timeout = '10s'")
+        cur.execute("""select version,checksum_sha256 from public.data_version
+                       where dataset='network'""")
+        current = cur.fetchall()
+        cur.execute("select dataset,version from public.reference_bundle")
+        print("bundle_versions", cur.fetchall())
+        cur.execute("select dataset,version from public.data_version order by dataset")
+        print("public_versions", cur.fetchall())
+        print("pointer_versions", [r[0] for r in current], "pointer_match", current == [(version, digest)])
+        cur.execute("""select checksum_sha256= %s and encode(sha256(data),'hex')= %s
+                       from public.reference_bundle where dataset='network_rows_v1' and version=%s""",
+                    (digest, digest, version))
+        print("bundle_match", cur.fetchall() == [(True,)])
+        cur.execute("""select schemaname,count(*),count(*) filter(where rowsecurity),
+                       count(*) filter(where has_table_privilege('anon',format('%I.%I',schemaname,tablename),'SELECT')
+                       or has_table_privilege('authenticated',format('%I.%I',schemaname,tablename),'SELECT'))
+                       from pg_tables where schemaname in ('mm_ops','mm_reference') group by 1""")
+        print("schema_tables_rls_readable", cur.fetchall())
+        cur.execute("""select to_regprocedure('public.verified_offline_chunk(text,bigint,text,integer)') is not null,
+                       to_regclass('mm_reference.offline_file') is not null""")
+        print("rpc_and_table", cur.fetchone())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--bin", type=Path, help="Full PostgreSQL bin directory with pgcrypto and uuid-ossp")
     parser.add_argument("--local", action="store_true", help="Disposable cluster only")
     parser.add_argument("--verify-archive", type=Path, help="Trusted catalog_archive backup to restore locally")
+    parser.add_argument("--inspect-live", action="store_true", help="Read-only TLS preflight")
     args = parser.parse_args()
     rows = verified_set(args.folder, android_key())
     print("verified", rows[0][0], len(rows), "dry-run")
+    if args.inspect_live:
+        inspect_live(args.folder, rows[0][0])
     if args.bin:
         import catalog_archive
         catalog_archive.BIN = args.bin.resolve(strict=True)

@@ -1,6 +1,7 @@
 package ir.metromax.data.reference
 
 import android.content.Context
+import ir.metromax.data.crypto.EncryptedDatabases
 import kotlinx.serialization.json.*
 import java.util.UUID
 import java.util.zip.GZIPInputStream
@@ -27,7 +28,7 @@ internal object ReferenceImport {
         }
         val snapshot = Json.parseToJsonElement(text).jsonObject
         require(snapshot.keys == tables)
-        val name = "reference-" + UUID.randomUUID() + ".db"
+        val name = EncryptedDatabases.REFERENCE_PREFIX + UUID.randomUUID() + ".db"
         var active = false
         try {
             val room = ReferenceDatabase.encryptedRoom(context, name)
@@ -75,7 +76,7 @@ internal object ReferenceImport {
             ReferenceDatabase.activate(context, name, version)
             active = true
         } finally {
-            if (!active) context.deleteDatabase(name)
+            if (!active) EncryptedDatabases.discardReference(context, name)
         }
     }
 }

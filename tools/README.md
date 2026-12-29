@@ -177,8 +177,8 @@ for a short filtered atrace summary. Scheduler wakeups are not device wakeups or
 برای بوت سرد، هر دو بسته را در همان شبیه‌ساز متوقف کنید، شبیه‌ساز را بدون Snapshot و با همان دیسک باز کنید و پس از تأیید قطع شبکه verify را تکرار کنید. seed نشست مصنوعی محلی می‌سازد. upgrade با install -r ساخت 165 را نصب می‌کند. replay مالکیت گیرنده و شمارنده‌ها را می‌آزماید. service سرویس واقعی مدیریت را بدون برنامهٔ سفر اجرا می‌کند. این دو مرحله مجوزهای آزمایش را فقط در شبیه‌ساز تغییر می‌دهند. این ابزار ورود آنلاین یا سفر میدانی را تأیید نمی‌کند.
 
 ### پایش اختیاری Firebase
-توضیح ساده برای مالک در `tools/firebase/README.md` است. شناسه‌ها و اطلاعات ورود محلی در `tools/firebase/credentials.json` می‌مانند و در Git نمی‌روند.
-حالت عادی `metroFirebase=off` است. این ساخت وابستگی و تنظیمات Firebase ندارد. روشن و خاموش بودن ارسال در ساخت وصل‌شده با ردیف `firebase_reports` در `base_setting` است؛ مقدار توافق‌شده `1` است و کاربر کلیدی در تنظیمات نمی‌بیند. برای آزمون محلی روی شبیه‌ساز جدید MetroMonitorQA، حالت پرواز را فعال و Wi-Fi و داده را غیرفعال کنید. از داخل android با JDK 17 اجرا کنید. پس از تأمین وابستگی‌ها از --offline استفاده کنید.
+توضیح ساده برای مالک در `tools/firebase/README.md` است. اتصال بدون کنسول وب در `tools/firebase/CONNECT.md` و `python tools/firebase/connect.py probe` است. شناسه‌ها و اطلاعات ورود محلی در `tools/firebase/credentials.json` می‌مانند و در Git نمی‌روند.
+حالت عادی `metroFirebase=enabled` است. برای ساخت مستقل بدون وابستگی و تنظیمات Firebase از `-PmetroFirebase=off` استفاده کنید. روشن و خاموش بودن ارسال در ساخت وصل‌شده با ردیف `firebase_reports` در `base_setting` است؛ مقدار توافق‌شده `1` است و کاربر کلیدی در تنظیمات نمی‌بیند. برای آزمون محلی روی شبیه‌ساز جدید MetroMonitorQA، حالت پرواز را فعال و Wi-Fi و داده را غیرفعال کنید. از داخل android با JDK 17 اجرا کنید. پس از تأمین وابستگی‌ها از --offline استفاده کنید.
 
     .\gradlew.bat --max-workers=1 -PmetroFirebase=check :app:assembleUserDebug :app:assembleAdminDebug :app:assembleUserDebugAndroidTest :app:assembleAdminDebugAndroidTest :app:testUserDebugUnitTest --tests "*ReportPrivacyTest" :app:testAdminDebugUnitTest --tests "*ReportPrivacyTest"
 
@@ -190,4 +190,21 @@ for a short filtered atrace summary. Scheduler wakeups are not device wakeups or
 
     python tools/firebase_benchmark.py --serial emulator-5590 --off android/app/build/outputs/apk/user/debug/app-user-debug.apk --check work/battery-login-161-qa/sdk-check.apk --runs 3
 
-اتصال واقعی فقط با انتخاب صریح `-PmetroFirebase=enabled` و google-services.json معتبر متناسب با applicationId انجام می‌شود. فایل مشترک در android/app یا تنظیمات تفکیک‌شده در android/app/src/userDebug و adminDebug و userRelease و adminRelease قرار می‌گیرند. شناسه‌ها ir.metromax و ir.metromax.admin و برای Debug همین دو با پسوند .debug هستند. پروژهٔ محلی فعلی `metromax-monitor` است و فایل پیکربندی در Git نمی‌رود. فایل کلید خصوصی یا حساب سرویس لازم نیست. ارسال خودکار mapping در Gradle خاموش است. پیش از هر انتشار دربارهٔ نگهداری و ارسال فایل نگاشت و آزمون جداگانهٔ رویدادهای واقعی تصمیم بگیرید. build عادی را بدون گزینه‌های آزمایش دوباره اجرا کنید.
+ساخت عادی به پیکربندی مشترک چهار شناسه در android/app/google-services.json نیاز دارد. کلید خصوصی یا حساب سرویس برای ساخت برنامه لازم نیست. شناسه‌های مسافر و مدیریت ir.metromax و ir.metromax.admin و برای Debug با پسوند .debug هستند. فایل پیکربندی را وارد Git نکنید.
+
+### Firebase 166
+`python tools/publish/with_password.py firebase_setting.py` checks the switch and snapshot read-only. Only with separate approval, `--create-24` inserts the missing row if slot 24 is free. Never updates an existing value. No schema deployment.
+
+برای آزمون ارتقای آفلاین ۱۶۵ به ۱۶۶ در MetroAudit161B از `python tools/upgrade_replay.py --serial emulator-5590 --from-code 165 upgrade` و سپس `verify` استفاده کنید. فقط با نشست ساختگی از قبل آماده و بدون شبکه.
+
+پیش‌بررسی فقط خواندنی شبکه و نقش‌ها با مسیر مطلق بسته‌ها از طریق `python tools/publish/with_password.py offline_deploy.py ABSOLUTE_PACKAGES_PATH --inspect-live`. گزینهٔ `-PmetroUploadMapping=166` فقط برای ساخت مجاز نسخهٔ ۱۶۶ است.
+
+`python tools/firebase_snapshot.py --serial SERIAL` reads only public base_settings preferences of both Debug apps. Output is UTC receipt time and validated switch.
+
+برای نسخه ۱۶۶ با مجوز بارگذاری از `python tools/install_android.py --release --build-only --upload-mapping-166` استفاده کنید. اجرای جداگانهٔ وظیفهٔ آپلود می‌تواند شناسهٔ دیگری تولید کند. نگاشت خصوصی بر اساس هش APK در پوشهٔ نادیده‌گرفته‌شده ذخیره می‌شود.
+
+فقط با مجوز ارسال گزارش و پیش از ورود حساب شخصی روی AVD اختصاصی MetroOnline166، نسخه Debug مسافر ۱۶۶ و APK تست متناظر را بسازید و اولی را روی AVD نصب کنید. دستور `python tools/firebase_probe.py --serial emulator-5592 --synthetic` عمداً فرایند تست را می‌بندد. دریافت در کنسول جدا بررسی شود.
+
+پس از مرحله lostKey روی AVD یک‌بارمصرف MetroMax_OfflineQA_ بدون شبکه از `python tools/offline_qa/run.py --serial emulator-5594 work/memory-offline-final-qa/sets --recover` استفاده کنید. فقط نسل آزمایشی B را دوباره می‌گیرد و سپس بدون تونل می‌خواند.
+
+برای آزمون قطع در مرز ثبت پایگاه، روی AVD تازهٔ مخصوص و ایزوله با APK آزمایشی ساخته‌شده با build.ps1 و Generations از گزینهٔ `--edges` به جای `--recover` استفاده کنید. فقط کلید بسته offlineqa حذف می‌شود.

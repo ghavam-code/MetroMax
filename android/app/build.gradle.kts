@@ -23,13 +23,19 @@ plugins {
     alias(libs.plugins.room)
 }
 
-// Keep the default offline build independent of Firebase configuration and SDKs.
+// The offline QA module explicitly selects off and has no client configuration.
 val monitoring = providers.gradleProperty("metroFirebase").orElse("off").get()
 require(monitoring in setOf("off", "check", "enabled"))
 if (monitoring == "enabled") {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
-    tasks.matching { it.name.startsWith("uploadCrashlytics") }.configureEach { enabled = false }
+    require(file("google-services.json").isFile) { "Firebase enabled requires app/google-services.json" }
+    val allowMapping = providers.gradleProperty("metroUploadMapping").orNull == "166"
+    tasks.matching { it.name.startsWith("uploadCrashlytics") }.configureEach {
+        enabled = allowMapping && name in setOf(
+            "uploadCrashlyticsMappingFileUserRelease", "uploadCrashlyticsMappingFileAdminRelease"
+        )
+    }
 }
 
 val expiresOn = "2027-03-04"
@@ -77,8 +83,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 165
-        versionName = "1.1.161"
+        versionCode = 166
+        versionName = "1.1.162"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.

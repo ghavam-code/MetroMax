@@ -31,6 +31,7 @@ object EncryptedDatabases {
     private const val TAG = "EncryptedDatabases"
     private const val PREFS = "db_key"
     private const val KEY = "passphrase"
+    internal const val REFERENCE_PREFIX = "reference-v2-"
 
     /** A probe or migration must leave the owner's only copy available for recovery. */
     private val preserveSource =
@@ -49,16 +50,20 @@ object EncryptedDatabases {
             file.inputStream().use { input -> ByteArray(PLAIN_HEADER.size).also { input.read(it) } }
                 .contentEquals(PLAIN_HEADER)
 
+    /** Legacy and personal databases retain their original wrapped key. */
+    internal fun passphrase(context: Context): String = passphrase(context, KEY)
+
+    /** New reference files use independent random keys so a failed unwrap never replaces personal credentials. */
     @Synchronized
-    internal fun passphrase(context: Context): String {
+    private fun passphrase(context: Context, key: String): String {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.getString(KEY, null)?.let { sealed ->
+        prefs.getString(key, null)?.let { sealed ->
             return checkNotNull(SecretBox.open(sealed)) { "Stored database key is unavailable" }
         }
         val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val made = bytes.joinToString("") { "%02x".format(it) }
         check(
-            prefs.edit().putString(KEY, SecretBox.seal(made)).commit()
+            prefs.edit().putString(key, SecretBox.seal(made)).commit()
         ) { "Could not persist database key" }
         return made
     }
@@ -125,6 +130,11 @@ object EncryptedDatabases {
     @Synchronized
     internal fun keyFor(context: Context, file: File): String {
         loadLibrary()
+        if (file.name.startsWith(REFERENCE_PREFIX)) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            check(!file.exists() || prefs.contains(file.name)) { "Reference key unavailable" }
+            return rawKey(passphrase(context, file.name))
+        }
         val passphrase = passphrase(context)
         val raw = rawKey(passphrase)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -159,6 +169,17 @@ object EncryptedDatabases {
         if (!ok) return passphrase
         prefs.edit().putBoolean(flag, true).commit()
         return raw
+    }
+
+    /** Retire the matching wrapped key only after the reference file was removed. */
+    @Synchronized
+    internal fun discardReference(context: Context, name: String) {
+        require(name.startsWith("reference-") && name.endsWith(".db"))
+        val file = context.getDatabasePath(name)
+        if (context.deleteDatabase(name) || !file.exists()) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .remove(rawFlag(file)).remove(name).apply()
+        } else Log.w(TAG, "Old reference could not be retired")
     }
 
     private fun loadLibrary() {

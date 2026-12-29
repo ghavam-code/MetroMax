@@ -153,7 +153,11 @@ internal class PassengerLogin(private val app: Context, private val container: A
             "wait" -> LoginReply.WAIT
             "month" -> LoginReply.MONTH
             "daily" -> LoginReply.DAILY
-            "session" -> LoginReply.SESSION
+            "session" -> {
+                // A member token is not proof that the submitted password or identity matched.
+                if (action == LoginAction.PASSWORD) SyncWorker.soon(app)
+                LoginReply.SESSION
+            }
             "password" -> LoginReply.MATCH
             "different" -> LoginReply.CONFLICT
             "missing" -> LoginReply.MISSING

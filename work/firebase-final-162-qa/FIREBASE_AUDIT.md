@@ -1,0 +1,4 @@
+083866d defaulted to on; missing, malformed, duplicate or nonnumeric switches now fail closed. Only a single JSON integer 1 enables initialization. The existing private settings snapshot persists across restart; server refresh can lag by five minutes in foreground; periodic background work is best effort. No user switch per owner.
+Local config project metromax-monitor covers user/admin debug and release. Default enabled per owner. Separate off and check modes. Mapping upload requires explicit version-scoped switch.
+firebase-perf 23.0.2 POM declares firebase-config. RemoteConfigRegistrar is in merged manifest. No application Remote Config API or explicit dependency added. Removing that transitive SDK requires changing the Performance integration. No Analytics plugin.
+Owner confirmed keeping both crash and speed reporting, including internal config dependency. Lint successful, 0 errors; 199 passenger and 141 admin warnings.

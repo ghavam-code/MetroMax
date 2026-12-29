@@ -79,7 +79,7 @@ class CellScanner(private val context: Context) {
             val cells = coroutineScope {
                 targets.map { (sim, tm) ->
                     async {
-                        val infos = requestFresh(tm)
+                        val infos = requestFresh(tm, sim?.slot)
                         val registered = infos.firstOrNull { it.isRegistered }
                         val fallbackMcc =
                             sim?.mcc ?: registered?.let { CellInfoMapper.operatorOf(it).first }
@@ -104,8 +104,8 @@ class CellScanner(private val context: Context) {
         }
 
     @SuppressLint("MissingPermission")
-    private suspend fun requestFresh(tm: TelephonyManager): List<CellInfo> {
-        val fresh = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) requestUpdate(tm) else null
+    private suspend fun requestFresh(tm: TelephonyManager, slot: Int?): List<CellInfo> {
+        val fresh = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) requestUpdate(tm, slot) else null
         if (fresh != null) return fresh
         return try {
             tm.allCellInfo.orEmpty()
@@ -116,10 +116,11 @@ class CellScanner(private val context: Context) {
 
     @RequiresApi(Build.VERSION_CODES.Q)
     @SuppressLint("MissingPermission")
-    private suspend fun requestUpdate(tm: TelephonyManager): List<CellInfo>? =
-        withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
-            suspendCancellableCoroutine { cont ->
-                val done = AtomicBoolean(false)
+    private suspend fun requestUpdate(tm: TelephonyManager, slot: Int?): List<CellInfo>? {
+        val done = AtomicBoolean(false)
+        var submitted = false
+        val result = withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
+            suspendCancellableCoroutine<List<CellInfo>?> { cont ->
                 try {
                     tm.requestCellInfoUpdate(
                         executor,
@@ -133,11 +134,17 @@ class CellScanner(private val context: Context) {
                                 if (done.compareAndSet(false, true)) cont.resume(null)
                             }
                         })
+                    submitted = true
                 } catch (e: SecurityException) {
                     if (done.compareAndSet(false, true)) cont.resume(null)
                 }
             }
         }
+        if (BuildConfig.ADMIN_EDITION && ResourceDiagnostics.enabled.value) {
+            ResourceDiagnostics.onModem(slot, submitted, result != null, !done.getAndSet(true))
+        }
+        return result
+    }
 
     @SuppressLint("MissingPermission")
     fun activeSims(): List<SimInfo> {
