@@ -195,9 +195,20 @@ internal class PassengerLogin(private val app: Context, private val container: A
                 val fresh = reply.getValue("token").jsonPrimitive.content
                 if (id <= 0 || fresh.isBlank()) return LoginReply.UNAVAILABLE
                 if (!account.accept(token, id, fresh) {
-                        container.profile.update { it.withServerKyc(1) }
+                        // The login reply carries a token, not a verified pair of identifiers.
+                        container.profile.update { it.withServerKyc(0) }
                     }) return LoginReply.ENDED
                 SyncWorker.soon(app)
+                val restored = ServerApi.call("app_restore", ServerApi.args(fresh))
+                if (restored == ServerResult.SessionEnded) {
+                    account.forgetRejected(fresh)
+                    return LoginReply.ENDED
+                }
+                (restored as? ServerResult.Ok)?.value?.let { AccountRestore.parse(it.toString()) }?.let { data ->
+                    if (!account.current(fresh) {
+                            container.profile.restore(data.kycLevel, data.mobile, data.nationalCode) { it }
+                        }) return LoginReply.ENDED
+                }
                 container.appScope.launch(Dispatchers.IO) { refreshSubscription(fresh, id) }
             }
             else -> Unit

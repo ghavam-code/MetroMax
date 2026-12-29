@@ -53,7 +53,27 @@ def migration(cur, folder, token):
     return version
 
 
-def inspect_live(folder, version):
+def compare_ops(cur, folder):
+    """Match signed assets and canonical network bytes against a read-only operational snapshot."""
+    import gzip
+    from ops_snapshot import snapshot, revision
+    from reference_catalog import sha
+    version, parts, stats = snapshot(cur)
+    digest = revision(version, parts)
+    cur.execute("select 1 from mm_reference.revision where digest=%s and data_version=%s", (digest, version))
+    staged = bool(cur.fetchone())
+    index = json.loads((folder / "index.json").read_text(encoding="utf8"))
+    header = index.pop("network_rows_v1")["header"].split("|")
+    network = gzip.decompress((folder / "network_rows_v1.gz").read_bytes())
+    require(version == int(header[2]) and sha(network) == stats["canonical"], "Operational network mismatch")
+    expected = {key[6:]: sha(value) for key, value in parts.items() if key.startswith("asset/")}
+    actual = {key: value["header"].split("|")[-1] for key, value in index.items()}
+    require(expected == actual, "Supplement mismatch: " + ", ".join(sorted(
+        k for k in expected.keys() | actual.keys() if expected.get(k) != actual.get(k))))
+    print("ops_match", version, len(expected), "min_app", int(header[4]), "staged", staged, "digest", digest)
+
+
+def inspect_live(folder, version, compare=False):
     """Compare the signed local network and exposed roles without running migration SQL."""
     from online_db import connect
     digest = hashlib.sha256((folder / "network_rows_v1.gz").read_bytes()).hexdigest()
@@ -80,6 +100,8 @@ def inspect_live(folder, version):
         cur.execute("""select to_regprocedure('public.verified_offline_chunk(text,bigint,text,integer)') is not null,
                        to_regclass('mm_reference.offline_file') is not null""")
         print("rpc_and_table", cur.fetchone())
+        if compare:
+            compare_ops(cur, folder)
 
 
 def main():
@@ -89,11 +111,14 @@ def main():
     parser.add_argument("--local", action="store_true", help="Disposable cluster only")
     parser.add_argument("--verify-archive", type=Path, help="Trusted catalog_archive backup to restore locally")
     parser.add_argument("--inspect-live", action="store_true", help="Read-only TLS preflight")
+    parser.add_argument("--compare-ops", action="store_true", help="Compare signed delivery with mm_ops, read only")
     args = parser.parse_args()
+    if args.compare_ops and not args.inspect_live:
+        parser.error("--compare-ops requires --inspect-live")
     rows = verified_set(args.folder, android_key())
     print("verified", rows[0][0], len(rows), "dry-run")
     if args.inspect_live:
-        inspect_live(args.folder, rows[0][0])
+        inspect_live(args.folder, rows[0][0], args.compare_ops)
     if args.bin:
         import catalog_archive
         catalog_archive.BIN = args.bin.resolve(strict=True)

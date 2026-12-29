@@ -71,6 +71,7 @@ fun UpdateCard(modifier: Modifier = Modifier, textColor: Color = Color.Unspecifi
     }
 
     Column(modifier.fillMaxWidth()) {
+        ir.metromax.ui.OfficialSite()
         when (val s = stage) {
             Stage.Idle -> OutlinedButton(
                 onClick = ::check,

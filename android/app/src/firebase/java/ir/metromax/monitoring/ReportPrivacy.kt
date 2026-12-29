@@ -4,10 +4,21 @@ package ir.metromax.monitoring
 internal object ReportPrivacy {
     private const val MAX_FRAMES = 64
 
-    fun redact(error: Throwable): Throwable = RuntimeException(error.javaClass.name).apply {
-        stackTrace = error.stackTrace.take(MAX_FRAMES).map {
-            StackTraceElement(it.className, it.methodName, null, it.lineNumber)
-        }.toTypedArray()
+    /** Recreate only known types, without the original message, cause or suppressed exceptions. */
+    fun redact(error: Throwable, category: ErrorCategory? = null): Throwable {
+        val label = listOfNotNull(category?.name, error.javaClass.name).joinToString(" ")
+        val safe = when (error) {
+            is IllegalArgumentException -> IllegalArgumentException(label)
+            is IllegalStateException -> IllegalStateException(label)
+            is NullPointerException -> NullPointerException(label)
+            is java.io.IOException -> java.io.IOException(label)
+            else -> RuntimeException(label)
+        }
+        return safe.apply {
+            stackTrace = error.stackTrace.take(MAX_FRAMES).map {
+                StackTraceElement(it.className, it.methodName, null, it.lineNumber)
+            }.toTypedArray()
+        }
     }
 
     /** New navigation keys are private unless explicitly allowed here. */

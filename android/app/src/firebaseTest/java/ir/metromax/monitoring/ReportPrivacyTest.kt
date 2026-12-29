@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReportPrivacyTest {
+    @Test fun managedErrorsAreBoundedAndRedacted() {
+        val limit = ReportLimit()
+        val category = ErrorCategory.REFERENCE_OPEN
+        for (error in listOf(SecurityException(), java.io.IOException(), java.util.concurrent.CancellationException())) {
+            assertFalse(limit.claim(category, error, 0))
+        }
+        val error = IllegalStateException("TOKEN_MARKER")
+        assertTrue(limit.claim(category, error, 0))
+        assertFalse(limit.claim(category, error, 1))
+        assertTrue(limit.claim(category, error, 900000))
+        val safe = ReportPrivacy.redact(error, category)
+        assertTrue(safe is IllegalStateException)
+        assertFalse(safe.stackTraceToString().contains("TOKEN_MARKER"))
+    }
+
     @Test fun excludesPayloadAndCause() {
         val source = IllegalArgumentException("private", Exception("private"))
         source.addSuppressed(Exception("private"))

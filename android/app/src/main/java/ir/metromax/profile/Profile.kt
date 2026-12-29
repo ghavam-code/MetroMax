@@ -67,9 +67,25 @@ data class Profile(
 }
 
 /** Restoring verified fields is not a manual edit. A local change still invalidates its verification. */
-internal fun Profile.checkedIdentity(old: Profile, serverLevel: Int?): Profile = when {
-    serverLevel != null -> withServerKyc(serverLevel)
+internal fun Profile.checkedIdentity(old: Profile): Profile = when {
     mobile != old.mobile -> copy(mobileVerified = false, identityVerified = false)
     nationalId != old.nationalId -> copy(identityVerified = false)
     else -> this
+}
+
+/** Match a complete server pair to this exact profile. Partial or masked replies cannot grant trust. */
+internal fun Profile.reconcileIdentity(level: Int, phone: String, code: String): Profile {
+    if (level == 0) return withServerKyc(0)
+    if (level !in 1..3) return this
+    val digits = Validators.latin(code.trim())
+    val number = Validators.latin(phone.trim())
+    val validPhone = number.takeIf { it.all { c -> c in '0'..'9' || c in "+ -" } }
+        ?.let(Validators::normalizeMobile)
+    val validCode = digits.takeIf { it.length == 10 && it.all { c -> c in '0'..'9' } && Validators.nationalId(it) }
+    if ((validPhone != null && mobile.isNotBlank() && Validators.normalizeMobile(mobile) != validPhone) ||
+        (validCode != null && nationalId.isNotBlank() && Validators.normalizeNationalId(nationalId) != validCode)
+    ) return withServerKyc(0)
+    if (validPhone == null || validCode == null) return this
+    return copy(mobile = mobile.ifBlank { validPhone }, nationalId = nationalId.ifBlank { validCode })
+        .withServerKyc(level)
 }

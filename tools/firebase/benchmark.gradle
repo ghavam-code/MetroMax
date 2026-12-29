@@ -1,0 +1,4 @@
+// Only used by benchmark.ps1. Keep test code outside the real app and its build outputs.
+settingsEvaluated { settings ->
+    settings.project(":app").projectDir = new File(settings.settingsDir, "../work/release-readiness-163-qa/benchmark-app")
+}

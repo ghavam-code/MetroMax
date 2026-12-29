@@ -67,6 +67,7 @@ arvan_s3.txt
 
 docs/android-security-course
 info.txt
+account_test.txt
 
 node_modules
 
@@ -137,3 +138,27 @@ work/firebase-final-162-qa/*
 !work/firebase-final-162-qa/GPS_DIAGNOSTICS.md
 !work/firebase-final-162-qa/BRT_STATUS.md
 !work/firebase-final-162-qa/RESUME.md
+
+!work/release-readiness-163-qa/
+work/release-readiness-163-qa/*
+!work/release-readiness-163-qa/REPORT.md
+!work/release-readiness-163-qa/VERSION_POLICY.md
+!work/release-readiness-163-qa/UPDATE_FLOW.md
+!work/release-readiness-163-qa/FIREBASE.md
+!work/release-readiness-163-qa/FIREBASE_PRIVACY.md
+!work/release-readiness-163-qa/ACCOUNT_SECURITY.md
+!work/release-readiness-163-qa/LOGIN_UPGRADE.md
+!work/release-readiness-163-qa/OFFLINE_SECURITY.md
+!work/release-readiness-163-qa/SUPABASE.md
+!work/release-readiness-163-qa/PERFORMANCE.md
+!work/release-readiness-163-qa/GPS.md
+!work/release-readiness-163-qa/RESUME.md
+!work/release-readiness-163-qa/screenshots/
+work/release-readiness-163-qa/screenshots/*
+!work/release-readiness-163-qa/screenshots/user-required-fa.png
+!work/release-readiness-163-qa/screenshots/user-required-en.png
+!work/release-readiness-163-qa/screenshots/user-optional-fa.png
+!work/release-readiness-163-qa/screenshots/user-optional-en.png
+!work/release-readiness-163-qa/screenshots/user-about-fa.png
+!work/release-readiness-163-qa/screenshots/user-about-en.png
+!work/release-readiness-163-qa/screenshots/admin-gps.png

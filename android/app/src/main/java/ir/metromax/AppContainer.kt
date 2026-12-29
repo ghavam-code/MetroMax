@@ -314,11 +314,13 @@ class AppContainer(context: Context) {
             ?: return R.string.kyc1_offline
         if (answer["ok"]?.jsonPrimitive?.booleanOrNull == true) {
             if (answer["matched"]?.jsonPrimitive?.booleanOrNull != true) return R.string.kyc1_not_matched
-            session.updateProfile { it.withServerKyc(1) }
+            if (!serverAccount.current(token) {
+                    profile.restore(1, mobile, nationalCode) { it }
+                }) return R.string.kyc1_offline
             (ServerApi.call(
                 "app_me",
                 ServerApi.args(token)
-            ) as? ServerResult.Ok)?.let { serverStanding.save(it.value.toString()) }
+            ) as? ServerResult.Ok)?.let { reply -> serverAccount.current(token) { serverStanding.save(reply.value.toString()) } }
             return R.string.kyc1_done
         }
         return when (answer["reason"]?.jsonPrimitive?.contentOrNull) {

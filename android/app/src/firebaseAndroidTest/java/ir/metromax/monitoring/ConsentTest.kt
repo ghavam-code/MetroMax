@@ -30,6 +30,9 @@ class ConsentTest {
             settings.value = ir.metromax.online.BaseSettings()
             ui.waitUntil(10000) { !com.google.firebase.perf.FirebasePerformance.getInstance().isPerformanceCollectionEnabled }
             assertEquals(7, runBlocking { Monitor.rpc { 7 } })
+            settings.value = ir.metromax.online.BaseSettings.parse("""[{"name":"firebase_reports","int_value":1}]""")
+            ui.waitUntil(10000) { com.google.firebase.perf.FirebasePerformance.getInstance().isPerformanceCollectionEnabled }
+            assertEquals(1, FirebaseApp.getApps(app).size)
             return
         }
         val started = android.os.SystemClock.elapsedRealtime()

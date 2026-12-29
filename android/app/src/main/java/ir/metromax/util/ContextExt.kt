@@ -8,5 +8,10 @@ import android.content.Intent
  * instead of crashing; every "open this system screen" in the app goes through here.
  */
 fun Context.openSafely(intent: Intent) {
-    runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    tryOpen(intent)
+}
+
+/** Website links offer a copy fallback when Android cannot find a browser. */
+internal fun Context.tryOpen(intent: Intent): Boolean {
+    return runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 }

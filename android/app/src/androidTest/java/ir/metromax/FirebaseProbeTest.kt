@@ -13,7 +13,7 @@ class FirebaseProbeTest {
         val phase = InstrumentationRegistry.getArguments().getString("metroFirebaseProbe")
         assumeTrue(phase in setOf("trace", "fatal") && android.os.Build.MODEL.contains("sdk"))
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MetroApp
-        check(BuildConfig.DEBUG && BuildConfig.VERSION_CODE == 166)
+        check(BuildConfig.DEBUG)
         runBlocking {
             withTimeout(60_000L) { app.container.baseSettings.settings.first { it.firebaseReports } }
             withTimeout(15_000L) {
@@ -28,14 +28,14 @@ class FirebaseProbeTest {
         if (phase == "fatal") {
             val thread = Thread.currentThread()
             checkNotNull(Thread.getDefaultUncaughtExceptionHandler()).uncaughtException(
-                thread, IllegalStateException("SYNTHETIC_166_PRIVATE_MARKER")
+                thread, IllegalStateException("SYNTHETIC_${BuildConfig.VERSION_CODE}_PRIVATE_MARKER")
             )
             error("Handler returned")
         }
-        type.getMethod("recordException", Throwable::class.java).invoke(sdk, IllegalStateException("QA166"))
+        type.getMethod("recordException", Throwable::class.java).invoke(sdk, IllegalStateException("QA${BuildConfig.VERSION_CODE}"))
         val perf = Class.forName("com.google.firebase.perf.FirebasePerformance")
         val trace = perf.getMethod("newTrace", String::class.java)
-            .invoke(perf.getMethod("getInstance").invoke(null), "metro_qa_166")
+            .invoke(perf.getMethod("getInstance").invoke(null), "metro_qa_${BuildConfig.VERSION_CODE}")
         trace.javaClass.getMethod("start").invoke(trace)
         try {
             Thread.sleep(100)

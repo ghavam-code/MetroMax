@@ -1,0 +1,4 @@
+VersionReminder compares fixed width numeric triples and dotted versions. Main release gate retains numeric min_version. A running trip, pending alarm or survey takes priority. Optional reminder uses the synchronized daily claim and a dismissible dialog. Debug fixture invokes the two real composables, not a live threshold change. About and Settings use the same site link. A missing handler gives a toast.
+First fixture used the system dialog locale. Corrected the offline emulator app locale and repeated captures. JVM matrix passed.
+تصاویر گزینش‌شده در screenshots مربوط به آزمون مجزای رابط هستند. تنظیمات عمومی سرور دست‌نخورده ماندند. آزمون‌های مقایسهٔ نسخه شامل گذار ۹۹ به ۱۰۰ و ۹۹۹ به نسخهٔ فرعی بعدی هستند.
+خواندن مستقیم جدول در ۳۰ دسامبر ۲۰۲۶ هر دو حداقل را 001001109 نشان داد. ردیف قدیمی min_version بازنگشت. هیچ مقدار زنده عوض نشد. آزمون انتهابه‌انتهای مرورگر و توقف اجباری در Release واقعی انجام نشده است.

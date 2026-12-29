@@ -4,7 +4,7 @@ Android app (Kotlin + Compose) that finds the Tehran metro station from the cell
 PC tools that build its data. The owner writes Persian: **every reply to them is in Persian.**
 
 ## Rules the owner has set (do not re-ask)
-- No commits unless asked. Stay on version 1.1.x; bump `versionCode`/`versionName` in `android/app/build.gradle.kts` for each APK.
+- No commits unless asked. Stay on version 1.1.x; bump `versionCode`/`versionName` in `android/app/build.gradle.kts` once per new deliverable, never per APK, retry or variant. Follow AGENTS.md Mandatory application versioning.
 - Location switched off: the system's one-tap dialog (play-services-location, `LocationSwitch`); without Google services the settings screen. Never an explanation dialog of ours first.
 - Metro tracking is by cells; GPS (owner, Nov 2026): at ground-level platforms only, the GPS's opinion is mixed with the
   cells' belief, share 60 % at the platform falling to 40 % at 500 m, the rest the cells' (`engine/SurfaceGps`,

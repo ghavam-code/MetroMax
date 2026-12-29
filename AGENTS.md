@@ -7,6 +7,16 @@ no endless animations, no main-thread work, no DB password or service key in cod
 Read [tools/README.md](tools/README.md) after `CLAUDE.md`. It lists the existing scripts for builds, phone checks,
 recording analysis and ride replay. Reuse them before writing new scripts.
 
+Check `tools/` for an existing script before investigating a routine task from scratch. Prefer its documented
+workflow and compact summaries to repeated analysis and large logs. Extend an existing tool when appropriate.
+
+### Firebase access and reports
+Start in [tools/firebase/](tools/firebase/). Read [README.md](tools/firebase/README.md) and
+[CONNECT.md](tools/firebase/CONNECT.md). From the repository root, use `python tools/firebase/connect.py probe`,
+then `status` and `crashes` with authorized access. If local authentication is unavailable, use
+`tools/firebase/cloudshell_check.py` in an authorized Google Cloud Shell as documented.
+Keep credentials and tokens out of chat, logs and Git. Verify Performance traces separately in the console.
+
 For an authorized ride replay, use `python tools/ride_check.py` with the options in the guide.
 After a successful run, read `work/ride-replay/<edition>/summary.json` first (`admin` or `user`).
 Open `report.html` or `report.md` in the same folder for the timeline. A failed run can leave an older report in place.
@@ -30,6 +40,21 @@ Open `report.html` or `report.md` in the same folder for the timeline. A failed 
 2. `APPROVED` covers the agreed scope, verification, recoverable fixes and resumption after an interruption. Ask again for material scope changes or irreversible operations that the owner has not authorized. Keep independent work moving when one step is blocked.
 3. AGENTS.md governs workflow. CLAUDE.md governs product rules and architecture. The owner's latest explicit correction takes precedence. Keep Room changes compatible with existing installs and include migrations and exported schemas.
 4. Push existing commits when requested. Creating a commit, force-pushing and deleting a branch each require specific authorization. Follow the owner's restrictions for local data, credentials and external transfers.
+
+### Mandatory application versioning — Owner decision
+
+- Every new implementation, bug fix, or application change that produces a new deliverable must increment both versionName and versionCode exactly once.
+- Increment the patch component of versionName by one.
+- Increment versionCode by one.
+- Update android/app/build.gradle.kts before producing the new deliverable.
+- Keep User and Admin editions on the same application version.
+- Inspect the current repository version before incrementing it.
+- Never downgrade or overwrite a newer owner-defined version.
+- Repeated builds, intermediate fixes, retries, tests, and different variants of the same deliverable must not introduce additional increments.
+- Verify the final version in the APK and on the installed device when installation is authorized.
+- Include the previous and final version in the completion report.
+- Version updates must preserve account sessions, local data, preferences, subscriptions, and upgrade compatibility.
+- Do not automatically modify server-side mandatory or optional minimum versions when incrementing the application version.
 
 ## Test, review and install
 - Owner decision (2026-12-16): Never install any edition on a phone until the owner explicitly requests installation. General approval, a connected phone or a request to test does not authorize installation. Use `--build-only` for APK builds.

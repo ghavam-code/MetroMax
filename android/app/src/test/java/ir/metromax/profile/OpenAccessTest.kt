@@ -8,14 +8,29 @@ import org.junit.Test
 class OpenAccessTest {
     private val now = 1_000_000L
 
+    @Test fun onlyCompleteMatchingPairsCanGrantVerification() {
+        val number = "09120000000"
+        val id = "1234567891"
+        val local = Profile().reconcileIdentity(1, number, id)
+        assertTrue(local.verified)
+        assertTrue(local.reconcileIdentity(1, "+989120000000", id).verified)
+        assertFalse(local.reconcileIdentity(1, "09120000001", id).verified)
+        assertFalse(local.reconcileIdentity(1, number, "9876543210").verified)
+        assertFalse(local.reconcileIdentity(0, number, id).verified)
+        assertTrue(local.reconcileIdentity(1, "", "").verified)
+        assertFalse(Profile().reconcileIdentity(1, number, "**34567891").verified)
+        assertFalse(Profile().reconcileIdentity(1, "0912****000", id).verified)
+        assertFalse(Profile(mobile = "09120000001").reconcileIdentity(1, number, id).verified)
+    }
+
     @Test fun restoredIdentityRetainsServerVerificationWhileManualEditsInvalidateIt() {
         val empty = Profile().withServerKyc(1)
-        val filled = empty.copy(mobile = "fixture", nationalId = "test")
-        assertTrue(filled.checkedIdentity(empty, 1).verified)
-        assertFalse(filled.checkedIdentity(empty, 0).verified)
-        assertFalse(filled.checkedIdentity(empty, null).verified)
-        assertFalse(filled.copy(nationalId = "changed").checkedIdentity(filled, null).verified)
-        assertFalse(filled.copy(mobile = "changed").checkedIdentity(filled, null).mobileVerified)
+        val filled = empty.copy(mobile = "09120000000", nationalId = "1234567891")
+        assertTrue(empty.reconcileIdentity(1, filled.mobile, filled.nationalId).verified)
+        assertFalse(filled.reconcileIdentity(0, filled.mobile, filled.nationalId).verified)
+        assertFalse(filled.checkedIdentity(empty).verified)
+        assertFalse(filled.copy(nationalId = "changed").checkedIdentity(filled).verified)
+        assertFalse(filled.copy(mobile = "changed").checkedIdentity(filled).mobileVerified)
     }
 
     @Test

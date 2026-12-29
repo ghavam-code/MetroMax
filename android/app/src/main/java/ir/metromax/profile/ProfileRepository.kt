@@ -82,9 +82,10 @@ class ProfileRepository(
     suspend fun update(transform: (Profile) -> Profile) = write(null, transform)
 
     /** Only an authenticated restore for the current token may supply verified identity fields together. */
-    internal suspend fun restore(level: Int, transform: (Profile) -> Profile) = write(level, transform)
+    internal suspend fun restore(level: Int, phone: String, code: String, transform: (Profile) -> Profile) =
+        write({ it.reconcileIdentity(level, phone, code) }, transform)
 
-    private suspend fun write(serverLevel: Int?, transform: (Profile) -> Profile) {
+    private suspend fun write(identity: ((Profile) -> Profile)?, transform: (Profile) -> Profile) {
         val policy = settings.first()
         context.profileStore.edit { p ->
             val old = read(p).copy(openAccess = policy.proForAll, rules = policy.rules)
@@ -94,7 +95,7 @@ class ProfileRepository(
                 if (old.nationalId.isNotEmpty()) new = new.copy(nationalId = old.nationalId)
                 if (old.mobile.isNotEmpty()) new = new.copy(mobile = old.mobile)
             }
-            new = new.checkedIdentity(old, serverLevel)
+            new = if (identity == null) new.checkedIdentity(old) else identity(new)
             // Pro avatars only while Pro.
             // (the development "as a plain user" switch must not strip a Pro avatar for good)
             if (!Avatars.allowed(

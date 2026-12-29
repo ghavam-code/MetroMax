@@ -142,6 +142,7 @@ abstract class ReferenceDatabase : RoomDatabase() {
                     room.close()
                 }
             } catch (e: Exception) {
+                ir.metromax.monitoring.Monitor.report(ir.metromax.monitoring.ErrorCategory.REFERENCE_OPEN, e)
                 Log.w(TAG, "Reference unavailable: " + e.javaClass.simpleName)
                 false
             }

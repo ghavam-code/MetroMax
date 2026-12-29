@@ -117,9 +117,21 @@ def archive(conn):
                "-d", psycopg.conninfo.make_conninfo(**params)]
     for schema in SCHEMAS:
         command.extend(["-n", schema])
-    completed = subprocess.run(command, env=env, stderr=subprocess.PIPE)
-    if completed.returncode:
-        reason = completed.stderr.decode(errors="replace").lower()
+    # Keep the originating transaction alive while pg_dump reads its exported snapshot.
+    with subprocess.Popen(command, env=env, stderr=subprocess.PIPE) as dump:
+        try:
+            while True:
+                try:
+                    _, stderr = dump.communicate(timeout=30)
+                    break
+                except subprocess.TimeoutExpired:
+                    conn.execute("select 1").fetchone()
+        except BaseException:
+            dump.kill()
+            dump.communicate()
+            raise
+    if dump.returncode:
+        reason = stderr.decode(errors="replace").lower()
         known = ("version mismatch", "permission denied", "timeout", "ssl error", "invalid snapshot",
                  "invalid connection option", "connection refused", "connection reset", "server closed")
         raise RuntimeError(next((k for k in known if k in reason), "pg_dump failed"))

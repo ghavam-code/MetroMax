@@ -30,6 +30,24 @@ internal object Monitor {
     private var firstFrame = true
     private var installed = false
     private var watching = false
+    private val limit = ReportLimit()
+
+    /** Redact before queueing. Recheck the switch on the serialized SDK worker. */
+    fun report(category: ErrorCategory, error: Exception) {
+        if (!active.value || !limit.claim(category, error, SystemClock.elapsedRealtime())) return
+        try {
+            val safe = ReportPrivacy.redact(error, category)
+            scope.launch(worker) {
+                if (active.value) try {
+                    FirebaseCrashlytics.getInstance().recordException(safe)
+                } catch (_: RuntimeException) {
+                    Log.w(TAG, "Cannot record managed failure")
+                }
+            }
+        } catch (_: RuntimeException) {
+            Log.w(TAG, "Cannot prepare managed failure")
+        }
+    }
 
     /** Starts from the last saved server copy, then follows later refreshes. */
     fun attach(app: Application, appScope: CoroutineScope, settings: StateFlow<BaseSettings>) {
@@ -48,7 +66,8 @@ internal object Monitor {
         try {
             if (!enable) active.value = false
             if (!installed) {
-                if (!enable) return
+                // A previous process may have collected a crash. Purge it before a later opt-in.
+                if (!enable && !application.getSharedPreferences("monitor", 0).getBoolean("started", false)) return
                 val previous = checkNotNull(Thread.getDefaultUncaughtExceptionHandler())
                 val relay = CrashRelay(previous)
                 Thread.setDefaultUncaughtExceptionHandler(relay)
@@ -74,7 +93,14 @@ internal object Monitor {
             // Automatic permission persists across processes. Authorize only the current pending batch.
             crashes.setCrashlyticsCollectionEnabled(false)
             performance.isPerformanceCollectionEnabled = enable
-            if (enable) crashes.sendUnsentReports() else crashes.deleteUnsentReports()
+            if (enable) {
+                if (!application.getSharedPreferences("monitor", 0).edit().putBoolean("started", true).commit()) {
+                    performance.isPerformanceCollectionEnabled = false
+                    Log.w(TAG, "Cannot persist monitoring state")
+                    return
+                }
+                crashes.sendUnsentReports()
+            } else crashes.deleteUnsentReports()
             active.value = enable
         } catch (e: RuntimeException) {
             Log.w(TAG, "Monitoring configuration failed: ${e.javaClass.simpleName}")

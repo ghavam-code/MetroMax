@@ -40,9 +40,13 @@ import ir.metromax.util.format.persianDigits
  * (owner, Dec 2026: one module in both places), then who we are and the version.
  */
 @Composable
-fun AboutScreen(onEnter: () -> Unit) {
+fun AboutScreen(onEnter: () -> Unit) = AboutContent(false, onEnter)
+
+/** Separate the final information page from the introductory tour for isolated layout tests. */
+@Composable
+internal fun AboutContent(showDetails: Boolean, onEnter: () -> Unit) {
     val context = LocalContext.current
-    var stage by rememberSaveable { mutableIntStateOf(TOUR) }
+    var stage by rememberSaveable { mutableIntStateOf(if (showDetails) END else TOUR) }
     var steps by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var index by rememberSaveable { mutableIntStateOf(0) }
     CenteredPage {
@@ -73,6 +77,7 @@ fun AboutScreen(onEnter: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Title(stringResource(R.string.app_name))
                 Body(stringResource(R.string.about_text))
+                ir.metromax.ui.OfficialSite()
                 Body(
                     stringResource(
                         R.string.about_version,

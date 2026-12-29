@@ -50,11 +50,7 @@ class AlarmActivity : ComponentActivity() {
             val language = if (languageReady && settingsForTheme.languageConfirmed)
                 AppLanguage.of(settingsForTheme.language) else AppLocale.current
             MetroTheme(language = language) {
-                val server by vm.serverSettings.collectAsStateWithLifecycle()
-                if (server.requiresUpdate()) {
-                    ExpiredScreen(outdated = true)
-                    return@MetroTheme
-                }
+                // An active alarm must remain answerable across a policy refresh.
                 val tracking by vm.tracking.collectAsStateWithLifecycle()
                 val reference by vm.reference.collectAsStateWithLifecycle()
                 val settings by vm.settings.collectAsStateWithLifecycle()

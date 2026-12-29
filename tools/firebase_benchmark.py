@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--off", type=Path, required=True)
     parser.add_argument("--check", type=Path, required=True)
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--four", action="store_true", help="Require the isolated benchmark.ps1 fixture")
     args = parser.parse_args()
     if not args.serial.startswith("emulator-") or args.runs < 1:
         parser.error("Use an isolated emulator and a positive run count")
@@ -42,18 +43,30 @@ def main():
             raise RuntimeError("Cold start failed")
         return int(match[1])
 
-    rows = {"off": [], "check": []}
+    modes = ["off", "check", "crash", "both"] if args.four else ["off", "check"]
+    rows = {key: [] for key in modes}
     for i in range(args.runs):
-        for label in (("off", "check") if i % 2 == 0 else ("check", "off")):
+        for label in (modes if i % 2 == 0 else reversed(modes)):
             guard()
-            if "Success" not in adb("install", "-r", str(getattr(args, label))):
+            if "Success" not in adb("install", "-r", str(args.off if label == "off" else args.check)):
                 raise RuntimeError("Install failed")
+            if args.four:
+                adb("shell", "am", "force-stop", perf.PKG)
+                adb("shell", f"run-as {perf.PKG} sh -c 'mkdir -p files && echo {label} > files/qa-mode'")
+                if "android.permission.INTERNET" in adb("shell", "dumpsys", "package", perf.PKG):
+                    raise RuntimeError("Not the offline benchmark APK")
             launch()
             time.sleep(12)
             elapsed = launch()
             time.sleep(8)
             if not perf.top_is_app():
                 raise RuntimeError("Unexpected foreground")
+            if args.four and label != "off":
+                process = adb("shell", "pidof", perf.PKG).strip()
+                logs = adb("logcat", "-d", "--pid=" + process, "-s", "MetroMonitor:I")
+                expected = f"QA mode={label} active={str(label != 'check').lower()} perf={str(label == 'both').lower()}"
+                if expected not in logs:
+                    raise RuntimeError("Benchmark switch not confirmed for " + label)
             sample = perf.sample(8)
             adb("shell", "input", "keyevent", "HOME")
             time.sleep(2)

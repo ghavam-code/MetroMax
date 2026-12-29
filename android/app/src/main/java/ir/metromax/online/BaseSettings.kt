@@ -54,8 +54,8 @@ data class BaseSettings(
 
     /** A truncated server response must never replace a complete settings snapshot on the phone. */
     internal fun completeSnapshot(): Boolean =
-        PRO_FOR_ALL in ints && VersionReminder.valid(texts["min_version_Mandatory"]) &&
-                VersionReminder.valid(texts["min_version_Optional"]) &&
+        PRO_FOR_ALL in ints && VersionReminder.accepts(texts["min_version_Mandatory"]) &&
+                VersionReminder.accepts(texts["min_version_Optional"]) &&
                 Feature.entries.all { it.setting in sections }
 
     val companionCount: Int
@@ -65,6 +65,10 @@ data class BaseSettings(
             return if (on) int("local_companions_count", 2).coerceIn(2, 3).toInt() else 0
         }
     val minVersion: Int get() = int(MIN_VERSION, 0).toInt()
+    val mandatoryVersion: String?
+        get() = texts["min_version_Mandatory"]?.takeIf { VersionReminder.below(ir.metromax.BuildConfig.VERSION_NAME, it) }
+            ?.let(VersionReminder::display)
+
     val minimumRunnableVersion: String?
         get() = texts["min_version_Optional"] ?: texts["min_version_runable_app"]
 

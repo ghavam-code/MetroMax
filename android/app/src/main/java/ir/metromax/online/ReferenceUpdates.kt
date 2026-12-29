@@ -56,6 +56,7 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: RuntimeException) {
+                ir.metromax.monitoring.Monitor.report(ir.metromax.monitoring.ErrorCategory.PACKAGE_VALIDATION, e)
                 android.util.Log.w("ReferenceUpdates", "Rejected route package: " + e.javaClass.simpleName)
                 return@withContext ReferenceIssue.INVALID
             }

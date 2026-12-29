@@ -30,12 +30,7 @@ if (monitoring == "enabled") {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
     require(file("google-services.json").isFile) { "Firebase enabled requires app/google-services.json" }
-    val allowMapping = providers.gradleProperty("metroUploadMapping").orNull == "166"
-    tasks.matching { it.name.startsWith("uploadCrashlytics") }.configureEach {
-        enabled = allowMapping && name in setOf(
-            "uploadCrashlyticsMappingFileUserRelease", "uploadCrashlyticsMappingFileAdminRelease"
-        )
-    }
+
 }
 
 val expiresOn = "2027-03-04"
@@ -83,8 +78,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 166
-        versionName = "1.1.162"
+        versionCode = 167
+        versionName = "1.1.163"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -245,6 +240,17 @@ tasks.withType<Test>().configureEach {
 room {
     // Room's schema JSON is also the input of tools/metro_tools/app_export.py.
     schemaDirectory("$projectDir/schemas")
+}
+
+val mappingRequest = providers.gradleProperty("metroUploadMapping").orNull
+require(mappingRequest == null || (monitoring == "enabled" &&
+    mappingRequest == android.defaultConfig.versionCode.toString())) {
+    "Mapping upload requires enabled Firebase and the current versionCode " + android.defaultConfig.versionCode
+}
+tasks.matching { it.name.startsWith("uploadCrashlytics") }.configureEach {
+    enabled = mappingRequest != null && name in setOf(
+        "uploadCrashlyticsMappingFileUserRelease", "uploadCrashlyticsMappingFileAdminRelease"
+    )
 }
 
 dependencies {

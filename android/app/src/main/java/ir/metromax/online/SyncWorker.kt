@@ -20,6 +20,8 @@ import ir.metromax.missions.MissionEngine
 import ir.metromax.missions.Missions
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -108,25 +110,24 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     private suspend fun refreshMe(container: AppContainer, token: String) {
         val reply = ServerApi.call("app_me", ServerApi.args(token))
         if (reply == ServerResult.SessionEnded) container.serverAccount.forgetRejected(token)
-        val text = (reply as? ServerResult.Ok)?.value?.toString() ?: return
+        val me = (reply as? ServerResult.Ok)?.value as? JsonObject ?: return
+        val id = (me["user_id"] as? JsonPrimitive)?.longOrNull ?: return
+        val text = me.toString()
         val kyc = Standing.parse(text)?.kycLevel ?: return
-        container.serverAccount.current(token) {
-            container.serverStanding.save(text)
-            container.profile.update { it.withServerKyc(kyc) }
-        }
-        val restoredText = (ServerApi.call("app_restore", ServerApi.args(token)) as? ServerResult.Ok)?.value?.toString()
-            ?: return
+        val response = ServerApi.call("app_restore", ServerApi.args(token))
+        if (response == ServerResult.SessionEnded) container.serverAccount.forgetRejected(token)
+        val restoredText = (response as? ServerResult.Ok)?.value?.toString() ?: return
         val restored = AccountRestore.parse(restoredText) ?: return
         container.serverAccount.current(token) {
+            if (id != container.serverAccount.userId || restored.kycLevel != kyc) return@current
+            container.serverStanding.save(text)
             container.serverStanding.saveRestore(restored)
-            container.profile.restore(restored.kycLevel) { p ->
+            container.profile.restore(kyc, restored.mobile, restored.nationalCode) { p ->
                 val named = p.firstName.isBlank() && restored.firstName.isNotBlank()
                 p.copy(
                     firstName = if (named) restored.firstName else p.firstName,
                     lastName = if (named) restored.lastName else p.lastName,
                     avatar = if (named && restored.avatar != null) restored.avatar else p.avatar,
-                    mobile = p.mobile.ifBlank { restored.mobile },
-                    nationalId = p.nationalId.ifBlank { restored.nationalCode },
                     quizPoints = maxOf(p.quizPoints, restored.quizPoints),
                     quizCorrect = maxOf(p.quizCorrect, restored.quizCorrect),
                     missionPoints = maxOf(p.missionPoints, restored.missionPoints),
@@ -139,6 +140,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     /** The phone's name, avatar and mission progress, so the next install can download them. */
     private suspend fun pushAccount(container: AppContainer, token: String) {
         val profile = container.profile.profile.first()
+        if (!container.serverAccount.current(token) {}) return
         if (profile.firstName.isNotBlank()) {
             ServerApi.call(
                 "save_profile",
@@ -161,7 +163,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 put("claimed", progress.claimed)
             }
         }
-        if (rows.isNotEmpty()) {
+        if (rows.isNotEmpty() && container.serverAccount.current(token) {}) {
             ServerApi.call("save_mission_progress", ServerApi.args(token, "p_rows" to JsonArray(rows)))
         }
     }

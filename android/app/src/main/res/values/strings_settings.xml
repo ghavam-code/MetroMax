@@ -196,7 +196,7 @@
     <string name="theme_light">روشن</string>
     <string name="theme_choose">ظاهر برنامه: %1$s</string>
     <string name="server_outdated_title">این نسخه دیگر پشتیبانی نمی‌شود</string>
-    <string name="server_outdated_text">برای ادامه، نسخهٔ تازهٔ مترومکس را نصب کنید.</string>
+    <string name="server_outdated_text">نسخهٔ برنامه شما قدیمی است. برای ادامهٔ استفاده از مترومکس، آخرین نسخه را از وب‌سایت رسمی دریافت کنید.</string>
     <string name="server_maintenance">مترومکس در حال به‌روزرسانی است؛ بعضی بخش‌ها ممکن است کوتاه‌مدت کار نکنند.</string>
     <string name="server_chat_off">گفتگو فعلاً بسته است؛ پیام‌ها را می‌توانید ببینید.</string>
     <string name="server_wallet_off">کیف پول فعلاً در دسترس نیست.</string>
@@ -207,7 +207,7 @@
     <string name="device_lock_prompt">تأیید با قفل گوشی</string>
     <string name="device_lock_locked">این بخش قفل است</string>
     <string name="device_lock_open">باز کردن با قفل گوشی</string>
-    <string name="settings_update_reminder">برای استفاده از نسخهٔ پشتیبانی‌شدهٔ مترومکس، برنامه را به نسخهٔ %1$s یا جدیدتر به‌روزرسانی کنید.</string>
+    <string name="settings_update_reminder">نسخهٔ جدید مترومکس در دسترس است. می‌توانید آن را از وب‌سایت رسمی دریافت کنید.</string>
     <string name="settings_admin_update_pc">برای ادامه، نسخهٔ تازهٔ مترومکس مدیریت را از رایانهٔ مدیریت روی گوشی نصب کنید.</string>
     <string name="settings_update_bazaar">دریافت نسخهٔ تازه از بازار</string>
     <string name="settings_activate_reference">برای اولین سفر، اطلاعات مسیرها یک‌بار با اینترنت دریافت می‌شود. بعد از آن می‌توانید آفلاین سفر کنید.</string>
@@ -254,4 +254,9 @@
     <string name="name_unknown_line">خط نامشخص</string>
     <string name="name_unknown_route">مسیر نامشخص</string>
     <string name="name_unknown_city">شهر نامشخص</string>
+    <string name="site_label">🌐 وب‌سایت رسمی مترومکس</string>
+    <string name="site_download">دریافت آخرین نسخه</string>
+    <string name="site_unavailable">مرورگر باز نشد. نشانی سایت را کپی کنید.</string>
+    <string name="site_later">بعداً</string>
+    <string name="site_minimum">حداقل نسخهٔ لازم %1$s</string>
 </resources>

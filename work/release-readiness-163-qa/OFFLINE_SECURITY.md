@@ -1,0 +1,1 @@
+Signed local set at work/astra-completion-qa/packages. Ed25519 and SHA-256 verified against the Android public key. Use tools/publish/offline_deploy.py with --inspect-live --compare-ops via with_password.py. No production activation trial until compatible bundle and RPC exist.

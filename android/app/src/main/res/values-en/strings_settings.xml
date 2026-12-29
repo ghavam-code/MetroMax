@@ -198,7 +198,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_choose">App appearance: %1$s</string>
     <string name="server_outdated_title">This version is no longer supported</string>
-    <string name="server_outdated_text">To continue, install the latest MetroMax version.</string>
+    <string name="server_outdated_text">Your app version is no longer supported. Download the latest version from the official website to continue using مترومکس.</string>
     <string name="server_maintenance">MetroMax is being updated; some sections may not work for a short time.</string>
     <string name="server_chat_off">Chat is closed for now; you can still see the messages.</string>
     <string name="server_wallet_off">The wallet is not available for now.</string>
@@ -209,7 +209,7 @@
     <string name="device_lock_prompt">Confirm with the phone lock</string>
     <string name="device_lock_locked">This section is locked</string>
     <string name="device_lock_open">Open with the phone lock</string>
-    <string name="settings_update_reminder">To use a supported MetroMax version, update the app to version %1$s or newer.</string>
+    <string name="settings_update_reminder">A new version is available. You can download the latest version from the official website.</string>
     <string name="settings_admin_update_pc">To continue, install the latest MetroMax Admin version on the phone from the admin computer.</string>
     <string name="settings_update_bazaar">Get the latest version from Bazaar</string>
     <string name="settings_activate_reference">For the first trip, route information is downloaded once over the internet. After that you can travel offline.</string>
@@ -256,4 +256,9 @@
     <string name="name_unknown_line">Unknown line</string>
     <string name="name_unknown_route">Unknown route</string>
     <string name="name_unknown_city">Unknown city</string>
+    <string name="site_label">🌐 Official website</string>
+    <string name="site_download">Download latest version</string>
+    <string name="site_unavailable">Cannot open a browser. Copy the website address.</string>
+    <string name="site_later">Later</string>
+    <string name="site_minimum">Minimum required version %1$s</string>
 </resources>

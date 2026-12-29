@@ -201,10 +201,16 @@ for a short filtered atrace summary. Scheduler wakeups are not device wakeups or
 
 `python tools/firebase_snapshot.py --serial SERIAL` reads only public base_settings preferences of both Debug apps. Output is UTC receipt time and validated switch.
 
-برای نسخه ۱۶۶ با مجوز بارگذاری از `python tools/install_android.py --release --build-only --upload-mapping-166` استفاده کنید. اجرای جداگانهٔ وظیفهٔ آپلود می‌تواند شناسهٔ دیگری تولید کند. نگاشت خصوصی بر اساس هش APK در پوشهٔ نادیده‌گرفته‌شده ذخیره می‌شود.
+برای نسخه ۱۶۶ با مجوز بارگذاری از `python tools/install_android.py --release --build-only --upload-mapping 166` استفاده کنید. اجرای جداگانهٔ وظیفهٔ آپلود می‌تواند شناسهٔ دیگری تولید کند. نگاشت خصوصی بر اساس هش APK در پوشهٔ نادیده‌گرفته‌شده ذخیره می‌شود.
 
 فقط با مجوز ارسال گزارش و پیش از ورود حساب شخصی روی AVD اختصاصی MetroOnline166، نسخه Debug مسافر ۱۶۶ و APK تست متناظر را بسازید و اولی را روی AVD نصب کنید. دستور `python tools/firebase_probe.py --serial emulator-5592 --synthetic` عمداً فرایند تست را می‌بندد. دریافت در کنسول جدا بررسی شود.
 
 پس از مرحله lostKey روی AVD یک‌بارمصرف MetroMax_OfflineQA_ بدون شبکه از `python tools/offline_qa/run.py --serial emulator-5594 work/memory-offline-final-qa/sets --recover` استفاده کنید. فقط نسل آزمایشی B را دوباره می‌گیرد و سپس بدون تونل می‌خواند.
 
 برای آزمون قطع در مرز ثبت پایگاه، روی AVD تازهٔ مخصوص و ایزوله با APK آزمایشی ساخته‌شده با build.ps1 و Generations از گزینهٔ `--edges` به جای `--recover` استفاده کنید. فقط کلید بسته offlineqa حذف می‌شود.
+برای تحویل جدید فقط با مجوز مستقل همان نسخه، عدد گزینهٔ --upload-mapping را برابر versionCode فعلی Gradle قرار دهید. حالت عادی آپلود ندارد.
+برای تطبیق فقط‌خواندنی محتوای شبکه و هش تمام مکمل‌های امضاشده با خروجی mm_ops، گزینهٔ --compare-ops را همراه --inspect-live به offline_deploy.py بدهید. نتیجهٔ staged مستقل از انطباق اشاره‌گر عمومی است.
+برای آزمون ارتقای آفلاین ۱۶۶ به ۱۶۷ روی MetroAudit167 تازه و بدون شبکه، پس از نصب هر دو Debug قبلی از tools/upgrade_replay.py --serial emulator-5594 --from-code 166 با مراحل seed، upgrade و verify استفاده کنید.
+مرحلهٔ screens در upgrade_replay.py خروجی فارسی و انگلیسی صفحه‌های آزمون نسخه و درباره را روی شبیه‌ساز آفلاین می‌گیرد. قبل از آن runner مربوط به Debug جدید را نصب کنید.
+آزمون جداگانه با مجوز ورود به حساب واقعی فقط در MetroLogin167 با python tools/account_upgrade.py --serial emulator-5592 --edition user و مرحلهٔ prepare، login و save انجام می‌شود. سپس با شبکهٔ قطع‌شده upgrade و offline و پس از اتصال online را اجرا کنید. برای مدیریت admin را انتخاب کنید. ورود دستگاه قبلی را باطل می‌کند. رمز از account_test.txt مستقیماً از طریق FIFO خصوصی به runner می‌رسد.
+برای آزمون چهارحالتهٔ محلی از tools/firebase/benchmark.ps1 و سپس python tools/firebase_benchmark.py --serial emulator-5590 --off work/release-readiness-163-qa/bench-off.apk --check work/release-readiness-163-qa/bench-check.apk --four --runs 3 استفاده کنید. فقط MetroMonitorQA در حالت هواپیما. در حالت crash ثبت Performance و تریس دستی خاموش است، ولی کتابخانه در فایل هست. APK آزمایشی قابل توزیع نیست.

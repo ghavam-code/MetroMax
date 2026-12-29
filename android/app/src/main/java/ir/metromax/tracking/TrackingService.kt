@@ -194,7 +194,7 @@ class TrackingService : LifecycleService(), RideHost {
         )
         lifecycleScope.launch {
             dependencies.baseSettings.settings.collect { current ->
-                if (current.requiresUpdate()) shutdown()
+                if (!tripOn && !surveyOn && current.requiresUpdate()) shutdown()
             }
         }
     }
@@ -205,7 +205,7 @@ class TrackingService : LifecycleService(), RideHost {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
         super.onStartCommand(intent, flags, startId)
-        if (dependencies.baseSettings.settings.value.requiresUpdate()) {
+        if (!tripOn && !surveyOn && dependencies.baseSettings.settings.value.requiresUpdate()) {
             shutdown()
             return START_NOT_STICKY
         }
@@ -395,6 +395,7 @@ class TrackingService : LifecycleService(), RideHost {
                     throw e
                 } catch (e: Exception) {
                     // Never let one bad scan end the tracking; keep the reason for the PC.
+                    ir.metromax.monitoring.Monitor.report(ir.metromax.monitoring.ErrorCategory.CELL_SCAN, e)
                     Log.e(TAG, "scan failed", e)
                     rideLog.log(EventType.ERROR, detail = e.toString().take(300))
                 }
@@ -419,6 +420,7 @@ class TrackingService : LifecycleService(), RideHost {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            ir.metromax.monitoring.Monitor.report(ir.metromax.monitoring.ErrorCategory.TRIP_SERVICE, e)
             Log.e(TAG, "$what failed", e)
             rideLog.log(EventType.ERROR, detail = "$what: " + e.toString().take(250))
         }

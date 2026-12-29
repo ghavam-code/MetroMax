@@ -1,0 +1,6 @@
+Readback BLOCKED — connect.py status could not obtain a local access token. CONNECT.md previously documented two passenger Debug synthetic groups. This is not new confirmation of a version, trace, or readable release stack. No changes to the production switch.
+Mapping upload requires --release --build-only --upload-mapping 167. The previous code is rejected. Emulator event authorization excludes real device crashes.
+Both uploadCrashlyticsMappingFile tasks succeeded within the signed 167 build. Installer checked embedded IDs against generated resources and archived mapping by signed APK digest. No confirmation of symbolication in console.
+
+Offline SDK switch 0 → 1 → 0 → 1 PASSED in an isolated fixture with no prior monitoring. The first run on a previously enabled profile failed the fresh-install assertion because cleanup initializes Firebase. No actual RPC/cache transition or network-level suppression verified.
+PASSED local probe 167 — after waiting for OS readiness, dismissing a System UI ANR with Wait and checking the installed runner SHA, MetroOnline166 guest invoked nonfatal and metro_qa_167, one fatal was observed and app restarted. BLOCKED — live Firebase console failed to load terms acceptance status. No authenticated API locally. No proof of upload, ingestion or symbolication from the probe.

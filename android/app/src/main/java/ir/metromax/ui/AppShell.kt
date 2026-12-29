@@ -60,7 +60,6 @@ import ir.metromax.ui.theme.OnBoardMuted
 import ir.metromax.ui.trip.RideAlertStrip
 import ir.metromax.util.Access
 import ir.metromax.util.format.persianDigits
-import ir.metromax.util.openSafely
 import kotlinx.coroutines.launch
 import ir.metromax.data.settings.shown
 
@@ -78,35 +77,22 @@ internal fun MetroAppUi(vm: MainViewModel) {
     val activity = LocalActivity.current
     val server by vm.serverSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    if (server.requiresUpdate(includeVersionCode = true)) {
-        ExpiredScreen(outdated = true)
+    val ride by vm.tracking.collectAsStateWithLifecycle()
+    val busy = ride.trackingOn || ride.alarmRinging || ride.missed != null || ride.surveyOn
+    val required = server.requiresUpdate(includeVersionCode = true)
+    if (required && !busy) {
+        ExpiredScreen(outdated = true, minimum = server.mandatoryVersion)
         return
     }
-    var reminder by rememberSaveable { mutableStateOf(false) }
-    val resumed =
-        androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
-    LaunchedEffect(server.minimumRunnableVersion, resumed.value) {
-        if (!BuildConfig.DEBUG && resumed.value == Lifecycle.State.RESUMED && vm.claimUpdateReminder(
-                server.minimumRunnableVersion
-            )
-        ) reminder = true
+    val target = server.minimumRunnableVersion
+    val eligible = !BuildConfig.DEBUG && !required && !busy && showLanguage == false && showIntro == false &&
+        ir.metromax.online.VersionReminder.below(BuildConfig.VERSION_NAME, target)
+    var reminder by rememberSaveable(target) { mutableStateOf(false) }
+    val resumed by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(target, resumed, eligible) {
+        if (eligible && resumed == Lifecycle.State.RESUMED && vm.claimUpdateReminder(target)) reminder = true
     }
-    if (reminder) androidx.compose.material3.AlertDialog(
-        onDismissRequest = { reminder = false },
-        text = {
-            Text(
-                stringResource(
-                    R.string.settings_update_reminder,
-                    ir.metromax.online.VersionReminder.display(server.minimumRunnableVersion.orEmpty())
-                )
-            )
-        },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = { reminder = false }) {
-                Text(stringResource(android.R.string.ok))
-            }
-        },
-    )
+    if (eligible && reminder) UpdateSuggestion { reminder = false }
     // A fresh install always gets the welcome (on Android 5 every access is given at install, so that cannot tell).
     // An update from a version without it skips it when the essential accesses are already given.
     val alreadySetUp = remember {
@@ -359,7 +345,7 @@ internal fun UnsafeDeviceScreen(checking: Boolean) {
 
 /** Shown instead of the app once this trial build has expired. */
 @Composable
-internal fun ExpiredScreen(tampered: Boolean = false, outdated: Boolean = false) {
+internal fun ExpiredScreen(tampered: Boolean = false, outdated: Boolean = false, minimum: String? = null) {
     CenteredPage(Modifier.background(BoardBg)) {
         Logo(88)
         Spacer(Modifier.height(24.dp))
@@ -388,18 +374,14 @@ internal fun ExpiredScreen(tampered: Boolean = false, outdated: Boolean = false)
         // An expired version can fetch its successor right here; a changed copy cannot be trusted to.
         if (!tampered) {
             Spacer(Modifier.height(16.dp))
-            if (BuildConfig.ADMIN_EDITION) {
+            if (outdated) {
+                Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), color = OnBoard)
+                minimum?.let { Text(stringResource(R.string.site_minimum, it), color = OnBoard) }
+                OfficialSite(download = true)
+                OfficialSite()
+                if (BuildConfig.ADMIN_EDITION) Text(stringResource(R.string.settings_admin_update_pc), color = OnBoard)
+            } else if (BuildConfig.ADMIN_EDITION) {
                 Text(stringResource(R.string.settings_admin_update_pc), color = OnBoard)
-            } else if (outdated) {
-                val context = LocalContext.current
-                androidx.compose.material3.Button(onClick = {
-                    context.openSafely(
-                        android.content.Intent(
-                            android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://cafebazaar.ir/app/" + context.packageName)
-                        )
-                    )
-                }) { Text(stringResource(R.string.settings_update_bazaar)) }
             } else {
                 UpdateCard(textColor = OnBoard)
             }
@@ -416,3 +398,18 @@ private val LOCKED_SECTIONS = setOf(
     SectionKeys.TRAVEL
 )
 
+
+/** The reminder is dismissible and never replaces an active trip screen. */
+@Composable
+internal fun UpdateSuggestion(dismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { dismiss() },
+        text = { Text(stringResource(R.string.settings_update_reminder)) },
+        confirmButton = { OfficialSite(download = true) { dismiss() } },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { dismiss() }) {
+                Text(stringResource(R.string.site_later))
+            }
+        },
+    )
+}

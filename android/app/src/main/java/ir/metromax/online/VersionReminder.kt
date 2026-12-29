@@ -16,6 +16,9 @@ object VersionReminder {
     fun valid(value: String?): Boolean =
         value != null && value.length == PARTS * WIDTH && value.all { it in '0'..'9' }
 
+    /** The RPC and cached legacy rows may use either of the two supported encodings. */
+    fun accepts(value: String?): Boolean = valid(value) || code(value) != null
+
     fun below(installed: String, minimum: String?): Boolean {
         val current = code(installed) ?: return false
         val required = minimum?.takeIf(::valid) ?: code(minimum) ?: return false
