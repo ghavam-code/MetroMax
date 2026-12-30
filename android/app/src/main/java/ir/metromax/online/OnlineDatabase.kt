@@ -61,17 +61,16 @@ object OnlineDatabase {
         }
     }
 
-    /** Adds one row to [table]; [writeBody] writes its JSON. True when the server took it. */
-    suspend fun insert(table: String, writeBody: (OutputStream) -> Unit): Boolean =
+    /** Stream the protected recording and require a positive RPC acknowledgement before retiring it. */
+    suspend fun uploadRecording(writeBody: (OutputStream) -> Unit): Boolean =
         withContext(Dispatchers.IO) {
-            val result = exchange("rest/v1/$table", "POST", token = null, body = null, headers = emptyMap()) { c ->
+            val result = exchange("rest/v1/rpc/submit_recording", "POST", token = null, body = null, headers = emptyMap()) { c ->
                 c.setRequestProperty("Content-Type", "application/json")
-                c.setRequestProperty("Prefer", "return=minimal")
                 c.doOutput = true
                 c.setChunkedStreamingMode(64 * 1024)
                 c.outputStream.buffered().use(writeBody)
             }
-            result.code in 200..299
+            result.code in 200..299 && result.body.trim() == "true"
         }
 
     /** Reads rows of a public table ([query] is PostgREST's, e.g. "select=*&order=station_id"). */

@@ -1,4 +1,4 @@
-"""Opt-in real upgrade checks on MetroLogin167 only. Never log inputs or shell credentials."""
+"""Opt-in real upgrade checks on isolated MetroLogin test AVDs only. Never log inputs or shell credentials."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -12,8 +12,9 @@ APK = ROOT / "android/app/build/outputs/apk"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
+    parser.add_argument("--from-code", type=int, choices=(166, 170), default=166)
     parser.add_argument("--edition", choices=["user", "admin"], required=True)
-    parser.add_argument("stage", choices=["prepare", "login", "save", "upgrade", "offline", "online"])
+    parser.add_argument("stage", choices=["prepare", "login", "save", "baseline", "upgrade", "offline", "online"])
     args = parser.parse_args()
     if not args.serial.startswith("emulator-"):
         parser.error("Disposable emulator only")
@@ -25,7 +26,8 @@ def main():
             raise RuntimeError("ADB operation failed: " + parts[0])
         return result.stdout
 
-    if adb("emu", "avd", "name").splitlines()[0] != b"MetroLogin167":
+    expected = b"MetroLogin171" if args.from_code == 170 else b"MetroLogin167"
+    if adb("emu", "avd", "name").splitlines()[0] != expected:
         parser.error("Wrong AVD")
     pkg = "ir.metromax.admin.debug" if args.edition == "admin" else "ir.metromax.debug"
     stage = args.stage
@@ -33,7 +35,9 @@ def main():
     if stage == "prepare":
         if adb("shell", "pm", "list", "packages", pkg).strip():
             parser.error("Requires fresh package")
-        for path in (QA / (pkg + "-166.apk"), runner):
+        previous = (QA / (pkg + "-166.apk") if args.from_code == 166 else
+                    ROOT / "dist" / ("MetroMax-" + ("Admin-" if args.edition == "admin" else "") + "Debug-1.1.166.apk"))
+        for path in (previous, runner):
             if b"Success" not in adb("install", "-r", "-t", str(path)):
                 raise RuntimeError("Install failed")
         print(args.edition, "prepared")
@@ -41,14 +45,18 @@ def main():
     if stage in ("upgrade", "offline"):
         if b"Active default network: none" not in adb("shell", "dumpsys", "connectivity"):
             parser.error("Disconnect QA emulator first")
-    code = 166 if stage in ("login", "save", "upgrade") else 167
+    code = args.from_code if stage in ("login", "save", "baseline", "upgrade") else args.from_code + 1
     if f"versionCode={code} ".encode() not in adb("shell", "dumpsys", "package", pkg):
         parser.error("Unexpected version")
     if stage == "upgrade":
         target = APK / args.edition / "debug" / f"app-{args.edition}-debug.apk"
         if b"Success" not in adb("install", "-r", str(target)):
             raise RuntimeError("Upgrade failed")
+        if f"versionCode={args.from_code + 1} ".encode() not in adb("shell", "dumpsys", "package", pkg):
+            parser.error("Upgrade target mismatch")
         stage = "offline"
+    if stage == "baseline":
+        stage = "online"  # Require an unchanged second read before replacing the old APK.
     parts = ["shell", "am", "instrument", "-w", "-e", "class", "ir.metromax.AccountUpgradeTest",
              "-e", "accountStage", stage, pkg + ".test/androidx.test.runner.AndroidJUnitRunner"]
     with subprocess.Popen([*command, *parts], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:

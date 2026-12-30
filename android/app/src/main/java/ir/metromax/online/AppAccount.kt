@@ -39,6 +39,11 @@ class AppAccount(context: Context, private val reset: suspend () -> Unit = {}, p
     /** The token, registering this phone first when there is none; null while the server cannot be reached. */
     suspend fun token(): String? = (tokenResult() as? ServerResult.Ok)?.value
 
+    /** A background upload must never create a new guest or replace a missing session. */
+    internal suspend fun existingToken(): String? = lock.withLock {
+        prefs.getString(KEY_TOKEN, null)?.let { SecretBox.openStatus(it).plain }
+    }
+
     /** First launch and background sync share one registration and the same sealed token. */
     suspend fun tokenResult(recover: Boolean = false): ServerResult<String> = lock.withLock {
         val sealed = prefs.getString(KEY_TOKEN, null)

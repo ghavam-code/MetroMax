@@ -18,6 +18,8 @@ import ir.metromax.MetroApp
 import ir.metromax.data.journal.RecordingFiles
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The data the admin edition collects on the phone (finished rides and surveys) goes to the online
@@ -72,15 +74,12 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 continue
             }
             val sent = try {
-                OnlineDatabase.insert(TABLE) { out ->
+                // Never register a guest just to send a recording. The server checks ownership again.
+                if (!container.profile.profile.first().verified) return Result.success()
+                val token = container.serverAccount.existingToken() ?: return Result.retry()
+                OnlineDatabase.uploadRecording { out ->
                     val w = out.writer(Charsets.UTF_8)
-                    w.write(
-                        "{\"phone_id\":${quote(deviceId)},\"app_version\":${quote(BuildConfig.VERSION_NAME)},\"file_name\":${
-                            quote(
-                                file.name
-                            )
-                        },\"contents\":"
-                    )
+                    w.write("""{"p_token":${JsonPrimitive(token)},"p_version":${JsonPrimitive(BuildConfig.VERSION_NAME)},"p_file":${JsonPrimitive(file.name)},"p_contents":""")
                     w.flush()
                     ir.metromax.data.journal.RecordingVault.copy(file, out)
                     w.write("}")
@@ -109,7 +108,6 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     companion object {
         private val uploadLock = Mutex()
         private const val TAG = "UploadWorker"
-        private const val TABLE = "phone_uploads"
         private const val PERIODIC = "upload-collected-data"
 
         /** The unique work started right after a recording ends; the screens watch it to show the new file. */
@@ -118,7 +116,6 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         private val online =
             Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-        private fun quote(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
         /** Called once at start: keeps the periodic upload scheduled (the admin edition only). */
         fun schedule(context: Context) {
