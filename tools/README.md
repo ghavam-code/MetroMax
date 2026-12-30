@@ -223,3 +223,26 @@ for a short filtered atrace summary. Scheduler wakeups are not device wakeups or
 مرحلهٔ screens در upgrade_replay.py خروجی فارسی و انگلیسی صفحه‌های آزمون نسخه و درباره را روی شبیه‌ساز آفلاین می‌گیرد. قبل از آن runner مربوط به Debug جدید را نصب کنید.
 آزمون جداگانه با مجوز ورود به حساب واقعی فقط در MetroLogin167 با python tools/account_upgrade.py --serial emulator-5592 --edition user و مرحلهٔ prepare، login و save انجام می‌شود. سپس با شبکهٔ قطع‌شده upgrade و offline و پس از اتصال online را اجرا کنید. برای مدیریت admin را انتخاب کنید. ورود دستگاه قبلی را باطل می‌کند. رمز از account_test.txt مستقیماً از طریق FIFO خصوصی به runner می‌رسد.
 برای آزمون چهارحالتهٔ محلی از tools/firebase/benchmark.ps1 و سپس python tools/firebase_benchmark.py --serial emulator-5590 --off work/release-readiness-163-qa/bench-off.apk --check work/release-readiness-163-qa/bench-check.apk --four --runs 3 استفاده کنید. فقط MetroMonitorQA در حالت هواپیما. در حالت crash ثبت Performance و تریس دستی خاموش است، ولی کتابخانه در فایل هست. APK آزمایشی قابل توزیع نیست.
+
+## بازتولید BRT و تمرین تحویل ۱۶۹
+
+از پوشه tools با Python 3.12 و وابستگی‌های تولید راهنما، فرمان زیر دو بازتولید موقت و کنترل کاتالوگ را اجرا می‌کند.
+
+    python -m unittest tests.test_brt_regeneration tests.test_brt_transfer_import tests.test_catalog_projection
+
+تصمیم‌های سکو در metro_tools/brt/approved.py و ردیف‌های انتقال در metro_tools/brt/approved_transfers.csv نگهداری می‌شوند. داده‌های seed قدیمی تاریخچه‌اند. write_brt_platforms.py فایل سکوها را می‌سازد. brt_transfer_import.py با --xlsx در حالت عادی پیش‌نمایش است و با --apply فقط پس از تأیید تصمیم‌ها، فایل عملیاتی و خروجی برنامه را همراه با نسخهٔ پشتیبان تغییر می‌دهد. brt_approved_164.py برای بازسازی اسناد تاریخی است. برای آزمون ارتقای آفلاین از upgrade_replay.py با --from-code 168 روی شبیه‌ساز آزمایش استفاده کنید.
+
+از ریشهٔ مخزن، پس از تهیهٔ پشتیبان کامل و ساخت بسته‌های امضاشده در پوشهٔ خصوصی، تمرین زیر روی PostgreSQL موقت اجرا و تراکنش نهایی لغو می‌شود.
+
+    py -3.12 tools/publish/offline_deploy.py PACKAGES --verify-archive ARCHIVE --bin PG_BIN --rehearse-release
+
+این تمرین ویژهٔ نخستین نصب سرویس قطعه‌های آفلاین روی ساختار عملیاتی موجود است. حالت پیش‌فرض فقط فایل‌ها را می‌سنجد. --apply-reviewed به مجوز مستقل مالک، هش برنامهٔ تمرین‌شده، مسیر مطلق همان بسته و پشتیبان تأییدشده و واسط with_password.py نیاز دارد. به دلیل فعال شدن نسخه از طریق reference_bundle، هرگز درج بسته و فعال‌سازی را در دو تراکنش جدا انجام ندهید. پس از قطع اتصال هنگام ثبت، نخست با --inspect-live و --compare-ops وضعیت را فقط بخوانید.
+
+### آزمون مجاز مهمان روی سرور واقعی
+
+در PowerShell با JDK 17، ابزار tools/offline_qa/build.ps1 -LiveProbe بستهٔ آزمایشی مستقل و کوچک‌شده با پسوند offlineqa و امضای موقت می‌سازد. آن را هم‌زمان با ساخت عمومی اجرا نکنید. روی کپی یک‌بارمصرف MetroAudit167 بدون حساب شخصی نصب کنید. هر بار ساخت کلید آزمایشی جدید دارد. ابزار به گوشی فیزیکی متصل نمی‌شود. آزمون online نشست واقعی مهمان می‌سازد و نیاز به مجوز دارد. فقط برای ثبت مهمان پسوند آزمایش از شناسهٔ ویرایش حذف می‌شود. هیچ تغییر در کلید امضای داده یا سیاست Release اصلی ایجاد نمی‌شود.
+
+    py -3.12 tools/offline_qa/run.py --serial emulator-5582 --live online PACKAGES
+    py -3.12 tools/offline_qa/run.py --serial emulator-5582 --live cold PACKAGES
+
+پیش از cold شبکه را روی شبیه‌ساز قطع کنید. PACKAGES پوشهٔ بستهٔ امضاشدهٔ فعال است. پس از راه‌اندازی منتظر آماده‌شدن کامل سرویس‌ها بمانید. سنجش اندازه‌های خصوصی فقط در AVD با دسترسی آزمایشگاهی ممکن است.

@@ -54,9 +54,15 @@ internal object RecordingVault {
         blocks.block(byteArrayOf(), 0, 0)
     }
 
-    /** Legacy files are converted and verified before the first read. */
+    private val discard = object : OutputStream() {
+        override fun write(b: Int) = Unit
+        override fun write(b: ByteArray, off: Int, len: Int) = Unit
+    }
+
+    /** Authenticate through the end marker before delivering any plaintext, using bounded buffers. */
     fun copy(file: File, out: OutputStream) {
         convert(file)
+        unpack(file, file, discard)
         unpack(file, file, out)
     }
 
@@ -105,10 +111,7 @@ internal object RecordingVault {
                 }
                 stream.fd.sync()
             }
-            unpack(temp, file, DigestOutputStream(object : OutputStream() {
-                override fun write(b: Int) = Unit
-                override fun write(b: ByteArray, off: Int, len: Int) = Unit
-            }, actual))
+            unpack(temp, file, DigestOutputStream(discard, actual))
             check(expected.digest().contentEquals(actual.digest()))
             Files.setLastModifiedTime(temp.toPath(), Files.getLastModifiedTime(file.toPath()))
             Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)

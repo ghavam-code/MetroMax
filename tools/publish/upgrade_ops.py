@@ -65,6 +65,13 @@ def compare_assets(parts):
                 return data
             if name.endswith(".csv"):
                 doc = {"rows": csv_rows(canonical_text(data))}
+                if name == "database/brt_transfers.csv":
+                    from decimal import Decimal
+                    for row in doc["rows"]:
+                        value = Decimal(row["walk_m"])
+                        if not value.is_finite() or value <= 0:
+                            raise ValueError("Invalid walking distance")
+                        row["walk_m"] = format(value.normalize(), "f")
             else:
                 doc = json.loads(data)
             if unordered:

@@ -106,20 +106,11 @@ def open_metro() -> sqlite3.Connection:
 
 
 def load_network():
-    raw_logical = {}
-    with SOURCE_MAP.open(encoding="utf-8-sig", newline="") as fh:
-        for row in csv.DictReader(fh):
-            raw_logical[int(row["station_id"])] = int(row["logical_id"])
-
-    def root(station_id: int) -> int:
-        seen = set()
-        current = station_id
-        while current in raw_logical and raw_logical[current] != current and current not in seen:
-            seen.add(current)
-            current = raw_logical[current]
-        return current
-
-    logical = {sid: root(sid) for sid in raw_logical}
+    if __package__:
+        from .metro_tools.brt.approved import groups
+    else:
+        from metro_tools.brt.approved import groups
+    logical = groups(SOURCE_MAP)
     routes = {}
     with BRT_ROUTES.open(encoding="utf-8-sig", newline="") as fh:
         for row in csv.DictReader(fh):

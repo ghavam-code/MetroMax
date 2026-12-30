@@ -18,7 +18,7 @@ from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_XLSX = ROOT / "work/Metro-BRT-v3.xlsx"
-SEED = ROOT / "data/seed/brt/transfers.csv"
+from metro_tools.brt.approved import TRANSFERS as SEED, apply_groups
 APK = ROOT / "android/app/src/main/assets/database/brt_transfers.csv"
 SOURCE_MAP = ROOT / "data/seed/brt/source_map.csv"
 PATTERNS = ROOT / "data/seed/brt/patterns.csv"
@@ -88,7 +88,7 @@ def apk_network():
 
 def load_network():
     platforms = {}
-    for row in _rows(SOURCE_MAP):
+    for row in apply_groups(_rows(SOURCE_MAP)):
         platforms[int(row["station_id"])] = row
     lines = {}
     route_dir = {}

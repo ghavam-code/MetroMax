@@ -33,7 +33,8 @@ def validate(rows, metro, platforms):
 def candidates(outside=None, *, source_map=None, transfers=None):
     """Closest per metro, then only alternatives providing another line or missing direction."""
     folder = paths.SEED / "brt"
-    source = seed.read_csv(folder / "source_map.csv") if source_map is None else source_map
+    from .approved import apply_groups
+    source = apply_groups(seed.read_csv(folder / "source_map.csv")) if source_map is None else source_map
     ids = {int(r["station_id"]): r for r in source}
     patterns = {r["route_id"]: r for r in seed.read_csv(folder / "patterns.csv")}
     metro, groups, platforms = {}, defaultdict(dict), set()

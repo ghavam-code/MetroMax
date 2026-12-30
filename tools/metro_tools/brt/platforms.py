@@ -98,7 +98,10 @@ def build(old: Path, target: Path):
     write(target/'geo_tracks.csv','line_id station_a station_b seq lat lon',geo)
     write(target/'stations.csv','id name_fa name_en lat lon underground osm_ids',
           [(ids[c],names[c],en(names[c]),ref[c][3],ref[c][4],0,'') for c in sorted(ids,key=int)])
+    from .approved import apply_groups
     logical=logical_groups(ids,names,points,groups)
+    for row in apply_groups(dict(code=c,station_id=ids[c],logical_id=logical[c]) for c in ids):
+        logical[row["code"]] = int(row["logical_id"])
     write(target/'source_map.csv','source_station_code station_id logical_id',[(c,ids[c],logical[c]) for c in sorted(ids,key=int)])
     write(target/'patterns.csv','line_id number direction source_id route_id origin destination',pattern)
     write(REPORT/'route_mapping.csv','line_id number direction source_id route_id origin destination',pattern)

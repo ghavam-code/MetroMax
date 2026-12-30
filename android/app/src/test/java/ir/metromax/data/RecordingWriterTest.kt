@@ -13,7 +13,11 @@ class RecordingWriterTest {
         val dir = Files.createTempDirectory("recordings").toFile()
         val pool = Executors.newFixedThreadPool(2)
         try {
-            val names = List(2) { RecordingWriter.name("testphone", "20261217-121300") }
+            val names = List(2) { RecordingWriter.name() }
+            names.forEach { name ->
+                val id = java.util.UUID.fromString(name.removePrefix("metromax-").removeSuffix(".json"))
+                assertEquals("metromax-$id.json", name)
+            }
             assertNotEquals(names.first(), names.last())
             val file = File(dir, names.first())
             assertThrows(IOException::class.java) {

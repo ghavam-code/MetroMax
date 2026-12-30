@@ -53,9 +53,7 @@ def old_nearest():
 
 
 def approved_rows() -> list[dict]:
-    path = paths.SEED / "brt" / "transfers.csv"
-    if not path.exists():
-        return []
+    from .approved import TRANSFERS as path
     with path.open(encoding="utf-8-sig", newline="") as fh:
         return [row for row in csv.DictReader(fh) if row.get("valid") == "1"]
 
@@ -87,7 +85,8 @@ def generate():
     OUT.mkdir(parents=True, exist_ok=True)
     file = OUT / "Metro-BRT-v2.xlsx"
     data = paths.SEED / "brt"
-    ids = {int(row["station_id"]): row for row in seed.read_csv(data / "source_map.csv")}
+    from .approved import apply_groups
+    ids = {int(row["station_id"]): row for row in apply_groups(seed.read_csv(data / "source_map.csv"))}
     patterns = {row["route_id"]: row for row in seed.read_csv(data / "patterns.csv")}
     previous = old_nearest()
     platforms = defaultdict(dict)

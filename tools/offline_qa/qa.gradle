@@ -16,7 +16,7 @@ allprojects { project ->
             signing.keyPassword = signing.storePassword
             dsl.buildTypes.release.applicationIdSuffix = ".offlineqa"
             dsl.buildTypes.release.signingConfig = signing
-            dsl.sourceSets.release.kotlin.srcDir(new File(qa, "src"))
+            dsl.sourceSets.release.kotlin.srcDir(new File(qa, System.getenv("MM_LIVE_PROBE") == "1" ? "live" : "src"))
             dsl.sourceSets.release.manifest.srcFile(new File(qa, "AndroidManifest.xml"))
         }
     }

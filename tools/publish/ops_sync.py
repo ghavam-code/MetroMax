@@ -98,9 +98,10 @@ def reconcile(cur, keys, changes):
                     f"on conflict ({','.join(keys[table])}) do {action}")
 
 
-def synchronize(cur, version, parts, approval=None, disable=()):
+def synchronize(cur, version, parts, approval=None, disable=(), *, bootstrap=True):
     """Apply only the exact reviewed plan, with optimistic version and content checks."""
-    apply_schema_safe(cur)
+    if bootstrap:
+        apply_schema_safe(cur)
     keys = prepare(cur, parts)
     changes, parent = diff(cur, keys)
     digest = revision(version, parts)
@@ -142,7 +143,7 @@ def synchronize(cur, version, parts, approval=None, disable=()):
         if encode(tables[name]) != parts["network/" + name]:
             raise ValueError(f"Typed snapshot mismatch: {name}")
     history["after"] = fingerprint(cur)
-    stage(cur, version, parts)
+    stage(cur, version, parts, bootstrap=bootstrap)
     cur.execute("insert into mm_ops.sync_history(revision,parent,changes) values (%s,%s,%s)",
                 (token, parent, json.dumps(history)))
     result["applied"] = True

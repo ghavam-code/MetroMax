@@ -29,12 +29,14 @@ class UpdateUiTest {
         assumeTrue(page in listOf("required", "optional", "about") && android.os.Build.MODEL.contains("sdk"))
         val language = if (args.getString("language") == "en") AppLanguage.ENGLISH else AppLanguage.PERSIAN
         val activity = rule.activity
-        val threshold = if (page == "required") "001001165" else "001001164"
+        val version = ir.metromax.BuildConfig.VERSION_NAME
+        val code = requireNotNull(ir.metromax.online.VersionReminder.code(version))
+        val next = (code.toInt() + 1).toString().padStart(code.length, '0')
+        val threshold = if (page == "required") next else code
         val policy = ir.metromax.online.BaseSettings.parse(
             """[{"name":"min_version_Mandatory","text_value":"$threshold"},
-                {"name":"min_version_Optional","text_value":"001001165"}]"""
+                {"name":"min_version_Optional","text_value":"$next"}]"""
         )
-        val version = ir.metromax.BuildConfig.VERSION_NAME
         val mandatory = policy.updateRequired(version)
         val suggest = ir.metromax.online.VersionReminder.below(version, policy.minimumRunnableVersion)
         rule.setContent {

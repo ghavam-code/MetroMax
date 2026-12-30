@@ -66,7 +66,9 @@ def original_places(data: dict) -> list[dict]:
     return [p for p in data["places"] if str(p.get("src", "")) != SOURCE_KEY]
 
 
-def build_places(rows: list[dict], known: dict[str, str]) -> tuple[list[dict], list[dict], dict]:
+def build_places(rows: list[dict], known: dict[str, str], logical=None) -> tuple[list[dict], list[dict], dict]:
+    if logical is None:
+        logical = load_network()["logical"]
     metro_added = []
     brt_added = []
     seen_metro = set()
@@ -101,6 +103,8 @@ def build_places(rows: list[dict], known: dict[str, str]) -> tuple[list[dict], l
                 stats["metro_added"] += 1
         if row["add_brt"] == "1" and brt_d is not None and brt_d < NEAR_M:
             sid = int(row["brt_logical_id"])
+            # Cached assignments can predate an approved platform merge.
+            sid = logical.get(sid, sid)
             key = (sid, normalize_name(name))
             if key not in seen_brt:
                 seen_brt.add(key)
@@ -311,9 +315,9 @@ def build(write: bool) -> dict:
     known = load_known()
     data = existing_guide()
     kept = original_places(data)
-    metro_added, brt_added, stats = build_places(rows, known)
-    written_poi = {p["poi"] for p in metro_added + brt_added}
     net = load_network()
+    metro_added, brt_added, stats = build_places(rows, known, net["logical"])
+    written_poi = {p["poi"] for p in metro_added + brt_added}
     QA.mkdir(parents=True, exist_ok=True)
     excel = QA / "POI-Station-Review.xlsx"
     write_excel(rows, written_poi, known, excel)

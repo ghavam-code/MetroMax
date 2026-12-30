@@ -18,9 +18,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToStream
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.UUID
 
 class JournalRepository(private val dao: JournalDao) {
@@ -177,10 +174,9 @@ class JournalRepository(private val dao: JournalDao) {
                 dir.listFiles { f -> f.name.startsWith("recording-") && f.extension == "part" }
                     ?.forEach { java.nio.file.Files.deleteIfExists(it.toPath()) }
                 val now = System.currentTimeMillis()
-                val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(now))
                 val pending = eligible.firstNotNullOfOrNull { it.exportFile }
                 val sessions = eligible.filter { it.exportFile == pending }.take(MAX_SESSIONS)
-                val name = pending ?: RecordingWriter.name(deviceId, stamp)
+                val name = pending ?: RecordingWriter.name()
                 val file = File(dir, name)
                 if (pending == null) {
                     check(!file.exists())

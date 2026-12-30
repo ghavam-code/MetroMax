@@ -42,6 +42,34 @@ class ProtectedStorageTest {
         }
     }
 
+    /** Read a synthetic recording as the shell UID on a disposable emulator, never a personal phone. */
+    @Test fun externalReader() {
+        org.junit.Assume.assumeTrue(ir.metromax.BuildConfig.ADMIN_EDITION &&
+            android.os.Build.MODEL.contains("sdk") &&
+            InstrumentationRegistry.getArguments().getString("syntheticShare") == "true")
+        val dir = ir.metromax.data.journal.RecordingFiles(app).dir
+        check(dir.isDirectory || dir.mkdirs())
+        val file = File(dir, "test-${java.util.UUID.randomUUID()}.json")
+        val fixture = "abcdefgh".repeat(20000).encodeToByteArray()
+        val authority = "${app.packageName}.recordings"
+        val uri = androidx.core.content.FileProvider.getUriForFile(app, authority, file)
+        val flag = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun read() = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand("content read --uri $uri")
+        ).use { it.readBytes() }
+        try {
+            RecordingVault.write(file) { it.write(fixture) }
+            app.grantUriPermission("com.android.shell", uri, flag)
+            assertArrayEquals(fixture, read())
+            file.writeBytes(file.readBytes().dropLast(1).toByteArray())
+            assertEquals(0, read().size)
+        } finally {
+            app.revokeUriPermission(uri, flag)
+            Files.deleteIfExists(file.toPath())
+        }
+    }
+
     @Test fun recordingMigrationAndTamper() {
         val dir = Files.createTempDirectory(app.cacheDir.toPath(), "recording").toFile()
         try {
@@ -56,7 +84,9 @@ class ProtectedStorageTest {
                 RecordingVault.copy(file, out)
                 assertArrayEquals(fixture, out.toByteArray())
                 file.writeBytes(file.readBytes().apply { this[lastIndex] = (last().toInt() xor 1).toByte() })
-                assertTrue(runCatching { RecordingVault.copy(file, ByteArrayOutputStream()) }.isFailure)
+                val receiver = ByteArrayOutputStream()
+                assertTrue(runCatching { RecordingVault.copy(file, receiver) }.isFailure)
+                assertEquals(0, receiver.size())
             }
         } finally {
             dir.deleteRecursively()

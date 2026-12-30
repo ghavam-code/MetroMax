@@ -10,23 +10,11 @@ SRC = ROOT / "data/seed/brt/source_map.csv"
 OUT = ROOT / "android/app/src/main/assets/database/brt_platforms.csv"
 
 
-def root(raw: dict[int, int], sid: int) -> int:
-    seen = set()
-    current = sid
-    while current in raw and raw[current] != current and current not in seen:
-        seen.add(current)
-        current = raw[current]
-    return current
-
-
-def main():
-    raw = {}
-    with SRC.open(encoding="utf-8-sig", newline="") as fh:
-        for row in csv.DictReader(fh):
-            raw[int(row["station_id"])] = int(row["logical_id"])
-    rows = sorted((sid, root(raw, sid)) for sid in raw)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    with OUT.open("w", encoding="utf-8", newline="") as fh:
+def main(output=OUT):
+    from metro_tools.brt.approved import groups
+    rows = sorted(groups(SRC).items())
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh)
         writer.writerow(["platform_id", "logical_id"])
         writer.writerows(rows)

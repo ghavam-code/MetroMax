@@ -41,7 +41,16 @@ def migration(cur, folder, token):
         def fetch(auth, network, name, offset=0):
             return cur.execute("select public.verified_offline_chunk(%s,%s,%s,%s)",
                                (auth, network, name, offset)).fetchone()[0]
-        require(fetch("invalid", version, rows[0][1]) is None, "Invalid token accepted")
+        # Production app_caller raises session_ended. The local stub returns null.
+        import psycopg
+        try:
+            with cur.connection.transaction():
+                require(fetch("invalid", version, rows[0][1]) is None, "Invalid token accepted")
+        except psycopg.errors.RaiseException as error:
+            if error.diag.message_primary != "session_ended":
+                raise
+        for offset in (-1, 1, 16777216):
+            require(fetch(token, version, rows[0][1], offset) is None, "Unexpected offset accepted")
         require(fetch(token, -1, rows[0][1]) is None, "Invalid version accepted")
         for _, name, package in rows:
             for offset in range(0, len(package), 1048576):
@@ -104,6 +113,82 @@ def inspect_live(folder, version, compare=False):
             compare_ops(cur, folder)
 
 
+def release_transaction(db, folder, archive_digest, approval=None):
+    """Bind an activation to the reviewed archive, private state, signed files and current public pointer."""
+    import secrets
+    from reference_catalog import collect, stage
+    from ops_sync import synchronize
+    from ops_snapshot import snapshot
+    from upgrade_ops import check
+
+    version, parts = collect()
+    cur = db.cursor()
+    cur.execute("set transaction isolation level repeatable read")
+    cur.execute("set local lock_timeout='5s'")
+    old, previous, _ = snapshot(cur)
+    before = json.loads(previous["network/meta"])
+    after = json.loads(parts["network/meta"])
+    print("versions", old, version, flush=True)
+    require(before["columns"] == after["columns"] and
+            {k:v for k,v in before["rows"] if k != "data_version"} ==
+            {k:v for k,v in after["rows"] if k != "data_version"}, "Unexpected metadata edits")
+    require(old < version, "Generation is not newer")
+    for key in parts:
+        if key.startswith("network/") and key != "network/meta":
+            require(parts[key] == previous[key], "Unexpected network change " + key)
+    plan = synchronize(cur, version, parts, bootstrap=False)
+    changed = {k: v for k,v in plan["changes"].items() if any(n for f,n in v.items() if f != "unchanged")}
+    print("review", json.dumps(changed), flush=True)
+    require(not plan["disable"], "Unexpected transfer rejection")
+    pointer = "select version from public.data_version where dataset='network'"
+    public = cur.execute(pointer).fetchone()[0]
+    require(public < version, "Network already exposed")
+    require(cur.execute("select max(version) from public.reference_bundle where dataset='network_rows_v1'").fetchone()[0]
+            == public, "Unexpected active bundle")
+    bundle_hash = hashlib.sha256((folder / "index.json").read_bytes()).hexdigest()
+    digest = hashlib.sha256(f"{plan['plan']}|{archive_digest}|{public}|{bundle_hash}".encode()).hexdigest()
+    print("review_digest", digest, flush=True)
+    require(approval is None or approval == digest, "Stale deployment approval")
+    db.rollback()
+    cur.execute("set transaction isolation level repeatable read")
+    cur.execute("set local lock_timeout='5s'")
+    require(cur.execute(pointer + " for update").fetchone()[0] == public, "Public pointer changed")
+    require(cur.execute("select to_regclass('mm_reference.offline_file'), "
+                        "to_regprocedure('public.verified_offline_chunk(text,bigint,text,integer)')").fetchone()
+            == (None,None), "Delivery schema already exists, review before upgrading")
+    synchronize(cur, version, parts, plan["plan"], bootstrap=False)
+    actual, rebuilt, _ = check(cur)
+    stage(cur, actual, rebuilt, bootstrap=False)
+    compare_ops(cur, folder)
+    payload = (folder / "network_rows_v1.gz").read_bytes()
+    item = json.loads((folder / "index.json").read_text())["network_rows_v1"]
+    minimum = int(item["header"].split("|")[-1])
+    require(hashlib.sha256((folder / "index.json").read_bytes()).hexdigest() == bundle_hash, "Changed package")
+    token = cur.execute("select public.app_register(%s,%s)->>'token'", (secrets.token_hex(16),minimum)).fetchone()[0]
+    require(bool(token), "No test guest")
+    # Dedicated guest, never a device or token taken from an existing account.
+    def available(build):
+        return cur.execute("select public.verified_reference(%s,0,%s)->>'version'", (token,build)).fetchone()[0]
+    prior = available(minimum-1)
+    cur.execute("insert into public.reference_bundle(dataset,version,data,checksum_sha256,signature,min_app_version) "
+                "values ('network_rows_v1',%s,%s,%s,%s,%s)",
+                (version,payload,hashlib.sha256(payload).hexdigest(),item["signature"],minimum))
+    migration(cur, folder, token)
+    require(available(minimum-1) == prior and available(minimum) == str(version) and
+            available(169) == str(version), "Client compatibility")
+    require(prior == str(public), "Prior network unavailable")
+    cur.execute("update public.data_version set version=%s,checksum_sha256=%s,size_bytes=%s,"
+                "min_app_version=%s,updated_at=now() where dataset='network' and version=%s",
+                (version,hashlib.sha256(payload).hexdigest(),len(payload),minimum,public))
+    require(cur.rowcount == 1 and cur.execute(pointer).fetchone()[0] == version, "Pointer update failed")
+    print("delivery checks passed", minimum, "previous", prior, flush=True)
+    if approval is None:
+        db.rollback()
+    else:
+        db.commit()
+        print("committed", version, flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
@@ -112,19 +197,39 @@ def main():
     parser.add_argument("--verify-archive", type=Path, help="Trusted catalog_archive backup to restore locally")
     parser.add_argument("--inspect-live", action="store_true", help="Read-only TLS preflight")
     parser.add_argument("--compare-ops", action="store_true", help="Compare signed delivery with mm_ops, read only")
+    parser.add_argument("--rehearse-release", action="store_true", help="Only inside --verify-archive")
+    parser.add_argument("--apply-reviewed", metavar="REVIEW_DIGEST", help="Authorized transaction only")
     args = parser.parse_args()
+    if args.apply_reviewed and (not args.verify_archive or args.local or args.inspect_live or args.rehearse_release):
+        parser.error("Pass the reviewed backup with --verify-archive only")
+    if args.rehearse_release and (not args.verify_archive or args.inspect_live):
+        parser.error("Use a local archive only")
     if args.compare_ops and not args.inspect_live:
         parser.error("--compare-ops requires --inspect-live")
     rows = verified_set(args.folder, android_key())
-    print("verified", rows[0][0], len(rows), "dry-run")
+    print("verified", rows[0][0], len(rows), "reviewed" if args.apply_reviewed else "dry-run")
     if args.inspect_live:
         inspect_live(args.folder, rows[0][0], args.compare_ops)
     if args.bin:
         import catalog_archive
         catalog_archive.BIN = args.bin.resolve(strict=True)
-    if args.verify_archive:
-        from catalog_archive import verify
-        verify(args.verify_archive)
+    if args.apply_reviewed:
+        from upgrade_ops import verified
+        from online_db import connect
+        from catalog_archive import inventory, checksum
+        manifest = verified(args.verify_archive)
+        with connect() as db:
+            private = {k:v for k,v in manifest["tables"].items() if k.startswith(("mm_ops.", "mm_reference."))}
+            require(db.info.server_version == manifest["version"] and
+                    inventory(db, ["mm_ops", "mm_reference"]) == private, "Archive no longer current")
+            db.rollback()
+            release_transaction(db, args.folder, checksum(args.verify_archive / "archive.json"), args.apply_reviewed)
+    elif args.verify_archive:
+        from catalog_archive import verify, checksum
+        def rehearse(db):
+            release_transaction(db, args.folder, checksum(args.verify_archive / "archive.json"))
+        callback = rehearse if args.rehearse_release else None
+        verify(args.verify_archive, local_check=callback)
     if args.local:
         from test_offline_delivery_local import check
         check(args.folder)

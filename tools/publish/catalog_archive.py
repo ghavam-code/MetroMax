@@ -146,7 +146,7 @@ def archive(conn):
     return folder
 
 
-def verify(folder, rehearse=False):
+def verify(folder, rehearse=False, local_check=None):
     spec = json.loads((folder / "archive.json").read_text(encoding="utf8"))
     path = folder / "catalog.dump"
     if path.stat().st_size != spec["bytes"] or checksum(path) != spec["sha256"]:
@@ -189,6 +189,10 @@ def verify(folder, rehearse=False):
                    "manifest": checksum(folder / "archive.json")}
         (folder / "verified.json").write_text(json.dumps(receipt), encoding="utf8")
         print(json.dumps(receipt), flush=True)
+        if local_check:
+            with psycopg.connect(uri) as restored:
+                local_check(restored)
+                restored.rollback()
         if rehearse:
             from upgrade_ops import upgrade
             with psycopg.connect(uri) as local, local.cursor() as cur:

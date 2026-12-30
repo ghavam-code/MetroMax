@@ -187,6 +187,44 @@ def run(adb, serial, folder, restart=False, recover=False, edges=False):
         exercise("cold")
 
 
+def live_check(adb, serial, folder, phase):
+    """Check only the isolated guest package on an approved emulator. Never return private contents."""
+    if not re.fullmatch(r"emulator-\d+", serial):
+        raise ValueError("Emulator required")
+
+    def command(*args):
+        return subprocess.check_output([adb, "-s", serial, *args], timeout=480).decode(errors="replace")
+
+    if (command("shell", "getprop", "ro.kernel.qemu").strip() != "1" or
+            command("emu", "avd", "name").splitlines()[0] != "MetroAudit167"):
+        raise ValueError("Wrong test environment")
+    network = command("shell", "dumpsys", "connectivity")
+    if phase == "cold" and "Active default network: none" not in network:
+        raise ValueError("Disconnect the emulator first")
+    generation = verified_set(folder, android_key())[0][0]
+    output = command("shell", "am", "instrument", "-w", "-e", "generation", str(generation),
+                     "-e", "phase", phase, APP + "/ir.metromax.online.OfflineProbe")
+    for line in output.splitlines():
+        if re.fullmatch(r"INSTRUMENTATION_RESULT: (issue|activationMs|openMs|probe)=[A-Za-z0-9._:-]+", line):
+            print(line)
+    if f"probe=PASS-{phase}" not in output:
+        raise RuntimeError("Independent probe failed")
+    if command("shell", "id", "-u").strip() == "0":
+        # Only sizes and fixed labels leave the disposable emulator.
+        stats = command("shell", f"""cd /data/user/0/{APP} || exit 1
+        du -sk . | cut -f1
+        for f in databases/reference-v2-*.db no_backup/offline-set/{generation}/*.db; do
+            test -f "$f" || exit 2
+            stat -c %s "$f"
+            if head -c 16 "$f" | grep -q 'SQLite format'; then exit 3; fi
+        done
+        find no_backup/offline-set files/reference_update databases -type f 2>/dev/null |
+            grep -Ec '(metro.db|[.]part|[.]csv|[.]json|[.]new|[.]tmp)$' || true""").splitlines()
+        if len(stats) != 4 or stats[-1] != "0":
+            raise ValueError("Review private storage layout")
+        print("private_KiB network_bytes structured_bytes residuals", *map(int, stats))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default="adb")
@@ -195,5 +233,11 @@ if __name__ == "__main__":
     parser.add_argument("--restart", action="store_true", help="Reboot dedicated disposable AVD and kill partial B")
     parser.add_argument("--recover", action="store_true", help="Redeliver signed B after lostKey and verify offline")
     parser.add_argument("--edges", action="store_true", help="Fresh disposable probe only: interrupt commit and recover key loss")
+    parser.add_argument("--live", choices=("online", "cold"), help="Dedicated test APK and authorized guest only")
     args = parser.parse_args()
+    if args.live:
+        if args.restart or args.recover or args.edges:
+            parser.error("Live probe cannot run destructive fixture scenarios")
+        live_check(args.adb, args.serial, args.folder, args.live)
+        sys.exit(0)
     run(args.adb, args.serial, args.folder, args.restart, args.recover, args.edges)

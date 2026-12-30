@@ -124,28 +124,6 @@ def mobile(version, tables):
     return data
 
 
-def reviewed_transfers(seed, shipped):
-    """Rebuild the approved 164 overlay on the old seed. Reject unreviewed drift on either side."""
-    import io
-    import brt_transfer_import as transfer
-
-    book = ROOT / "work/security-brt-release-164-qa/Metro-BRT-v3-approved.xlsx"
-    items = transfer.read_excel(book)
-    if len(items) != 137 or any(row[side] != "yes" for row in items for side in ("enter", "exit")):
-        raise ValueError("Incomplete owner approvals")
-    transfer.validate(items, *transfer.apk_network_args())
-    approved, _ = transfer.apply_items(seed, items)
-    if any(row not in approved for row in seed):
-        raise ValueError("Existing seed changed")
-    output = io.StringIO(newline="")
-    writer = csv.DictWriter(output, fieldnames=transfer.FIELDS, lineterminator="\n")
-    writer.writeheader()
-    writer.writerows(approved)
-    if output.getvalue().encode() != shipped:
-        raise ValueError("Approved workbook and APK disagree")
-    return approved
-
-
 def collect():
     """Separate server-only catalog, APK resources and the signed network projection."""
     import openpyxl
@@ -176,9 +154,12 @@ def collect():
             if not records:
                 raise ValueError(f"Empty {sheet}")
             parts["source/" + name] = encode(records)
+    from metro_tools.brt.approved import TRANSFERS, apply_groups
     for name in ("source_map", "patterns", "transfers"):
-        with (ROOT / f"data/seed/brt/{name}.csv").open(encoding="utf-8-sig", newline="") as f:
-            parts["source/" + name] = encode(list(csv.DictReader(f)))
+        file = TRANSFERS if name == "transfers" else ROOT / f"data/seed/brt/{name}.csv"
+        with file.open(encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+            parts["source/" + name] = encode(list(apply_groups(rows)) if name == "source_map" else rows)
     for name in (
         "station_search_aliases.csv",
         "database/brt_legacy_ids.csv",
@@ -190,21 +171,17 @@ def collect():
         parts["asset/" + name] = canonical_text((ASSETS / name).read_bytes())
     for path in sorted((ASSETS / "map").glob("*.bin")):
         parts["asset/map/" + path.name] = path.read_bytes()
-    if parts["asset/database/brt_transfers.csv"].replace(b"\r\n", b"\n") != (
-        ROOT / "data/seed/brt/transfers.csv"
-    ).read_bytes().replace(b"\r\n", b"\n"):
-        parts["source/transfers"] = encode(reviewed_transfers(
-            json.loads(parts["source/transfers"]), parts["asset/database/brt_transfers.csv"]
-        ))
+    import io
+    def shipped(name):
+        return list(csv.DictReader(io.StringIO(parts["asset/database/" + name].decode("utf-8-sig"))))
+    if sorted(map(encode, shipped("brt_transfers.csv"))) != sorted(map(encode, json.loads(parts["source/transfers"]))):
+        raise ValueError("BRT transfer projection is stale")
     source_map = json.loads(parts["source/source_map"])
-    logical = json.loads(parts["asset/guide/attractions.json"])["brtLogical"]
-    for row in source_map:
-        station = row["station_id"]
-        if station in ("101152", "101130"):
-            if logical[station] != 101130 or row["logical_id"] not in (station, "101130"):
-                raise ValueError("Laleh grouping conflict")
-            row["logical_id"] = "101130"
-    parts["source/source_map"] = encode(source_map)
+    expected = {r["station_id"]: int(r["logical_id"]) for r in source_map}
+    platforms = shipped("brt_platforms.csv")
+    if (len(platforms) != len(expected) or {r["platform_id"]: int(r["logical_id"]) for r in platforms} != expected
+            or json.loads(parts["asset/guide/attractions.json"])["brtLogical"] != expected):
+        raise ValueError("BRT platform or guide projection is stale")
     active = [r for r in json.loads(parts["source/transfers"]) if r["valid"] == "1"]
     parts["source/interchange_review"] = encode(candidates(source_map=source_map, transfers=active))
     return version, parts
@@ -244,10 +221,11 @@ def read_revision(cur, digest):
     return row[0], mobile(row[0], tables)
 
 
-def stage(cur, version, parts):
+def stage(cur, version, parts, *, bootstrap=True):
     """Call inside a single transaction. Earlier revisions remain available."""
     digest = revision(version, parts)
-    cur.execute((HERE / "reference_catalog.sql").read_text(encoding="utf-8"))
+    if bootstrap:
+        cur.execute((HERE / "reference_catalog.sql").read_text(encoding="utf-8"))
     cur.execute(
         "INSERT INTO mm_reference.revision(digest,data_version) VALUES (%s,%s) "
         "ON CONFLICT DO NOTHING RETURNING digest",

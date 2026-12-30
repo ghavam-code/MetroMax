@@ -67,7 +67,7 @@ def prepare(folder: Path, apply_assets: bool):
     decisions.save(transfers)
     approved = brt.read_excel(transfers)
     brt.validate(approved, platforms, patterns, brt.metro_station_ids(), members, coords, cities)
-    current = brt._rows(brt.APK)
+    current = brt._rows(brt.SEED)
     proposed, changes = brt.apply_items(current, approved)
     if len(proposed) != 137 or any(r["enter"] != "1" or r["exit"] != "1" or r["valid"] != "1" for r in proposed):
         raise ValueError("Unexpected transfer set")
@@ -75,8 +75,10 @@ def prepare(folder: Path, apply_assets: bool):
         raise ValueError("Existing transfer would change")
     book.save(pairs)
     print(len(proposed), "pairs,", len(changes), "changes")
-    if apply_assets and changes:
-        brt.write_csv(brt.APK, proposed)
+    if apply_assets:
+        if changes:
+            raise ValueError("Historical decisions cannot overwrite the current operational set")
+        brt.write_csv(brt.APK, current)
 
 
 if __name__ == "__main__":

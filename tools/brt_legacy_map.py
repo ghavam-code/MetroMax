@@ -31,17 +31,8 @@ def rows(path: Path) -> list[dict]:
 
 
 def root_map() -> dict[int, int]:
-    raw = {int(r["station_id"]): int(r["logical_id"]) for r in rows(SOURCE)}
-
-    def root(sid: int) -> int:
-        seen = set()
-        cur = sid
-        while cur in raw and raw[cur] != cur and cur not in seen:
-            seen.add(cur)
-            cur = raw[cur]
-        return cur
-
-    return {sid: root(sid) for sid in raw}
+    from metro_tools.brt.approved import groups
+    return groups(SOURCE)
 
 
 def build() -> list[dict]:

@@ -7,10 +7,8 @@ import java.util.UUID
 
 /** Publish a closed file by renaming within the same directory in app-private storage. Never replace a recording. */
 internal object RecordingWriter {
-    fun name(device: String, stamp: String): String {
-        val prefix = device.take(8).filter { it.isLetterOrDigit() || it == '-' }
-        return "metromax-$prefix-$stamp-${UUID.randomUUID()}.json"
-    }
+    /** The filename doubles as the queue key and must not identify a phone or a time. */
+    fun name(): String = "metromax-${UUID.randomUUID()}.json"
 
     fun write(file: File, encode: (OutputStream) -> Unit) {
         val partial = File.createTempFile("recording-", ".part", file.parentFile)
