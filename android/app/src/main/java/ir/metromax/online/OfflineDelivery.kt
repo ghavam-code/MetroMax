@@ -25,9 +25,11 @@ internal object OfflineDelivery {
     /** The caller holds the network refresh mutex. The signed network is installed only after success. */
     suspend fun fetch(
         context: Context, token: String, version: Long,
+        progress: (Float) -> Unit = {},
         chunk: suspend (JsonObject) -> ServerResult<JsonElement> = { ServerApi.call("verified_offline_chunk", it) },
     ): ReferenceIssue? {
-        for (name in OfflineSet.names) {
+        for ((index, name) in OfflineSet.names.withIndex()) {
+            progress((index + 1f) / (OfflineSet.names.size + 1))
             if (OfflineSet.present(context, version, name)) continue
             suspend fun request(offset: Int) = chunk(buildJsonObject {
                 put("p_token", token)

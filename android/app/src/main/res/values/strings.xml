@@ -45,4 +45,6 @@
     <string name="dev_test_friend">دوست آزمایشی</string>
     <string name="coord_pair">%1$s ، %2$s</string>
     <string name="quiz_equals">؟</string>
+    <string name="live_location_conflict">موقعیت دقیق مشخص نیست. GPS و شبکه اختلاف دارند.</string>
+    <string name="live_location_approximate">موقعیت تقریبی بر اساس شبکه</string>
 </resources>

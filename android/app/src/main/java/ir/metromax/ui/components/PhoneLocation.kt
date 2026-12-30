@@ -12,6 +12,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import ir.metromax.model.GpsFix
 import ir.metromax.sensors.GpsTracker
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import ir.metromax.ui.live.MapPosition
 
 /**
  * The phone's own position while a page that needs it is on screen and nothing is tracked (owner, Nov 2026: outside the metro,
@@ -55,6 +57,41 @@ internal fun rememberPhoneFix(
         }
     }
     return fix
+}
+
+/** Expire cached samples even when both providers fall silent. */
+@Composable
+internal fun rememberMapPosition(enabled: Boolean): MapPosition {
+    val context = LocalContext.current.applicationContext
+    val tracker = remember(context) { GpsTracker.shared(context) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val empty = MapPosition(null, false, false)
+    val position by produceState(empty, enabled, lifecycle, tracker) {
+        if (!enabled) return@produceState
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var network: GpsFix? = null
+            val client = GpsTracker.Client()
+            var check: kotlinx.coroutines.Job? = null
+            try {
+                while (true) {
+                    tracker.setWanted(client, true, why = "map")
+                    if (tracker.isOn && check == null) {
+                        check = launch { tracker.watchNetwork { network = it } }
+                    } else if (!tracker.isOn && check != null) {
+                        check.cancel()
+                        check = null
+                        network = null
+                    }
+                    value = MapPosition.choose(tracker.latest, network, System.currentTimeMillis())
+                    delay(PERIOD_MS)
+                }
+            } finally {
+                tracker.release(client)
+                value = empty
+            }
+        }
+    }
+    return if (enabled) position else empty
 }
 
 private const val PERIOD_MS = 3_000L

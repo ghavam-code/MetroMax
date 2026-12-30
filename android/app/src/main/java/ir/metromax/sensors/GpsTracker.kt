@@ -133,6 +133,34 @@ class GpsTracker(private val context: Context) {
             Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
+    /** Independent cross-check only while the live map is visible. Never feeds station detection. */
+    @SuppressLint("MissingPermission")
+    internal suspend fun watchNetwork(update: (GpsFix) -> Unit) {
+        val service = manager ?: return
+        if (!granted()) return
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) = update(location.toFix())
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+            @Deprecated("Legacy Android callback")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+        }
+        try {
+            if (LocationManager.NETWORK_PROVIDER !in service.allProviders) return
+            service.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, NETWORK_MS, 0f,
+                listener, android.os.Looper.getMainLooper())
+            service.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.let { update(it.toFix()) }
+            kotlinx.coroutines.awaitCancellation()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Network location unavailable: " + e.javaClass.simpleName)
+        } finally {
+            runCatching { service.removeUpdates(listener) }
+                .onFailure { Log.w(TAG, "Could not release network location", it) }
+        }
+    }
+
     private fun Location.toFix(): GpsFix {
         // The fix's age from the monotonic clock: GPS time and the phone's clock can differ.
         val ageMs = (SystemClock.elapsedRealtimeNanos() - elapsedRealtimeNanos) / 1_000_000
@@ -149,6 +177,7 @@ class GpsTracker(private val context: Context) {
     companion object {
         private val CLIENT_LEGACY = Client()
         private const val TAG = "GpsTracker"
+        private const val NETWORK_MS = 15_000L
 
         /** One fix every two seconds: the scans come every three. */
         const val INTERVAL_MS = 2_000L

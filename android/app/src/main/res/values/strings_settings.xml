@@ -210,10 +210,10 @@
     <string name="settings_update_reminder">نسخهٔ جدید مترومکس در دسترس است. می‌توانید آن را از وب‌سایت رسمی دریافت کنید.</string>
     <string name="settings_admin_update_pc">برای ادامه، نسخهٔ تازهٔ مترومکس مدیریت را از رایانهٔ مدیریت روی گوشی نصب کنید.</string>
     <string name="settings_update_bazaar">دریافت نسخهٔ تازه از بازار</string>
-    <string name="settings_activate_reference">برای اولین سفر، اطلاعات مسیرها یک‌بار با اینترنت دریافت می‌شود. بعد از آن می‌توانید آفلاین سفر کنید.</string>
-    <string name="settings_download_reference">آماده‌سازی مسیرها</string>
+    <string name="settings_activate_reference">برای اولین استفاده، اطلاعات مسیرها را با اینترنت دریافت می‌کنیم. بعد از آن می‌توانید آفلاین سفر کنید.</string>
+    <string name="settings_download_reference">آماده‌سازی مترومکس</string>
     <string name="settings_reference_loading">در حال آماده‌سازی اطلاعات مسیرها…</string>
-    <string name="settings_reference_network">ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="settings_reference_network">منتظر اتصال به اینترنت هستیم. هر ثانیه دوباره بررسی می‌کنیم و دریافت اطلاعات خودکار شروع می‌شود.</string>
     <string name="settings_reference_account">نشست حساب معتبر نیست. برای برقراری دوبارهٔ ارتباط با حساب، دوباره تلاش کنید.</string>
     <string name="settings_reference_server">سرور نتوانست درخواست را انجام دهد. کمی بعد دوباره تلاش کنید.</string>
     <string name="settings_reference_unavailable">بستهٔ مسیرهای سازگار در دسترس نیست. نسخهٔ برنامه را بررسی کنید یا با پشتیبانی تماس بگیرید.</string>
@@ -259,4 +259,5 @@
     <string name="site_unavailable">مرورگر باز نشد. نشانی سایت را کپی کنید.</string>
     <string name="site_later">بعداً</string>
     <string name="site_minimum">حداقل نسخهٔ لازم %1$s</string>
+    <string name="settings_reference_receiving">در حال دریافت اطلاعات مسیرها…</string>
 </resources>

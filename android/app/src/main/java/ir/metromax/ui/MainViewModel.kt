@@ -70,10 +70,10 @@ sealed interface UiEvent {
  */
 class MainViewModel(application: Application) : MetroViewModel(application) {
     /** Reopen existing data offline, including a package installed concurrently by the sync worker. */
-    suspend fun activateReference(): ReferenceIssue? =
+    suspend fun activateReference(progress: (Float) -> Unit): ReferenceIssue? =
         withContext(Dispatchers.IO) {
             try {
-                val issue = container.referenceUpdates.check(initial = true)
+                val issue = container.referenceUpdates.check(initial = true, progress = progress)
                 if (issue != null && !container.hasReference()) return@withContext issue
                 session.reloadReference()
                 null

@@ -20,17 +20,17 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
     private val lock = kotlinx.coroutines.sync.Mutex()
 
     /** Returns null when ready or already current. Background refresh never replaces a good file on failure. */
-    suspend fun check(initial: Boolean = false): ReferenceIssue? = lock.withLock {
+    suspend fun check(initial: Boolean = false, progress: (Float) -> Unit = {}): ReferenceIssue? = lock.withLock {
         val installed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             ReferenceDatabase.available(context) && !ReferenceDatabase.needsRepair(context)
         }
         if (initial && installed) return@withLock null
         val have = if (installed) ReferenceDatabase.installedVersion(context) ?: 0 else 0
-        fetch(installed, have, retrySession = initial)
+        fetch(installed, have, retrySession = initial, progress = progress)
     }
 
     /** Retry only an explicitly rejected session once, keeping the install lock across registration. */
-    private suspend fun fetch(installed: Boolean, have: Long, retrySession: Boolean): ReferenceIssue? {
+    private suspend fun fetch(installed: Boolean, have: Long, retrySession: Boolean, progress: (Float) -> Unit): ReferenceIssue? {
         val registration = account.tokenResult()
         if (registration !is ServerResult.Ok) return registration.referenceIssue()
         val args = buildJsonObject {
@@ -42,7 +42,7 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
         if (response !is ServerResult.Ok) {
             if (response == ServerResult.SessionEnded) {
                 account.forgetRejected(registration.value)
-                if (retrySession) return fetch(installed, have, retrySession = false)
+                if (retrySession) return fetch(installed, have, retrySession = false, progress = progress)
             }
             return response.referenceIssue()
         }
@@ -63,8 +63,9 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
             if (!BuildConfig.DEBUG) {
                 val previous = ReferenceDatabase.installedVersion(context) ?: 0L
                 if (bundle.first < previous) return@withContext ReferenceIssue.INVALID
-                OfflineDelivery.fetch(context, registration.value, bundle.first)?.let { return@withContext it }
+                OfflineDelivery.fetch(context, registration.value, bundle.first, progress)?.let { return@withContext it }
             }
+            progress(1f)
             ReferenceImport.install(context, bundle.first, bundle.second)
             if (!BuildConfig.DEBUG) OfflineSet.retain(context, bundle.first)
             null

@@ -212,10 +212,10 @@
     <string name="settings_update_reminder">A new version is available. You can download the latest version from the official website.</string>
     <string name="settings_admin_update_pc">To continue, install the latest MetroMax Admin version on the phone from the admin computer.</string>
     <string name="settings_update_bazaar">Get the latest version from Bazaar</string>
-    <string name="settings_activate_reference">For the first trip, route information is downloaded once over the internet. After that you can travel offline.</string>
-    <string name="settings_download_reference">Prepare routes</string>
+    <string name="settings_activate_reference">Connect once to download route information. You can then travel offline.</string>
+    <string name="settings_download_reference">Setting up MetroMax</string>
     <string name="settings_reference_loading">Preparing route information…</string>
-    <string name="settings_reference_network">Could not connect to the server. Check the internet connection and try again.</string>
+    <string name="settings_reference_network">Waiting for an internet connection. We check every second and resume automatically.</string>
     <string name="settings_reference_account">The account session is not valid. Try again to reconnect the account.</string>
     <string name="settings_reference_server">The server could not complete the request. Try again in a little while.</string>
     <string name="settings_reference_unavailable">A compatible route package is not available. Check the app version or contact support.</string>
@@ -261,4 +261,5 @@
     <string name="site_unavailable">Cannot open a browser. Copy the website address.</string>
     <string name="site_later">Later</string>
     <string name="site_minimum">Minimum required version %1$s</string>
+    <string name="settings_reference_receiving">Downloading route information…</string>
 </resources>

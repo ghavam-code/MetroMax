@@ -53,7 +53,7 @@ import ir.metromax.ui.components.LineBadges
 import ir.metromax.ui.components.LocalReducedMotion
 import ir.metromax.ui.components.SectionCard
 import ir.metromax.ui.components.rememberNow
-import ir.metromax.ui.components.rememberPhoneFix
+import ir.metromax.ui.components.rememberMapPosition
 import ir.metromax.ui.map.MapGeometry
 import ir.metromax.ui.map.MetroMap
 import ir.metromax.ui.map.StationFocus
@@ -166,8 +166,8 @@ internal fun LiveMap(
     val fix = state.gps
     val fixFresh = RecentFix.isUsableIn(fix, plane.city.map, System.currentTimeMillis())
     // Outside a ride the phone's own receiver shows where the user is (owner, Nov 2026), only while this screen is visible.
-    val phoneFix =
-        rememberPhoneFix(enabled = !state.trackingOn && !offline, maxAgeMs = RecentFix.MAX_AGE_MS)
+    val position = rememberMapPosition(enabled = !state.trackingOn && !offline)
+    val phoneFix = position.fix
     val phoneFresh = RecentFix.isUsableIn(phoneFix, plane.city.map, System.currentTimeMillis())
     LaunchedEffect(focus) {
         val id = focus?.stationId ?: return@LaunchedEffect
@@ -203,7 +203,7 @@ internal fun LiveMap(
             onTrainsLocked = { trainsLocked = true },
             passedStations = passed,
             gpsPoint = gpsPoint,
-            cameraFix = if (state.trackingOn) fix else phoneFix,
+            cameraFix = if (state.trackingOn) fix else phoneFix.takeUnless { position.approximate },
             baseMap = baseMap,
             geographicStyle = cityOn,
             onToggleStyle = { layers = layers.toggleCity() },
@@ -215,13 +215,17 @@ internal fun LiveMap(
             overlay = drawnWay?.overlay,
             fitBounds = if (offline) drawnWay?.bounds ?: initialBounds else initialBounds,
         )
-        if (trainsLocked && !offline) {
+        if ((trainsLocked || position.approximate) && !offline) {
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 120.dp, start = 10.dp, end = 10.dp)
             ) {
-                Banner(stringResource(R.string.pro_live_trains_locked))
+                Banner(stringResource(when {
+                    trainsLocked -> R.string.pro_live_trains_locked
+                    position.conflict -> R.string.live_location_conflict
+                    else -> R.string.live_location_approximate
+                }))
             }
         }
         // A tapped station: its name, lines, "set as destination" and the next trains - over the bottom of the map.

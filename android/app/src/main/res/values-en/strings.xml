@@ -44,4 +44,6 @@
     <string name="dev_test_friend">Test friend</string>
     <string name="coord_pair">%1$s, %2$s</string>
     <string name="quiz_equals">?</string>
+    <string name="live_location_conflict">Location uncertain. GPS and network positions disagree.</string>
+    <string name="live_location_approximate">Approximate network location</string>
 </resources>
