@@ -34,6 +34,9 @@ class MetroApp : Application() {
         ir.metromax.monitoring.Monitor.attach(this, container.appScope, container.baseSettings.settings)
         // Rides recorded before the history existed are taken over before any upload can delete them.
         container.appScope.launch { container.history.ready() }
+        if (BuildConfig.ADMIN_EDITION) container.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            ir.metromax.data.journal.RecordingVault.migrate(ir.metromax.data.journal.RecordingFiles(this@MetroApp).dir)
+        }
         // A run that died while the alarm stream was at full leaves the phone's own level to be put back.
         AppVolume.restoreLeftover(this)
         Notifications.createChannels(this)

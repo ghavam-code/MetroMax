@@ -377,9 +377,12 @@ internal fun ExpiredScreen(tampered: Boolean = false, outdated: Boolean = false,
             if (outdated) {
                 Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), color = OnBoard)
                 minimum?.let { Text(stringResource(R.string.site_minimum, it), color = OnBoard) }
-                OfficialSite(download = true)
-                OfficialSite()
-                if (BuildConfig.ADMIN_EDITION) Text(stringResource(R.string.settings_admin_update_pc), color = OnBoard)
+                if (BuildConfig.ADMIN_EDITION) {
+                    Text(stringResource(R.string.settings_admin_update_pc), color = OnBoard)
+                } else {
+                    OfficialSite(download = true)
+                    OfficialSite()
+                }
             } else if (BuildConfig.ADMIN_EDITION) {
                 Text(stringResource(R.string.settings_admin_update_pc), color = OnBoard)
             } else {
@@ -404,8 +407,11 @@ private val LOCKED_SECTIONS = setOf(
 internal fun UpdateSuggestion(dismiss: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { dismiss() },
-        text = { Text(stringResource(R.string.settings_update_reminder)) },
-        confirmButton = { OfficialSite(download = true) { dismiss() } },
+        text = {
+            Text(stringResource(if (BuildConfig.ADMIN_EDITION) R.string.settings_admin_update_pc
+                else R.string.settings_update_reminder))
+        },
+        confirmButton = { if (!BuildConfig.ADMIN_EDITION) OfficialSite(download = true) { dismiss() } },
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = { dismiss() }) {
                 Text(stringResource(R.string.site_later))

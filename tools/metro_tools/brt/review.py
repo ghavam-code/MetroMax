@@ -30,10 +30,11 @@ def validate(rows, metro, platforms):
         seen.add(k)
 
 
-def candidates(outside=None):
+def candidates(outside=None, *, source_map=None, transfers=None):
     """Closest per metro, then only alternatives providing another line or missing direction."""
     folder = paths.SEED / "brt"
-    ids = {int(r["station_id"]): r for r in seed.read_csv(folder / "source_map.csv")}
+    source = seed.read_csv(folder / "source_map.csv") if source_map is None else source_map
+    ids = {int(r["station_id"]): r for r in source}
     patterns = {r["route_id"]: r for r in seed.read_csv(folder / "patterns.csv")}
     metro, groups, platforms = {}, defaultdict(dict), set()
     lines = defaultdict(set)
@@ -64,7 +65,7 @@ def candidates(outside=None):
                     "lon": y,
                 }
                 platforms.add((sid, line, direction))
-    active = approved_rows()
+    active = approved_rows() if transfers is None else transfers
     validate(active, metro, platforms)
     approved = {key(r): r for r in active}
     result = []

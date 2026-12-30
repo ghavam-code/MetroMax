@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import ir.metromax.util.openSafely
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
 import ir.metromax.model.AppLanguage
@@ -146,10 +147,10 @@ internal fun Context.copy(text: String) {
 
 /** Opens the share sheet for an exported journal file (Telegram, e-mail, Drive, …). */
 fun shareExport(context: Context, file: File) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.recordings", file)
     val send = Intent(Intent.ACTION_SEND)
         .setType("application/json")
         .putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(send, context.getString(R.string.share_export)))
+    context.openSafely(Intent.createChooser(send, context.getString(R.string.share_export)))
 }

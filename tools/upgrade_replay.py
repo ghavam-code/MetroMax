@@ -10,9 +10,10 @@ APK = ROOT / "android/app/build/outputs/apk"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default="adb")
-    parser.add_argument("--from-code", type=int, choices=(164, 165, 166), default=164)
+    parser.add_argument("--from-code", type=int, choices=(164, 165, 166, 167), default=164)
     parser.add_argument("--serial", required=True)
     parser.add_argument("stage", choices=("seed", "upgrade", "verify", "replay", "service", "screens"))
+    parser.add_argument("--screens-dir", type=Path, help="Fresh private output folder for emulator screenshots")
     parser.add_argument("--edition", choices=("user", "admin", "both"), default="both")
     args = parser.parse_args()
     if not args.serial.startswith("emulator-"):
@@ -44,7 +45,7 @@ def main():
         if args.stage != "seed" and f"versionCode={args.from_code + 1} " not in adb("shell", "dumpsys", "package", pkg):
             raise RuntimeError(f"Expected build {args.from_code + 1}")
         if args.stage == "screens":
-            screens(adb, pkg, edition)
+            screens(adb, pkg, edition, args.screens_dir)
             continue
         if args.stage == "service" and edition != "admin":
             parser.error("Use --edition admin for service replay")
@@ -61,10 +62,10 @@ def main():
         print(edition, args.stage, "PASSED", flush=True)
 
 
-def screens(adb, pkg, edition):
+def screens(adb, pkg, edition, output=None):
     """Only capture predefined test compositions on the isolated offline AVD."""
     import base64
-    directory = ROOT / "work/release-readiness-163-qa/screenshots"
+    directory = output or ROOT / "work/release-readiness-163-qa/screenshots"
     directory.mkdir(exist_ok=True)
     for page in ("required", "optional", "about"):
         for lang in ("fa", "en"):

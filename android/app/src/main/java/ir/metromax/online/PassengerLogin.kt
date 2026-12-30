@@ -19,7 +19,14 @@ internal enum class LoginAction { SEND, VERIFY, PASSWORD, CHANGE, SET, LOGOUT, C
 internal fun LoginRequest.canRecoverToken(): Boolean =
     action == LoginAction.PASSWORD || (action == LoginAction.SEND && purpose != "change")
 
-internal enum class LoginReply { MONTH, UNKNOWN, WAIT, DAILY, SESSION, MATCH, DIFFERENT, MISSING, OK, OFFLINE, UNAVAILABLE, INVALID, WRONG, EXPIRED, CONFLICT, LIMIT, REAUTH, WEAK, ENDED }
+internal enum class LoginReply { MONTH, UNKNOWN, WAIT, DAILY, SESSION, MATCH, DIFFERENT, MISSING, OK, OFFLINE, UNAVAILABLE, INVALID, WRONG, EXPIRED, CONFLICT, LIMIT, REAUTH, WEAK, ENDED, RESTORING }
+
+/** Receiving a token alone cannot confirm the profile. Sync retries with the same session. */
+internal fun restoreReply(current: Boolean, verified: Boolean): LoginReply = when {
+    !current -> LoginReply.ENDED
+    verified -> LoginReply.OK
+    else -> LoginReply.RESTORING
+}
 
 /** What the server still says about one saved operation. Reading it never sends a message. */
 internal class StepStatus(
@@ -204,11 +211,15 @@ internal class PassengerLogin(private val app: Context, private val container: A
                     account.forgetRejected(fresh)
                     return LoginReply.ENDED
                 }
-                (restored as? ServerResult.Ok)?.value?.let { AccountRestore.parse(it.toString()) }?.let { data ->
-                    if (!account.current(fresh) {
-                            container.profile.restore(data.kycLevel, data.mobile, data.nationalCode) { it }
-                        }) return LoginReply.ENDED
+                val data = (restored as? ServerResult.Ok)?.value?.let { AccountRestore.parse(it.toString()) }
+                var verified = false
+                val current = account.current(fresh) {
+                    if (data != null && data.kycLevel > 0) {
+                        container.profile.restore(data.kycLevel, data.mobile, data.nationalCode) { it }
+                    }
+                    verified = container.profile.profile.first().verified
                 }
+                if (!current || !verified) return restoreReply(current, verified)
                 container.appScope.launch(Dispatchers.IO) { refreshSubscription(fresh, id) }
             }
             else -> Unit

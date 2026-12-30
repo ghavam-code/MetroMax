@@ -230,6 +230,9 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     val guide: StateFlow<GuideData?> = session.guide
     val stories: StateFlow<StoryBook?> = session.stories
     fun ensureGuide() = session.ensureGuide()
+
+    /** Read a station directly when the guide catalog has not been opened in this process. */
+    suspend fun stationGuide(id: Int) = container.guide.station(id)
     fun ensureStories() = session.ensureStories()
 
     internal val mixedPreview = MixedPreview(viewModelScope)

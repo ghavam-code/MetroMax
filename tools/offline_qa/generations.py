@@ -31,7 +31,9 @@ def generate(source, root):
             length, = struct.unpack(">I", package[:4])
             payload = package[4 + length + 64:]
             if name == "guide/stories.json":
-                payload = payload.rstrip() + (b" " if version == 1001 else b"\n")
+                stories = json.loads(payload)
+                stories["source"]["title"] = f"QA-{version}"
+                payload = json.dumps(stories, ensure_ascii=False).encode()
             header = message(name, version, version, 1, payload)
             signature = private.sign(header.encode())
             index[name] = dict(header=header, signature=signature.hex())

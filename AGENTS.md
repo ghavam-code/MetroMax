@@ -57,6 +57,8 @@ Open `report.html` or `report.md` in the same folder for the timeline. A failed 
 - Do not automatically modify server-side mandatory or optional minimum versions when incrementing the application version.
 
 ## Test, review and install
+Only User Release is eligible for public distribution. Admin is private owner tooling. Never include Admin in public release workflows.
+
 - Owner decision (2026-12-16): Never install any edition on a phone until the owner explicitly requests installation. General approval, a connected phone or a request to test does not authorize installation. Use `--build-only` for APK builds.
 - Debug is intended to send data like Release for testing. Treat its backend as live. Supabase is the intended direct database target. The owner deferred the Asanak integration fix. See [Gradle repository history and rollback](docs/GRADLE_REPOSITORIES.md).
 - Review the diff for scope, accidental secrets, migrations and both editions. Run relevant checks and record actual results. On failure, identify the cause and retry with a concrete adjustment. If the same cause persists after three attempts, continue with viable alternatives and report the remaining blocker.

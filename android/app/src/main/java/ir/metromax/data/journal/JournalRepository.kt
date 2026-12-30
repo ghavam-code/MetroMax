@@ -211,7 +211,7 @@ class JournalRepository(private val dao: JournalDao) {
             sessions = sessions.map { exportSession(it, stationName, lineName) },
         )
         val context = currentCoroutineContext()
-        RecordingWriter.write(file) {
+        RecordingVault.write(file) {
             json.encodeToStream(ExportDoc.serializer(), doc, it)
             context.ensureActive()
         }

@@ -73,8 +73,24 @@ fun GuideScreen(
 ) {
     val gate = rememberPermissionGate()
     val reference by vm.reference.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { vm.ensureGuide() }
-    val guide by vm.guide.collectAsStateWithLifecycle()
+    var stationId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val catalog by vm.guide.collectAsStateWithLifecycle()
+    var detail by remember(stationId) { mutableStateOf<GuideData?>(null) }
+    LaunchedEffect(stationId) {
+        val id = stationId
+        if (id == null) vm.ensureGuide()
+        else if (catalog == null) {
+            try {
+                detail = vm.stationGuide(id)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.w("GuideScreen", "Station unavailable: ${error.javaClass.simpleName}")
+                vm.ensureGuide()
+            }
+        }
+    }
+    val guide = catalog ?: detail
     val tracking = vm.tracking.collectAsStateWithLifecycle()
     val here by remember(tracking) { derivedStateOf { tracking.value.estimate.stationId } }
     val network = reference?.network ?: return
@@ -89,7 +105,6 @@ fun GuideScreen(
                 g.brtLogical)
         }
     } ?: return
-    var stationId by rememberSaveable { mutableStateOf<Int?>(null) }
     var placeName by rememberSaveable { mutableStateOf<String?>(null) }
     var placeLat by rememberSaveable { mutableStateOf<Double?>(null) }
     var placeLon by rememberSaveable { mutableStateOf<Double?>(null) }

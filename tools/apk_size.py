@@ -40,6 +40,32 @@ def measure(path):
     return dict(bytes=path.stat().st_size, packed=packed, raw=raw)
 
 
+def public_audit(path, mapping):
+    """Report packaged reference paths and retained Admin entry points without dumping user data."""
+    import re
+    with ZipFile(path) as apk:
+        forbidden = [entry for entry in apk.namelist() if entry.startswith(
+            ("assets/database/", "assets/map/", "assets/guide/", "assets/station_search_aliases.csv")
+        )]
+        markers = (b"phone_uploads", b"upload-collected-data", b"RecordingProvider",
+                   b"ir/metromax/ui/survey/", b"ir/metromax/online/UploadWorker;")
+        hits = set()
+        for name in apk.namelist():
+            if re.fullmatch(r"classes\d*\.dex", name):
+                data = apk.read(name)
+                hits.update(marker.decode() for marker in markers if marker in data)
+        manifest = apk.read("AndroidManifest.xml")
+        recording_provider = any(".recordings".encode(codec) in manifest for codec in ("utf-8", "utf-16le"))
+    retained = set()
+    pattern = re.compile(r"^ir\.metromax\.(?:ui\.(?:survey|admin)\.|online\.(?:UploadWorker|AdminOnlineClient)|data\.journal\.RecordingProvider)")
+    with mapping.open(encoding="utf-8") as lines:
+        for line in lines:
+            if pattern.match(line) and " -> " in line:
+                retained.add(line.split(" -> ")[0].split("$")[0])
+    return dict(reference_paths=sorted(forbidden), dex_markers=sorted(hits),
+                recording_provider=recording_provider, mapping_classes=sorted(retained))
+
+
 def lossless_scenes(apk_path, output):
     """Compare equivalent WebP streams with actual AAPT output. Never change the source tree."""
     import hashlib
@@ -78,9 +104,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     parser.add_argument("--before", type=Path)
+    parser.add_argument("--user-mapping", type=Path, help="Audit User Release with the matching R8 mapping")
     parser.add_argument("--lossless-scenes", type=Path, help="Stage smaller pixel-identical tour assets in a new folder")
     args = parser.parse_args()
     result = measure(args.apk)
+    if args.user_mapping:
+        result["public_audit"] = public_audit(args.apk, args.user_mapping)
     if args.lossless_scenes:
         result["scene_savings"] = lossless_scenes(args.apk, args.lossless_scenes)
     if args.before:

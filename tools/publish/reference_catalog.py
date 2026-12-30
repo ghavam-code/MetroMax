@@ -124,6 +124,28 @@ def mobile(version, tables):
     return data
 
 
+def reviewed_transfers(seed, shipped):
+    """Rebuild the approved 164 overlay on the old seed. Reject unreviewed drift on either side."""
+    import io
+    import brt_transfer_import as transfer
+
+    book = ROOT / "work/security-brt-release-164-qa/Metro-BRT-v3-approved.xlsx"
+    items = transfer.read_excel(book)
+    if len(items) != 137 or any(row[side] != "yes" for row in items for side in ("enter", "exit")):
+        raise ValueError("Incomplete owner approvals")
+    transfer.validate(items, *transfer.apk_network_args())
+    approved, _ = transfer.apply_items(seed, items)
+    if any(row not in approved for row in seed):
+        raise ValueError("Existing seed changed")
+    output = io.StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=transfer.FIELDS, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(approved)
+    if output.getvalue().encode() != shipped:
+        raise ValueError("Approved workbook and APK disagree")
+    return approved
+
+
 def collect():
     """Separate server-only catalog, APK resources and the signed network projection."""
     import openpyxl
@@ -157,7 +179,6 @@ def collect():
     for name in ("source_map", "patterns", "transfers"):
         with (ROOT / f"data/seed/brt/{name}.csv").open(encoding="utf-8-sig", newline="") as f:
             parts["source/" + name] = encode(list(csv.DictReader(f)))
-    parts["source/interchange_review"] = encode(candidates())
     for name in (
         "station_search_aliases.csv",
         "database/brt_legacy_ids.csv",
@@ -172,7 +193,20 @@ def collect():
     if parts["asset/database/brt_transfers.csv"].replace(b"\r\n", b"\n") != (
         ROOT / "data/seed/brt/transfers.csv"
     ).read_bytes().replace(b"\r\n", b"\n"):
-        raise ValueError("Transfer seed and APK disagree")
+        parts["source/transfers"] = encode(reviewed_transfers(
+            json.loads(parts["source/transfers"]), parts["asset/database/brt_transfers.csv"]
+        ))
+    source_map = json.loads(parts["source/source_map"])
+    logical = json.loads(parts["asset/guide/attractions.json"])["brtLogical"]
+    for row in source_map:
+        station = row["station_id"]
+        if station in ("101152", "101130"):
+            if logical[station] != 101130 or row["logical_id"] not in (station, "101130"):
+                raise ValueError("Laleh grouping conflict")
+            row["logical_id"] = "101130"
+    parts["source/source_map"] = encode(source_map)
+    active = [r for r in json.loads(parts["source/transfers"]) if r["valid"] == "1"]
+    parts["source/interchange_review"] = encode(candidates(source_map=source_map, transfers=active))
     return version, parts
 
 

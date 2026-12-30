@@ -43,6 +43,10 @@ private sealed interface Stage {
  */
 @Composable
 fun UpdateCard(modifier: Modifier = Modifier, textColor: Color = Color.Unspecified) {
+    if (ir.metromax.BuildConfig.ADMIN_EDITION) {
+        Text(stringResource(R.string.settings_admin_update_pc), modifier = modifier, color = textColor)
+        return
+    }
     val context = LocalContext.current
     val updater = remember { AppUpdater(context.applicationContext) }
     val scope = rememberCoroutineScope()

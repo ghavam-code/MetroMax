@@ -56,6 +56,7 @@ internal fun LoginMessage(reply: LoginReply?, password: Boolean, sending: Boolea
         LoginReply.MONTH -> R.string.profile_number_month
         LoginReply.DAILY -> R.string.profile_daily
         LoginReply.SESSION -> R.string.profile_session
+        LoginReply.RESTORING -> R.string.profile_restoring
         LoginReply.MATCH -> R.string.profile_match
         LoginReply.MISSING -> R.string.profile_lookup_missing
         LoginReply.UNAVAILABLE -> if (sending) R.string.profile_login_unavailable else R.string.profile_service

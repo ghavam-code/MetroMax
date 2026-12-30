@@ -507,4 +507,5 @@
     <string name="profile_wait">تا تلاش بعدی ‎%1$s‎ صبر کنید (ساعت، دقیقه، ثانیه).</string>
     <string name="profile_attempt_rule">بین تلاش‌ها ۵ ثانیه فاصله بگذارید. پس از ۵ خطا، یک ساعت و در دوره‌های بعد دو برابر صبر کنید.</string>
     <string name="profile_done">تمام</string>
+    <string name="profile_restoring">نشست ذخیره شد. بازیابی پروفایل با اتصال به اینترنت ادامه می‌یابد. نیازی به ورود دوباره نیست.</string>
 </resources>

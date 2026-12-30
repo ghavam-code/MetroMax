@@ -536,4 +536,5 @@
     <string name="profile_wait">Wait ‎%1$s‎ until the next try (hours, minutes, seconds).</string>
     <string name="profile_attempt_rule">Leave 5 seconds between tries. After 5 errors, wait one hour, and in later periods twice as long.</string>
     <string name="profile_done">Done</string>
+    <string name="profile_restoring">Session saved. Profile recovery will continue online. You do not need to sign in again.</string>
 </resources>

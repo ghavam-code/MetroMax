@@ -82,7 +82,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         },\"contents\":"
                     )
                     w.flush()
-                    file.inputStream().use { it.copyTo(out) }
+                    ir.metromax.data.journal.RecordingVault.copy(file, out)
                     w.write("}")
                     w.flush()
                 }

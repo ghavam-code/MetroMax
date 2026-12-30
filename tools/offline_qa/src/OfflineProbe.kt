@@ -151,7 +151,8 @@ class OfflineProbe : Instrumentation() {
             ReferenceImport.install(app, version, data)
             check(ReferenceDatabase.available(app))
             val folder = File(app.noBackupFilesDir, "offline-set/$version")
-            val names = OfflineSet.names.take(2)
+            val names = listOf("map/tabriz_borders.bin", "map/isfahan_borders.bin")
+            check(names.all { it in OfflineSet.names })
             for (name in names) File(folder, name).writeBytes(byteArrayOf(1))
             for (name in names) check(!OfflineSet.present(app, version, name))
             val first = android.util.Base64.decode(request(names.first(), 0).getValue("data").jsonPrimitive.content, 0)
@@ -180,7 +181,8 @@ class OfflineProbe : Instrumentation() {
         OfflineSet.names.forEach { name ->
             OfflineSet.open(app, name).use { input ->
                 if (name == "guide/stories.json") {
-                    check(input.readBytes().last().toInt() == (if (expected == A) ' '.code else '\n'.code))
+                    val title = org.json.JSONObject(input.readBytes().decodeToString()).getJSONObject("source").getString("title")
+                    check(title == "QA-$expected")
                 } else check(input.read() >= 0)
             }
         }

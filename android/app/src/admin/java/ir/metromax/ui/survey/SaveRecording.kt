@@ -25,8 +25,8 @@ internal fun SaveRecording(file: File) {
         if (uri != null) scope.launch {
             val message = try {
                 withContext(Dispatchers.IO) {
-                    file.inputStream().use { source ->
-                        checkNotNull(context.contentResolver.openOutputStream(uri)).use { source.copyTo(it) }
+                    checkNotNull(context.contentResolver.openOutputStream(uri)).use { output ->
+                        ir.metromax.data.journal.RecordingVault.copy(file, output)
                     }
                 }
                 R.string.recordings_saved

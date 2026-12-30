@@ -57,7 +57,21 @@ def review_test(conn):
         conn.commit()
 
 
-def check(conn):
+def canonical_asset(name, payload):
+    """Keep ordered rows and JSON types while normalizing equivalent numeric CSV formatting."""
+    if name.endswith(".json"):
+        return json.dumps(json.loads(payload), sort_keys=True, ensure_ascii=False, allow_nan=False)
+    if name.endswith(".csv"):
+        from decimal import Decimal
+        rows = csv_rows(payload)
+        if name.endswith("brt_transfers.csv"):
+            for row in rows:
+                row["walk_m"] = Decimal(row["walk_m"])
+        return rows
+    return payload
+
+
+def check(conn, packages=None, minimum=None):
     version, local = network()
     parts = {"network/" + name: encode(obj) for name, obj in local.items()}
     for name, value in conn.execute(
@@ -73,6 +87,14 @@ def check(conn):
         parts["asset/map/" + path.name] = path.read_bytes()
     key = "asset/database/brt_transfers.csv"
     parts["source/transfers"] = encode(csv_rows(parts[key]))
+    if packages:
+        # The archive predates the owner decisions. Carry their reviewed provenance into the local rehearsal.
+        from reference_catalog import collect
+        generation, checked = collect()
+        if generation != version or checked["source/transfers"] != parts["source/transfers"]:
+            raise ValueError("Reviewed catalog generation mismatch")
+        for item in ("source/source_map", "source/interchange_review"):
+            parts[item] = checked[item]
     first = apply(conn, version, parts)
     if not first["applied"] or apply(conn, version, parts)["applied"]:
         raise ValueError("Idempotency failure")
@@ -113,6 +135,14 @@ def check(conn):
             raise ValueError("Database-only projection mismatch")
         if len(csv_rows(rebuilt[key])) != count + 1:
             raise ValueError("Transfer projection mismatch")
+        if packages:
+            from reference_catalog import revision, stage
+            from asset_packages import export
+            for name in parts:
+                if name.startswith("asset/") and canonical_asset(name, parts[name]) != canonical_asset(name, rebuilt[name]):
+                    raise ValueError(f"Reconstructed asset differs: {name}")
+            stage(cur, version, rebuilt)
+            export(cur, revision(version, rebuilt), version, minimum, packages)
         print(stats, flush=True)
     conn.commit()
     folder = archive(conn)
@@ -124,7 +154,11 @@ def check(conn):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backup", type=Path)
+    parser.add_argument("--packages", type=Path, help="Sign verified local PostgreSQL projection into a new private directory")
+    parser.add_argument("--minimum", type=int)
     args = parser.parse_args()
+    if args.packages and (not args.minimum or args.minimum < 1 or args.packages.exists()):
+        parser.error("Choose a fresh package directory and a positive minimum app code")
     with TemporaryDirectory() as temp:
         server = pgserver.get_server(Path(temp))
         try:
@@ -132,7 +166,7 @@ def main():
             if not restore(args.backup or latest_payload_backup(), uri)["ok"]:
                 raise ValueError("Invalid source backup")
             with psycopg.connect(uri) as conn:
-                folder = check(conn)
+                folder = check(conn, args.packages, args.minimum)
         finally:
             server.cleanup()
     verify(folder)

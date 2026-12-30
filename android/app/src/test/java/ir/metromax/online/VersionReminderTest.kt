@@ -5,6 +5,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VersionReminderTest {
+    @Test fun build168Thresholds() {
+        val current = "1.1.164"
+        for (minimum in listOf(163, 164, 165)) {
+            val settings = BaseSettings(texts = mapOf(
+                "min_version_Mandatory" to "001001$minimum", "min_version_Optional" to "001001165"
+            ))
+            org.junit.Assert.assertEquals(minimum > 164, settings.updateRequired(current))
+            assertTrue(VersionReminder.below(current, settings.minimumRunnableVersion))
+        }
+        assertFalse(VersionReminder.below(current, "001001164"))
+    }
+
     @Test fun releaseThresholdMatrix() {
         val cases = listOf(
             Triple(164, 165, "mandatory"), Triple(163, 164, "optional"),

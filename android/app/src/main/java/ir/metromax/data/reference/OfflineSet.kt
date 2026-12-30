@@ -14,10 +14,9 @@ import java.nio.file.StandardCopyOption
 /** Release has no plaintext seed. Only the SQLCipher activation pointer makes a complete set visible. */
 internal object OfflineSet {
     const val MAX_FILE = 8 * 1024 * 1024 + 1024
-    val names = setOf(
-        "guide/attractions.json", "guide/stories.json", "station_search_aliases.csv",
-        "database/brt_platforms.csv", "database/brt_transfers.csv", "database/brt_legacy_ids.csv"
-    ) + City.entries.flatMap { listOf(it.map.roadsAsset, it.map.bordersAsset) }
+    private val maps = City.entries.flatMap { listOf(it.map.roadsAsset, it.map.bordersAsset) }.toSet()
+    val names = StructuredAssets.names + maps
+    private val imported = mutableSetOf<Long>()
 
     private var pinned: Long? = null
     private val checked = mutableSetOf<Long>()
@@ -42,7 +41,7 @@ internal object OfflineSet {
 
     private fun hashes(context: Context, version: Long): Map<String, String>? {
         val found = mutableMapOf<String, String>()
-        for (name in names) {
+        for (name in maps) {
             val path = file(context, version, name)
             if (!path.isFile || path.length() !in 1L..(MAX_FILE + 64L)) return null
             found[name] = path.inputStream().use { OfflineReceipt.sha256(it) }
@@ -62,8 +61,7 @@ internal object OfflineSet {
         }
     }
 
-    private fun writeReceipt(context: Context, version: Long, hashes: Map<String, String>) {
-        val path = receiptFile(context, version)
+    private fun writeReceipt(context: Context, version: Long, hashes: Map<String, String>, path: File = receiptFile(context, version)) {
         val dir = requireNotNull(path.parentFile)
         check(dir.mkdirs() || dir.isDirectory)
         val temp = File.createTempFile("receipt", ".tmp", dir)
@@ -82,6 +80,7 @@ internal object OfflineSet {
     @Synchronized
     fun present(context: Context, version: Long, name: String): Boolean {
         val path = file(context, version, name)
+        if (name in StructuredAssets.names && imported(context, version)) return true
         if (!path.isFile) return false
         return try {
             read(path, version, name)
@@ -93,13 +92,56 @@ internal object OfflineSet {
         }
     }
 
+    /** A separate sealed digest keeps a healthy database usable while a map is being repaired. */
+    private fun imported(context: Context, version: Long): Boolean {
+        if (version in imported) return true
+        val folder = dir(context, version)
+        val db = StructuredAssets.path(folder)
+        val receipt = File(folder, STRUCTURED)
+        if (!db.isFile || receipt.length() !in 1L..MAX_RECEIPT) return false
+        return try {
+            val hash = db.inputStream().use { OfflineReceipt.sha256(it) }
+            if (!OfflineReceipt.matches(SecretBox.openBytes(receipt.readBytes()).decodeToString(),
+                    version, mapOf(STRUCTURED to hash))) return false
+            StructuredAssets.read(context, folder, "database/brt_platforms.csv")
+            imported.add(version)
+            true
+        } catch (error: Exception) {
+            Log.w(TAG, "Structured receipt unavailable: ${error.javaClass.simpleName}")
+            false
+        }
+    }
+
+    /** Old installations can migrate offline. Never retire staging until the new database reopens. */
+    private fun prepare(context: Context, version: Long): Boolean {
+        val folder = dir(context, version)
+        if (!imported(context, version)) {
+            if (!StructuredAssets.names.all { file(context, version, it).isFile }) return false
+            StructuredAssets.install(context, folder) { name -> read(file(context, version, name), version, name).payload }
+            val hash = StructuredAssets.path(folder).inputStream().use { OfflineReceipt.sha256(it) }
+            writeReceipt(context, version, mapOf(STRUCTURED to hash), File(folder, STRUCTURED))
+            if (!imported(context, version)) return false
+        }
+        for (name in StructuredAssets.names) {
+            val staged = file(context, version, name)
+            if (staged.exists() && !staged.delete()) Log.w(TAG, "Staging cleanup deferred")
+        }
+        return true
+    }
+
     /** A receipt can bind only the exact ciphertext that passed GCM, signature and payload checks. */
     @Synchronized
     fun complete(context: Context, version: Long): Boolean {
         if (version in checked) return true
+        try {
+            if (!prepare(context, version)) return false
+        } catch (error: Exception) {
+            Log.w(TAG, "Import deferred: ${error.javaClass.simpleName}")
+            return false
+        }
         if (!receiptHolds(context, version)) {
             val verified = mutableMapOf<String, String>()
-            for (name in names) {
+            for (name in maps) {
                 val path = file(context, version, name)
                 if (!path.isFile || path.length() !in 1L..(MAX_FILE + 64L)) return false
                 try {
@@ -127,13 +169,15 @@ internal object OfflineSet {
     }
 
     @Synchronized
-    fun open(context: Context, name: String): InputStream {
+    fun open(context: Context, name: String, station: Int? = null): InputStream {
         val v = pinned ?: ReferenceDatabase.installedVersion(context)?.takeIf { ready(context, it) }
             ?: throw IOException("Reference activation required")
         try {
+            if (name in StructuredAssets.names) return StructuredAssets.read(context, dir(context, v), name, station).inputStream()
             return read(file(context, v, name), v, name).payload.inputStream()
         } catch (e: Exception) {
             checked.remove(v)
+            imported.remove(v)
             receiptFile(context, v).delete()
             throw IOException("Invalid offline asset: $name", e)
         }
@@ -170,11 +214,15 @@ internal object OfflineSet {
         val keep = OfflineReceipt.retained(active, ReferenceDatabase.previousVersion(context), pinned, folders)
         for (version in folders - keep) {
             checked.remove(version)
-            if (!dir(context, version).deleteRecursively()) Log.w(TAG, "Offline cleanup deferred")
+            imported.remove(version)
+            val folder = dir(context, version)
+            if (!folder.deleteRecursively()) Log.w(TAG, "Offline cleanup deferred")
+            else ir.metromax.data.crypto.EncryptedDatabases.forgetSupplement(context, StructuredAssets.path(folder))
         }
     }
 
     private const val MAX_RECEIPT = 8192L
     private const val TAG = "OfflineSet"
     private const val RECEIPT = "receipt"
+    private const val STRUCTURED = "structured-v1"
 }

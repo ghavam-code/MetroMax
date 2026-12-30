@@ -1,5 +1,14 @@
 # راهنمای ابزارهای مترومکس
 
+## نسخهٔ ۱۶۸
+
+- برای بازبینی بستهٔ عمومی از `python tools/apk_size.py USER.apk --before PREVIOUS.apk --user-mapping android/app/build/outputs/mapping/userRelease/mapping.txt` استفاده کنید. نگاشت باید متعلق به همان ساخت باشد. نتیجهٔ جست‌وجوی رشته‌ها به‌تنهایی حذف همهٔ مسیرهای مدیریتی را ثابت نمی‌کند.
+- در حالت screens ابزار upgrade_replay.py از `--screens-dir work/security-brt-release-164-qa/screenshots` استفاده کنید تا شواهد نسخهٔ قبل جایگزین نشود.
+
+- برای بازتولید تصمیم‌های همین نسخه از اکسل‌های اصلی، `python -X utf8 tools/brt_approved_164.py work/review-164-preview` را در یک مسیر جدید اجرا کنید. حالت معمول فقط دو اکسل می‌سازد. گزینهٔ `--apply-transfers` فقط انتقال‌های محلی APK را می‌نویسد. گزینهٔ `--generation 1798301987 1798584132` فقط در بازسازی از نسخهٔ قبلی همراه اعمال انتقال استفاده می‌شود. نگاشت لاله در brt_platforms.csv و attractions.json باید در هر دو فایل یکسان باشد.
+- برای تولید خصوصی از PostgreSQL موقت، `py -3.12 tools/publish/test_ops_local.py --packages work/private-168 --minimum 168` را با pgserver، psycopg، cryptography و کلید امضای موجود اجرا کنید. خروجی باید مسیر جدید و خارج از Git باشد. فرمان سرور واقعی را تغییر نمی‌دهد.
+- برای آزمون محلی بسته، `py -3.12 tools/publish/offline_deploy.py work/private-168 --local --bin work/astra-completion-qa/pgsql/bin` را با PostgreSQL دارای pgcrypto اجرا کنید. برای ارتقای آزمایشی روی شبیه‌ساز ایزوله، ابزار upgrade_replay.py اکنون `--from-code 167` را می‌پذیرد.
+
 دستورهای بازپخش را از ریشهٔ مخزن اجرا کنید. پایتون ۳٫۱۰ به بالا، JDK 17، Android SDK و کش آمادهٔ Gradle لازم است. برای دریافت از گوشی، ADB مجاز و یک نسخهٔ JSON ذخیره‌شده با نام اصلی در Downloads لازم است. بازپخش به اینترنت، نصب برنامه یا ورود به حساب نیاز ندارد.
 
 ## بازپخش سفر

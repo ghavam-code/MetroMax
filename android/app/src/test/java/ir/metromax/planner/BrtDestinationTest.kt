@@ -96,6 +96,42 @@ class BrtDestinationTest {
 
     @Test
     fun fiftyFourPoiCoordinatesChooseAReachablePlatformOfTheLogicalStop() {
+        // Keep the exact pre-approval exit assertions as a baseline for the expanded graph.
+        val source = File(repo, "android/app/src/main/assets/database/brt_transfers.csv").readLines()
+        val baseline = source.take(1) + source.filter { it.startsWith("142,10542") }
+        assertEquals(3, baseline.size)
+        PlatformWalks.install(baseline.joinToString("\n"))
+        try {
+            checkPreviousExits()
+        } finally {
+            loadPlatforms()
+        }
+        val expanded = TripPlanner(ref.network, ref.lineTimes)
+        val points = guide.places.filter { it.src == "z" && it.p != null && it.p != it.s }
+        assertEquals(54, points.size)
+        for (point in points) {
+            val stop = requireNotNull(point.p)
+            val routes = requireNotNull(ref.brt).routes
+            val line = routes.filter { stop in it.stopIds }.maxBy { it.stopIds.indexOf(stop) }
+            val from = at(if (line.stopIds.first() == stop) line.stopIds.last() else line.stopIds.first())
+            for (to in listOf(at(stop), Place(point.n, point.lat!!, point.lon!!))) {
+                val old = requireNotNull(planner.plan(from, to, 12 * 3600))
+                val way = requireNotNull(expanded.plan(from, to, 12 * 3600))
+                assertTrue(point.n, way.legs.sumOf { it.seconds } <= old.legs.sumOf { it.seconds })
+                for (ride in way.rides.filter { it.lineId.startsWith("brt-") }) {
+                    assertTrue(point.n, routes.any { it.lineId == ride.lineId &&
+                        it.stopIds.windowed(ride.stations.size).contains(ride.stations) })
+                }
+                if (to.stationId != null) {
+                    val end = way.legs.last()
+                    if (end is Leg.Ride) assertEquals(stop, end.stations.last())
+                    else assertEquals(to.name, (end as Leg.Walk).to)
+                }
+            }
+        }
+    }
+
+    private fun checkPreviousExits() {
         val added = guide.places.filter { it.src == "z" && it.p != null && it.p != it.s }
         assertEquals(54, added.size)
         val log = StringBuilder()

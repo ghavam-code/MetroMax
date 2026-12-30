@@ -1,5 +1,14 @@
 # MetroMax data design v2 (agreed with the owner, Dec 2026)
 
+## 1.1.164 delivery and storage
+
+Only User Release is eligible for public distribution. Admin is a private collection tool.
+Release imports the verified network and six structured supplements into separate SQLCipher databases.
+The same generation selects both databases and ten encrypted map files. OfflineSet pins the reader,
+verifies encrypted receipts and retains the rollback generation. Personal stores are independent.
+Admin recording files contain authenticated blocks. Only the Admin worker, explicit document export
+and a read-only URI grant stream JSON to their recipients. The recipient controls its own copy.
+
 > **مرجع فنی مصوب** · آخرین تغییر پیش از سامان‌دهی 2026-12-13 · [نمایهٔ مستندات](DOCUMENTATION_INDEX.md)
 > طرح دادهٔ v2 و سطوح دسترسی. برای وضعیت اجرا، کد و مهاجرت را بررسی کنید.
 

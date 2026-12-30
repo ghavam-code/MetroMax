@@ -28,6 +28,13 @@ class CatalogTests(unittest.TestCase):
 
     def test_canonical_catalog_is_repeatable_and_lf(self):
         version, parts = collect()
+        active = json.loads(parts["source/transfers"])
+        reviewed = json.loads(parts["source/interchange_review"])
+        self.assertEqual(137, len(active))
+        self.assertEqual({review.key(r) for r in active}, {review.key(r) for r in reviewed if r["approved"]})
+        self.assertTrue(all(int(r["enter"]) == int(r["exit"]) == 1 for r in active))
+        source = json.loads(parts["source/source_map"])
+        self.assertEqual({"101130"}, {r["logical_id"] for r in source if r["station_id"] in {"101130", "101152"}})
         again = collect()
         self.assertEqual(parts, again[1])
         self.assertEqual(revision(version, parts), revision(*again))

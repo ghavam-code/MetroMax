@@ -4,14 +4,14 @@ import android.content.Context
 import java.io.File
 
 /**
- * The recorded rides and surveys kept as JSON on the phone, in the app's own storage (no other app can browse it).
+ * Recordings keep their original JSON filenames for queue identity. RecordingVault protects the contents.
  * They stay there after they are sent to the online database: the person can share any of them. Which ones were sent is
  * remembered here, so a file is uploaded once and never again.
  */
 class RecordingFiles(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** The folder the JSON files are written to (shared with FileProvider as "recordings"). */
+    /** The Admin-only provider decrypts a selected file through a pipe. */
     val dir: File = File(context.filesDir, FOLDER)
 
     /** Every recording on the phone, newest first. */

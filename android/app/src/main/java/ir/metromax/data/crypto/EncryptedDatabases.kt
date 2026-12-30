@@ -171,6 +171,31 @@ object EncryptedDatabases {
         return raw
     }
 
+    /** A redownload can replace a lost supplement key. Temporary failures must leave it untouched. */
+    @Synchronized
+    internal fun supplementImportKey(context: Context, file: File): String {
+        require(file.name.startsWith("reference-v2-assets-"))
+        loadLibrary()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val stored = prefs.getString(file.name, null)
+        if (stored != null) {
+            val opened = SecretBox.openStatus(stored)
+            when (opened.status) {
+                SecretBox.Status.READY -> return rawKey(checkNotNull(opened.plain))
+                SecretBox.Status.TEMPORARY -> error("Supplement key temporarily unavailable")
+                SecretBox.Status.LOST -> check(prefs.edit().remove(file.name).commit())
+            }
+        }
+        return rawKey(passphrase(context, file.name))
+    }
+
+    /** Retire the per-generation key only after its no-backup directory was removed. */
+    @Synchronized
+    internal fun forgetSupplement(context: Context, file: File) {
+        require(file.name.startsWith("reference-v2-assets-") && !file.exists())
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(file.name).apply()
+    }
+
     /** Retire the matching wrapped key only after the reference file was removed. */
     @Synchronized
     internal fun discardReference(context: Context, name: String) {

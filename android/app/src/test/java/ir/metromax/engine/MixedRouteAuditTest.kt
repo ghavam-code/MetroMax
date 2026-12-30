@@ -62,8 +62,16 @@ class MixedRouteAuditTest {
         val corrected = requireNotNull(TripPlanner(net, ref.lineTimes).plan(place(132), destination, now, boardHere = true))
         assertEquals(132, corrected.rides.first().stations.first())
         assertEquals(101, corrected.rides.last().stations.last())
-        // The former night plan depended on unreviewed crossings. Only replay it as stale state.
-        assertNull(routes.only(street, destination, 0, TransitMode.BRT))
+        // With reviewed crossings a bus-only ride plus a final walk is now possible.
+        val approvedNight = requireNotNull(routes.only(street, destination, 0, TransitMode.BRT))
+        assertTrue(approvedNight.rides.all { net.lineById[it.lineId]?.mode == TransitMode.BRT })
+        assertTrue(approvedNight.rides.isNotEmpty())
+        assertTrue(approvedNight.legs.last() is ir.metromax.planner.Leg.Walk)
+        for (ride in approvedNight.rides) {
+            assertTrue(requireNotNull(ref.brt).routes.any {
+                it.lineId == ride.lineId && it.stopIds.windowed(ride.stations.size).contains(ride.stations)
+            })
+        }
         val night = ir.metromax.planner.PlannedWay(listOf(
             ir.metromax.planner.Leg.Ride("brt-4", listOf(101529, 101), 0, 0)
         ))

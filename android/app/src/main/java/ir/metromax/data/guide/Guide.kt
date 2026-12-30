@@ -157,6 +157,17 @@ class GuideRepository(private val context: Context) {
     private val lock = Mutex()
     private var cached: GuideData? = null
 
+    /** Reopening a station after process death needs only its indexed places and facilities. */
+    suspend fun station(id: Int): GuideData {
+        if (ir.metromax.BuildConfig.DEBUG) return get()
+        return lock.withLock {
+            cached ?: withContext(Dispatchers.IO) {
+                ir.metromax.data.reference.OfflineSet.open(context, "guide/attractions.json", id).bufferedReader()
+                    .use { json.decodeFromString(GuideData.serializer(), it.readText()) }
+            }
+        }
+    }
+
     suspend fun get(): GuideData = lock.withLock {
         cached ?: withContext(Dispatchers.IO) {
             ReferenceAssets.open(context, "guide/attractions.json").bufferedReader()

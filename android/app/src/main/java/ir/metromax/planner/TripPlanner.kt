@@ -179,7 +179,7 @@ class TripPlanner(
         }
         // Each reviewed transfer direction is added on its own, independent of station order.
         for (row in PlatformWalks.transfers()) {
-            if (row.walkM > config.linkM) continue
+            // linkM bounds inferred proximity edges. Reviewed walks have their own measured or estimated cost.
             val metres = row.walkM.toInt()
             val seconds = if (row.walkS > 0) row.walkS else walkSeconds(metres)
             if (row.exit) out.getOrPut(row.metroId) { mutableListOf() }

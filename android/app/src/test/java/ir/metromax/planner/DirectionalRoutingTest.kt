@@ -41,7 +41,7 @@ class DirectionalRoutingTest {
         assertEquals(20, brt.routes.size)
         for (route in brt.routes) {
             val ids = route.stopIds
-            val way = requireNotNull(planner.plan(at(ids.first()), at(ids.last()), noon))
+            val way = requireNotNull(planner.plan(at(ids.first()), at(ids.last()), noon, TransitMode.BRT, boardHere = true))
             val ride = way.rides.single { network.lineById[it.lineId]?.mode == TransitMode.BRT }
             assertEquals(ids, ride.stations)
             val back = planner.plan(at(ids.last()), at(ids.first()), noon)
@@ -83,16 +83,20 @@ class DirectionalRoutingTest {
     }
 
     @Test
-    fun unreviewedNearbyMetroDoesNotWalkOntoBrt() {
+    fun nearbyMetroUsesOnlyReviewedPlatforms() {
         assertFalse(PlatformWalks.approved(112, 105429))
-        val nearby = network.stationById[112] ?: return
-        val brt = network.stations.first { network.isBrtStation(it.id) && it.nameFa.contains("نصر") }
-        val way = planner.plan(at(nearby.id), at(brt.id), noon)
-        if (way != null) {
-            val walkedToBrt = way.legs.filterIsInstance<Leg.Walk>().any { it.meters in 1..50 } &&
-                way.rides.none { network.lineById[it.lineId]?.mode == TransitMode.METRO }
-            assertFalse(walkedToBrt)
+        assertEquals(137, PlatformWalks.transfers().size)
+        for (row in PlatformWalks.transfers()) {
+            assertTrue(row.enter && row.exit && row.valid)
+            for ((from, to) in listOf(row.metroId to row.platformId, row.platformId to row.metroId)) {
+                assertTrue(PlatformWalks.approved(from, to))
+                val way = requireNotNull(planner.plan(at(from), at(to), noon))
+                assertTrue(way.legs.sumOf { it.seconds } <= row.walkS)
+            }
         }
+        val way = requireNotNull(planner.plan(at(112), at(101513), noon))
+        assertEquals(9, way.legs.single().seconds)
+        assertEquals(listOf(101130, 101152), ir.metromax.model.BrtPlatforms.platforms(101152).sorted())
     }
 
     @Test

@@ -76,7 +76,9 @@ class TransferImportTest(unittest.TestCase):
         routes = {r["route_id"] for r in patterns.values()}
         self.assertEqual(20, len(routes))
         self.assertEqual(435, len(platforms))
-        self.assertEqual(301, len({r["logical_id"] for r in platforms.values()}))
+        self.assertEqual(300, len({r["logical_id"] for r in platforms.values()}))
+        for sid in (101152, 101130):
+            self.assertEqual("101130", platforms[sid]["logical_id"])
         self.assertEqual(438, len(members))
         self.assertEqual(set(platforms), {sid for sid, _, _ in members})
 
