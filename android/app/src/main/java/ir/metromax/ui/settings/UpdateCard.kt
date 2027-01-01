@@ -33,7 +33,7 @@ private sealed interface Stage {
     data object Checking : Stage
     data class Found(val info: UpdateInfo) : Stage
     data class Downloading(val info: UpdateInfo) : Stage
-    data class Ready(val file: File) : Stage
+    data class Ready(val file: File, val info: UpdateInfo) : Stage
     data class Message(val text: Int) : Stage
 }
 
@@ -42,16 +42,35 @@ private sealed interface Stage {
  * settings (about card) and on the screen of an expired version. [textColor]: for the dark board.
  */
 @Composable
-fun UpdateCard(modifier: Modifier = Modifier, textColor: Color = Color.Unspecified) {
+fun UpdateCard(modifier: Modifier = Modifier, textColor: Color = Color.Unspecified, initial: UpdateInfo? = null) {
     if (ir.metromax.BuildConfig.ADMIN_EDITION) {
         Text(stringResource(R.string.settings_admin_update_pc), modifier = modifier, color = textColor)
         return
     }
     val context = LocalContext.current
+    if (!ir.metromax.update.UpdatePolicy.enabled) { ir.metromax.ui.OfficialSite(); return }
     val updater = remember { AppUpdater(context.applicationContext) }
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableStateOf<Stage>(Stage.Idle) }
+    var stage by remember { mutableStateOf<Stage>(initial?.let { Stage.Found(it) } ?: Stage.Idle) }
     var progress by remember { mutableFloatStateOf(0f) }
+
+    var waiting by remember { mutableStateOf(false) }
+    var downloadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun install(ready: Stage.Ready) {
+        scope.launch {
+            val granted = context.packageManager.canRequestPackageInstalls()
+            val launched = updater.install(ready.file, ready.info)
+            waiting = !granted && !launched
+            if (granted && !launched) stage = Stage.Message(R.string.update_blocked)
+        }
+    }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        if (waiting && context.packageManager.canRequestPackageInstalls()) {
+            waiting = false
+            (stage as? Stage.Ready)?.let(::install)
+        }
+        onPauseOrDispose { }
+    }
 
     fun check() {
         stage = Stage.Checking
@@ -68,9 +87,9 @@ fun UpdateCard(modifier: Modifier = Modifier, textColor: Color = Color.Unspecifi
     fun download(info: UpdateInfo) {
         progress = 0f
         stage = Stage.Downloading(info)
-        scope.launch {
+        downloadJob = scope.launch {
             val file = updater.download(info) { progress = it }
-            stage = if (file != null) Stage.Ready(file) else Stage.Message(R.string.update_bad_file)
+            stage = if (file != null) Stage.Ready(file, info) else Stage.Message(R.string.update_bad_file)
         }
     }
 
@@ -109,6 +128,9 @@ fun UpdateCard(modifier: Modifier = Modifier, textColor: Color = Color.Unspecifi
                         persianDigits((progress * 100).toInt())
                     ), color = textColor
                 )
+                OutlinedButton(onClick = { downloadJob?.cancel(); stage = Stage.Found(s.info) }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier
@@ -119,8 +141,10 @@ fun UpdateCard(modifier: Modifier = Modifier, textColor: Color = Color.Unspecifi
 
             is Stage.Ready -> {
                 Text(stringResource(R.string.update_ready), color = textColor)
+                if (!context.packageManager.canRequestPackageInstalls())
+                    Text(stringResource(R.string.update_permission_hint), color = textColor)
                 Button(
-                    onClick = { updater.install(s.file) },
+                    onClick = { install(s) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 6.dp)

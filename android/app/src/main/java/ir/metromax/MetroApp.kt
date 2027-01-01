@@ -14,6 +14,7 @@ import ir.metromax.ui.MainActivity
 import kotlinx.coroutines.launch
 
 class MetroApp : Application() {
+    internal val updates by lazy { ir.metromax.update.UpdateFeed(this) }
     lateinit var container: AppContainer
         private set
 

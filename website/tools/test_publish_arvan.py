@@ -84,6 +84,21 @@ class PublishTest(unittest.TestCase):
             publisher.publish(self.s3, "test", self.site, reuse=True)
         self.assertFalse(self.s3.keys)
 
+    def test_manifest_failure_keeps_home_page(self):
+        key = "download/" + self.package()
+        with patch("update_manifest.publish_manifest", side_effect=ValueError("remote mismatch")) as verify:
+            with self.assertRaises(ValueError):
+                publisher.publish(self.s3, "test", self.site,
+                                  manifest={"url": "https://metromaxiran.ir/" + key})
+            verify.assert_called_once()
+            self.assertEqual(list(self.s3.keys), [key])
+
+    def test_wrong_manifest_rejected_before_upload(self):
+        self.package()
+        with self.assertRaises(ValueError):
+            publisher.publish(self.s3, "test", self.site, manifest={"url": "https://example.invalid/other.apk"})
+        self.assertFalse(self.s3.keys)
+
     def test_single(self):
         key = "download/" + self.package()
         self.run_publish()

@@ -161,6 +161,8 @@ class MainActivity : ComponentActivity() {
         Notifications.createChannels(AppLocale.localized(this))
         readInvite(intent)
         // The intent that started the activity is read once, not again after a rotation.
+        if (savedInstanceState == null && intent.action == ir.metromax.update.UpdateFeed.ACTION)
+            (application as ir.metromax.MetroApp).updates.dialog.value = true
         if (savedInstanceState == null) readPlace(intent)
         alignLanguage()
     }
@@ -218,6 +220,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == ir.metromax.update.UpdateFeed.ACTION) (application as ir.metromax.MetroApp).updates.dialog.value = true
         readInvite(intent)
         readPlace(intent)
     }
@@ -250,6 +253,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        (application as ir.metromax.MetroApp).updates.resume()
         resumes++
     }
 

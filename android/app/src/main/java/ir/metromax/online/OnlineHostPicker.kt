@@ -47,7 +47,10 @@ internal class OnlineHostPicker(
         fun result(base: String, reachable: Boolean) = synchronized(this@OnlineHostPicker) {
             if (stamp == generation) {
                 if (reachable) remember(base) else {
+                    // A working HEAD cannot override a failed RPC. Switch only the next
+                    // operation. A write with an unknown outcome is never replayed here.
                     forget(base)
+                    if (bases.size == 2 && base == bases.first()) remember(bases.last())
                     // Only this request may report its fallback after invalidating the failed host.
                     stamp = generation
                 }

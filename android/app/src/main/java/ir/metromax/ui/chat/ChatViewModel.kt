@@ -125,7 +125,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     /** False when ignored (no room, too long, or sooner than 10 s after the last message). */
     fun sendChat(text: String): Boolean {
         if (!profile.value.can(Feature.CHAT_SEND)) return false
-        val room = chatRoom.value ?: return false
+        val room = chatRoom.value?.takeIf { it.available(System.currentTimeMillis()) } ?: return false
         if (text.isBlank() || text.trim().length > CHAT_MAX_CHARS || chatWaitSeconds() > 0) return false
         lastChatAt = System.currentTimeMillis()
         val me = profile.value
@@ -135,6 +135,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         }
         viewModelScope.launch {
             val rank = Ranks.progress(ir.metromax.online.ShownPoints.main(container.serverStanding.standing.value?.points)).rank.shownTitle()
+            if (chatRoom.value != room || !room.available(System.currentTimeMillis())) return@launch
             chat.send(room, text.trim(), sender, me.avatar, rank)
         }
         container.missions.record(MissionKind.CHAT_MESSAGE, "chat:${lastChatAt}:${room.id}")

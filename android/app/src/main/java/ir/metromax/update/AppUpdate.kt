@@ -7,18 +7,12 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import ir.metromax.BuildConfig
-import ir.metromax.online.ServerApi
-import ir.metromax.online.ServerResult
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -36,12 +30,19 @@ data class UpdateInfo(
     val url: String,
     val sha256: String,
     val notes: String = "",
+    @SerialName("size_bytes") val size: Long = 0,
+    @SerialName("package_name") val packageName: String = "",
 ) {
     /** Only a higher version over https with a full checksum is offered (never a downgrade). */
     fun usableOver(installedCode: Int): Boolean =
         versionCode > installedCode && url.startsWith("https://") && sha256.length == 64 && sha256.all { it in "0123456789abcdefABCDEF" }
 
+    fun official(): Boolean = packageName == "ir.metromax" && size in 1..MAX_SIZE &&
+        versionCode > 0 && ir.metromax.online.VersionReminder.code(versionName) != null &&
+        usableOver(0) && url == "https://metromaxiran.ir/download/MetroMax-$versionName-${sha256.take(16).lowercase()}.apk"
+
     companion object {
+        const val MAX_SIZE = 200L * 1024 * 1024
         private val json = Json { ignoreUnknownKeys = true }
         fun parse(text: String): UpdateInfo? =
             runCatching { json.decodeFromString(serializer(), text) }.getOrNull()
@@ -62,86 +63,103 @@ sealed interface UpdateCheck {
  * signed with the same key as the installed app.
  */
 class AppUpdater(private val context: Context) {
-    /** True when a static JSON URL is baked in, or when the online DB can answer app_latest_release. */
-    val configured: Boolean
-        get() = BuildConfig.UPDATE_MANIFEST_URL.startsWith("https://") ||
-            ir.metromax.online.OnlineDatabase.configured
-
-    suspend fun check(): UpdateCheck = withContext(Dispatchers.IO) {
-        val info = when {
-            BuildConfig.UPDATE_MANIFEST_URL.startsWith("https://") -> fromManifestUrl()
-            ir.metromax.online.OnlineDatabase.configured -> fromAppRelease()
-            else -> null
-        }
-        when {
-            !configured -> UpdateCheck.NotConfigured
-            info == null -> UpdateCheck.Failed
-            info.usableOver(BuildConfig.VERSION_CODE) -> UpdateCheck.Available(info)
-            else -> UpdateCheck.UpToDate
-        }
-    }
-
-    private fun fromManifestUrl(): UpdateInfo? {
-        val text = runCatching {
-            open(BuildConfig.UPDATE_MANIFEST_URL).run {
-                try {
-                    inputStream.bufferedReader().use { it.readText().take(MAX_MANIFEST_CHARS) }
-                } finally {
-                    disconnect()
+    suspend fun manifest(): UpdateInfo? = withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = open("https://metromaxiran.ir/update.json")
+            try {
+                require(conn.responseCode == 200)
+                conn.inputStream.bufferedReader().use { reader ->
+                    val text = StringBuilder()
+                    while (true) {
+                        val ch = reader.read()
+                        if (ch < 0) break
+                        require(text.length < MAX_MANIFEST_CHARS)
+                        text.append(ch.toChar())
+                    }
+                    UpdateInfo.parse(text.toString())?.takeIf { it.official() }
                 }
+            } finally { conn.disconnect() }
+        }.getOrNull()
+    }
+
+    suspend fun check(): UpdateCheck {
+        if (!UpdatePolicy.enabled) return UpdateCheck.NotConfigured
+        val advertised = (context.applicationContext as ir.metromax.MetroApp)
+            .container.baseSettings.settings.value.publishedVersion
+        if (advertised == null) return UpdateCheck.NotConfigured
+        val info = manifest() ?: return UpdateCheck.Failed
+        if (advertised != info.versionName) return UpdateCheck.Failed
+        return if (UpdatePolicy.newer(info)) UpdateCheck.Available(info) else UpdateCheck.UpToDate
+    }
+
+    private fun verified(file: File, info: UpdateInfo): Boolean {
+        if (!file.isFile || file.length() != info.size) return false
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val bytes = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val n = input.read(bytes)
+                if (n < 0) break
+                digest.update(bytes, 0, n)
             }
-        }.getOrNull() ?: return null
-        return UpdateInfo.parse(text)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }.equals(info.sha256, true) &&
+            isThisAppNewer(file, info)
     }
 
-    /** Newest row of app_release with a usable https URL and checksum (function app_latest_release). */
-    private suspend fun fromAppRelease(): UpdateInfo? {
-        val reply = ServerApi.call("app_latest_release", buildJsonObject {})
-        val o = (reply as? ServerResult.Ok)?.value as? JsonObject ?: return null
-        val code = o["version_code"]?.jsonPrimitive?.intOrNull ?: return null
-        val name = o["version_name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-        val url = o["url"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-        val sha = o["sha256"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-        val notes = o["notes"]?.jsonPrimitive?.contentOrNull.orEmpty()
-        if (name.isEmpty() || url.isEmpty() || sha.length != 64) return null
-        return UpdateInfo(code, name, url, sha, notes)
-    }
-
-    /** Downloads [info] and checks it; null when anything is off (the file is then deleted). */
     suspend fun download(info: UpdateInfo, onProgress: (Float) -> Unit): File? =
         withContext(Dispatchers.IO) {
-            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-            dir.listFiles()?.forEach { it.delete() }
-            val file = File(dir, "update-${info.versionCode}.apk")
-            val ok = runCatching {
-                val digest = MessageDigest.getInstance("SHA-256")
+            if (!UpdatePolicy.enabled || !UpdatePolicy.newer(info) || !downloadLock.tryLock()) return@withContext null
+            try {
+                val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+                val file = File(dir, "${info.sha256}.apk")
+                val part = File(dir, "${info.sha256}.part")
+                if (verified(file, info)) return@withContext file
+                if (part.length() >= info.size) part.delete()
+                val offset = part.length()
                 val conn = open(info.url)
                 try {
-                    val total = conn.contentLengthLong
-                    var done = 0L
+                    conn.setRequestProperty("Accept-Encoding", "identity")
+                    if (offset > 0) conn.setRequestProperty("Range", "bytes=$offset-")
+                    val append = when (conn.responseCode) {
+                        200 -> false
+                        206 -> {
+                            require(offset > 0 && conn.getHeaderField("Content-Range") ==
+                                "bytes $offset-${info.size - 1}/${info.size}")
+                            true
+                        }
+                        else -> return@withContext null
+                    }
+                    var done = if (append) offset else 0
+                    require(dir.usableSpace > info.size - done)
                     conn.inputStream.use { input ->
-                        file.outputStream().use { out ->
+                        java.io.FileOutputStream(part, append).use { out ->
                             val buffer = ByteArray(64 * 1024)
                             while (true) {
+                                coroutineContext.ensureActive()
                                 val n = input.read(buffer)
                                 if (n < 0) break
                                 done += n
-                                if (done > MAX_APK_BYTES) error("too large")
+                                require(done <= info.size)
                                 out.write(buffer, 0, n)
-                                digest.update(buffer, 0, n)
-                                if (total > 0) onProgress((done.toFloat() / total).coerceIn(0f, 1f))
+                                onProgress(done.toFloat() / info.size)
                             }
                         }
                     }
-                } finally {
-                    conn.disconnect()
+                    if (done < info.size) return@withContext null
+                } finally { conn.disconnect() }
+                if (!verified(part, info)) {
+                    part.delete()
+                    return@withContext null
                 }
-                val hex = digest.digest().joinToString("") { "%02x".format(it) }
-                hex.equals(info.sha256, ignoreCase = true) && isThisAppNewer(file, info)
-            }.getOrDefault(false)
-            if (ok) file else {
-                file.delete(); null
-            }
+                check(part.renameTo(file))
+                file
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("Update", e.javaClass.simpleName)
+                null
+            } finally { downloadLock.unlock() }
         }
 
     /** The file is this app (same package) and newer than the installed one. */
@@ -151,13 +169,19 @@ class AppUpdater(private val context: Context) {
         if (archive.packageName != context.packageName || code <= BuildConfig.VERSION_CODE ||
             code != info.versionCode.toLong() || archive.versionName != info.versionName) return false
         val signer = archive.signingInfo?.apkContentsSigners?.singleOrNull() ?: return false
-        return context.packageManager.hasSigningCertificate(
-            context.packageName, signer.toByteArray(), PackageManager.CERT_INPUT_RAW_X509
-        )
+        val installed = context.packageManager.getPackageInfo(context.packageName,
+            PackageManager.GET_SIGNING_CERTIFICATES).signingInfo?.apkContentsSigners?.singleOrNull()
+        return signer == installed
     }
 
     /** Android asks once whether this app may install apps; false = that screen was opened instead. */
-    fun install(file: File): Boolean {
+    suspend fun install(file: File, info: UpdateInfo): Boolean {
+        if (!UpdatePolicy.enabled || !UpdatePolicy.newer(info)) return false
+        if (!withContext(Dispatchers.IO) { runCatching { verified(file, info) }.getOrDefault(false) }) return false
+        val app = context.applicationContext as ir.metromax.MetroApp
+        val state = app.container.tracking.state.value
+        if (state.trackingOn || state.surveyOn || state.alarmRinging || state.running ||
+            app.container.baseSettings.settings.value.publishedVersion != info.versionName) return false
         if (!context.packageManager.canRequestPackageInstalls()) {
             runCatching {
                 context.startActivity(
@@ -187,14 +211,15 @@ class AppUpdater(private val context: Context) {
         return (URL(address).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
-            instanceFollowRedirects = true
+            instanceFollowRedirects = false
+            useCaches = false
             setRequestProperty("User-Agent", "MetroMax/${BuildConfig.VERSION_NAME}")
         }
     }
 
     private companion object {
         const val MAX_MANIFEST_CHARS = 4_000
-        const val MAX_APK_BYTES = 200L * 1024 * 1024
+        val downloadLock = kotlinx.coroutines.sync.Mutex()
     }
 }
 

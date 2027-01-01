@@ -64,6 +64,7 @@ data class BaseSettings(
                 ?: if (sections.isEmpty()) int("local_companions_enabled", 1) == 1L else false
             return if (on) int("local_companions_count", 2).coerceIn(2, 3).toInt() else 0
         }
+    val publishedVersion get() = texts["last_Version_avaible_for_updateing"]
     val minVersion: Int get() = int(MIN_VERSION, 0).toInt()
     val mandatoryVersion: String?
         get() = texts["min_version_Mandatory"]?.takeIf { VersionReminder.below(ir.metromax.BuildConfig.VERSION_NAME, it) }

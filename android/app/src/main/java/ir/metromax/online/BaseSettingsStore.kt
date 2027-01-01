@@ -18,6 +18,7 @@ import kotlin.apply
  * fetched again after an hour. Offline, the last copy (or the app's defaults) holds.
  */
 class BaseSettingsStore(context: Context) {
+    private val app = context.applicationContext
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val _settings =
         MutableStateFlow(BaseSettings.parse(prefs.getString(KEY_ROWS, null) ?: "[]"))
@@ -26,7 +27,15 @@ class BaseSettingsStore(context: Context) {
     private val lock = Mutex()
 
     /** Serializes concurrent triggers. A fresh copy or a completed fetch satisfies this request. */
-    suspend fun refresh(): Boolean = lock.withLock {
+    suspend fun refresh(): Boolean {
+        val ok = refreshSettings()
+        if (ok && ir.metromax.update.UpdatePolicy.enabled) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            (app as? ir.metromax.MetroApp)?.updates?.refreshed()
+        }
+        return ok
+    }
+
+    private suspend fun refreshSettings(): Boolean = lock.withLock {
         if (!SettingsFreshness.due(
                 prefs.getLong(KEY_FETCHED, 0),
                 System.currentTimeMillis()

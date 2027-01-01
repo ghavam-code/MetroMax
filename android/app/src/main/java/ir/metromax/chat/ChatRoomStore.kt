@@ -29,6 +29,10 @@ class ChatRoomStore(private val context: Context) {
     suspend fun join(room: ChatRoom) = context.chatStore.edit { it[key] = encode(room) }
     suspend fun leave() = context.chatStore.edit { it.remove(key) }
 
+    suspend fun leaveIfCurrent(room: ChatRoom) = context.chatStore.edit {
+        if (it[key] == encode(room)) it.remove(key)
+    }
+
     private fun encode(r: ChatRoom) = listOf(
         r.kind.name,
         r.id,

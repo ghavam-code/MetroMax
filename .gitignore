@@ -263,3 +263,22 @@ work/independent-audit-173-qa/*
 !work/independent-audit-173-qa/TEST_RESULTS.md
 !work/independent-audit-173-qa/OPEN_ISSUES.md
 !work/independent-audit-173-qa/RESUME.md
+
+# Build 182 — reviewed notes only. Raw samples are never committed.
+work/metro-qa-runs/
+!work/trip-network-update-178-qa/
+work/trip-network-update-178-qa/*
+!work/trip-network-update-178-qa/REPORT.md
+!work/trip-network-update-178-qa/STATUS.md
+!work/trip-network-update-178-qa/RESUME.md
+!work/trip-network-update-178-qa/TRIP_SERVICE.md
+!work/trip-network-update-178-qa/NOTIFICATIONS.md
+!work/trip-network-update-178-qa/NETWORK_FAILOVER.md
+!work/trip-network-update-178-qa/ADMIN_UPLOAD.md
+!work/trip-network-update-178-qa/CHAT_EXPIRY.md
+!work/trip-network-update-178-qa/IN_APP_UPDATE.md
+!work/trip-network-update-178-qa/UPDATE_SECURITY.md
+!work/trip-network-update-178-qa/DATABASE.md
+!work/trip-network-update-178-qa/PERFORMANCE.md
+!work/trip-network-update-178-qa/TEST_RESULTS.md
+!work/trip-network-update-178-qa/OPEN_ISSUES.md

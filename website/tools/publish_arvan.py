@@ -119,7 +119,7 @@ def verify_existing(client, bucket, key, local):
         remote.close()
 
 
-def publish(client, bucket, site=SITE, include=(), reuse=False):
+def publish(client, bucket, site=SITE, include=(), reuse=False, manifest=None):
     """Stage only reviewed assets and verify the referenced binary before any HTML."""
     if site.is_symlink() or site.is_junction():
         raise ValueError("پوشهٔ سایت نباید میان‌بر باشد.")
@@ -134,6 +134,8 @@ def publish(client, bucket, site=SITE, include=(), reuse=False):
                 raise ValueError("لینک مستقیم فقط در صفحهٔ اصلی مجاز است.")
             if found:
                 links[key] = found
+    if manifest and not links:
+        raise ValueError("No direct APK link for update")
     if links:
         name = next(iter(links.values()))[0].removeprefix("/download/")
         key = "download/" + name
@@ -147,6 +149,8 @@ def publish(client, bucket, site=SITE, include=(), reuse=False):
             if (not verified or verified.name != name or not filecmp.cmp(verified, path, shallow=False)
                     or any(release.render(html, name, detail) != html for html in homes)):
                 raise ValueError("بسته و اطلاعات دانلود با ورودی تأییدشده یکسان نیستند.")
+            if manifest and (not key.endswith(".apk") or manifest["url"] != "https://metromaxiran.ir/" + key):
+                raise ValueError("Update manifest does not describe this download")
             if reuse:
                 verify_existing(client, bucket, key, verified)
             else:
@@ -157,11 +161,14 @@ def publish(client, bucket, site=SITE, include=(), reuse=False):
                 raise RuntimeError("فایل دانلود در مقصد تأیید نشد. انتشار صفحه متوقف شد.") from error
             if result.get("ContentLength") != verified.stat().st_size:
                 raise RuntimeError("حجم فایل مقصد نادرست است. انتشار صفحه متوقف شد.")
+            if manifest:
+                import update_manifest
+                update_manifest.publish_manifest(client, bucket, verified, manifest)
     for key, path in files.items():
         upload(client, bucket, path, key)
 
 
-def main() -> None:
+def main(with_manifest=False) -> None:
     import boto3
     from botocore.client import Config
 
@@ -193,7 +200,13 @@ def main() -> None:
         reuse = previous == candidate
         if not reuse:
             release.validate_successor(previous, candidate)
-    publish(client, c["bucket"], include=include, reuse=reuse)
+    if with_manifest:
+        import update_manifest
+        staged, = (SITE / "download").glob("*.apk")
+        manifest = update_manifest.metadata(staged)
+        if not apks or not filecmp.cmp(staged, apks[0], shallow=False):
+            raise ValueError("Staged APK differs from signed release")
+    publish(client, c["bucket"], include=include, reuse=reuse, manifest=manifest if with_manifest else None)
     if apks and not reuse:
         temporary = ledger.with_suffix(".tmp")
         temporary.write_text(f"{candidate[0]} {candidate[1]}\n", encoding="ascii")

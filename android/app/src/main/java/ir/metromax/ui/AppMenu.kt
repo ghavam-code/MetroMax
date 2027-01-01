@@ -95,6 +95,7 @@ internal fun MenuSheet(
                         unread = if (section.key == SectionKeys.CHAT) unread else 0,
                         onClick = { onSelect(section) }
                     )
+                    if (section.key == "why_metromax") ir.metromax.update.UpdateRow()
                 }
             }
             ThemeSwitch(theme, onTheme)

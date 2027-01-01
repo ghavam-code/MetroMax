@@ -1,0 +1,9 @@
+<resources>
+    <string name="train_closing">This train room closes in %1$s.</string>
+    <string name="update_menu">Update MetroMax</string>
+    <string name="update_available_new">Version %1$s is ready to download.</string>
+    <string name="update_details">Installed %1$s · New %2$s · %3$.1f MB</string>
+    <string name="update_later">Later</string>
+    <string name="update_blocked">Finish your trip and check the version and download again.</string>
+    <string name="update_permission_hint">Allow installation from this source in Settings, then return.</string>
+</resources>

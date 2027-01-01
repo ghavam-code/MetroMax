@@ -74,7 +74,7 @@ object OnlineDatabase {
             configured || path.removePrefix("rest/v1/rpc/") in accountFunctions &&
                 path.startsWith("rest/v1/rpc/")
         )
-        exchange(path.trimStart('/'), method, token, body, headers) { c ->
+        exchange(path.trimStart('/'), method, token, headers) { c ->
             if (body != null) {
                 c.setRequestProperty("Content-Type", "application/json")
                 c.doOutput = true
@@ -88,7 +88,7 @@ object OnlineDatabase {
     /** Stream the protected recording and require a positive RPC acknowledgement before retiring it. */
     suspend fun uploadRecording(writeBody: (OutputStream) -> Unit): HttpResult =
         withContext(Dispatchers.IO) {
-            val result = exchange("rest/v1/rpc/submit_recording", "POST", token = null, body = null, headers = emptyMap()) { c ->
+            val result = exchange("rest/v1/rpc/submit_recording", "POST", token = null, headers = emptyMap()) { c ->
                 c.setRequestProperty("Content-Type", "application/json")
                 c.doOutput = true
                 c.setChunkedStreamingMode(64 * 1024)
@@ -134,18 +134,25 @@ object OnlineDatabase {
         path: String,
         method: String,
         token: String?,
-        body: String?,
         headers: Map<String, String>,
         write: (HttpURLConnection) -> Unit,
     ): HttpResult {
-        val account = method == "POST" && path.removePrefix("rest/v1/rpc/") in accountFunctions
         val plan = currentPicker().plan(method, path, ::gatewayHealthy)
+        val account = method == "POST" && path.removePrefix("rest/v1/rpc/") in accountFunctions
+        return execute(plan, token, headers, account, { open(it, path, method) }, write)
+    }
+
+    /** Exercise the exact production request loop with local in-memory connections in JVM tests. */
+    internal fun execute(
+        plan: OnlineHostPicker.Plan, token: String?, headers: Map<String, String>, account: Boolean,
+        connection: (String) -> HttpURLConnection, write: (HttpURLConnection) -> Unit
+    ): HttpResult {
         val hosts = plan.hosts
         require(hosts.isNotEmpty()) { "no online host configured" }
         var last: HttpResult? = null
         var lastError: Exception? = null
         for ((index, base) in hosts.withIndex()) {
-            val c = open(base, path, method)
+            val c = connection(base)
             try {
                 if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
                 headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
@@ -203,7 +210,7 @@ object OnlineDatabase {
             useCaches = false
             connectTimeout = if (fast) PRIMARY_CONNECT_MS else SECONDARY_CONNECT_MS
             // SMS and identity checks can take longer than the read-only failover window.
-            instanceFollowRedirects = OnlineHostPicker.isRead(method)
+            instanceFollowRedirects = false
             val read = OnlineHostPicker.isRead(method) || OnlineHostPicker.isReferenceRead(method, path)
             readTimeout = if (fast && read) PRIMARY_READ_MS else SECONDARY_READ_MS
             setRequestProperty("apikey", BuildConfig.SUPABASE_KEY.ifBlank { BuildConfig.ACCOUNT_DB_KEY })

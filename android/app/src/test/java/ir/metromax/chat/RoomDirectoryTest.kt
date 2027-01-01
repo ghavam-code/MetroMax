@@ -8,6 +8,15 @@ import org.junit.Test
 import java.time.LocalDate
 
 class RoomDirectoryTest {
+    @Test fun expiredTrainCannotBeSelectedOrSentButStationRemains() {
+        val train = ChatRoom("train:v2:test", ChatRoom.Kind.TRAIN, "line", null, 2, expiresAt = 5000)
+        assertTrue(train.available(4999))
+        assertFalse(train.available(5000))
+        assertFalse(train.available(5001))
+        assertFalse(train.copy(expiresAt = null).available(0))
+        assertTrue(ChatRoom.station("2026-01-01", 3).available(Long.MAX_VALUE))
+    }
+
     @Test fun onlyFreshInCityPositionsJoinTheClosestStation() {
         val line = Line("test", "1", "A", "A", 0)
         val stops = listOf(Station(1, "A", "A", 35.71, 51.4), Station(2, "B", "B", 35.72, 51.4))

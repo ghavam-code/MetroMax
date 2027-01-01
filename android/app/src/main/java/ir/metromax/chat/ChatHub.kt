@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -87,6 +88,17 @@ class ChatHub(
                 roomWatches(joined, screenOpen, tracking.map { it.trackingOn }.distinctUntilChanged(), online)
                     .collect { (room, open) -> transport.watching(room, open) }
             }
+            launch {
+                joined.collectLatest { room ->
+                    val end = room?.expiresAt ?: return@collectLatest
+                    while (true) {
+                        val left = end - System.currentTimeMillis()
+                        if (left <= 0) break
+                        delay(left.coerceAtMost(60_000L))
+                    }
+                    expire(room)
+                }
+            }
             var wasOn = false
             tracking.map { it.trackingOn }.distinctUntilChanged().collect { on ->
                 if (on) cancelGrace()
@@ -123,7 +135,15 @@ class ChatHub(
     }
 
     /** The chat screen opened or closed: what was on screen counts as read. */
+    private suspend fun expire(room: ChatRoom) {
+        rooms.leaveIfCurrent(room)
+        transport.clearRoom(room.id)
+    }
+
     fun screenShown(shown: Boolean) {
+        if (shown) joined.value?.takeUnless { it.available(System.currentTimeMillis()) }?.let {
+            scope.launch { expire(it) }
+        }
         readUntil.value = System.currentTimeMillis()
         screenOpen.value = shown
     }

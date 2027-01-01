@@ -80,6 +80,7 @@ class ServerChatTransport(
                 "p_body" to JsonPrimitive(text)
             )
             merge.withLock {
+                if (!room.available(System.currentTimeMillis())) return@launch
                 when (val r = ServerApi.call("chat_send", args)) {
                     is ServerResult.Ok -> {
                         val o = r.value.jsonObject
@@ -118,7 +119,7 @@ class ServerChatTransport(
         if (room == null) return
         poll = scope.launch {
             var after = 0L
-            while (isActive) {
+            while (isActive && room.available(System.currentTimeMillis())) {
                 val cutoff = System.currentTimeMillis() - RETENTION_MS
                 _messages.update { rows -> rows.filter { it.sentAt > cutoff } }
                 if (canRead()) after = fetch(room, after) else _connected.value = false
@@ -129,10 +130,12 @@ class ServerChatTransport(
 
     private suspend fun fetch(room: ChatRoom, after: Long): Long {
         val t = token() ?: return after
+        if (!room.available(System.currentTimeMillis())) return after
         val r = ServerApi.call(
             "chat_messages",
             ServerApi.args(t, "p_room" to JsonPrimitive(room.id), "p_after" to JsonPrimitive(after))
         )
+        if (!room.available(System.currentTimeMillis())) return after
         if (r !is ServerResult.Ok) {
             _connected.value = false; return after
         }

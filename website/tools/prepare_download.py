@@ -21,8 +21,8 @@ def identity(apk):
     """Verify the Android manifest and production signing key even for renamed APKs."""
     sdk = Path(os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT") or "D:/DevTools/Android/Sdk")
     tools = sdk / "build-tools/36.0.0"
-    java = Path(os.getenv("JAVA_HOME") or "D:/DevTools/jdk-17") / "bin/java.exe"
-    info = subprocess.check_output([tools / "aapt.exe", "dump", "badging", apk]).decode("utf8", "replace")
+    java = Path(os.getenv("JAVA_HOME") or "D:/DevTools/jdk-17") / ("bin/java.exe" if os.name == "nt" else "bin/java")
+    info = subprocess.check_output([tools / ("aapt.exe" if os.name == "nt" else "aapt"), "dump", "badging", apk]).decode("utf8", "replace")
     match = re.match(r"package: name='ir\.metromax' versionCode='(\d+)' versionName='([0-9]+(?:\.[0-9]+)*)'", info)
     if not match or "application-debuggable" in info:
         raise ValueError(f"فقط نسخهٔ انتشار کاربر مجاز است. {apk.name}")

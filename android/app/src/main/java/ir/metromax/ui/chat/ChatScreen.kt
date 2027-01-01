@@ -180,7 +180,15 @@ fun ChatScreen(vm: ChatViewModel, shortcut: ChatRoom? = null, consumed: () -> Un
     Column(Modifier
         .fillMaxSize()
         .imePadding()) {
-        val closing by vm.closingAt.collectAsStateWithLifecycle()
+        val rideEnd by vm.closingAt.collectAsStateWithLifecycle()
+        val trainEnd = room?.expiresAt
+        val deadline = listOfNotNull(rideEnd, trainEnd).minOrNull()
+        var closing by remember(deadline) { mutableStateOf<Long?>(null) }
+        LaunchedEffect(deadline) {
+            deadline ?: return@LaunchedEffect
+            kotlinx.coroutines.delay((deadline - System.currentTimeMillis() - ir.metromax.chat.ChatHub.GRACE_MS).coerceAtLeast(0))
+            closing = deadline
+        }
         val roomId = room?.id
         val online = canPlay && roomId != null && server.int(ir.metromax.online.BaseSettings.CHAT_ONLINE, 0) == 1L
         val group = server.gamesEnabled
@@ -309,7 +317,7 @@ fun ChatScreen(vm: ChatViewModel, shortcut: ChatRoom? = null, consumed: () -> Un
                         Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                             Banner(
                                 stringResource(
-                                    R.string.chat_closing,
+                                    if (at == trainEnd) R.string.train_closing else R.string.chat_closing,
                                     persianDigits("%d:%02d".format(left / 60, left % 60))
                                 )
                             ) {

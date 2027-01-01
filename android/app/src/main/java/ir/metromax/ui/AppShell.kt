@@ -83,6 +83,7 @@ internal fun MetroAppUi(vm: MainViewModel) {
         ExpiredScreen(outdated = true, minimum = server.mandatoryVersion)
         return
     }
+    if (!busy) ir.metromax.update.UpdateDialog()
     val target = server.minimumRunnableVersion
     val eligible = !BuildConfig.DEBUG && !required && !busy && showLanguage == false && showIntro == false &&
         ir.metromax.online.VersionReminder.below(BuildConfig.VERSION_NAME, target)

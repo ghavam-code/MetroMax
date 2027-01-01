@@ -6,6 +6,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OnlineHostPickerTest {
+    @Test fun failedUploadOverridesHealthyHeadWithoutReplayingWrite() {
+        var clock = 0L
+        val picker = OnlineHostPicker("https://a", "https://b", nowMs = { clock })
+        val rpc = "rest/v1/rpc/submit_recording"
+        val upload = picker.plan("POST", rpc) { true }
+        assertEquals("https://a", upload.hosts.single())
+        upload.result(upload.hosts.single(), false)
+        clock = 299999
+        assertEquals("https://b", picker.plan("POST", rpc) { error("early") }.hosts.single())
+        clock++
+        assertEquals("https://a", picker.plan("POST", rpc) { true }.hosts.single())
+    }
+
     @Test fun lateResponsesCannotChangeTheNewLease() {
         var clock = 0L
         val picker = OnlineHostPicker("https://a", "https://b", nowMs = { clock })

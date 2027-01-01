@@ -1,0 +1,9 @@
+<resources>
+    <string name="train_closing">این اتاق قطار تا %1$s دیگر بسته می‌شود.</string>
+    <string name="update_menu">به‌روزرسانی مترومکس</string>
+    <string name="update_available_new">نسخهٔ %1$s آمادهٔ دریافت است.</string>
+    <string name="update_details">نسخهٔ فعلی %1$s · نسخهٔ جدید %2$s · %3$.1f مگابایت</string>
+    <string name="update_later">بعداً</string>
+    <string name="update_blocked">پس از پایان سفر، نسخه و فایل را دوباره بررسی کنید.</string>
+    <string name="update_permission_hint">برای نصب، اجازهٔ نصب از این منبع را در تنظیمات فعال کنید و برگردید.</string>
+</resources>
