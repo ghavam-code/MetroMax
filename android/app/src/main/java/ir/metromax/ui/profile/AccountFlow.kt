@@ -193,6 +193,8 @@ internal class AccountFlow(
         val start = elapsed()
         if (busy || start < retry || action == LoginAction.SEND && start < resend) return
         val purpose = entry?.purpose ?: return
+        stopWatch()
+        result = null
         val needsMatch = replacing && action == LoginAction.SEND && grant.isEmpty()
         val resending = expires != 0L && action == LoginAction.SEND
         if (action == LoginAction.SEND && !resending) {
@@ -202,6 +204,7 @@ internal class AccountFlow(
             remember()
         }
         if (action == LoginAction.SEND && resending) {
+            verifyOp = null
             sendOp = UUID.randomUUID().toString()
             stage = "code"
             remember()
@@ -236,7 +239,13 @@ internal class AccountFlow(
                         LoginAction.SET -> setOp
                         else -> null
                     })
-                result = submit(input)
+                val answer = submit(input)
+                if (!isActive || entry?.purpose != purpose) return@launch
+                result = answer
+                if (action == LoginAction.VERIFY && answer == LoginReply.WRONG) {
+                    verifyOp = null
+                    remember()
+                }
                 if (replacing && result == LoginReply.EXPIRED) {
                     grant = ""
                     expires = 0

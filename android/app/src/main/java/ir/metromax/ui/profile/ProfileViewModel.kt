@@ -81,6 +81,9 @@ class ProfileViewModel(application: Application) : MetroViewModel(application) {
         }
     }
 
+    /** Await the local write before returning to the profile. */
+    suspend fun savePersonalName(first: String, last: String) = session.savePersonalName(first, last)
+
     fun updateProfile(transform: (Profile) -> Profile) = session.updateProfile(transform)
 
     init {

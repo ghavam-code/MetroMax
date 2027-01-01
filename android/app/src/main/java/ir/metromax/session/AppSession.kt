@@ -125,6 +125,12 @@ class AppSession(private val container: AppContainer) {
 
     fun deviceIdOrEmpty(): String = deviceId.value.orEmpty()
 
+    /** Return after local persistence so navigation never hides a failed write. */
+    suspend fun savePersonalName(first: String, last: String) {
+        container.profile.update { it.copy(firstName = first, lastName = last) }
+        container.syncSoon()
+    }
+
     fun updateProfile(transform: (Profile) -> Profile) {
         scope.launch {
             container.profile.update(transform)

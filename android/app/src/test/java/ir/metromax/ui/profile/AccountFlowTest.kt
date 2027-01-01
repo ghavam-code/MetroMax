@@ -14,6 +14,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AccountFlowTest {
+    @Test fun delayedVerificationClearsStaleErrorAndRejectsDuplicateTap() = runBlocking {
+        val flow = AccountFlow(this, bootId = { 1L }) { 100L }
+        flow.choose(Entry.RECOVER)
+        flow.mobile = "09120000000"
+        flow.result = LoginReply.WRONG
+        val answer = CompletableDeferred<LoginReply>()
+        var calls = 0
+        val submit: Submit = { calls++; answer.await() }
+        repeat(2) { flow.request(LoginAction.VERIFY, "12345", submit) }
+        yield()
+        assertTrue(flow.busy)
+        assertNull(flow.result)
+        assertEquals(1, calls)
+        answer.complete(LoginReply.OFFLINE)
+        yield()
+        assertFalse(flow.busy)
+        assertEquals(LoginReply.OFFLINE, flow.result)
+    }
+
     @Test fun onlyExplicitResendAfterTheDeadlineCanSendAgain() = runBlocking {
         var now = 100L
         val flow = AccountFlow(this) { now }

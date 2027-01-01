@@ -67,7 +67,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val files = dir.listFiles { f -> f.extension == "json" }?.sortedBy { it.name } ?: return Result.retry()
         // A file the server refuses (too large) must not keep the later ones on the phone: it is passed over and tried
         // again next time. Only a failure of the connection itself stops the run.
-        var refused = false
+        var approvedToken: String? = null
         for (file in files) {
             if (recordings.isSent(file.name)) {
                 container.journal.delivered(file.name)
@@ -77,6 +77,17 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 // Never register a guest just to send a recording. The server checks ownership again.
                 if (!container.profile.profile.first().verified) return Result.success()
                 val token = container.serverAccount.existingToken() ?: return Result.retry()
+                if (approvedToken != token) {
+                    when (val gate = ServerApi.call("recording_allowed", ServerApi.args(token))) {
+                        is ServerResult.Ok -> if (gate.value != JsonPrimitive(true)) return Result.success()
+                        ServerResult.SessionEnded -> return Result.success()
+                        ServerResult.Offline -> return Result.retry()
+                        is ServerResult.Failed -> return if (UploadDecision.transient(gate.code))
+                            Result.retry() else Result.success()
+                    }
+                    approvedToken = token
+                }
+                if (container.serverAccount.existingToken() != token) return Result.retry()
                 OnlineDatabase.uploadRecording { out ->
                     val w = out.writer(Charsets.UTF_8)
                     w.write("""{"p_token":${JsonPrimitive(token)},"p_version":${JsonPrimitive(BuildConfig.VERSION_NAME)},"p_file":${JsonPrimitive(file.name)},"p_contents":""")
@@ -89,16 +100,22 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 throw cancelled
             } catch (error: Exception) {
                 Log.w(TAG, "Recording upload failed: ${error.javaClass.simpleName}")
+                if (error is java.security.GeneralSecurityException || error is IllegalArgumentException ||
+                    error is java.io.EOFException || error is java.io.FileNotFoundException) continue
                 return Result.retry()
             }
-            if (!sent) {
-                refused = true
-                continue
+            when (UploadDecision.classify(sent.code, sent.body)) {
+                UploadDecision.STOP -> return Result.success()
+                UploadDecision.RETRY -> return Result.retry()
+                UploadDecision.SKIP -> {
+                    Log.w(TAG, "Recording rejected, kept locally (HTTP ${sent.code})")
+                    continue
+                }
+                UploadDecision.ACCEPT -> Unit
             }
             recordings.markSent(file.name)
             container.journal.delivered(file.name)
         }
-        if (refused) return Result.retry()
         // The rows of sent sessions leave the phone's journal; their files stay.
         container.history.ready()
         container.journal.deleteExported()

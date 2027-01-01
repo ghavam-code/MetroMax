@@ -63,8 +63,11 @@ internal fun ReferenceActivation(
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
             }
             if (problem == null) {
-                Text(stringResource(if (progress < 1f) R.string.settings_reference_receiving
-                    else R.string.settings_reference_loading))
+                Text(stringResource(when (progress) {
+                    ir.metromax.online.ReferenceUpdates.VERIFYING -> R.string.settings_reference_verifying
+                    1f -> R.string.settings_reference_loading
+                    else -> R.string.settings_reference_receiving
+                }))
                 return@Column
             }
             val message = when (problem) {

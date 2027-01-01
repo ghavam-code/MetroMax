@@ -14,6 +14,14 @@ from unittest.mock import patch
 import prepare_download as release
 
 
+class VersionTest(unittest.TestCase):
+    def test_only_newer_build_and_name_can_ship(self):
+        for candidate in [(171, "1.1.168"), (170, "1.1.169"), (172, "1.1.167")]:
+            with self.assertRaises(ValueError):
+                release.validate_successor((171, "1.1.167"), candidate)
+        release.validate_successor((171, "1.1.167"), (172, "1.1.168"))
+
+
 class DownloadTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

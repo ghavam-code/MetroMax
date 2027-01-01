@@ -51,6 +51,7 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
         }
         val answer = response.value as? JsonObject ?: return ReferenceIssue.INVALID
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            progress(VERIFYING)
             val bundle = try {
                 verifiedBundle(answer, have, BuildConfig.VERSION_CODE)
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -87,6 +88,7 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
             return version to bytes
         }
 
+        const val VERIFYING = 0.01f
         const val DATASET = "network_rows_v1"
         fun message(dataset: String, version: Long, checksum: String, minApp: Int) =
             "metromax-bundle-v1|$dataset|$version|$checksum|$minApp"

@@ -269,3 +269,11 @@ for a short filtered atrace summary. Scheduler wakeups are not device wakeups or
   اتصال دوباره اجرا کنید. برای مدیریت edition را admin بگذارید. فایل محلی account_test.txt
   باید خارج از Git باشد. APKهای قبلی Debug از dist و APKهای جدید و آزمون از خروجی Gradle خوانده می‌شوند.
   آزمون محلی بدون ورود واقعی با `tools/upgrade_replay.py --from-code 170` در شبیه‌ساز مجزای آفلاین انجام می‌شود.
+
+### کنترل انتشار ۱۷۲
+
+- بررسی فقط‌خواندنی با `py -3.12 tools/publish/with_password.py recording_rollout.py --review` انجام می‌شود.
+- آزمون `check_legacy_access.py` اکنون ایجاد تازه، مهاجرت تکراری، مجوز قبل از ارسال و تأیید نهایی را روی کپی مستقل بررسی می‌کند.
+- برای آزمون آنلاین ۱۷۱ به ۱۷۲ از MetroLogin172 و `account_upgrade.py --from-code 171` با همان ترتیب مرحله‌های قبلی استفاده کنید.
+- فرمان انتشار سایت در `website/tools/publish_arvan.py` پیش از ارسال، نسخه و کد APK امضاشده را با `website/RELEASE_FLOOR` مقایسه می‌کند. کف اولیه ساخت ۱۷۱ است. پس از انتشار موفق تغییر این فایل را در مخزن نگه دارید و انتشارها را از یک نسخهٔ هماهنگ و بدون اجرای هم‌زمان انجام دهید. ساخت محلی این رکورد را تغییر نمی‌دهد.
+گزینهٔ `--preflight-only` ابزار recording_rollout.py همراه `--apply-verified-archive PATH` فقط برای افزودن اولیهٔ recording_allowed با پشتیبان بازیابی‌شده و مجوز مستقل مالک است. اگر تابع موجود باشد متوقف می‌شود. برای بررسی معمول فقط از `--review` استفاده کنید.

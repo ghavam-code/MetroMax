@@ -10,7 +10,7 @@ APK = ROOT / "android/app/build/outputs/apk"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default="adb")
-    parser.add_argument("--from-code", type=int, choices=(164, 165, 166, 167, 168, 169, 170), default=164)
+    parser.add_argument("--from-code", type=int, choices=(164, 165, 166, 167, 168, 169, 170, 171), default=164)
     parser.add_argument("--serial", required=True)
     parser.add_argument("stage", choices=("seed", "upgrade", "verify", "replay", "service", "screens"))
     parser.add_argument("--screens-dir", type=Path, help="Fresh private output folder for emulator screenshots")

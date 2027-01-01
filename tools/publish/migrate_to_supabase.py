@@ -34,6 +34,7 @@ def ddl():
             out.append(f"comment on column public.{new}.{c[1]} is {q(c[3])}")
         # Row level security on every table: no policy = only the owner. Public tables: anyone may read, nobody may write.
         out.append(f"alter table public.{new} enable row level security")
+        out.append(f"revoke all on public.{new} from public, anon, authenticated")
         if public:
             out.append(f'create policy "everyone may read" on public.{new} for select to anon, authenticated using (true)')
             out.append(f"grant select on public.{new} to anon, authenticated")

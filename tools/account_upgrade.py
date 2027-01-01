@@ -12,7 +12,7 @@ APK = ROOT / "android/app/build/outputs/apk"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
-    parser.add_argument("--from-code", type=int, choices=(166, 170), default=166)
+    parser.add_argument("--from-code", type=int, choices=(166, 170, 171), default=166)
     parser.add_argument("--edition", choices=["user", "admin"], required=True)
     parser.add_argument("stage", choices=["prepare", "login", "save", "baseline", "upgrade", "offline", "online"])
     args = parser.parse_args()
@@ -26,7 +26,7 @@ def main():
             raise RuntimeError("ADB operation failed: " + parts[0])
         return result.stdout
 
-    expected = b"MetroLogin171" if args.from_code == 170 else b"MetroLogin167"
+    expected = f"MetroLogin{args.from_code + 1}".encode()
     if adb("emu", "avd", "name").splitlines()[0] != expected:
         parser.error("Wrong AVD")
     pkg = "ir.metromax.admin.debug" if args.edition == "admin" else "ir.metromax.debug"
@@ -36,7 +36,9 @@ def main():
         if adb("shell", "pm", "list", "packages", pkg).strip():
             parser.error("Requires fresh package")
         previous = (QA / (pkg + "-166.apk") if args.from_code == 166 else
-                    ROOT / "dist" / ("MetroMax-" + ("Admin-" if args.edition == "admin" else "") + "Debug-1.1.166.apk"))
+                    ROOT / "dist" / ("MetroMax-" + ("Admin-" if args.edition == "admin" else "") + f"Debug-1.1.{args.from_code - 4}.apk"))
+        if args.from_code == 171 and not previous.exists():
+            previous = ROOT / "work/release-final-168-qa" / f"{args.edition}-171.apk"
         for path in (previous, runner):
             if b"Success" not in adb("install", "-r", "-t", str(path)):
                 raise RuntimeError("Install failed")

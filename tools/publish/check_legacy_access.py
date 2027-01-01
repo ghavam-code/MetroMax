@@ -21,6 +21,16 @@ def permissions(db):
 
 def check(db):
     """Require the migration to be repeatable and leave existing read paths intact."""
+    from migrate_to_supabase import ddl
+    from schema_map import APP_TABLES_SQL
+    # Fresh DDL is tested in a savepoint on the disposable restore only.
+    with db.transaction(force_rollback=True):
+        db.execute("drop table public.phone_uploads cascade")
+        for statement in ddl():
+            db.execute(statement)
+        db.execute(APP_TABLES_SQL)
+        if any(p == "TRUNCATE" or t == "phone_uploads" and p == "INSERT" for _, t, p in permissions(db)):
+            raise ValueError("Fresh schema grants unsafe")
     before = permissions(db)
     sql = Path(__file__).with_name("restrict_legacy.sql").read_text(encoding="utf8")
     db.execute(sql)
@@ -44,6 +54,11 @@ def check_uploads(db):
     sql = Path(__file__).with_name("recording_access.sql").read_text(encoding="utf8")
     db.execute(sql)
     db.execute(sql)
+    from recording_rollout import install_preflight
+    install_preflight(db)
+    from schema_map import APP_TABLES_SQL
+    db.execute(APP_TABLES_SQL)
+    db.execute(APP_TABLES_SQL)
     if any(t == "phone_uploads" and p == "INSERT" for _, t, p in permissions(db)):
         raise ValueError("Direct insert still granted")
     owner, other, guest = (uuid4().hex for _ in range(3))
@@ -59,6 +74,9 @@ def check_uploads(db):
     call = "select public.submit_recording(%s,'1.1.167',%s,%s::jsonb)"
     for role in ("anon", "authenticated"):
         db.execute(f"set local role {role}")
+        for token in (owner, other, guest, uuid4().hex):
+            if db.execute("select public.recording_allowed(%s)", (token,)).fetchone()[0] != (token == owner):
+                raise ValueError("Wrong upload preflight decision")
         for token, reason in [(other, "42501"), (guest, "42501"), (uuid4().hex, "P0001")]:
             try:
                 with db.transaction():
@@ -85,6 +103,9 @@ def check_uploads(db):
             insert into public.app_user(device_id,token_hash,app_version,kyc_level)
             values (%s,public.app_token_hash(%s),171,1) returning user_id
         """, (uuid4().hex, uuid4().hex)).fetchone()[0]
+        if db.execute("select to_regclass('metromax_private.recording_owner')").fetchone()[0]:
+            db.execute("delete from metromax_private.recording_owner")
+            db.execute("insert into metromax_private.recording_owner(user_id) values (%s)", (owner_id,))
         deploy(db, owner_id, True, transaction_started=True)
         deploy(db, owner_id, True, transaction_started=True)
         print("Full transaction and repeat application passed")

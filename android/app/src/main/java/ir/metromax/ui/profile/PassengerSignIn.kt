@@ -96,9 +96,10 @@ internal fun PassengerSignIn(flow: AccountFlow, submit: Submit, receipt: suspend
                 }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (busy && (sent && mode == Entry.REGISTER || !sent && replacing))
+            if (busy && sent) Text(stringResource(R.string.profile_check_code))
+            else if (busy && replacing)
                 Text(stringResource(R.string.profile_check_progress))
-            LoginMessage(result, password || replacing && !sent, !sent && !password && !setting)
+            if (!busy) LoginMessage(result, password || replacing && !sent, !sent && !password && !setting)
             AttemptTimer(retry)
             if (retry > 0) Text(stringResource(R.string.profile_attempt_rule), style = MaterialTheme.typography.bodySmall)
         }
@@ -127,6 +128,7 @@ private fun CodeStep(flow: AccountFlow, submit: Submit) = with(flow) {
         Text(stringResource(R.string.profile_validity))
         Text(LoginForm.countdown(expires, now), style = ltr)
         LoginInput(code, R.string.profile_code, !busy) {
+            if (result == LoginReply.WRONG) result = null
             code = Validators.latin(it).filter { digit -> digit in '0'..'9' }.take(CODE_LENGTH)
         }
         Button({ request(LoginAction.VERIFY, code, submit); code = "" },

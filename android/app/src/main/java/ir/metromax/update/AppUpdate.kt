@@ -39,7 +39,7 @@ data class UpdateInfo(
 ) {
     /** Only a higher version over https with a full checksum is offered (never a downgrade). */
     fun usableOver(installedCode: Int): Boolean =
-        versionCode > installedCode && url.startsWith("https://") && sha256.length == 64 && sha256.all { it.isLetterOrDigit() }
+        versionCode > installedCode && url.startsWith("https://") && sha256.length == 64 && sha256.all { it in "0123456789abcdefABCDEF" }
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
@@ -137,7 +137,7 @@ class AppUpdater(private val context: Context) {
                     conn.disconnect()
                 }
                 val hex = digest.digest().joinToString("") { "%02x".format(it) }
-                hex.equals(info.sha256, ignoreCase = true) && isThisAppNewer(file)
+                hex.equals(info.sha256, ignoreCase = true) && isThisAppNewer(file, info)
             }.getOrDefault(false)
             if (ok) file else {
                 file.delete(); null
@@ -145,10 +145,15 @@ class AppUpdater(private val context: Context) {
         }
 
     /** The file is this app (same package) and newer than the installed one. */
-    private fun isThisAppNewer(file: File): Boolean {
-        val archive = context.packageManager.getPackageArchiveInfo(file.path, 0) ?: return false
+    private fun isThisAppNewer(file: File, info: UpdateInfo): Boolean {
+        val archive = context.packageManager.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES) ?: return false
         val code = archive.longVersionCode
-        return archive.packageName == context.packageName && code > BuildConfig.VERSION_CODE
+        if (archive.packageName != context.packageName || code <= BuildConfig.VERSION_CODE ||
+            code != info.versionCode.toLong() || archive.versionName != info.versionName) return false
+        val signer = archive.signingInfo?.apkContentsSigners?.singleOrNull() ?: return false
+        return context.packageManager.hasSigningCertificate(
+            context.packageName, signer.toByteArray(), PackageManager.CERT_INPUT_RAW_X509
+        )
     }
 
     /** Android asks once whether this app may install apps; false = that screen was opened instead. */

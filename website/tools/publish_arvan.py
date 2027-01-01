@@ -160,7 +160,23 @@ def main() -> None:
         region_name=c["region"],
         config=Config(signature_version="s3v4"),
     )
+    # Check before any upload, and advance the release record only after publishing succeeds.
+    ledger = SITE.parent / "RELEASE_FLOOR"
+    code, name = ledger.read_text(encoding="ascii").strip().split()
+    apks = [p for p in release.collect(SITE.parent / "download") if p.suffix.lower() == ".apk"]
+    if len(apks) > 1:
+        raise ValueError("فقط یک نسخهٔ مسافر برای انتشار مجاز است.")
+    linked = any(DownloadLinks((SITE / page).read_text(encoding="utf8")).links for page in release.HOME_PAGES)
+    if linked != bool(apks):
+        raise ValueError("ابتدا بستهٔ دانلود و لینک‌های آن را هماهنگ کنید.")
+    if apks:
+        candidate = release.identity(apks[0])
+        release.validate_successor((int(code), name), candidate)
     publish(client, c["bucket"], include=include)
+    if apks:
+        temporary = ledger.with_suffix(".tmp")
+        temporary.write_text(f"{candidate[0]} {candidate[1]}\n", encoding="ascii")
+        temporary.replace(ledger)
 
 
 if __name__ == "__main__":

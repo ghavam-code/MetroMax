@@ -537,4 +537,7 @@
     <string name="profile_attempt_rule">Leave 5 seconds between tries. After 5 errors, wait one hour, and in later periods twice as long.</string>
     <string name="profile_done">Done</string>
     <string name="profile_restoring">Session saved. Profile recovery will continue online. You do not need to sign in again.</string>
+    <string name="profile_check_code">Checking verification code…</string>
+    <string name="profile_save_failed">Could not save. Please try again.</string>
+    <string name="profile_saving">Saving…</string>
 </resources>

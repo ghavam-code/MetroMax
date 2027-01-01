@@ -145,7 +145,7 @@
     <string name="perm_overlay">نمایش روی برنامه‌های دیگر (نوار نام ایستگاه)</string>
     <string name="update_check">بررسی نسخهٔ جدید</string>
     <string name="update_checking">در حال بررسی…</string>
-    <string name="update_none">همین نسخه آخرین نسخه است.</string>
+    <string name="update_none">آخرین نسخه مترومکس روی دستگاه شما نصب است.</string>
     <string name="update_failed">بررسی انجام نشد. اینترنت را نگاه کنید و دوباره امتحان کنید.</string>
     <string name="update_not_configured">دریافت نسخهٔ جدید از داخل برنامه بعد از راه‌اندازی سرور فعال می‌شود.</string>
     <string name="update_found">نسخهٔ %1$s آماده است</string>
@@ -212,7 +212,7 @@
     <string name="settings_update_bazaar">دریافت نسخهٔ تازه از بازار</string>
     <string name="settings_activate_reference">برای اولین استفاده، اطلاعات مسیرها را با اینترنت دریافت می‌کنیم. بعد از آن می‌توانید آفلاین سفر کنید.</string>
     <string name="settings_download_reference">آماده‌سازی مترومکس</string>
-    <string name="settings_reference_loading">در حال آماده‌سازی اطلاعات مسیرها…</string>
+    <string name="settings_reference_loading">در حال نصب اطلاعات و آماده‌سازی نقشه…</string>
     <string name="settings_reference_network">منتظر اتصال به اینترنت هستیم. هر ثانیه دوباره بررسی می‌کنیم و دریافت اطلاعات خودکار شروع می‌شود.</string>
     <string name="settings_reference_account">نشست حساب معتبر نیست. برای برقراری دوبارهٔ ارتباط با حساب، دوباره تلاش کنید.</string>
     <string name="settings_reference_server">سرور نتوانست درخواست را انجام دهد. کمی بعد دوباره تلاش کنید.</string>
@@ -260,4 +260,5 @@
     <string name="site_later">بعداً</string>
     <string name="site_minimum">حداقل نسخهٔ لازم %1$s</string>
     <string name="settings_reference_receiving">در حال دریافت اطلاعات مسیرها…</string>
+    <string name="settings_reference_verifying">در حال بررسی امضا و سلامت اطلاعات…</string>
 </resources>

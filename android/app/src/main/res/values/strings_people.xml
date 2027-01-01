@@ -508,4 +508,7 @@
     <string name="profile_attempt_rule">بین تلاش‌ها ۵ ثانیه فاصله بگذارید. پس از ۵ خطا، یک ساعت و در دوره‌های بعد دو برابر صبر کنید.</string>
     <string name="profile_done">تمام</string>
     <string name="profile_restoring">نشست ذخیره شد. بازیابی پروفایل با اتصال به اینترنت ادامه می‌یابد. نیازی به ورود دوباره نیست.</string>
+    <string name="profile_check_code">در حال بررسی کد تأیید…</string>
+    <string name="profile_save_failed">ذخیره انجام نشد. دوباره تلاش کنید.</string>
+    <string name="profile_saving">در حال ذخیره…</string>
 </resources>

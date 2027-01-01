@@ -227,7 +227,7 @@ comment on column public.phone_uploads.file_name is 'نام فایل در گوش
 comment on column public.phone_uploads.contents is 'محتوای فایل (JSON)';
 alter table public.phone_uploads enable row level security;
 drop policy if exists "the app may only add" on public.phone_uploads;
-create policy "the app may only add" on public.phone_uploads for insert to anon, authenticated with check (pg_column_size(contents) < 5000000 and length(phone_id) between 8 and 80);
+revoke all on public.phone_uploads from public, anon;
 grant usage on schema public to anon, authenticated;
-grant insert on public.phone_uploads to anon, authenticated;
+revoke insert, update, truncate, references, trigger on public.phone_uploads from authenticated;
 """

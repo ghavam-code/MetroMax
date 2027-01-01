@@ -214,7 +214,7 @@
     <string name="settings_update_bazaar">Get the latest version from Bazaar</string>
     <string name="settings_activate_reference">Connect once to download route information. You can then travel offline.</string>
     <string name="settings_download_reference">Setting up MetroMax</string>
-    <string name="settings_reference_loading">Preparing route information…</string>
+    <string name="settings_reference_loading">Installing route data and preparing the map…</string>
     <string name="settings_reference_network">Waiting for an internet connection. We check every second and resume automatically.</string>
     <string name="settings_reference_account">The account session is not valid. Try again to reconnect the account.</string>
     <string name="settings_reference_server">The server could not complete the request. Try again in a little while.</string>
@@ -262,4 +262,5 @@
     <string name="site_later">Later</string>
     <string name="site_minimum">Minimum required version %1$s</string>
     <string name="settings_reference_receiving">Downloading route information…</string>
+    <string name="settings_reference_verifying">Checking the signature and data integrity…</string>
 </resources>

@@ -233,3 +233,15 @@ work/clean-install-security-165-qa/screenshots/*
 !work/clean-install-security-165-qa/screenshots/user-optional-fa.png
 !work/clean-install-security-165-qa/screenshots/user-required-en.png
 !work/clean-install-security-165-qa/screenshots/user-required-fa.png
+
+!work/release-final-168-qa/
+work/release-final-168-qa/*
+!work/release-final-168-qa/REPORT.md
+!work/release-final-168-qa/STATUS.md
+!work/release-final-168-qa/RESUME.md
+!work/release-final-168-qa/SECURITY.md
+!work/release-final-168-qa/VERSION_UPGRADE.md
+!work/release-final-168-qa/LOGIN_PROFILE.md
+!work/release-final-168-qa/CHAT_BOTS.md
+!work/release-final-168-qa/RELEASE_TESTS.md
+!work/release-final-168-qa/OPEN_ISSUES.md

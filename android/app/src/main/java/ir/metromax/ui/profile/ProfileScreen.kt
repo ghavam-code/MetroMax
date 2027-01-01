@@ -120,7 +120,8 @@ fun ProfileScreen(
             TextButton(onClick = { detail = null }) { Text(stringResource(R.string.profile_login_back)) }
             when (page) {
                 ProfileDetail.PERSONAL -> PersonalCard(profile, onSave = { first, last ->
-                    vm.updateProfile { it.copy(firstName = first, lastName = last) }
+                    vm.savePersonalName(first, last)
+                    detail = null
                 })
                 ProfileDetail.IDENTITY -> KycCard(vm, profile)
                 ProfileDetail.BUSINESS -> MyBusinessCard(viewModel(), onOpenShop)

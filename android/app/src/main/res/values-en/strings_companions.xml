@@ -26,7 +26,7 @@
     <string name="chat_section_duels">Two-player game</string>
     <string name="chat_section_online">Online game</string>
     <string name="chat_section_group">Group game</string>
-    <string name="chat_auto_notice">The conversation of Ali Amiri and Zahra Lotfi, and their choices in the game, are automatic.</string>
+    <string name="chat_auto_notice">Bot messages are local and their game moves are automatic.</string>
     <string name="chat_auto_answer">%1$s · option %2$s</string>
     <string-array name="chat_companion_lines">
         <item>Zahra, which way are you going today?</item>
@@ -85,5 +85,9 @@
         <item>Then afterwards I\'ll close my eyes for a bit.</item>
         <item>OK, and I\'ll go back to my book.</item>
         <item>The deal was you wouldn\'t tell me the last page this time!</item>
+    </string-array>
+    <string-array name="room_bot_names">
+        <item>Ali Amiri · Bot</item>
+        <item>Zahra Lotfi · Bot</item>
     </string-array>
 </resources>

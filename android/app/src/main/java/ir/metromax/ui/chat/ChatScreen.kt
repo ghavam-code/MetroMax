@@ -102,7 +102,7 @@ fun ChatScreen(vm: ChatViewModel) {
     val showCompanions = companions && room != null && server.chatEnabled &&
         (connected || profile.can(Feature.LOCAL_CHAT))
     val messages = if (showCompanions) {
-        (passengerMessages + roomCompanionMessages(room!!.id)).sortedBy { it.sentAt }
+        (passengerMessages + roomCompanionMessages(room!!.id, passengerMessages.maxOfOrNull { it.sentAt })).sortedBy { it.sentAt }
     } else passengerMessages
     val askReport = rememberConfirm(
         R.string.chat_report_title,

@@ -17,20 +17,33 @@ ICON = ('<svg viewBox="0 0 24 24" aria-hidden="true" width="21" height="21" fill
         '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>')
 
 
-def version(apk):
+def identity(apk):
     """Verify the Android manifest and production signing key even for renamed APKs."""
     sdk = Path(os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT") or "D:/DevTools/Android/Sdk")
     tools = sdk / "build-tools/36.0.0"
     java = Path(os.getenv("JAVA_HOME") or "D:/DevTools/jdk-17") / "bin/java.exe"
     info = subprocess.check_output([tools / "aapt.exe", "dump", "badging", apk]).decode("utf8", "replace")
-    match = re.match(r"package: name='ir\.metromax' versionCode='\d+' versionName='([0-9]+(?:\.[0-9]+)*)'", info)
+    match = re.match(r"package: name='ir\.metromax' versionCode='(\d+)' versionName='([0-9]+(?:\.[0-9]+)*)'", info)
     if not match or "application-debuggable" in info:
         raise ValueError(f"فقط نسخهٔ انتشار کاربر مجاز است. {apk.name}")
     cert = subprocess.check_output([java, "-jar", tools / "lib/apksigner.jar",
                                     "verify", "--print-certs", apk]).decode("utf8", "replace")
     if re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9A-F]+)", cert.upper(), re.I) != [PIN]:
         raise ValueError(f"امضای نسخهٔ کاربر تأیید نشد. {apk.name}")
-    return match[1]
+    return int(match[1]), match[2]
+
+
+def version(apk):
+    return identity(apk)[1]
+
+
+def validate_successor(previous, candidate):
+    """The publishing gate is independent of test builds and database package versions."""
+    old_code, old_name = previous
+    code, name = candidate
+    if code <= old_code or tuple(map(int, name.split("."))) <= tuple(map(int, old_name.split("."))):
+        raise ValueError("شمارهٔ ساخت و نسخهٔ عمومی باید از آخرین انتشار بیشتر باشند.")
+
 
 
 def collect(folder):
