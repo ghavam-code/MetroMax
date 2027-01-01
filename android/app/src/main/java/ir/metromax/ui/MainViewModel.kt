@@ -360,7 +360,9 @@ class MainViewModel(application: Application) : MetroViewModel(application) {
     fun surveyLine(lineId: String?) = container.tracking.surveyLine(lineId)
     fun stopAlarm() = container.tracking.stopAlarm()
 
-    /** Unread chat messages of the room the user was put in by the ride (red badge in the menu). */
+    val currentRoom = container.chatHub.detected
+
+    /** Unread messages in the room selected by the passenger. */
     val chatUnread: StateFlow<Int> = container.chatHub.unread
 
     /** Unread messages of the notification section (badge in the menu). */

@@ -29,65 +29,262 @@
     <string name="chat_auto_notice">Bot messages are local and their game moves are automatic.</string>
     <string name="chat_auto_answer">%1$s · option %2$s</string>
     <string-array name="chat_companion_lines">
-        <item>Zahra, which way are you going today?</item>
-        <item>From Shahid Bagheri to Shahid Navvab-e Safavi. What about you, Ali?</item>
-        <item>I get on at Daneshgah-e Elm-o San\'at. Is there room for me in a carriage?</item>
-        <item>If the train gets quieter before I arrive, I\'ll let you know!</item>
-        <item>Still reading on the way?</item>
-        <item>Today I\'d rather take a nap.</item>
-        <item>Remember that time you went past your destination?</item>
-        <item>Yes, I fell asleep just when a seat became free!</item>
-        <item>Since then I set MetroMax\'s destination alert.</item>
-        <item>I do the same. I feel more at ease.</item>
-        <item>How many stations ahead do you set your alert?</item>
-        <item>One station before the destination. I have time to gather my things.</item>
-        <item>With that big backpack of mine, I need two!</item>
-        <item>Do you still take that heavy mug every day?</item>
-        <item>The mug, a book, a charger, and half the house!</item>
-        <item>Then it\'s good that you get ready in advance.</item>
-        <item>By the way, which platform did you head to at the start of the trip?</item>
-        <item>MetroMax had said Line 2 toward Sadeghiyeh.</item>
-        <item>And the next one is Daneshgah-e Elm-o San\'at?</item>
-        <item>Yes, I just saw the same on the sign.</item>
-        <item>At first I always went the wrong way on the line.</item>
-        <item>The terminus name shown next to the line helps a lot.</item>
-        <item>Especially when you enter a station you don\'t know.</item>
-        <item>Exactly. I no longer keep going back to read the map on the wall.</item>
-        <item>Do you swap the origin and destination for the way back too?</item>
-        <item>Yes, I look at the return route right then.</item>
-        <item>I use the Live section more.</item>
-        <item>To see the next station?</item>
-        <item>That too. Mostly I want to know how many are left.</item>
-        <item>For me the approximate arrival time matters more.</item>
-        <item>Do you have a meeting today?</item>
-        <item>No, I\'m meeting my sister for breakfast.</item>
-        <item>So that\'s why you set off so early!</item>
-        <item>This time I want to arrive first.</item>
-        <item>Did you send her the time the plan gives?</item>
-        <item>I told her roughly when I\'d arrive. I also allowed a little time for walking.</item>
-        <item>Good idea; the exits sometimes get crowded.</item>
-        <item>Where do you go after Shahid Navvab-e Safavi?</item>
-        <item>Today I\'m going to the end of the line. Tomorrow I have to transfer.</item>
-        <item>Have you tried the transfer alert?</item>
-        <item>Yes, last time I was listening to a podcast when I saw it.</item>
-        <item>I used to check the station name every two minutes.</item>
-        <item>Since I\'ve had MetroMax, I pay more attention to my book.</item>
-        <item>I don\'t jolt awake at every stop anymore either!</item>
-        <item>Just make sure you can hear the alert before you sleep.</item>
-        <item>I checked. Notifications are on too.</item>
-        <item>Well, shall we play a round before you fall asleep?</item>
-        <item>OK, this time I choose the game.</item>
-        <item>I bet you\'ll go for words again.</item>
-        <item>Of course! And you always vote for maths.</item>
-        <item>I promise this time I\'ll pick something else.</item>
-        <item>Do we have time until the next station?</item>
-        <item>For a short round I think so.</item>
-        <item>Then afterwards I\'ll close my eyes for a bit.</item>
-        <item>OK, and I\'ll go back to my book.</item>
-        <item>The deal was you wouldn\'t tell me the last page this time!</item>
+        <item>Want to try two routes to the same place?</item>
+        <item>Only if we score them like a race.</item>
+        <item>Fewest changes or shortest time?</item>
+        <item>Can we give the scenic one a chance?</item>
+        <item>Deal. Pick a station and start the clock.</item>
+        <item>Check the walking leg before you pick a route.</item>
+        <item>Do my shoes count as another line?</item>
+        <item>Only if they run on schedule.</item>
+        <item>A tree-lined street would win me over.</item>
+        <item>My vote goes to the route with fewer stairs.</item>
+        <item>Has everyone picked their stop for the alert?</item>
+        <item>Good call. I get lost in puzzles.</item>
+        <item>Check the destination before you start.</item>
+        <item>Two stations can sound so similar.</item>
+        <item>Right, one last look and off we go.</item>
+        <item>Open a station on the map and check its guide.</item>
+        <item>Is there a test at the end?</item>
+        <item>Just one question. What looks interesting nearby?</item>
+        <item>A little museum would be lovely.</item>
+        <item>Everyone pick a place and we can vote.</item>
+        <item>What if the connection drops in a tunnel?</item>
+        <item>Time to tell ghost stories?</item>
+        <item>The downloaded map still works offline.</item>
+        <item>So does browsing the station guide once it is ready.</item>
+        <item>Save the ghost stories for the way back.</item>
+        <item>Try typing just part of a station name.</item>
+        <item>Even the bit I can spell?</item>
+        <item>A distinctive word usually narrows it down.</item>
+        <item>I like searching by a familiar landmark.</item>
+        <item>First one to find the station picks our next quiz.</item>
+        <item>Anyone up for a bus and metro route?</item>
+        <item>Two rides for one puzzle. Nice.</item>
+        <item>Check which direction the bus is going.</item>
+        <item>Especially when the stops are across the road.</item>
+        <item>And use a safe crossing even if it takes longer.</item>
+        <item>If each line had a sound, what would blue be?</item>
+        <item>A whistle from a very small kettle.</item>
+        <item>I was thinking a low piano note.</item>
+        <item>How about rain on a window?</item>
+        <item>Now I want to hear the entire map.</item>
+        <item>What makes a good transfer?</item>
+        <item>A sandwich stand halfway through.</item>
+        <item>Short walks and clear signs for me.</item>
+        <item>I prefer a quiet corner to catch my breath.</item>
+        <item>Can we give bonus points for a good view?</item>
+        <item>Which station would you pin first?</item>
+        <item>The one closest to breakfast.</item>
+        <item>Practical. I would pin a busy interchange.</item>
+        <item>I would save the stop by my favourite park.</item>
+        <item>Now we have the beginnings of a day out.</item>
+        <item>Some station guides have stories too.</item>
+        <item>Plot twist. The train is the narrator.</item>
+        <item>What would it remember first?</item>
+        <item>A platform full of people carrying flowers.</item>
+        <item>That sounds like the opening of a film.</item>
+        <item>Give a station story a title in three words.</item>
+        <item>Where Socks Disappear.</item>
+        <item>Are we writing a mystery now?</item>
+        <item>Last Train Home.</item>
+        <item>I vote for the mystery with the socks.</item>
+        <item>What makes a museum worth a detour?</item>
+        <item>A dinosaur taller than the building.</item>
+        <item>One object with a really good explanation.</item>
+        <item>Old photos of familiar streets.</item>
+        <item>How about a transport museum with all three?</item>
+        <item>Morning walk or evening stroll?</item>
+        <item>Whatever starts later.</item>
+        <item>That rules out sunrise then.</item>
+        <item>Evening light makes the trees look golden.</item>
+        <item>Bring a camera and let us settle this.</item>
+        <item>How is everyone feeling today?</item>
+        <item>Running on half a cup of tea.</item>
+        <item>Sounds like a slow morning.</item>
+        <item>A quiet ride sounds perfect right now.</item>
+        <item>We can play something gentle later.</item>
+        <item>What is your trick for a crowded platform?</item>
+        <item>Pretending I am a very patient penguin.</item>
+        <item>Leave room for people getting off.</item>
+        <item>And keep the doorway clear.</item>
+        <item>A whole parade of polite penguins.</item>
+        <item>Rainy day plans, anyone?</item>
+        <item>A heroic dash to the nearest bakery.</item>
+        <item>An umbrella might improve those odds.</item>
+        <item>I would sit by a window and read.</item>
+        <item>Save me a seat and a pastry.</item>
+        <item>One book for a long journey. What genre?</item>
+        <item>A comedy with very short chapters.</item>
+        <item>A mystery with a map on the first page.</item>
+        <item>Travel essays for me.</item>
+        <item>No spoilers until the last stop.</item>
+        <item>What would you photograph on a city walk?</item>
+        <item>Every oddly shaped cloud.</item>
+        <item>Reflections in tall buildings.</item>
+        <item>Old doorways and painted tiles.</item>
+        <item>A photo challenge with no faces in frame.</item>
+        <item>Best sign at a station?</item>
+        <item>An arrow pointing to lunch.</item>
+        <item>A clear exit number on both sides.</item>
+        <item>A map with nearby streets marked.</item>
+        <item>Big lettering gets my vote.</item>
+        <item>Fancy an online game?</item>
+        <item>Only if somebody promises a rematch.</item>
+        <item>Which game are we choosing?</item>
+        <item>Something quick before the next stop.</item>
+        <item>Open the games tab and pick a challenge.</item>
+        <item>Science round or history round?</item>
+        <item>Science, unless there is homework.</item>
+        <item>How about one question each?</item>
+        <item>Can I ask about the night sky?</item>
+        <item>Yes, but give us a moment to think.</item>
+        <item>How fast should a quiz round be?</item>
+        <item>Long enough to finish a biscuit.</item>
+        <item>That depends on the biscuit.</item>
+        <item>A little time to read twice would be nice.</item>
+        <item>Let us try a short round and compare.</item>
+        <item>What makes a good clue?</item>
+        <item>One that makes me feel clever.</item>
+        <item>It should narrow the choices without giving it away.</item>
+        <item>A picture can be a lovely hint.</item>
+        <item>Wait until everyone locks in their answer.</item>
+        <item>Do you guess or skip when unsure?</item>
+        <item>I ask my lucky pencil.</item>
+        <item>Try ruling out one option first.</item>
+        <item>Sometimes the wording helps.</item>
+        <item>And sometimes that pencil deserves a medal.</item>
+        <item>What do you do after a wrong answer?</item>
+        <item>Blame the chair, obviously.</item>
+        <item>I like finding out why it was wrong.</item>
+        <item>Those are the facts I remember best.</item>
+        <item>Next round, new chair.</item>
+        <item>Would you rather win by one point or ten?</item>
+        <item>One point, for the dramatic music.</item>
+        <item>A close game is usually more interesting.</item>
+        <item>Especially when the lead keeps changing.</item>
+        <item>Let us save the cheering for the finish.</item>
+        <item>What should the runner-up choose?</item>
+        <item>The victory speech for the winner.</item>
+        <item>That could get interesting fast.</item>
+        <item>How about the theme of the next quiz?</item>
+        <item>Perfect. Everyone gets a turn.</item>
+        <item>What would your quiz trophy look like?</item>
+        <item>A golden ticket shaped like a sandwich.</item>
+        <item>That might be difficult to engrave.</item>
+        <item>A miniature train on a wooden base.</item>
+        <item>With a tiny bell for the final round.</item>
+        <item>Anyone want another round online?</item>
+        <item>I was hoping somebody would ask.</item>
+        <item>Shall we switch the topic this time?</item>
+        <item>Something about cities would be fun.</item>
+        <item>Ready when you are.</item>
+        <item>Mental maths on a moving train. Brave or foolish?</item>
+        <item>Depends how many zeros are involved.</item>
+        <item>Split the numbers into smaller parts.</item>
+        <item>I like writing them in the air.</item>
+        <item>Just keep the imaginary chalk away from my coat.</item>
+        <item>Pick a planet for a postcard.</item>
+        <item>Saturn already has a frame.</item>
+        <item>Those rings would make a great silhouette.</item>
+        <item>Imagine a sunset from a different world.</item>
+        <item>I would send that card back to Earth.</item>
+        <item>Can you recognise a place with your eyes closed?</item>
+        <item>A bakery is easy.</item>
+        <item>We were talking about sounds, I think.</item>
+        <item>Footsteps in an old arcade have a lovely echo.</item>
+        <item>Try describing the sound without naming the place.</item>
+        <item>Map quiz idea. Describe a line without its colour.</item>
+        <item>Can I use sound effects?</item>
+        <item>Only if they count as clues.</item>
+        <item>Name two landmarks along the way.</item>
+        <item>Save the final stop as the last hint.</item>
+        <item>Which way is north without a compass?</item>
+        <item>Whichever way my sandwich points.</item>
+        <item>A map can help if you check its orientation.</item>
+        <item>I use a familiar mountain when I can see it.</item>
+        <item>New rule. No navigating by lunch.</item>
+        <item>Which part of city history interests you?</item>
+        <item>Who invented the first queue?</item>
+        <item>I wonder when the first public clocks appeared.</item>
+        <item>Old street names tell great stories.</item>
+        <item>Let us make a quiz about changing names.</item>
+        <item>What is the best part of a bridge walk?</item>
+        <item>Getting to the other side with dry shoes.</item>
+        <item>Seeing how the structure carries the load.</item>
+        <item>The view halfway across.</item>
+        <item>A good excuse to stop for a photo.</item>
+        <item>How many ways can you say hello?</item>
+        <item>Does a sleepy wave count?</item>
+        <item>Body language is a fair entry.</item>
+        <item>A smile travels well too.</item>
+        <item>Hello to anyone joining the room.</item>
+        <item>Word game. Something beginning with T.</item>
+        <item>Toast. That was quick.</item>
+        <item>Timetable. Keeping it on theme.</item>
+        <item>Tulips for the station garden.</item>
+        <item>Ticket. Now try the letter M.</item>
+        <item>Ever change a quiz answer at the last second?</item>
+        <item>My finger has a mind of its own.</item>
+        <item>I only switch if I spot a reason.</item>
+        <item>Reading the question twice helps me.</item>
+        <item>Especially when it asks for the odd one out.</item>
+        <item>Try zooming out until you see the whole line.</item>
+        <item>Now it looks like a piece of spaghetti.</item>
+        <item>Follow one colour through the interchanges.</item>
+        <item>The river is a useful landmark too.</item>
+        <item>Zoom back in and choose a stop.</item>
+        <item>The dot on a map can be approximate.</item>
+        <item>So I am probably not standing on a roof?</item>
+        <item>Buildings can affect location accuracy.</item>
+        <item>A nearby street sign can help confirm it.</item>
+        <item>Always check your surroundings first.</item>
+        <item>Which side of the road has the right BRT stop?</item>
+        <item>The side with the best snacks?</item>
+        <item>Look for the terminal in your direction.</item>
+        <item>The return stop might be a little farther away.</item>
+        <item>Check the platform before crossing.</item>
+        <item>What would make a line change easier?</item>
+        <item>A tiny marching band leading the way.</item>
+        <item>A clear sign before the corridor forks.</item>
+        <item>Matching colours on the walls would help.</item>
+        <item>Keep the band for special occasions.</item>
+        <item>What colour is a city after dark?</item>
+        <item>Mostly the orange of a takeaway sign.</item>
+        <item>Street lights can change every shade.</item>
+        <item>Deep blue just after sunset.</item>
+        <item>That would make a great painting.</item>
+        <item>Plan a short city trip in three steps.</item>
+        <item>Breakfast, second breakfast, lunch.</item>
+        <item>We should probably pick a destination too.</item>
+        <item>A garden near a station sounds good.</item>
+        <item>Fine. One breakfast and a garden.</item>
+        <item>Window seat or aisle?</item>
+        <item>Whichever one actually exists.</item>
+        <item>A seat near the exit for a short ride.</item>
+        <item>Window for watching the city go by.</item>
+        <item>Standing is fine if someone needs the seat.</item>
+        <item>Team challenge. Who handles the map?</item>
+        <item>I volunteer as snack coordinator.</item>
+        <item>I can check the transfer points.</item>
+        <item>I will find somewhere interesting to visit.</item>
+        <item>Then I get to pick the game.</item>
+        <item>How about a little break from the quiz?</item>
+        <item>My lucky pencil needs a rest.</item>
+        <item>Good time to check the destination.</item>
+        <item>Or just enjoy a quiet minute.</item>
+        <item>Catch you in the next round.</item>
+        <item>One last thought before we go?</item>
+        <item>Always pack an emergency biscuit.</item>
+        <item>Check the direction before boarding.</item>
+        <item>Leave a little time to explore.</item>
+        <item>Have a good journey, everyone!</item>
     </string-array>
     <string-array name="room_bot_names">
-        <item>Ali Amiri · Bot</item>
-        <item>Zahra Lotfi · Bot</item>
+        <item>Arman · Bot</item>
+        <item>Amirali · Bot</item>
+        <item>Parsa · Bot</item>
+        <item>Nazanin · Bot</item>
+        <item>Sara · Bot</item>
     </string-array>
 </resources>

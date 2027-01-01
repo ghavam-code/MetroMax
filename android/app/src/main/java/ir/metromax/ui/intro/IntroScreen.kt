@@ -25,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,12 +38,7 @@ import ir.metromax.util.format.persianDigits
 
 private enum class Stage { WELCOME, CITY, TOUR, ACCESS, READY }
 
-/**
- * The first start: a welcome, the city, a tour of the app ([AppTour], also in «درباره ما»), then every access not given
- * yet, one page each ([AccessStep]), then "ready". What is still missing is listed in the settings, which the app opens
- * on while one is missing. No page says how the app finds stations (owner's rule).
- */
-@OptIn(ExperimentalLayoutApi::class)
+/** Browsing needs no permissions. The action requiring access asks when invoked. */
 @Composable
 internal fun IntroScreen(
     current: City,
@@ -52,7 +46,6 @@ internal fun IntroScreen(
     onDone: () -> Unit,
     auditPage: Int = 0
 ) {
-    val context = LocalContext.current
     // auditPage: the layout audit opens a later page directly (3 = the access pages with the longest texts).
     var stage by rememberSaveable { mutableStateOf(Stage.entries[auditPage]) }
     // The accesses to ask, fixed when their pages begin (so the count "n of m" stays put).
@@ -67,12 +60,6 @@ internal fun IntroScreen(
     var index by rememberSaveable { mutableIntStateOf(0) }
     var skipped by rememberSaveable { mutableIntStateOf(0) }
 
-    fun startAccess() {
-        steps = AccessSteps.missing(context)
-        index = 0
-        stage = if (steps.isEmpty()) Stage.READY else Stage.ACCESS
-    }
-
     fun next(given: Boolean) {
         if (!given) skipped++
         if (index + 1 < steps.size) index++ else stage = Stage.READY
@@ -84,7 +71,7 @@ internal fun IntroScreen(
             Stage.TOUR -> Stage.CITY
             // Not to the previous access: if it was given meanwhile, its page would move straight on again.
             Stage.ACCESS -> Stage.TOUR
-            else -> Stage.CITY
+            else -> Stage.TOUR
         }
     }
 
@@ -147,7 +134,7 @@ internal fun IntroScreen(
                     }
                 }
 
-                Stage.TOUR -> AppTour(R.string.tour_to_access, onFinish = ::startAccess)
+                Stage.TOUR -> AppTour(R.string.intro_start) { stage = Stage.READY }
                 Stage.ACCESS -> AccessStep(steps, index, ::next)
                 Stage.READY -> {
                     Title(stringResource(R.string.intro_ready_title))

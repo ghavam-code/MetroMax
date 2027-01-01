@@ -105,7 +105,21 @@ def upload(client, bucket, path, key, **headers):
     })
 
 
-def publish(client, bucket, site=SITE, include=()):
+def verify_existing(client, bucket, key, local):
+    """For a page-only update, compare the existing public object without overwriting it."""
+    remote = client.get_object(Bucket=bucket, Key=key)["Body"]
+    try:
+        with local.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                if remote.read(len(chunk)) != chunk:
+                    raise ValueError("محتوای بسته با نسخهٔ منتشرشده متفاوت است.")
+            if remote.read(1):
+                raise ValueError("طول بسته با نسخهٔ منتشرشده متفاوت است.")
+    finally:
+        remote.close()
+
+
+def publish(client, bucket, site=SITE, include=(), reuse=False):
     """Stage only reviewed assets and verify the referenced binary before any HTML."""
     if site.is_symlink() or site.is_junction():
         raise ValueError("پوشهٔ سایت نباید میان‌بر باشد.")
@@ -133,7 +147,10 @@ def publish(client, bucket, site=SITE, include=()):
             if (not verified or verified.name != name or not filecmp.cmp(verified, path, shallow=False)
                     or any(release.render(html, name, detail) != html for html in homes)):
                 raise ValueError("بسته و اطلاعات دانلود با ورودی تأییدشده یکسان نیستند.")
-            upload(client, bucket, verified, key, ContentDisposition="attachment")
+            if reuse:
+                verify_existing(client, bucket, key, verified)
+            else:
+                upload(client, bucket, verified, key, ContentDisposition="attachment")
             try:
                 result = client.head_object(Bucket=bucket, Key=key)
             except Exception as error:
@@ -169,11 +186,15 @@ def main() -> None:
     linked = any(DownloadLinks((SITE / page).read_text(encoding="utf8")).links for page in release.HOME_PAGES)
     if linked != bool(apks):
         raise ValueError("ابتدا بستهٔ دانلود و لینک‌های آن را هماهنگ کنید.")
+    reuse = False
     if apks:
         candidate = release.identity(apks[0])
-        release.validate_successor((int(code), name), candidate)
-    publish(client, c["bucket"], include=include)
-    if apks:
+        previous = int(code), name
+        reuse = previous == candidate
+        if not reuse:
+            release.validate_successor(previous, candidate)
+    publish(client, c["bucket"], include=include, reuse=reuse)
+    if apks and not reuse:
         temporary = ledger.with_suffix(".tmp")
         temporary.write_text(f"{candidate[0]} {candidate[1]}\n", encoding="ascii")
         temporary.replace(ledger)

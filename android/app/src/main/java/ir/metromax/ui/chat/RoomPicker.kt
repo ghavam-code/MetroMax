@@ -1,0 +1,129 @@
+package ir.metromax.ui.chat
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import ir.metromax.R
+import ir.metromax.chat.ChatRoom
+import ir.metromax.chat.RoomDirectory
+import ir.metromax.data.settings.shown
+import ir.metromax.schedule.TehranClock
+import ir.metromax.util.format.persianDigits
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+private const val DIRECTORY_REFRESH_MS = 60_000L
+
+/** Match Persian, Arabic and western numbers in train and line names. */
+internal fun roomQuery(text: String) = text.trim().lowercase().replace('ي','ی').replace('ك','ک')
+    .map { it.digitToIntOrNull()?.digitToChar() ?: it }.joinToString("")
+
+@Composable
+internal fun BotOption(enabled: Boolean, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(enabled, onValueChange = change),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Checkbox(enabled, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+        Text(stringResource(R.string.chat_bot_option), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** A detected room is a shortcut. It never replaces a conversation while a passenger is reading. */
+@Composable
+internal fun CurrentRoom(net: ir.metromax.model.MetroNetwork, room: ChatRoom, onOpen: () -> Unit) {
+    val name = when (room.kind) {
+        ChatRoom.Kind.STATION -> stringResource(R.string.chat_room_station,
+            net.stationById[room.stationId]?.shown() ?: return)
+        ChatRoom.Kind.TRAIN -> stringResource(R.string.chat_room_train,
+            net.lineById[room.lineId]?.shown() ?: return, persianDigits(room.tripNo ?: return))
+    }
+    FilledTonalButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.chat_current_link, name), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** Refresh only while visible. The search, line chips and results share one scroll on small screens. */
+@Composable
+internal fun RoomPicker(directory: RoomDirectory, detected: ChatRoom?, selectedId: String?,
+                        bots: Boolean?, toggle: (Boolean) -> Unit, select: (ChatRoom) -> Unit) {
+    var trains by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var lineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var entries by remember(directory, trains) { mutableStateOf<List<RoomDirectory.Entry>?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(directory, trains, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                entries = withContext(Dispatchers.Default) { directory.entries(System.currentTimeMillis(), trains) }
+                delay(DIRECTORY_REFRESH_MS)
+            }
+        }
+    }
+    val net = directory.catalog.network
+    val lines = remember(net, trains) { net.lines.filter { !trains || it.network != ir.metromax.model.Line.BRT_NETWORK } }
+    val matches by produceState<List<RoomDirectory.Entry>?>(null, entries, query, lineId, selectedId) {
+        value = null
+        val source = entries
+        val filter = lineId
+        val term = roomQuery(query)
+        value = withContext(Dispatchers.Default) {
+            source?.filter { row ->
+                (filter == null || row.lines.any { it.id == filter }) && (term.isEmpty() ||
+                    term in roomQuery(row.station.nameFa + " " + row.station.nameEn + " " + (row.room.tripNo ?: "")) ||
+                    row.lines.any { term in roomQuery(it.nameFa + " " + it.nameEn + " " + it.ref) })
+            }?.sortedByDescending { it.room.id == selectedId }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 12.dp)) {
+        item {
+            if (bots != null) BotOption(bots, toggle)
+            if (detected != null) CurrentRoom(net, detected) { select(detected) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (trainTab in listOf(false, true)) {
+                    FilterChip(trains == trainTab, { trains = trainTab; lineId = null; query = "" },
+                        { Text(stringResource(if (trainTab) R.string.chat_trains else R.string.chat_stations)) })
+                }
+            }
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(stringResource(R.string.chat_search_room)) })
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(lineId == null, { lineId = null }, { Text(stringResource(R.string.chat_all_lines)) })
+                lines.forEach { line ->
+                    FilterChip(lineId == line.id, { lineId = line.id }, {
+                        Text(directory.catalog.cityOf(line.id).shown() + " · " + line.shown())
+                    })
+                }
+            }
+            if (matches == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else if (matches.isNullOrEmpty()) Text(stringResource(R.string.chat_room_empty))
+        }
+        items(matches.orEmpty(), key = { it.room.id }) { row ->
+            val title = if (row.room.kind == ChatRoom.Kind.STATION) row.station.shown() else
+                stringResource(R.string.chat_train_title, persianDigits(row.room.tripNo ?: 0), row.station.shown())
+            val city = row.lines.firstOrNull()?.let { directory.catalog.cityOf(it.id).shown() }.orEmpty()
+            val detail = (listOf(city) + row.lines.map { it.shown() } +
+                listOfNotNull(row.departure?.let { persianDigits(TehranClock.hhmm(it)) })).joinToString(" · ")
+            ListItem(
+                headlineContent = { Text(title, style = MaterialTheme.typography.titleSmall) },
+                supportingContent = { Text(detail) },
+                modifier = Modifier.clickable { select(row.room) },
+                colors = ListItemDefaults.colors(containerColor = if (row.room.id == selectedId)
+                    MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+            )
+            HorizontalDivider()
+        }
+    }
+}

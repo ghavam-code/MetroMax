@@ -12,14 +12,11 @@ class AccessTest {
     }
 
     @Test
-    fun the_essential_ones_are_the_five_the_trip_cannot_run_without() {
+    fun only_location_and_its_switch_are_required_for_tracking() {
         assertEquals(
             setOf(
                 Access.LOCATION,
-                Access.LOCATION_SWITCH,
-                Access.PHONE,
-                Access.NOTIFICATIONS,
-                Access.BATTERY
+                Access.LOCATION_SWITCH
             ),
             Access.entries.filter { it.essential }.toSet(),
         )

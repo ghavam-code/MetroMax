@@ -143,6 +143,7 @@ internal val TourPages = listOf(
 @Composable
 internal fun AppTour(@StringRes finishLabel: Int, onFinish: () -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
+    androidx.activity.compose.BackHandler(page > 0) { page-- }
     val p = TourPages[page]
     val last = page == TourPages.lastIndex
     // A city's landmarks (the disc keeps its size at any font: grown, it covered the picture) (the owner's pictures, without the train), the part's icon on its lower edge.

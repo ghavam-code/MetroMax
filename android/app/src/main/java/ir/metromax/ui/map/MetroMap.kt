@@ -98,6 +98,7 @@ fun MetroMap(
     /** Where the GPS says the user is (the world), pulsing apart from "you are here": the position itself on
      *  the city map, the BRT stop it is at on the schematic one. */
     gpsPoint: Offset? = null,
+    requestPosition: ((() -> Unit) -> Unit)? = null,
     cameraFix: ir.metromax.model.GpsFix? = null,
     /** The roads under the metro (geographic map only). */
     baseMap: BaseMap? = null,
@@ -644,8 +645,8 @@ fun MetroMap(
         MapButtons(
             showNames = view.showNames,
             showTrains = trainsWanted,
-            follow = view.followEnabled,
-            hasFollow = hasFollow,
+            follow = view.followEnabled && requestPosition == null,
+            hasFollow = hasFollow || requestPosition != null,
             hasTimetable = timetable != null && !timetable.isEmpty,
             liveTrainsAllowed = liveTrainsAllowed,
             brtShown = brtShown,
@@ -687,12 +688,20 @@ fun MetroMap(
             onToggleStyle = onToggleStyle,
             onControls = { if (it != controlBounds) controlBounds = it },
             onFollow = {
-                view.releaseHold()
-                view.followEnabled = !view.followEnabled
-                motion.move(offsetNow, reduced) {
-                    view.offset = offsetNow()
-                    view.follow = view.followEnabled
-                    if (view.follow) view.zoomInTo(followScale)
+                if (requestPosition != null) {
+                    requestPosition {
+                        view.releaseHold()
+                        view.followEnabled = true
+                        view.follow = true
+                    }
+                } else {
+                    view.releaseHold()
+                    view.followEnabled = !view.followEnabled
+                    motion.move(offsetNow, reduced) {
+                        view.offset = offsetNow()
+                        view.follow = view.followEnabled
+                        if (view.follow) view.zoomInTo(followScale)
+                    }
                 }
             },
         )

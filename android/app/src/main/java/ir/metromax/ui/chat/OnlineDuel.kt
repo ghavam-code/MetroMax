@@ -41,6 +41,7 @@ internal fun OnlineDuel(room: String, vm: ChatViewModel, companions: Boolean) {
     var id by rememberSaveable(room) { mutableLongStateOf(0L) }
     var state by remember(room) { mutableStateOf<JsonObject?>(null) }
     var offline by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(playing) { playing = false }
     val mutex = remember(room) { Mutex() }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle

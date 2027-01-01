@@ -37,19 +37,14 @@ import ir.metromax.util.Permissions
 import ir.metromax.util.format.persianDigits
 import ir.metromax.util.openSafely
 
-/**
- * The accesses still missing, one page each (shared by the first start and «درباره ما»): a page moves on by itself once
- * its access is given, can be left for later, except the manufacturer's background screen, which waits for "done".
- * No page says how the app finds stations (owner's rule).
- */
+/** Optional review through About. The OEM demo is retained for isolated layout audits. */
 internal object AccessSteps {
     /** The manufacturer's background screen: not an [Access] (Android cannot read it), asked last. */
     const val OEM = "oem"
 
-    /** The steps to ask now: every access not given, then the manufacturer's screen when the phone has one. */
+    /** About offers an explicit review. Power troubleshooting stays in Settings. */
     fun missing(context: Context): List<String> =
-        Access.entries.filter { !it.granted(context) }.map { it.key } +
-                listOfNotNull(OEM.takeIf { Permissions.oemBackgroundIntent(context) != null })
+        Access.entries.filter { it != Access.BATTERY && !it.granted(context) }.map { it.key }
 }
 
 /** One step of [steps] ("n of m" above it); [onNext] with whether it was given. */

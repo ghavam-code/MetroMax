@@ -28,6 +28,7 @@ class MetroApp : Application() {
         AppTargets.alarm = AlarmActivity::class.java
         AppTargets.service = TrackingService::class.java
         BuildExpiry.now(this)   // loads the latest time ever seen
+        ir.metromax.online.OnlineDatabase.attach(this)
         container = AppContainer(this)
         ir.metromax.diagnostics.ResourceDiagnostics.attach(this, container.appScope)
         container.recentCrashes.install()

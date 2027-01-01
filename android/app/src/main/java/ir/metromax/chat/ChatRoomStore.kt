@@ -15,11 +15,17 @@ private val Context.chatStore: DataStore<Preferences> by preferencesDataStore(
     name = "chat",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
 
-/**
- * The room the user is in. Joining needs a detected station or train; leaving only happens
- * when the user asks, so the room survives the end of the ride and app restarts.
- */
+/** Stores the selected room separately from the local, opt-in conversation setting. */
 class ChatRoomStore(private val context: Context) {
+    private val bots = androidx.datastore.preferences.core.booleanPreferencesKey("local_companions")
+    private val cursor = androidx.datastore.preferences.core.intPreferencesKey("script_position")
+    val botsEnabled = context.chatStore.data.map { it[bots] ?: false }
+    suspend fun enableBots(enabled: Boolean) = context.chatStore.edit { it[bots] = enabled }
+
+    /** Only an integer is kept. No itinerary, message or room identifier is needed for the script. */
+    val position = context.chatStore.data.map { it[cursor] }
+    suspend fun advance(next: Int) = context.chatStore.edit { it[cursor] = next }
+
     private val key = stringPreferencesKey("joined_room")
 
     val joined: Flow<ChatRoom?> = context.chatStore.data.map { p -> p[key]?.let(::decode) }

@@ -41,7 +41,7 @@ class ServerChatTransport(
     private val canRead: suspend () -> Boolean,
     private val canSend: suspend () -> Boolean,
     private val token: suspend () -> String?,
-    private val cityId: suspend () -> String,
+    private val cityId: suspend (ChatRoom) -> String,
 ) : ChatTransport {
     private val _connected = MutableStateFlow(false)
     override val connected: StateFlow<Boolean> = _connected.asStateFlow()
@@ -75,7 +75,7 @@ class ServerChatTransport(
             val t = token() ?: return@launch
             val args = ServerApi.args(
                 t,
-                "p_room" to roomJson(room, cityId()),
+                "p_room" to roomJson(room, cityId(room)),
                 "p_alias" to JsonPrimitive(sender.take(30)),
                 "p_body" to JsonPrimitive(text)
             )

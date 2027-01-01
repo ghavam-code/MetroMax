@@ -1,5 +1,7 @@
 package ir.metromax.ui.chat
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,8 +77,12 @@ import ir.metromax.data.settings.shown
  * same station until the train is identified. Anonymous: a short name, no account.
  */
 @Composable
-fun ChatScreen(vm: ChatViewModel) {
-    val catalog by vm.catalog.collectAsStateWithLifecycle()
+fun ChatScreen(vm: ChatViewModel, shortcut: ChatRoom? = null, consumed: () -> Unit = {}) {
+    val directory by vm.directory.collectAsStateWithLifecycle()
+    val catalog = directory?.catalog
+    var browsing by rememberSaveable { mutableStateOf(false) }
+    var requested by remember { mutableStateOf<String?>(null) }
+    val bots by vm.scripts.botsEnabled.collectAsStateWithLifecycle(initialValue = false)
     val room by vm.chatRoom.collectAsStateWithLifecycle()
     val connected by vm.chatConnected.collectAsStateWithLifecycle()
     val detected by vm.detectedRoom.collectAsStateWithLifecycle()
@@ -86,12 +92,19 @@ fun ChatScreen(vm: ChatViewModel) {
     // Names from every city: chat does not change with the city chosen.
     val network = catalog?.network
     val passengerMessages = room?.let { r -> all.filter { it.roomId == r.id } }.orEmpty()
-    var text by rememberSaveable { mutableStateOf("") }
-    LifecycleResumeEffect(Unit) {
-        vm.screenShown(true)
+    var text by rememberSaveable(room?.id) { mutableStateOf("") }
+    LaunchedEffect(room?.id, requested) {
+        if (requested != null && requested == room?.id) {
+            browsing = false
+            requested = null
+        }
+    }
+    val picking = browsing || room == null
+    LifecycleResumeEffect(picking) {
+        vm.screenShown(!picking)
         onPauseOrDispose { vm.screenShown(false) }
     }
-    val list = rememberLazyListState()
+    val list = androidx.compose.runtime.key(room?.id) { rememberLazyListState() }
     val profile by vm.profile.collectAsStateWithLifecycle()
     // Everyone may read the room; writing and playing need Pro and the first verification step.
     val server by vm.serverSettings.collectAsStateWithLifecycle()
@@ -99,10 +112,22 @@ fun ChatScreen(vm: ChatViewModel) {
     val canSend = profile.can(Feature.CHAT_SEND) && server.chatEnabled
     val canPlay = profile.can(Feature.GAMES_PLAY)
     val companions = profile.can(Feature.COMPANIONS) && server.companionCount > 0
-    val showCompanions = companions && room != null && server.chatEnabled &&
+    var duel by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable(room?.id) { mutableStateOf(RoomSection.CHAT) }
+    LaunchedEffect(shortcut) {
+        if (shortcut != null) {
+            selected = RoomSection.CHAT
+            duel = null
+            requested = shortcut.id
+            vm.selectRoom(shortcut)
+            consumed()
+        }
+    }
+    val showCompanions = bots && !picking && duel == null && selected == RoomSection.CHAT &&
+        companions && room != null && server.chatEnabled &&
         (connected || profile.can(Feature.LOCAL_CHAT))
     val messages = if (showCompanions) {
-        (passengerMessages + roomCompanionMessages(room!!.id, passengerMessages.maxOfOrNull { it.sentAt })).sortedBy { it.sentAt }
+        (passengerMessages + roomCompanionMessages(room!!.id, passengerMessages.maxOfOrNull { it.sentAt }, vm)).sortedBy { it.sentAt }
     } else passengerMessages
     val askReport = rememberConfirm(
         R.string.chat_report_title,
@@ -123,7 +148,6 @@ fun ChatScreen(vm: ChatViewModel) {
     }
 
     // A game for two on this phone takes the whole section; back returns here.
-    var duel by rememberSaveable { mutableStateOf<String?>(null) }
     var opponentChoice by rememberSaveable { mutableStateOf<String?>(null) }
     val games: GamesViewModel = viewModel()
     opponentChoice?.let { name ->
@@ -157,9 +181,20 @@ fun ChatScreen(vm: ChatViewModel) {
             if (online) add(RoomSection.ONLINE)
             if (roomId != null && server.gamesEnabled) add(RoomSection.GROUP)
         }
-        var selected by rememberSaveable(roomId) { mutableStateOf(RoomSection.CHAT) }
         val panel = selected.takeIf { it in sections } ?: RoomSection.CHAT
+        BackHandler(enabled = panel != RoomSection.CHAT || !picking) {
+            if (panel != RoomSection.CHAT) selected = RoomSection.CHAT else browsing = true
+        }
         RoomTabs(sections, panel, frame != null) { selected = it }
+        if (panel == RoomSection.CHAT && picking) {
+            val available = directory
+            if (available == null) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+            else RoomPicker(available, detected, roomId, bots.takeIf { companions && server.chatEnabled }, vm::toggleBots) {
+                requested = it.id
+                vm.selectRoom(it)
+            }
+            return@Column
+        }
         if (showCompanions) Text(stringResource(R.string.chat_auto_notice),
             style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp))
         Column(Modifier.weight(1f).fillMaxWidth()) {
@@ -176,7 +211,7 @@ fun ChatScreen(vm: ChatViewModel) {
                                 .padding(horizontal = 12.dp)
                                 .clip(MaterialTheme.shapes.medium)
                                 .background(BoardBg)
-                                .padding(14.dp),
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             val line = room?.lineId?.let { network?.lineById?.get(it) }
@@ -208,10 +243,12 @@ fun ChatScreen(vm: ChatViewModel) {
 
                                         null -> stringResource(R.string.chat_room_none)
                                     },
-                                    style = MaterialTheme.typography.titleMedium, color = OnBoard,
+                                    style = MaterialTheme.typography.titleSmall, color = OnBoard,
                                 )
                             }
-                            // Leaving is only ever the user's choice (the ride may end, the room stays).
+                            TextButton(onClick = { browsing = true }) {
+                                Text(stringResource(R.string.chat_rooms), color = OnBoard)
+                            }
                             if (room != null) {
                                 TextButton(onClick = vm::leaveRoom) {
                                     Text(
@@ -246,11 +283,9 @@ fun ChatScreen(vm: ChatViewModel) {
                     }
                     // On another train or at another station now: offer to move, never move by itself.
                     val other = detected
-                    if (room != null && other != null && other.id != room?.id) {
+                    if (room != null && other != null && other.id != room?.id && directory != null) {
                         Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            Banner(stringResource(R.string.chat_other_room)) {
-                                TextButton(onClick = vm::joinDetectedRoom) { Text(stringResource(R.string.chat_join_current)) }
-                            }
+                            CurrentRoom(directory!!.catalog.network, other) { vm.joinDetectedRoom() }
                         }
                     }
                     if (room != null && !connected) {
@@ -265,7 +300,7 @@ fun ChatScreen(vm: ChatViewModel) {
                 reverseLayout = true,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom),
             ) {
                 item(key = "access") {
                     if (!server.chatEnabled) Box(
@@ -317,7 +352,7 @@ fun ChatScreen(vm: ChatViewModel) {
                                         onLongClick = { askReport { vm.reportMessage(m) } }) else Modifier
                                 )
                                 .background(if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 AvatarView(Avatars.get(m.avatar), 28.dp)
@@ -335,7 +370,7 @@ fun ChatScreen(vm: ChatViewModel) {
                                 }
                             }
                             Spacer(Modifier.height(4.dp))
-                            Text(m.text, style = MaterialTheme.typography.bodyLarge)
+                            Text(m.text, style = MaterialTheme.typography.bodySmall, fontSize = 13.sp, lineHeight = 19.sp)
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 persianDigits(TehranClock.hhmm(TehranClock.secondOfDay(m.sentAt))) +
@@ -352,7 +387,7 @@ fun ChatScreen(vm: ChatViewModel) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val send = {

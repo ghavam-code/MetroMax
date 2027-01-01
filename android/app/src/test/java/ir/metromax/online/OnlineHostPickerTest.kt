@@ -24,13 +24,32 @@ class OnlineHostPickerTest {
     }
 
     @Test
-    fun aGatewayFailureSelectsOneDirectWriteBeforeSending() {
-        val picker = OnlineHostPicker("https://gateway", "https://direct")
-        assertEquals("https://gateway", picker.accountHost { true })
-        assertEquals("https://direct", picker.accountHost { false })
+    fun failedGatewayRoutesAllWritesOnceAndExpiresEvenDuringTraffic() {
+        var clock = 0L
+        val picker = OnlineHostPicker("https://gateway", "https://direct", nowMs = { clock })
+        picker.prepare { false }
+        for (rpc in listOf("submit_recording", "login_flow_v4", "submit_points", "chat_send")) {
+            assertEquals(listOf("https://direct"), picker.hostsFor("POST", "rest/v1/rpc/$rpc"))
+        }
+        assertEquals(2, picker.hostsFor("POST", "rest/v1/rpc/recording_allowed").size)
+        clock = 299999
         picker.remember("https://direct")
-        assertEquals("https://direct", picker.accountHost { error("sticky direct host") })
+        picker.prepare { error("early probe") }
+        clock++
+        picker.prepare { true }
+        assertEquals(listOf("https://gateway"), picker.hostsFor("POST"))
+        picker.forget("https://gateway")
+        picker.prepare { false }
         assertEquals(listOf("https://direct"), picker.hostsFor("POST"))
+    }
+
+    @Test
+    fun simultaneousRequestsShareOneProbe() {
+        val count = java.util.concurrent.atomic.AtomicInteger()
+        val picker = OnlineHostPicker("https://gateway", "https://direct")
+        List(12) { kotlin.concurrent.thread { picker.prepare { count.incrementAndGet(); true } } }
+            .forEach { it.join() }
+        assertEquals(1, count.get())
     }
 
     @Test

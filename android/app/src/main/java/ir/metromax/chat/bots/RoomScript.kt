@@ -35,6 +35,26 @@ internal object RoomScript {
         }.filter { cast[it.speaker] !in disabled }
     }
 
+    /** Walk all 50 topics before repeating. The stride and deck size are relatively prime. */
+    fun next(position: Int): Int {
+        val size = speakers.size
+        return if ((position + 1) % size != 0) position + 1
+        else ((position / size + TOPIC_STRIDE) % topics.size) * size
+    }
+
+    /** Keep each dialogue in order, varying the opening voice and group size between scenes. */
+    fun actor(position: Int): Int {
+        val scene = position / speakers.size
+        val voices = when (scene / speakers.size % 4) {
+            1 -> 2
+            2 -> 3
+            else -> speakers.size
+        }
+        return (scene % speakers.size + (position % speakers.size) % voices) % speakers.size
+    }
+
+    private const val TOPIC_STRIDE = 17
+
     /** A real passenger restarts the quiet period without a polling timer. */
     fun quietDelay(last: Long?, now: Long) = if (last == null) 0L else
         (QUIET_MS - (now - last)).coerceIn(0L, QUIET_MS)

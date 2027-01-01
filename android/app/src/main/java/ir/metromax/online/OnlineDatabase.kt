@@ -25,7 +25,32 @@ object OnlineDatabase {
     private const val SECONDARY_CONNECT_MS = 20_000
     private const val SECONDARY_READ_MS = 60_000
 
-    private val picker = OnlineHostPicker(
+    @Volatile private var connectivity: android.net.ConnectivityManager? = null
+    private var network: android.net.Network? = null
+    private var routes = newPicker()
+
+    internal fun attach(context: android.content.Context) {
+        connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
+    }
+
+    /** Old responses only affect their own network's picker after Wi-Fi or mobile handover. */
+    private fun currentPicker(): OnlineHostPicker {
+        val manager = connectivity
+        val current = manager?.activeNetwork
+        val picker = synchronized(this) {
+            if (network != current) {
+                network = current
+                routes = newPicker()
+            }
+            routes
+        }
+        if (manager != null && current == null) throw java.io.IOException("No active network")
+        picker.prepare(::gatewayHealthy)
+        return picker
+    }
+
+    private fun newPicker() = OnlineHostPicker(
+        nowMs = android.os.SystemClock::elapsedRealtime,
         primary = BuildConfig.ONLINE_PRIMARY_URL,
         secondary = BuildConfig.SUPABASE_URL.ifBlank { BuildConfig.ACCOUNT_DB_URL },
     )
@@ -76,6 +101,7 @@ object OnlineDatabase {
     /** Reads rows of a public table ([query] is PostgREST's, e.g. "select=*&order=station_id"). */
     suspend fun <T> select(table: String, query: String, read: (InputStream) -> T): T? =
         withContext(Dispatchers.IO) {
+            val picker = currentPicker()
             val hosts = picker.hostsInOrder()
             if (hosts.isEmpty()) return@withContext null
             var lastError: Exception? = null
@@ -88,7 +114,7 @@ object OnlineDatabase {
                         return@withContext c.inputStream.use(read)
                     }
                     if (!OnlineHostPicker.shouldFailover(code) || index == hosts.lastIndex) {
-                        if (!OnlineHostPicker.shouldFailover(code)) picker.remember(base)
+                        if (OnlineHostPicker.shouldFailover(code)) picker.forget(base)
                         return@withContext null
                     }
                     picker.forget(base)
@@ -114,7 +140,8 @@ object OnlineDatabase {
         write: (HttpURLConnection) -> Unit,
     ): HttpResult {
         val account = method == "POST" && path.removePrefix("rest/v1/rpc/") in accountFunctions
-        val hosts = if (account) listOf(picker.accountHost(::gatewayHealthy)) else picker.hostsFor(method, path)
+        val picker = currentPicker()
+        val hosts = picker.hostsFor(method, path)
         require(hosts.isNotEmpty()) { "no online host configured" }
         var last: HttpResult? = null
         var lastError: Exception? = null
@@ -174,6 +201,7 @@ object OnlineDatabase {
         val fast = primary != null && base == primary
         return (URL(base.trimEnd('/') + "/" + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
+            useCaches = false
             connectTimeout = if (fast) PRIMARY_CONNECT_MS else SECONDARY_CONNECT_MS
             // SMS and identity checks can take longer than the read-only failover window.
             instanceFollowRedirects = OnlineHostPicker.isRead(method)

@@ -69,6 +69,21 @@ class PublishTest(unittest.TestCase):
             self.run_publish()
         self.assertFalse(self.s3.keys)
 
+    def test_page_only_update_never_uploads_or_replaces_download(self):
+        import io
+        key = "download/" + self.package()
+        verified = (self.site / key).read_bytes()
+        self.s3.get_object = lambda Bucket, Key: {"Body": io.BytesIO(verified)}
+        self.s3.head_object = lambda Bucket, Key: {"ContentLength": len(verified)}
+        publisher.publish(self.s3, "test", self.site, reuse=True)
+        self.assertIn("index.html", self.s3.keys)
+        self.assertNotIn(key, self.s3.keys)
+        self.s3.keys.clear()
+        self.s3.get_object = lambda Bucket, Key: {"Body": io.BytesIO(b"other")}
+        with self.assertRaises(ValueError):
+            publisher.publish(self.s3, "test", self.site, reuse=True)
+        self.assertFalse(self.s3.keys)
+
     def test_single(self):
         key = "download/" + self.package()
         self.run_publish()

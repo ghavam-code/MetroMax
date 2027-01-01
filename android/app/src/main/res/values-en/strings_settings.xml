@@ -15,8 +15,8 @@
     <string name="gate_continue">Continue</string>
     <string name="gate_later">Later</string>
     <string name="gate_settings">Settings</string>
-    <string name="perm_title">Required accesses</string>
-    <string name="perm_explain">Until every one of these accesses is given, the app opens on this page each time. Each access you give leaves this list, and if it is taken away later it comes back here.</string>
+    <string name="perm_title">Permissions</string>
+    <string name="perm_explain">Browse the map without granting access. Enable precise location for live trips. Notifications let you follow trip updates.</string>
     <string name="perm_grant">Grant access</string>
     <string name="perm_location">Location</string>
     <string name="perm_location_switch">Phone location switched on</string>
@@ -59,7 +59,7 @@
     <string name="oem_guide_later">Later</string>
     <string name="oem_hint_title">Find "%1$s" ← turn its switch off</string>
     <string name="oem_hint_subtitle">Then leave all three on: %1$s ← confirm</string>
-    <string name="perm_background_restricted">The phone system has limited MetroMax running in the background; open Background running from this row.</string>
+    <string name="perm_background_restricted">Your phone restricts background activity. If tracking stops, check the troubleshooting options.</string>
     <string name="perm_oem_background">Background running: on the screen that opens, turn MetroMax\'s "Manage automatically" switch off and leave all three options on</string>
         <plurals name="survey_stalls">
         <item quantity="one">The phone system paused the search %1$s time. In the Settings tab, turn on Background running and No battery restriction.</item>
@@ -263,4 +263,5 @@
     <string name="site_minimum">Minimum required version %1$s</string>
     <string name="settings_reference_receiving">Downloading route information…</string>
     <string name="settings_reference_verifying">Checking the signature and data integrity…</string>
+    <string name="perm_troubleshooting">Optional help if tracking stops in the background</string>
 </resources>

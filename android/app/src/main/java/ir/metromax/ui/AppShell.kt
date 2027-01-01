@@ -47,7 +47,6 @@ import ir.metromax.ui.components.Banner
 import ir.metromax.ui.components.CenteredPage
 import ir.metromax.ui.components.DeviceLockedPage
 import ir.metromax.ui.components.LocalReducedMotion
-import ir.metromax.ui.components.permissions.rememberLocationSwitch
 import ir.metromax.ui.components.rememberDeviceAuth
 import ir.metromax.ui.intro.IntroScreen
 import ir.metromax.ui.intro.LanguageScreen
@@ -64,7 +63,7 @@ import kotlinx.coroutines.launch
 import ir.metromax.data.settings.shown
 
 /**
- * The first start opens on the welcome (city, then the accesses one by one: ui/intro). An update from a version
+ * The first start opens on the welcome, then city and tour. An update from a version
  * without it skips it when every essential access is already given.
  */
 @Composable
@@ -132,12 +131,6 @@ private fun MainUi(vm: MainViewModel) {
     val invite by vm.pendingInvite.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     // Keep the map available for browsing even when tracking permissions are missing.
-    val firstContext = LocalContext.current
-    val turnOnLocation = rememberLocationSwitch()
-    LaunchedEffect(Unit) {
-        val missing = Access.entries.filter { !it.granted(firstContext) }
-        if (missing == listOf(Access.LOCATION_SWITCH)) turnOnLocation { }
-    }
     LaunchedEffect(invite) { if (invite != null) nav.go(SectionKeys.PROFILE) }
     // Each section keeps its own state (selections, scroll) while another one is shown.
     val tabStates = rememberSaveableStateHolder()
@@ -179,7 +172,7 @@ private fun MainUi(vm: MainViewModel) {
             }
         }
     }
-    BackHandler(drawer.isOpen) { scope.launch { drawer.close() } }
+    val host = LocalActivity.current
     SharedPlaceDialogs(vm) { nav.go(SectionKeys.TRIP) }
 
     val tracking by vm.tracking.collectAsStateWithLifecycle()
@@ -200,16 +193,15 @@ private fun MainUi(vm: MainViewModel) {
     ) SectionKeys.LIVE else SectionKeys.TRIP
     nav.home = home
     LaunchedEffect(home) {
-        if (nav.current == SectionKeys.LIVE && home != SectionKeys.LIVE) nav.go(
-            home
-        )
+        if (home != SectionKeys.LIVE && (nav.current == SectionKeys.LIVE || nav.current == home)) nav.goHome()
     }
     // An admin-only section never shows on other phones, even restored from saved state.
     val section = sectionOf(nav.current).takeIf { !it.adminOnly || admin } ?: AppSections.first()
     ir.metromax.monitoring.Monitor.Screen(section.key)
-    // Back from any section goes to the live one first; from there it leaves the app as usual
-    // (tracking, its notification and the station banner carry on).
-    BackHandler(enabled = section.key != home && !drawer.isOpen) { nav.back(section, home) }
+    // Section handlers registered below take priority over this root handler.
+    BackHandler(!drawer.isOpen) {
+        if (!nav.back()) scope.launch { drawer.open() }
+    }
     // The menu slides in from the right (the start side in right-to-left). Swiping only
     // closes it: a swipe to open would fight the map's own panning.
     val themeReveal = rememberThemeReveal(drawer.isOpen) { mode ->
@@ -271,6 +263,18 @@ private fun MainUi(vm: MainViewModel) {
                     onTrip = { nav.go(SectionKeys.TRIP) })
                 // A notice from the server while it is being worked on.
                 val server by vm.serverSettings.collectAsStateWithLifecycle()
+                if (section.key == SectionKeys.LIVE && !tracking.alarmRinging && offlineCity == null &&
+                    server.chatEnabled && ir.metromax.profile.AccessPolicy.allows(access, ir.metromax.profile.Feature.CHAT_VIEW)) {
+                    val currentRoom by vm.currentRoom.collectAsStateWithLifecycle()
+                    currentRoom?.let { room ->
+                        reference?.network?.let { network ->
+                            ir.metromax.ui.chat.CurrentRoom(network, room) {
+                                nav.requestedRoom = room
+                                nav.go(SectionKeys.CHAT)
+                            }
+                        }
+                    }
+                }
                 if (server.maintenance) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Banner(server.maintenanceText.ifBlank { stringResource(R.string.server_maintenance) })
                 }
@@ -314,6 +318,13 @@ private fun MainUi(vm: MainViewModel) {
                 }
             }
         }
+    }
+    // Register last, above both the drawer and any handler in the obscured screen.
+    BackHandler(drawer.isOpen) {
+        if (section.key == home) {
+            host?.moveTaskToBack(true)
+            scope.launch { drawer.snapTo(DrawerValue.Closed) }
+        } else scope.launch { drawer.close() }
     }
 }
 

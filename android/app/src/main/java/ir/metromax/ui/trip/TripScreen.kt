@@ -33,6 +33,7 @@ fun TripScreen(vm: MainViewModel, onOpenLive: () -> Unit = {}) {
 
     /** Short route (icons) instead of the detailed one. */
     var summary by rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(summary) { summary = false }
     // Times are recomputed every 15 s and at every new station.
     val now by rememberNow(15_000)
     val route = RouteView(now, TehranClock.secondOfDay(now), summary) { summary = !summary }

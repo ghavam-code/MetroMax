@@ -221,15 +221,6 @@ private fun missingSteps(
         R.string.gate_reason_switch,
         required = true
     )
-    if (!trip) return@buildList
-    if (need == PermissionNeed.TRIP) screen(
-        Access.FULL_SCREEN,
-        R.string.gate_reason_alarm,
-        required = false
-    )
-    screen(Access.OVERLAY, R.string.gate_reason_overlay, required = false)
-    screen(Access.BATTERY, R.string.gate_reason_battery, required = false)
-    // The manufacturer's background screen is not asked for here (it would pull the trip and live screens into
-    // settings): it is only in the settings list, which the user opens on purpose.
+    // Optional alarm, overlay and battery settings are available from Settings only.
 }
 

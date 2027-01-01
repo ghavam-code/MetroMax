@@ -49,13 +49,12 @@ internal fun AboutContent(showDetails: Boolean, onEnter: () -> Unit) {
     var stage by rememberSaveable { mutableIntStateOf(if (showDetails) END else TOUR) }
     var steps by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var index by rememberSaveable { mutableIntStateOf(0) }
+    androidx.activity.compose.BackHandler(stage == ACCESS || (stage == END && !showDetails)) {
+        stage = if (stage == ACCESS) END else TOUR
+    }
     CenteredPage {
         when (stage) {
-            TOUR -> AppTour(R.string.tour_done) {
-                steps = AccessSteps.missing(context)
-                index = 0
-                stage = if (steps.isEmpty()) END else ACCESS
-            }
+            TOUR -> AppTour(R.string.tour_done) { stage = END }
 
             ACCESS -> AccessStep(steps, index) {
                 if (index + 1 < steps.size) index++ else stage = END

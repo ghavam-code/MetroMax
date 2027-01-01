@@ -15,8 +15,8 @@
     <string name="gate_continue">ادامه</string>
     <string name="gate_later">بعداً</string>
     <string name="gate_settings">تنظیمات</string>
-    <string name="perm_title">دسترسی‌های لازم</string>
-    <string name="perm_explain">تا وقتی همهٔ این دسترسی‌ها داده نشود، برنامه هر بار روی همین صفحه باز می‌شود. هر دسترسی که بدهید از این فهرست برداشته می‌شود و اگر بعداً گرفته شود، دوباره این‌جا می‌آید.</string>
+    <string name="perm_title">دسترسی‌ها</string>
+    <string name="perm_explain">برای دیدن نقشه نیازی به دسترسی نیست. برای سفر زنده، مکان دقیق را روشن کنید. اعلان‌ها به شما کمک می‌کنند از وضعیت سفر باخبر شوید.</string>
     <string name="perm_grant">اعطای دسترسی</string>
     <string name="perm_location">موقعیت مکانی</string>
     <string name="perm_location_switch">روشن بودن موقعیت مکانی گوشی</string>
@@ -60,7 +60,7 @@
     <string name="oem_guide_later">بعداً</string>
     <string name="oem_hint_title">«%1$s» را پیدا کنید ← کلیدش را خاموش کنید</string>
     <string name="oem_hint_subtitle">بعد هر سه را روشن بگذارید: %1$s ← تأیید</string>
-    <string name="perm_background_restricted">سیستم گوشی اجرای مترومکس در پس‌زمینه را محدود کرده است؛ «اجرای پس‌زمینه» را از همین ردیف باز کنید.</string>
+    <string name="perm_background_restricted">گوشی فعالیت پس‌زمینه را محدود کرده است. اگر سفر متوقف می‌شود، تنظیمات عیب‌یابی را بررسی کنید.</string>
     <string name="perm_oem_background">اجرای پس‌زمینه: در صفحه‌ای که باز می‌شود کلید «مدیریت خودکار» مترومکس را خاموش کنید و هر سه گزینه را روشن بگذارید</string>
         <plurals name="survey_stalls">
         <item quantity="other">سیستم گوشی %1$s بار اسکن را متوقف کرد. در تب تنظیمات، «اجرای پس‌زمینه» و «بدون محدودیت باتری» را فعال کنید.</item>
@@ -261,4 +261,5 @@
     <string name="site_minimum">حداقل نسخهٔ لازم %1$s</string>
     <string name="settings_reference_receiving">در حال دریافت اطلاعات مسیرها…</string>
     <string name="settings_reference_verifying">در حال بررسی امضا و سلامت اطلاعات…</string>
+    <string name="perm_troubleshooting">عیب‌یابی اختیاری توقف سفر در پس‌زمینه</string>
 </resources>

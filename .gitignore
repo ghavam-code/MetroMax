@@ -245,3 +245,9 @@ work/release-final-168-qa/*
 !work/release-final-168-qa/CHAT_BOTS.md
 !work/release-final-168-qa/RELEASE_TESTS.md
 !work/release-final-168-qa/OPEN_ISSUES.md
+
+# Reviewed delivery notes only
+!work/metro-173-qa/
+work/metro-173-qa/*
+!work/metro-173-qa/REPORT.md
+!work/metro-173-qa/RESUME.md

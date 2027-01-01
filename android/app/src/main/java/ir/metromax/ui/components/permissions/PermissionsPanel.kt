@@ -76,11 +76,11 @@ fun PermissionsPanel(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
             tick++
             // Permanently denied: the dialog no longer appears, so send the user to app settings.
-            if (result.values.any { !it } && !Permissions.hasLocation(context)) {
+            if (result[android.Manifest.permission.ACCESS_FINE_LOCATION] == false && !Permissions.hasLocation(context)) {
                 context.openSafely(Permissions.appSettingsIntent(context))
             }
         }
-    val request = { launcher.launch(Permissions.runtime()) }
+    val request = { launcher.launch(Permissions.locationRuntime()) }
     val turnOnLocation = rememberLocationSwitch()
     var oemGuide by remember { mutableStateOf<Intent?>(null) }
     oemGuide?.let { intent ->
@@ -98,8 +98,10 @@ fun PermissionsPanel(
             PermissionRow(access.label, access.granted(context), access.essential) {
                 when {
                     access == Access.LOCATION_SWITCH -> turnOnLocation { tick++ }
-                    access.missingRuntime(context).isNotEmpty() -> request()
-                    else -> access.screen(context)?.let(context::openSafely) ?: request()
+                    access.missingRuntime(context).isNotEmpty() -> launcher.launch(
+                        if (access == Access.LOCATION) Permissions.locationRuntime() else access.missingRuntime(context)
+                    )
+                    else -> context.openSafely(access.screen(context) ?: Permissions.appSettingsIntent(context))
                 }
             }
         } + listOfNotNull(Permissions.oemBackgroundIntent(context)?.let { intent ->
@@ -112,12 +114,20 @@ fun PermissionsPanel(
     }
     // An access that is given leaves the list (and returns if it is taken back); the manufacturer's
     // background screen always stays, since Android cannot tell whether it is set.
-    val visible =
+    val available =
         (if (showAll) rows else rows.filter { it.essential }).filter { it.ok != true || it.confirm != null }
-    if (visible.isEmpty()) return
+    if (available.isEmpty()) return
+    var help by remember { mutableStateOf(false) }
+    val fixes = setOf(R.string.perm_battery, R.string.perm_oem_background)
+    val visible = available.filter { it.label !in fixes || help }
 
     SectionCard(stringResource(R.string.perm_title)) {
         Text(stringResource(R.string.perm_explain), style = MaterialTheme.typography.bodySmall)
+        if (available.any { it.label in fixes }) {
+            TextButton(onClick = { help = !help }) {
+                Text(stringResource(R.string.perm_troubleshooting))
+            }
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.padding(top = 8.dp)
@@ -127,13 +137,13 @@ fun PermissionsPanel(
                     Icon(
                         when (row.ok) {
                             true -> Icons.Default.CheckCircle
-                            false -> Icons.Default.ErrorOutline
+                            false -> if (row.essential) Icons.Default.ErrorOutline else Icons.Default.Info
                             null -> Icons.Default.Info
                         },
                         null,
                         tint = when (row.ok) {
                             true -> MaterialTheme.colorScheme.primary
-                            false -> MaterialTheme.colorScheme.error
+                            false -> if (row.essential) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
                             null -> MaterialTheme.colorScheme.tertiary
                         },
                     )

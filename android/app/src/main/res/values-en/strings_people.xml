@@ -540,4 +540,13 @@
     <string name="profile_check_code">Checking verification code…</string>
     <string name="profile_save_failed">Could not save. Please try again.</string>
     <string name="profile_saving">Saving…</string>
+    <string name="chat_bot_option">Bot conversations (only on this device)</string>
+    <string name="chat_current_link">Join current room · %1$s</string>
+    <string name="chat_stations">Stations</string>
+    <string name="chat_trains">Scheduled trains</string>
+    <string name="chat_search_room">Station, line or train number</string>
+    <string name="chat_all_lines">All lines</string>
+    <string name="chat_room_empty">No matching rooms right now.</string>
+    <string name="chat_train_title">Train %1$s towards %2$s</string>
+    <string name="chat_rooms">Rooms</string>
 </resources>

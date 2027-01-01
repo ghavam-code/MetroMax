@@ -10,48 +10,42 @@ internal class OnlineHostPicker(
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val stickyMs: Long = STICKY_MS,
 ) {
-    @Volatile
-    private var sticky: String? = null
+    private var winner: String? = null
+    private var until = 0L
+    private val bases = listOfNotNull(normalize(primary), normalize(secondary)).distinct()
 
-    @Volatile
-    private var stickyUntil = 0L
-
-    /** Distinct bases to try, sticky winner first when still fresh. */
-    fun hostsInOrder(): List<String> {
-        val ordered = LinkedHashSet<String>()
-        val stick = sticky?.takeIf { nowMs() < stickyUntil }
-        if (stick != null) ordered += stick
-        normalize(primary)?.let(ordered::add)
-        normalize(secondary)?.let(ordered::add)
-        return ordered.toList()
+    /** One probe per network and window. The lock only guards IO callers, never a UI callback. */
+    @Synchronized
+    fun prepare(healthy: (String) -> Boolean) {
+        if (winner != null && nowMs() < until) return
+        winner = null
+        if (bases.size < 2) return
+        // A direct deployment can allow RPCs but deny HEAD. Its own response confirms availability.
+        if (healthy(bases.first())) remember(bases.first()) else remember(bases.last())
     }
 
-    /** PostgREST also uses POST for reads. Never replay a possible write after a lost reply. */
+    @Synchronized
+    fun hostsInOrder(): List<String> {
+        val first = winner?.takeIf { nowMs() < until } ?: return bases
+        return listOf(first) + bases.filterNot { it == first }
+    }
+
+    /** Never replay a write after losing its response. */
     fun hostsFor(method: String, path: String = ""): List<String> =
         if (isRead(method) || isReferenceRead(method, path)) hostsInOrder() else hostsInOrder().take(1)
 
-    /** Probe only the gateway. A failed probe selects direct Supabase before any credentials leave. */
-    fun accountHost(healthy: (String) -> Boolean): String {
-        val direct = normalize(secondary)
-        val gateway = normalize(primary) ?: return requireNotNull(direct)
-        if (direct == null || gateway == direct) return gateway
-        if (hostsInOrder().first() == direct) return direct
-        return if (healthy(gateway)) gateway else direct
-    }
-
+    /** Successful traffic must not extend the five-minute lease indefinitely. */
+    @Synchronized
     fun remember(base: String) {
-        normalize(base)?.let {
-            sticky = it
-            stickyUntil = nowMs() + stickyMs
-        }
+        val host = normalize(base) ?: return
+        if (host !in bases || winner == host) return
+        winner = host
+        until = nowMs() + stickyMs
     }
 
+    @Synchronized
     fun forget(base: String) {
-        val n = normalize(base) ?: return
-        if (sticky == n) {
-            sticky = null
-            stickyUntil = 0L
-        }
+        if (winner == normalize(base)) winner = null
     }
 
     companion object {
@@ -61,7 +55,8 @@ internal class OnlineHostPicker(
 
         /** Match exact RPC paths so new operations default to a single attempt. */
         fun isReferenceRead(method: String, path: String) = method == "POST" &&
-            (path == "rest/v1/rpc/verified_reference" || path == "rest/v1/rpc/verified_offline_chunk")
+            (path == "rest/v1/rpc/verified_reference" || path == "rest/v1/rpc/verified_offline_chunk" ||
+                path == "rest/v1/rpc/recording_allowed")
 
         fun normalize(url: String): String? =
             url.trim().trimEnd('/').takeIf { it.startsWith("https://") }

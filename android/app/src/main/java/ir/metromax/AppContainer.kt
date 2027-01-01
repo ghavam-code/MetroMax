@@ -172,7 +172,11 @@ class AppContainer(context: Context) {
                 )
             },
             token = { serverAccount.token() },
-            cityId = { settings.city().id },
+            cityId = { room ->
+                val catalog = reference.catalog()
+                val line = room.lineId ?: room.stationId?.let { catalog.network.linesOf(it).firstOrNull()?.id }
+                line?.let { catalog.cityOf(it).id } ?: ir.metromax.model.City.TEHRAN.id
+            },
         ),
         whenOffline = LocalChatTransport(),
     )

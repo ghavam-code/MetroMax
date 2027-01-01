@@ -18,13 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/**
- * The chat's life that does not depend on its screen: the room is joined by itself when a station or
- * train is detected (the screen may never be opened) and unread messages are counted for the menu's red
- * badge. When the ride ends the room stays open for [GRACE_MS] (everything still works: reading, writing,
- * games), with a countdown; then the room is left and every message of it is deleted. A new ride
- * within that time keeps the room.
- */
+/** Watches one chosen room. Travel detection offers shortcuts without publishing presence. */
 class ChatHub(
     private val scope: CoroutineScope,
     private val tracking: StateFlow<TrackingState>,
@@ -35,18 +29,19 @@ class ChatHub(
     val detected: StateFlow<ChatRoom?> = tracking
         .map { s ->
             val day = TehranClock.at(System.currentTimeMillis()).toLocalDate().toString()
-            val train = s.schedule?.train?.train
+            val train = s.schedule?.train?.takeIf { it.reliable }?.train
             when {
                 !s.trackingOn -> null
                 train != null -> ChatRoom.train(day, train.lineId, train.tripNo)
-                s.estimate.stationId != null -> ChatRoom.station(day, s.estimate.stationId)
+                s.estimate.stationId != null && s.estimate.motion != ir.metromax.model.MotionState.MOVING ->
+                    ChatRoom.station(day, ir.metromax.model.BrtPlatforms.logical(s.estimate.stationId))
                 else -> null
             }
         }
         .distinctUntilChanged()
         .stateIn(scope, SharingStarted.Eagerly, null)
 
-    /** The room the user is in: joined on detection, left when the ride ends or when the user asks. */
+    /** A single subscription, chosen explicitly by the passenger. */
     val joined: StateFlow<ChatRoom?> = rooms.joined.stateIn(scope, SharingStarted.Eagerly, null)
 
     private val screenOpen = MutableStateFlow(false)
@@ -73,20 +68,12 @@ class ChatHub(
         scope.launch {
             // A room left over from a ride that ended without the app seeing it (killed, restarted): not valid now.
             endRide()
-            // The stored room is read afresh (not from the state that may not have loaded yet).
-            launch {
-                detected.collect { room ->
-                    if (room != null && rooms.joined.first() == null) rooms.join(
-                        room
-                    )
-                }
-            }
             // A network transport reads the joined room (often with the chat on screen, now and then without, for the badge).
             launch {
-                combine(
-                    joined,
-                    screenOpen
-                ) { room, open -> room to open }.distinctUntilChanged()
+                combine(joined, screenOpen, tracking.map { it.trackingOn }.distinctUntilChanged()) { room, open, onTrip ->
+                    // A manually selected room outside a ride must not leave a permanent background poll.
+                    room.takeIf { open || onTrip } to open
+                }.distinctUntilChanged()
                     .collect { (room, open) -> transport.watching(room, open) }
             }
             var wasOn = false
@@ -130,8 +117,12 @@ class ChatHub(
         screenOpen.value = shown
     }
 
-    fun joinDetected() {
-        detected.value?.let { r -> scope.launch { join(r) } }
+    /** Changing trains must never move a passenger who is reading a different conversation. */
+    fun select(room: ChatRoom) {
+        cancelGrace()
+        scope.launch {
+            if (joined.value?.id != room.id) join(room)
+        }
     }
 
     companion object {

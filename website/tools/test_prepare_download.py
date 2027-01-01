@@ -15,6 +15,21 @@ import prepare_download as release
 
 
 class VersionTest(unittest.TestCase):
+    def test_existing_download_must_match_byte_for_byte(self):
+        import publish_arvan
+        from unittest.mock import Mock
+        client = Mock()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "app.apk"
+            path.write_bytes(b"same")
+            for other in (b"diff", b"same!", b"sam"):
+                client.get_object.return_value = {"Body": io.BytesIO(other)}
+                with self.assertRaises(ValueError):
+                    publish_arvan.verify_existing(client, "bucket", "key", path)
+            client.get_object.return_value = {"Body": io.BytesIO(b"same")}
+            publish_arvan.verify_existing(client, "bucket", "key", path)
+            client.upload_file.assert_not_called()
+
     def test_only_newer_build_and_name_can_ship(self):
         for candidate in [(171, "1.1.168"), (170, "1.1.169"), (172, "1.1.167")]:
             with self.assertRaises(ValueError):

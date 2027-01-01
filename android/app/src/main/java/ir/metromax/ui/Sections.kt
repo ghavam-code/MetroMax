@@ -83,6 +83,9 @@ class AppNav(current: String) {
     /** Station the shops section opens on (from a station page of the guide). */
     var shopsStation by mutableStateOf<Int?>(null)
 
+    /** One-shot entry from the travel shortcut. Do not reopen an old room after process death. */
+    var requestedRoom by mutableStateOf<ir.metromax.chat.ChatRoom?>(null)
+
     /** Seller code to pay, handed from a shop or vendor to the wallet. */
     var payTo by mutableStateOf<String?>(null)
 
@@ -92,33 +95,39 @@ class AppNav(current: String) {
     /** The section the app opens on (set by the shell: it depends on the access). */
     var home: String = SectionKeys.TRIP
 
-    fun goHome() = go(home)
+    private var trail by mutableStateOf(emptyList<String>())
 
-    /** The section opened before this one: where Back from a sub-section returns (the wallet from a shop or the profile). */
-    var previous by mutableStateOf<String?>(null)
-        private set
+    /** Explicit home and changes of entitlement must not return to a restricted section. */
+    fun goHome() {
+        trail = emptyList()
+        current = home
+    }
 
+    /** Save actual visits, including the caller of a nested page opened from multiple sections. */
     fun go(key: String) {
-        if (key != current) previous = current
+        if (key == current) return
+        trail = (trail + current).takeLast(HISTORY_LIMIT)
         current = key
     }
 
-    /** Back from [section]: a sub-section returns where it was opened from (else its [Section.parent]), the rest home. */
-    fun back(section: Section, home: String) {
-        val to = section.parent?.let { parent -> previous?.takeIf { it != section.key } ?: parent }
-            ?: home
-        go(to)
+    /** Pop without pushing the page we just left. At the root the shell opens the menu. */
+    fun back(): Boolean {
+        val target = trail.lastOrNull() ?: home.takeUnless { current == home } ?: return false
+        trail = trail.dropLast(1)
+        current = target
+        return true
     }
 
     companion object {
+        private const val HISTORY_LIMIT = 40
         val Saver: Saver<AppNav, Any> = listSaver(
-            save = { listOf(it.current, it.shopsStation, it.payTo, it.openShopId, it.previous) },
+            save = { listOf(it.current, it.shopsStation, it.payTo, it.openShopId) + it.trail },
             restore = {
                 AppNav(it[0] as String).apply {
                     shopsStation = it[1] as Int?
                     payTo = it[2] as String?
                     openShopId = it[3] as Long?
-                    previous = it.getOrNull(4) as String?
+                    trail = it.drop(4).filterIsInstance<String>().takeLast(HISTORY_LIMIT)
                 }
             },
         )
@@ -244,10 +253,8 @@ private val CoreSections: List<Section> = with(SectionKeys) {
             Icons.Default.Flag,
             MenuGroup.PEOPLE
         ) { MissionsScreen(viewModel()) },
-        Section(CHAT, R.string.tab_chat, Icons.Default.Forum, MenuGroup.PEOPLE) {
-            ChatScreen(
-                viewModel()
-            )
+        Section(CHAT, R.string.tab_chat, Icons.Default.Forum, MenuGroup.PEOPLE) { nav ->
+            ChatScreen(viewModel(), nav.requestedRoom) { nav.requestedRoom = null }
         },
         Section(
             WALLET,

@@ -511,4 +511,13 @@
     <string name="profile_check_code">در حال بررسی کد تأیید…</string>
     <string name="profile_save_failed">ذخیره انجام نشد. دوباره تلاش کنید.</string>
     <string name="profile_saving">در حال ذخیره…</string>
+    <string name="chat_bot_option">مکالمه ربات‌ها (فقط روی این گوشی)</string>
+    <string name="chat_current_link">ورود به اتاق فعلی · %1$s</string>
+    <string name="chat_stations">ایستگاه‌ها</string>
+    <string name="chat_trains">قطارهای برنامه‌ریزی‌شده</string>
+    <string name="chat_search_room">جست‌وجوی ایستگاه، خط یا شماره قطار</string>
+    <string name="chat_all_lines">همهٔ خطوط</string>
+    <string name="chat_room_empty">اتاقی با این مشخصات پیدا نشد.</string>
+    <string name="chat_train_title">قطار %1$s به سمت %2$s</string>
+    <string name="chat_rooms">اتاق‌ها</string>
 </resources>

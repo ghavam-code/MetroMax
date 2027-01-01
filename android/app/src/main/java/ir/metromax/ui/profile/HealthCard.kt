@@ -26,7 +26,7 @@ internal fun HealthCard() {
     LaunchedEffect(tick) { RunHealth.restore(context) }
     val running = result.status == "running"
     val missing = remember(tick) {
-        listOf(Access.LOCATION, Access.NOTIFICATIONS, Access.BATTERY).firstOrNull { !it.granted(context) }
+        listOf(Access.LOCATION, Access.NOTIFICATIONS).firstOrNull { !it.granted(context) }
     }
     SectionCard(stringResource(R.string.health_title)) {
         if (missing != null || Permissions.isBackgroundRestricted(context)) {
@@ -49,7 +49,7 @@ internal fun HealthCard() {
         }
         Text(stringResource(R.string.health_help), style = MaterialTheme.typography.bodySmall)
         if (failed) Text(stringResource(R.string.health_fail))
-        Button(enabled = if (running) result.check else missing == null || missing == Access.BATTERY,
+        Button(enabled = if (running) result.check else missing == null,
             onClick = {
                 try {
                     val intent = Intent(context, TrackingService::class.java)

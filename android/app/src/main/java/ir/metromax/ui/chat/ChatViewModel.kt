@@ -46,11 +46,36 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     /** The room of the train we are on (matched from the timetable), else of our station. */
     val detectedRoom: StateFlow<ChatRoom?> = hub.detected
 
-    /** The room the user is in: joined by itself on detection (even with this screen closed), left when the ride ends. */
+    /** The passenger chooses one room, independently of live detection. */
     val chatRoom: StateFlow<ChatRoom?> = hub.joined
 
     /** Moves to the room detected now (another train or station). */
-    fun joinDetectedRoom() = hub.joinDetected()
+    fun joinDetectedRoom() = detectedRoom.value?.let { hub.select(it) }
+    fun selectRoom(room: ChatRoom) = hub.select(room)
+
+    internal val directory by lazy {
+        flow { emit(container.reference.roomDirectory()) }
+            .stateIn(viewModelScope, SharingStarted.Lazily, null)
+    }
+    internal val scripts = container.chatRooms
+
+    /** Keep a few recent local conversations while navigating. Never send these rows to ChatTransport. */
+    internal class LocalPage {
+        val messages = androidx.compose.runtime.mutableStateListOf<ir.metromax.chat.ChatMessage>()
+        var next: Int? = null
+    }
+    private val pages = LinkedHashMap<Pair<String, String>, LocalPage>()
+    internal fun localPage(room: String, languageSample: String): LocalPage {
+        val key = room to languageSample
+        val page = pages.remove(key) ?: LocalPage()
+        pages[key] = page
+        if (pages.size > RECENT_ROOMS) pages.remove(pages.keys.first())
+        return page
+    }
+
+    fun toggleBots(enabled: Boolean) {
+        viewModelScope.launch { scripts.enableBots(enabled) }
+    }
     fun leaveRoom() = hub.leave()
 
     /** When the room closes (the ride has ended), or null. */
@@ -190,6 +215,7 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     }
 }
 
+private const val RECENT_ROOMS = 6
 private const val CHAT_GAP_MS = 10_000L
 const val CHAT_MAX_CHARS = 50
 private const val AWAY_STOPS_GAME_MS = 3 * 60_000L

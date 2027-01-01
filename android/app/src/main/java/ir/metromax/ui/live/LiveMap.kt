@@ -166,7 +166,14 @@ internal fun LiveMap(
     val fix = state.gps
     val fixFresh = RecentFix.isUsableIn(fix, plane.city.map, System.currentTimeMillis())
     // Outside a ride the phone's own receiver shows where the user is (owner, Nov 2026), only while this screen is visible.
-    val position = rememberMapPosition(enabled = !state.trackingOn && !offline)
+    val gate = ir.metromax.ui.components.permissions.rememberPermissionGate()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val resumed = ir.metromax.ui.components.permissions.rememberResumeTick()
+    var grantedNow by remember { mutableStateOf(0) }
+    val canLocate = remember(resumed, grantedNow) {
+        ir.metromax.util.Permissions.hasLocation(context) && ir.metromax.util.Permissions.isLocationEnabled(context)
+    }
+    val position = rememberMapPosition(enabled = !state.trackingOn && !offline && canLocate)
     val phoneFix = position.fix
     val phoneFresh = RecentFix.isUsableIn(phoneFix, plane.city.map, System.currentTimeMillis())
     LaunchedEffect(focus) {
@@ -203,6 +210,12 @@ internal fun LiveMap(
             onTrainsLocked = { trainsLocked = true },
             passedStations = passed,
             gpsPoint = gpsPoint,
+            requestPosition = if (state.trackingOn || offline || canLocate) null else { start ->
+                gate(ir.metromax.ui.components.permissions.PermissionNeed.LOCATION) {
+                    grantedNow++
+                    start()
+                }
+            },
             cameraFix = if (state.trackingOn) fix else phoneFix.takeUnless { position.approximate },
             baseMap = baseMap,
             geographicStyle = cityOn,

@@ -231,8 +231,8 @@ object ReferenceBuilder {
     }
 
     /** Every city's open metro lines with their routes and stations; nothing to track with (see [MetroCatalog]). */
-    fun catalog(rows: ReferenceRows): MetroCatalog {
-        val lines = rows.lines.filter { it.active == 1 && it.network != Line.BRT_NETWORK }
+    fun catalog(rows: ReferenceRows, includeBus: Boolean = false): MetroCatalog {
+        val lines = rows.lines.filter { it.active == 1 && (includeBus || it.network != Line.BRT_NETWORK) }
             .map(::lineModel)
         val lineIds = lines.mapTo(HashSet()) { it.id }
         val open = rows.stations.filter { it.active == 1 }.mapTo(HashSet()) { it.id }
@@ -281,7 +281,7 @@ object ReferenceBuilder {
         )
     }
 
-    private fun timetable(rows: ReferenceRows, network: MetroNetwork): Timetable {
+    internal fun timetable(rows: ReferenceRows, network: MetroNetwork): Timetable {
         val stops = rows.ttPatternStops.groupBy { it.patternId }
         val trips = rows.ttTrips.groupBy { it.patternId }
         val lineOfRoute = network.routes.associate { it.id to it.lineId }
@@ -350,6 +350,15 @@ class ReferenceRepository(
             val built = ReferenceBuilder.catalog(all)
             MetroCatalog(built.network.withSearchAliases(aliases))
         }.also { everyCity = it }
+    }
+
+    /** Build the cross-city room directory on demand without loading another map or changing city. */
+    internal suspend fun roomDirectory() = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val all = rows ?: load(dbProvider().dao()).also { rows = it }
+            val catalog = ReferenceBuilder.catalog(all, includeBus = true)
+            ir.metromax.chat.RoomDirectory(catalog, ReferenceBuilder.timetable(all, catalog.network))
+        }
     }
 
     suspend fun get(): ReferenceData {
