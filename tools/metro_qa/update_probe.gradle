@@ -1,0 +1,20 @@
+// Only a detached test module may use this signing identity and launcher.
+settingsEvaluated { settings ->
+    def isolated = new File(System.getenv('MM_UPDATE_MODULE'))
+    assert isolated.name == 'app182qa' && isolated.canonicalFile != settings.project(':app').projectDir.canonicalFile
+    settings.project(':app').projectDir = isolated
+}
+allprojects { project ->
+    project.pluginManager.withPlugin("com.android.application") {
+        project.androidComponents.finalizeDsl { dsl ->
+            def signing = dsl.signingConfigs.create("updateProbe")
+            signing.storeFile = new File(System.getenv("MM_PROBE_STORE"))
+            signing.storePassword = System.getenv("MM_PROBE_PASSWORD")
+            signing.keyAlias = "probe182"
+            signing.keyPassword = signing.storePassword
+            dsl.buildTypes.release.applicationIdSuffix = ".updateqa"
+            dsl.buildTypes.release.signingConfig = signing
+            dsl.sourceSets.release.manifest.srcFile("src/probe.xml")
+        }
+    }
+}

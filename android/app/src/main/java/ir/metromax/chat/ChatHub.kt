@@ -134,10 +134,10 @@ class ChatHub(
         readUntil.value = System.currentTimeMillis()
     }
 
-    /** The chat screen opened or closed: what was on screen counts as read. */
+    /** Removing the selection can cancel collectLatest itself. Clear expired rows before that suspension. */
     private suspend fun expire(room: ChatRoom) {
-        rooms.leaveIfCurrent(room)
         transport.clearRoom(room.id)
+        rooms.leaveIfCurrent(room)
     }
 
     fun screenShown(shown: Boolean) {

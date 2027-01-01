@@ -39,3 +39,30 @@ network حلقهٔ HTTP واقعی را با اتصال‌های ساختگی JV
     python tools/metro_qa/build_check.py
 
 برای بررسی اضافهٔ فایل رسمی با گواهی تولید از --signed PATH استفاده کنید. اجرای بدون این گزینه به معنی تأیید امضای تولید نیست. خروجی R8 و APK باید از همان ساخت باشند.
+
+
+## ادامهٔ آزمون ساخت ۱۸۲ روی ویندوز
+
+برای سفر بدون کابل، ابتدا Debug مسافر و مجوز اعلان را بررسی کنید. از داخل برنامه سفر را شروع کنید و کارت سفر را ببینید. پیش از جدا کردن کابل و پس از اتصال دوباره، پیش از شروع سفر بعدی، این فرمان را اجرا کنید.
+
+    python tools/metro_qa/run.py --collect --serial SERIAL
+
+خروجی‌های after-trip در work/metro-qa-runs شامل آخرین RunHealth و نمونهٔ لحظه‌ای هستند. زمان فعالیت، تعداد بررسی در تاریکی، PID، بیشترین فاصله و وضعیت پایان را مقایسه کنید. این نمونه‌ها مسیر حرکت و تداوم لحظه‌به‌لحظهٔ اعلان را اثبات نمی‌کنند. آزمون حذف اعلان و سفر ۱۸۰۰ ثانیه‌ای را در دو سفر جدا اجرا کنید.
+
+    py -3.12 tools/metro_qa/restore_check.py ARCHIVE --bin PG_BIN
+    py -3.12 tools/metro_qa/chat_db.py --bin PG_BIN
+    python tools/metro_qa/manifest_preview.py SIGNED_APK --expected missing
+
+فقط برای کلید غایب از missing استفاده کنید. دو فرمان اول PostgreSQL مستقل لازم دارند. فرمان سوم روی کپی موقت فقط پیش‌نمایش سایت و تنظیم را اجرا می‌کند.
+
+    python tools/metro_qa/update_probe.py build PRIVATE_FOLDER
+    python tools/metro_qa/update_probe.py serve PRIVATE_FOLDER
+    adb -s SERIAL reverse tcp:8412 tcp:8412
+    adb -s SERIAL install -r PRIVATE_FOLDER/182.apk
+    adb -s SERIAL shell am start -n ir.metromax.updateqa/ir.metromax.update.UpdateProbe
+
+پوشهٔ تازه و خصوصی خارج مخزن، JDK 17، cryptography و AVD یک‌بارمصرف Metro182QA لازم است. سرور را باز بگذارید. نسخهٔ دوم فقط در آزمایش ۱۸۳ است. با بستن پنجره و توقف فرایند آزمایشی هنگام دریافت، Range غیرصفر و حفظ نشان ۱۸۲ پس از نصب را کنترل کنید. کلید و گواهی آزمایشی را منتشر نکنید.
+
+    python tools/metro_qa/android_lab.py PRIVATE_FOLDER --serial SERIAL
+
+قبل از این فرمان روی همان شبیه‌ساز حالت هواپیما را فعال و وای‌فای را خاموش کنید. به APKهای assembleAdminDebug و assembleAdminDebugAndroidTest و سرور محلی بالا نیاز دارد. به گوشی شخصی متصل نمی‌شود.

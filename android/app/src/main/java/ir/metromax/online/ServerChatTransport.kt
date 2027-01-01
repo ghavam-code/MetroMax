@@ -59,6 +59,7 @@ class ServerChatTransport(
         avatar: Int,
         rankTitle: String
     ) {
+        if (!room.available(System.currentTimeMillis())) return
         val message = ChatMessage(
             room.id,
             text,
@@ -83,6 +84,7 @@ class ServerChatTransport(
                 if (!room.available(System.currentTimeMillis())) return@launch
                 when (val r = ServerApi.call("chat_send", args)) {
                     is ServerResult.Ok -> {
+                        if (!room.available(System.currentTimeMillis())) return@launch
                         val o = r.value.jsonObject
                         val id = o["message_id"]?.jsonPrimitive?.longOrNull
                         _connected.value = true
@@ -116,7 +118,8 @@ class ServerChatTransport(
     override fun watching(room: ChatRoom?, onScreen: Boolean) {
         poll?.cancel()
         poll = null
-        if (room == null) return
+        _connected.value = false
+        if (room == null || !room.available(System.currentTimeMillis())) return
         poll = scope.launch {
             var after = 0L
             while (isActive && room.available(System.currentTimeMillis())) {
@@ -147,7 +150,11 @@ class ServerChatTransport(
             ((row as? JsonObject)?.get("message_id") as? JsonPrimitive)?.longOrNull ?: after
         } ?: after
         if (fresh.isEmpty()) return cursor
-        merge.withLock { _messages.update { list -> mergeFetched(list, fresh) } }
+        merge.withLock {
+            if (room.available(System.currentTimeMillis()) && kotlinx.coroutines.currentCoroutineContext().isActive) {
+                _messages.update { list -> mergeFetched(list, fresh) }
+            }
+        }
         return cursor
     }
 

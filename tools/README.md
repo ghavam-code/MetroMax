@@ -285,3 +285,7 @@ for a short filtered atrace summary. Scheduler wakeups are not device wakeups or
 برای انتشار مستقیم مسافر، ابتدا یک APK رسمی امضاشده را با website/tools/prepare_download.py آماده کنید. فایل ZIP ورودی به‌روزرسانی داخلی نیست. `python website/tools/update_manifest.py --dry-run` فقط فرادادهٔ محلی را نشان می‌دهد. پس از مجوز صریح انتشار، --publish سایت را منتشر، بایت‌های APK را از مخزن و HTTPS بررسی و سپس update.json را منتشر می‌کند. --verify بررسی عمومی بدون نوشتن است. کش CDN ممکن است تا زمان انقضا مانع تأیید شود. در این صورت تنظیم را تغییر ندهید. انتشار سایت و تنظیم دیتابیس تراکنش مشترک ندارند.
 
 ابزار `python tools/publish/update_release.py --apk FILE --expected missing --dry-run` از نام فایل هش‌دار مسیر site/download استفاده می‌کند. برای تغییر بعدی، به‌جای missing مقدار قبلی بررسی‌شده را بدهید. فقط بعد از مجوز جدا، پشتیبان تازه و تأیید بازیابی، گزینه‌های --update-base-setting و --backup-restored مجازند. ابزار ابتدا محتوای عمومی را دوباره بررسی می‌کند. اتصال فقط با SUPABASE_PASSWORD و verify-full است. --rollback برای بازگرداندن تنظیم به نسخهٔ معتبر پیشین پس از بازگرداندن دستی فایل و Manifest سایت است. این کار برنامه‌های نصب‌شده را Downgrade نمی‌کند. برای برگشت اولین درج به وضعیت نبود کلید، SQL مجزای تأییدشده لازم است.
+
+
+### آزمون‌های تکمیلی ساخت ۱۸۲
+برای سفر بدون کابل، آزمون چت دو نشست، بازیابی، ارسال مصنوعی Android، ارتقای دو نسخهٔ آزمایشی و پیش‌نمایش مستقل سایت، [راهنمای metro_qa](metro_qa/README.md) را ببینید.

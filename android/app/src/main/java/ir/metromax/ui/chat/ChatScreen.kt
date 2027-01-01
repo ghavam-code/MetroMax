@@ -138,7 +138,7 @@ fun ChatScreen(vm: ChatViewModel, shortcut: ChatRoom? = null, consumed: () -> Un
         companions && room != null && server.chatEnabled &&
         (connected || profile.can(Feature.LOCAL_CHAT))
     val localMessages = if (showCompanions) {
-        roomCompanionMessages(room!!.id, passengerMessages.maxOfOrNull { it.sentAt }, vm)
+        roomCompanionMessages(room!!.id, passengerMessages.maxOfOrNull { it.sentAt }, vm, room.expiresAt)
     } else emptyList()
     val messages = if (localMessages.isEmpty()) passengerMessages
         else (passengerMessages + localMessages).sortedBy { it.sentAt }

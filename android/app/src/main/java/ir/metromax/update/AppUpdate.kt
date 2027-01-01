@@ -107,15 +107,19 @@ class AppUpdater(private val context: Context) {
             isThisAppNewer(file, info)
     }
 
-    suspend fun download(info: UpdateInfo, onProgress: (Float) -> Unit): File? =
+    suspend fun download(info: UpdateInfo, onProgress: suspend (Float) -> Unit): File? =
         withContext(Dispatchers.IO) {
             if (!UpdatePolicy.enabled || !UpdatePolicy.newer(info) || !downloadLock.tryLock()) return@withContext null
             try {
                 val dir = File(context.cacheDir, "updates").apply { mkdirs() }
                 val file = File(dir, "${info.sha256}.apk")
-                val part = File(dir, "${info.sha256}.part")
+                val part = File(dir, "${info.sha256}.part.apk")
                 if (verified(file, info)) return@withContext file
-                if (part.length() >= info.size) part.delete()
+                if (part.length() == info.size && verified(part, info)) {
+                    check(part.renameTo(file))
+                    return@withContext file
+                }
+                if (part.length() >= info.size) check(part.delete())
                 val offset = part.length()
                 val conn = open(info.url)
                 try {

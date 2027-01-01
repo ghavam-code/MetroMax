@@ -12,7 +12,7 @@ sealed interface ServerResult<out T> {
     data class Ok<T>(val value: T) : ServerResult<T>
     data object SessionEnded : ServerResult<Nothing>
     data object Offline : ServerResult<Nothing>
-    data class Failed(val code: Int, val message: String) : ServerResult<Nothing>
+    data class Failed(val code: Int, val message: String, val retryAfter: String? = null) : ServerResult<Nothing>
 }
 
 /**
@@ -50,7 +50,7 @@ object ServerApi {
         if (response.code in 200..299) return runCatching { ServerResult.Ok(Json.parse(response.body)) }
             .getOrElse { ServerResult.Failed(response.code, "unreadable answer") }
         if (isSessionRejection(response.code, response.body)) return ServerResult.SessionEnded
-        return ServerResult.Failed(response.code, response.body.take(MAX_ERROR))
+        return ServerResult.Failed(response.code, response.body.take(MAX_ERROR), response.retryAfter)
     }
 
     /** Preserve registration failures so first launch can distinguish network, account and service issues. */

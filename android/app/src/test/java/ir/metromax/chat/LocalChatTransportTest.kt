@@ -10,6 +10,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 class LocalChatTransportTest {
+    @Test fun expiredTrainCannotAddAPendingMessage() {
+        val chat = LocalChatTransport()
+        val expired = ChatRoom("train:v2:old", ChatRoom.Kind.TRAIN, "L", null, 2, expiresAt = 1L)
+        chat.send(expired, "test", "fixture")
+        assertTrue(chat.messages.value.isEmpty())
+    }
+
     @Test fun switchesRebindWithoutLeavingTheRoom() = runTest {
         val room = ChatRoom.station("2027-01-01", 101)
         val online = MutableStateFlow(false)

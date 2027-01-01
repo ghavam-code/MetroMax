@@ -3,6 +3,11 @@ import phone
 
 
 class TestPhone(unittest.TestCase):
+    def test_masked_honor_channel_requires_navigation(self):
+        text = "NotificationRecord(pkg=ir.metromax.debug id=1 Notification(channel=*** category=navigation))"
+        self.assertTrue(phone.live(text, "ir.metromax.debug"))
+        self.assertFalse(phone.live(text.replace("navigation", "message"), "ir.metromax.debug"))
+
     def test_only_aggregate(self):
         self.assertEqual(phone.health('<map><long name="dark" value="8"/><string name="token">private</string></map>'), {"dark": 8})
 

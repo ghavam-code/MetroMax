@@ -31,7 +31,8 @@ internal class UpdateFeed(private val app: MetroApp) {
         app.container.appScope.launch(Dispatchers.IO) {
             lock.withLock {
                 val cached = prefs.getString("offer", null)?.let(UpdateInfo::parse)
-                offer.value = cached?.takeIf(UpdatePolicy::newer)
+                val published = app.container.baseSettings.settings.value.publishedVersion
+                offer.value = cached?.takeIf { UpdatePolicy.newer(it) && it.versionName == published }
                 if (cached != null && offer.value == null) {
                     clear()
                     File(app.cacheDir, "updates").listFiles()?.forEach { it.delete() }
@@ -47,8 +48,9 @@ internal class UpdateFeed(private val app: MetroApp) {
     suspend fun refreshed() = lock.withLock {
         val now = System.currentTimeMillis()
         val published = app.container.baseSettings.settings.value.publishedVersion
-        if (VersionReminder.code(published) != null && offer.value?.versionName != published && offer.value != null) clear()
-        if (!UpdatePolicy.due(prefs.getLong("success", 0), prefs.getLong("attempt", 0), now)) {
+        val changed = prefs.getString("checked_version", null) != published
+        if (offer.value != null && offer.value?.versionName != published) clear()
+        if (!UpdatePolicy.due(if (changed) 0L else prefs.getLong("success", 0), prefs.getLong("attempt", 0), now)) {
             notifyIfIdle()
             return@withLock
         }
@@ -62,7 +64,7 @@ internal class UpdateFeed(private val app: MetroApp) {
             prefs.edit().putString("offer", Json.encodeToString(UpdateInfo.serializer(), info)).apply()
             offer.value = info
         }
-        prefs.edit().putLong("success", System.currentTimeMillis()).apply()
+        prefs.edit().putString("checked_version", published).putLong("success", System.currentTimeMillis()).apply()
         notifyIfIdle()
     }
 

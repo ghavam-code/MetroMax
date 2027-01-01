@@ -40,8 +40,19 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
     }
 
+    private val limits by lazy { applicationContext.getSharedPreferences("upload_limits", Context.MODE_PRIVATE) }
+
+    /** Both scheduled and immediate work must respect the same throttle across restarts. */
+    private fun retry(header: String?): Result {
+        RetryAfter.until(header, System.currentTimeMillis())?.let {
+            if (!limits.edit().putLong(RETRY_AT, it).commit()) Log.w(TAG, "Upload throttle not persisted")
+        }
+        return Result.retry()
+    }
+
     private suspend fun upload(): Result {
         if (!BuildConfig.ADMIN_EDITION) return Result.success()
+        if (limits.getLong(RETRY_AT, 0) > System.currentTimeMillis()) return Result.retry()
         val container = (applicationContext as MetroApp).container
         val recordings = RecordingFiles(applicationContext)
         val dir = recordings.dir
@@ -83,7 +94,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         ServerResult.SessionEnded -> return Result.success()
                         ServerResult.Offline -> return Result.retry()
                         is ServerResult.Failed -> return if (UploadDecision.transient(gate.code))
-                            Result.retry() else Result.success()
+                            retry(gate.retryAfter) else Result.success()
                     }
                     approvedToken = token
                 }
@@ -106,7 +117,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
             when (UploadDecision.classify(sent.code, sent.body)) {
                 UploadDecision.STOP -> return Result.success()
-                UploadDecision.RETRY -> return Result.retry()
+                UploadDecision.RETRY -> return retry(sent.retryAfter)
                 UploadDecision.SKIP -> {
                     Log.w(TAG, "Recording rejected, kept locally (HTTP ${sent.code})")
                     continue
@@ -124,6 +135,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
     companion object {
         private val uploadLock = Mutex()
+        private const val RETRY_AT = "retry_at"
         private const val TAG = "UploadWorker"
         private const val PERIODIC = "upload-collected-data"
 

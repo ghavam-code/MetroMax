@@ -49,7 +49,9 @@ def health(text):
 def live(text, package):
     active = text.split("Notification List:", 1)[-1].split("Historical notifications", 1)[0]
     return any("NotificationRecord(" in line and f"pkg={package} " in line and
-               re.search(r"\bid=1\b", line) and "channel=live" in line for line in active.splitlines())
+               re.search(r"\bid=1\b", line) and
+               ("channel=live" in line or ("channel=***" in line and "category=navigation" in line))
+               for line in active.splitlines())
 
 
 class Phone:
@@ -84,7 +86,7 @@ class Phone:
                     wakeLockObserved=bool(wake), gpsTotals=totals["packages"].get(pkg),
                     locationMode=totals["location_mode"] if totals["location_mode"] in ("0", "1", "2", "3") else None,
                     foreground="isForeground=true" in tracking,
-                    locationType=bool(re.search(r'(?:foregroundServiceType|types?)=0x0*8\b', tracking, re.I)),
+                    locationType=bool(re.search(r'(?:foregroundServiceType|types?)=(?:0x)?0*8\b', tracking, re.I)),
                     asleep="mWakefulness=Asleep" in power,
                     live=live(self.shell("dumpsys", "notification"), pkg),
                     pssKB=int(pss[1]) if pss else None, cpu=float(cpu[1]) if cpu else None)

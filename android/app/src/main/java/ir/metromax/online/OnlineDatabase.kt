@@ -60,7 +60,7 @@ object OnlineDatabase {
                 BuildConfig.ACCOUNT_DB_URL.isNotBlank())
 
     /** A raw response preserves status and range so callers can handle authentication and paging. */
-    data class HttpResult(val code: Int, val body: String, val contentRange: String?)
+    data class HttpResult(val code: Int, val body: String, val contentRange: String?, val retryAfter: String? = null)
 
     /** Sends JSON on IO with the publishable key; credentials and responses are never logged or stored. */
     suspend fun request(
@@ -163,7 +163,8 @@ object OnlineDatabase {
                 val result = HttpResult(
                     code,
                     stream?.use { readBoundedResponseBody(it, MAX_RESPONSE_BYTES, code) }.orEmpty(),
-                    c.getHeaderField("Content-Range")
+                    c.getHeaderField("Content-Range"),
+                    if (code == 429) c.getHeaderField("Retry-After") else null
                 )
                 if (!OnlineHostPicker.shouldFailover(code) || index == hosts.lastIndex) {
                     if (!OnlineHostPicker.shouldFailover(code)) plan.result(base, true)

@@ -23,7 +23,7 @@ class LocalChatTransport : ChatTransport {
         rankTitle: String,
     ) {
         val body = text.trim()
-        if (body.isEmpty()) return
+        if (body.isEmpty() || !room.available(System.currentTimeMillis())) return
         _messages.update {
             capPerRoom(
                 it + ChatMessage(
