@@ -1,5 +1,9 @@
 package ir.metromax.chat
 
+import ir.metromax.schedule.ScheduledTrain
+import ir.metromax.schedule.ServiceDays
+import ir.metromax.schedule.TehranClock
+import ir.metromax.schedule.TrainMovement
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -11,13 +15,32 @@ data class ChatRoom(
     val kind: Kind,
     val lineId: String?,
     val stationId: Int?,
-    val tripNo: Int?
+    val tripNo: Int?,
+    val destination: Int? = null,
+    val expiresAt: Long? = null,
 ) {
     enum class Kind { TRAIN, STATION }
 
+    /** Ignore a stale tap even if the screen was suspended at the terminal. */
+    fun available(now: Long) = kind == Kind.STATION || (expiresAt != null && now < expiresAt)
+
     companion object {
-        fun train(day: String, lineId: String, tripNo: Int) =
-            ChatRoom("train:$day:$lineId:$tripNo", Kind.TRAIN, lineId, null, tripNo)
+        private const val SECOND_MS = 1000L
+
+        /** The timetable numbers departures per pattern. Both shortcuts and the picker need the same service date. */
+        fun train(now: Long, train: ScheduledTrain, days: ServiceDays = ServiceDays.at(now)): ChatRoom? {
+            val pattern = train.pattern
+            if (pattern.stops.size < 2) return null
+            val yesterday = days.nowS < train.startS
+            if (!pattern.appliesTo(if (yesterday) days.yesterday else days.today)) return null
+            val elapsed = days.nowS + (if (yesterday) ServiceDays.DAY_S else 0) - train.startS
+            val duration = TrainMovement.visibleFor(pattern.stops)
+            if (elapsed !in 0..duration) return null
+            val day = TehranClock.at(now).toLocalDate().minusDays(if (yesterday) 1L else 0L)
+            val id = "train:v2:$day:${train.lineId}:${train.routeId}:${pattern.id}:${train.tripNo}"
+            val expiry = (now / SECOND_MS + duration - elapsed + 1) * SECOND_MS
+            return ChatRoom(id, Kind.TRAIN, train.lineId, null, train.tripNo, pattern.stops.last().stationId, expiry)
+        }
 
         fun station(day: String, stationId: Int) =
             ChatRoom("station:$day:$stationId", Kind.STATION, null, stationId, null)

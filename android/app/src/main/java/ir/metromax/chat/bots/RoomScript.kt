@@ -16,7 +16,7 @@ internal object RoomScript {
         "plan", "window", "team", "pause", "end"
     )
     private const val FIRST_MS = 1_500L
-    private const val READ_MS = 85L
+    private const val MESSAGE_MS = 5_000L
     private const val TOPIC_MS = 45_000L
     private const val QUIET_MS = 120_000L
     private const val MAX_VISIBLE = 10
@@ -30,8 +30,12 @@ internal object RoomScript {
             val actor = i % cast.size
             val scene = i / cast.size
             val topic = if (cast == speakers) topics[scene] else "legacy-$scene"
-            val pause = if (i > 0 && actor == 0) TOPIC_MS else FIRST_MS
-            Turn("$topic/${cast[actor]}", actor, text, pause + lines.getOrNull(i - 1).orEmpty().length * READ_MS)
+            val pause = when {
+                i == 0 -> FIRST_MS
+                actor == 0 -> TOPIC_MS
+                else -> MESSAGE_MS
+            }
+            Turn("$topic/${cast[actor]}", actor, text, pause)
         }.filter { cast[it.speaker] !in disabled }
     }
 
@@ -60,4 +64,36 @@ internal object RoomScript {
         (QUIET_MS - (now - last)).coerceIn(0L, QUIET_MS)
 
     fun visibleCount(total: Int) = total.coerceAtMost(MAX_VISIBLE)
+}
+
+/** One short dialogue per room within the current session, even after the visible page was cleared. */
+internal class RoomIntroductions {
+    class Progress {
+        var count = 0
+            private set
+        var next: Int? = null
+            private set
+        val complete get() = count >= RoomScript.speakers.size
+
+        /** Only advance the global topic cursor on first use, so revisiting a room cannot rewind it. */
+        fun delivered(index: Int): Int? {
+            if (complete) return null
+            next = RoomScript.next(index)
+            count++
+            return if (count == 1) RoomScript.next(index - index % RoomScript.speakers.size +
+                RoomScript.speakers.lastIndex) else null
+        }
+    }
+
+    private val progress = LinkedHashMap<String, Progress>()
+    fun forRoom(id: String): Progress {
+        val existing = progress.remove(id) ?: Progress()
+        progress[id] = existing
+        if (progress.size > MAX_ROOMS) progress.remove(progress.keys.first())
+        return existing
+    }
+
+    private companion object {
+        const val MAX_ROOMS = 256
+    }
 }

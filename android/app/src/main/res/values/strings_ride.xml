@@ -47,6 +47,7 @@
     <string name="map_fit">نمایش کل شبکه</string>
     <string name="map_metro">خطوط مترو</string>
     <string name="map_brt">اتوبوس تندرو</string>
+    <string name="map_locate">رفتن به موقعیت من</string>
     <string name="map_follow">دنبال کردن من</string>
     <string name="map_toggle_trains">قطارها طبق برنامه</string>
     <string name="map_toggle_style">نقشه‌ی جغرافیایی شهر / نقشه‌ی شماتیک</string>

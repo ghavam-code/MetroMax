@@ -69,6 +69,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -251,8 +252,9 @@ class AppContainer(context: Context) {
     val transitCards = TransitCardStore(app)
     val chatRooms = ChatRoomStore(app)
 
-    /** Joins the ride's chat room by itself, counts unread messages and clears them when the ride ends. */
-    val chatHub = ChatHub(appScope, tracking.state, chatRooms, chat).also { it.start() }
+    /** Rebind the selected room when server settings switch between local and online chat. */
+    val chatHub = ChatHub(appScope, tracking.state, chatRooms, chat,
+        baseSettings.settings.map { chatOnline() }).also { it.start() }
     val profile = ProfileRepository(app, settings = flow { emitAll(baseSettings.settings) })
 
     /** The app's own notification section (invited friends, rewards...). */
@@ -411,7 +413,7 @@ class AppContainer(context: Context) {
         val token = serverAccount.token() ?: return null
         val reply = ServerApi.call(
             "competition_top",
-            ServerApi.args(token, "p_limit" to JsonPrimitive(50)),
+            ServerApi.args(token, "p_limit" to JsonPrimitive(ir.metromax.online.CompetitionBoard.LIMIT)),
         )
         val text = (reply as? ServerResult.Ok)?.value?.toString() ?: return null
         return ir.metromax.online.CompetitionBoard.parse(text)

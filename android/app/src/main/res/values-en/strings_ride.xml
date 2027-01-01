@@ -48,6 +48,7 @@
     <string name="map_fit">Show the whole network</string>
     <string name="map_metro">Metro lines</string>
     <string name="map_brt">BRT</string>
+    <string name="map_locate">Center on my location</string>
     <string name="map_follow">Follow me</string>
     <string name="map_toggle_trains">Trains on the timetable</string>
     <string name="map_toggle_style">City map / schematic map</string>

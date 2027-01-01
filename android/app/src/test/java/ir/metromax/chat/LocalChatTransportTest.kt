@@ -4,8 +4,31 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 
 class LocalChatTransportTest {
+    @Test fun switchesRebindWithoutLeavingTheRoom() = runTest {
+        val room = ChatRoom.station("2027-01-01", 101)
+        val online = MutableStateFlow(false)
+        val open = MutableStateFlow(true)
+        val riding = MutableStateFlow(false)
+        val seen = mutableListOf<Pair<ChatRoom?, Boolean>>()
+        backgroundScope.launch { roomWatches(MutableStateFlow(room), open, riding, online).toList(seen) }
+        testScheduler.runCurrent()
+        online.value = true
+        testScheduler.runCurrent()
+        online.value = false
+        testScheduler.runCurrent()
+        open.value = false
+        testScheduler.runCurrent()
+        riding.value = true
+        testScheduler.runCurrent()
+        assertEquals(listOf(room to true, room to true, room to true, null to false, room to false), seen)
+    }
+
     @Test
     fun messages_stay_pending_and_offline() {
         val chat = LocalChatTransport()

@@ -100,7 +100,7 @@ class OnlineTest {
     @Test
     fun a_chat_room_goes_to_the_server_with_its_lower_case_kind_and_the_chosen_city() {
         val train =
-            ServerChatTransport.roomJson(ChatRoom.train("2026-12-04", "mashhad-1", 12), "mashhad")
+            ServerChatTransport.roomJson(ChatRoom("train:v2:2026-12-04:mashhad-1:r:1:12", ChatRoom.Kind.TRAIN, "mashhad-1", null, 12), "mashhad")
         assertEquals("train", train["kind"]!!.jsonPrimitive.content)
         assertEquals("mashhad", train["city_id"]!!.jsonPrimitive.content)
         assertEquals(12, train["trip_no"]!!.jsonPrimitive.int)

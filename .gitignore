@@ -251,3 +251,15 @@ work/release-final-168-qa/*
 work/metro-173-qa/*
 !work/metro-173-qa/REPORT.md
 !work/metro-173-qa/RESUME.md
+
+!work/independent-audit-173-qa/
+work/independent-audit-173-qa/*
+!work/independent-audit-173-qa/REPORT.md
+!work/independent-audit-173-qa/NETWORK.md
+!work/independent-audit-173-qa/CHAT.md
+!work/independent-audit-173-qa/NAVIGATION.md
+!work/independent-audit-173-qa/FOREGROUND_SERVICE.md
+!work/independent-audit-173-qa/REGRESSIONS.md
+!work/independent-audit-173-qa/TEST_RESULTS.md
+!work/independent-audit-173-qa/OPEN_ISSUES.md
+!work/independent-audit-173-qa/RESUME.md

@@ -138,7 +138,7 @@ fun ProfileScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ProfileHeader(profile, progress) { choosingAvatar = true }
+        ProfileHeader(profile, progress, { detail = ProfileDetail.PERSONAL }) { choosingAvatar = true }
         if (pending > 0) Text(
             pluralStringResource(R.plurals.standing_waiting, pending, persianDigits(pending)),
             style = MaterialTheme.typography.bodySmall,
@@ -157,7 +157,7 @@ fun ProfileScreen(
 /** Keep the passenger's rank and avatar together above the shortcuts. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ProfileHeader(profile: Profile, progress: RankProgress, chooseAvatar: () -> Unit) {
+internal fun ProfileHeader(profile: Profile, progress: RankProgress, editName: () -> Unit = {}, chooseAvatar: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(BoardBg).padding(16.dp)
     ) {
@@ -174,8 +174,15 @@ internal fun ProfileHeader(profile: Profile, progress: RankProgress, chooseAvata
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(profile.displayName.ifEmpty { stringResource(R.string.profile_guest) },
-                    style = MaterialTheme.typography.titleMedium, color = OnBoard)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(profile.displayName.ifEmpty { stringResource(R.string.profile_guest) },
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleMedium, color = OnBoard)
+                    androidx.compose.material3.IconButton(onClick = editName) {
+                        Icon(Icons.Default.Edit, stringResource(R.string.profile_personal),
+                            Modifier.size(20.dp), tint = MetroYellow)
+                    }
+                }
                 SubscriptionBadge(profile)
             }
         }

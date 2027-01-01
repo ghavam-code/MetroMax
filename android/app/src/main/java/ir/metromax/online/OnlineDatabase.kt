@@ -45,7 +45,6 @@ object OnlineDatabase {
             routes
         }
         if (manager != null && current == null) throw java.io.IOException("No active network")
-        picker.prepare(::gatewayHealthy)
         return picker
     }
 
@@ -101,8 +100,8 @@ object OnlineDatabase {
     /** Reads rows of a public table ([query] is PostgREST's, e.g. "select=*&order=station_id"). */
     suspend fun <T> select(table: String, query: String, read: (InputStream) -> T): T? =
         withContext(Dispatchers.IO) {
-            val picker = currentPicker()
-            val hosts = picker.hostsInOrder()
+            val plan = currentPicker().plan("GET", table, ::gatewayHealthy)
+            val hosts = plan.hosts
             if (hosts.isEmpty()) return@withContext null
             var lastError: Exception? = null
             for ((index, base) in hosts.withIndex()) {
@@ -110,17 +109,17 @@ object OnlineDatabase {
                 try {
                     val code = c.responseCode
                     if (code in 200..299) {
-                        picker.remember(base)
+                        plan.result(base, true)
                         return@withContext c.inputStream.use(read)
                     }
                     if (!OnlineHostPicker.shouldFailover(code) || index == hosts.lastIndex) {
-                        if (OnlineHostPicker.shouldFailover(code)) picker.forget(base)
+                        if (OnlineHostPicker.shouldFailover(code)) plan.result(base, false)
                         return@withContext null
                     }
-                    picker.forget(base)
+                    plan.result(base, false)
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    picker.forget(base)
+                    plan.result(base, false)
                     lastError = e
                     if (index == hosts.lastIndex) throw e
                 } finally {
@@ -140,8 +139,8 @@ object OnlineDatabase {
         write: (HttpURLConnection) -> Unit,
     ): HttpResult {
         val account = method == "POST" && path.removePrefix("rest/v1/rpc/") in accountFunctions
-        val picker = currentPicker()
-        val hosts = picker.hostsFor(method, path)
+        val plan = currentPicker().plan(method, path, ::gatewayHealthy)
+        val hosts = plan.hosts
         require(hosts.isNotEmpty()) { "no online host configured" }
         var last: HttpResult? = null
         var lastError: Exception? = null
@@ -160,15 +159,15 @@ object OnlineDatabase {
                     c.getHeaderField("Content-Range")
                 )
                 if (!OnlineHostPicker.shouldFailover(code) || index == hosts.lastIndex) {
-                    if (!OnlineHostPicker.shouldFailover(code)) picker.remember(base)
-                    else if (index == hosts.lastIndex) picker.forget(base)
+                    if (!OnlineHostPicker.shouldFailover(code)) plan.result(base, true)
+                    else if (index == hosts.lastIndex) plan.result(base, false)
                     return result
                 }
-                picker.forget(base)
+                plan.result(base, false)
                 last = result
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                picker.forget(base)
+                plan.result(base, false)
                 lastError = e
                 if (index == hosts.lastIndex) throw e
             } finally {
@@ -187,7 +186,7 @@ object OnlineDatabase {
             connection.readTimeout = PROBE_MS
             val code = connection.responseCode
             if (BuildConfig.DEBUG) android.util.Log.d("AccountHttp", "HEAD status=$code")
-            code in 200..299
+            OnlineHostPicker.probeReachable(code)
         } catch (error: java.io.IOException) {
             if (BuildConfig.DEBUG) android.util.Log.d("AccountHttp", "HEAD ${error.javaClass.simpleName}")
             false

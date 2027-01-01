@@ -12,6 +12,7 @@ internal class OnlineHostPicker(
 ) {
     private var winner: String? = null
     private var until = 0L
+    private var generation = 0L
     private val bases = listOfNotNull(normalize(primary), normalize(secondary)).distinct()
 
     /** One probe per network and window. The lock only guards IO callers, never a UI callback. */
@@ -34,22 +35,49 @@ internal class OnlineHostPicker(
     fun hostsFor(method: String, path: String = ""): List<String> =
         if (isRead(method) || isReferenceRead(method, path)) hostsInOrder() else hostsInOrder().take(1)
 
+    /** Capture the route and its generation under the same lock as the probe. */
+    @Synchronized
+    fun plan(method: String, path: String, healthy: (String) -> Boolean): Plan {
+        prepare(healthy)
+        return Plan(hostsFor(method, path), generation)
+    }
+
+    /** Responses from an earlier lease cannot replace or invalidate a newer decision. */
+    inner class Plan(val hosts: List<String>, private var stamp: Long) {
+        fun result(base: String, reachable: Boolean) = synchronized(this@OnlineHostPicker) {
+            if (stamp == generation) {
+                if (reachable) remember(base) else {
+                    forget(base)
+                    // Only this request may report its fallback after invalidating the failed host.
+                    stamp = generation
+                }
+            }
+        }
+    }
+
     /** Successful traffic must not extend the five-minute lease indefinitely. */
     @Synchronized
     fun remember(base: String) {
         val host = normalize(base) ?: return
         if (host !in bases || winner == host) return
+        generation++
         winner = host
         until = nowMs() + stickyMs
     }
 
     @Synchronized
     fun forget(base: String) {
-        if (winner == normalize(base)) winner = null
+        if (winner == normalize(base)) {
+            winner = null
+            generation++
+        }
     }
 
     companion object {
         private const val STICKY_MS = 5L * 60_000
+
+        /** Auth and method restrictions on HEAD do not imply that RPCs are unavailable. */
+        fun probeReachable(code: Int) = code in 200..299 || code == 401 || code == 403 || code == 405
 
         fun isRead(method: String) = method == "GET" || method == "HEAD"
 

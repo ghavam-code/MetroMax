@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -54,7 +55,12 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     fun selectRoom(room: ChatRoom) = hub.select(room)
 
     internal val directory by lazy {
-        flow { emit(container.reference.roomDirectory()) }
+        reference.map { it?.city }.distinctUntilChanged().flatMapLatest { city ->
+            flow {
+                emit(null)
+                if (city != null) emit(container.reference.roomDirectory(city))
+            }
+        }
             .stateIn(viewModelScope, SharingStarted.Lazily, null)
     }
     internal val scripts = container.chatRooms
@@ -62,9 +68,18 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
     /** Keep a few recent local conversations while navigating. Never send these rows to ChatTransport. */
     internal class LocalPage {
         val messages = androidx.compose.runtime.mutableStateListOf<ir.metromax.chat.ChatMessage>()
-        var next: Int? = null
     }
     private val pages = LinkedHashMap<Pair<String, String>, LocalPage>()
+    // Remember only counters for evicted pages. No location history is written to storage.
+    private val introductions = ir.metromax.chat.bots.RoomIntroductions()
+    init {
+        viewModelScope.launch {
+            hub.joined.collect { if (it == null) pages.clear() }
+        }
+    }
+
+    internal fun introduction(room: String) = introductions.forRoom(room)
+
     internal fun localPage(room: String, languageSample: String): LocalPage {
         val key = room to languageSample
         val page = pages.remove(key) ?: LocalPage()
@@ -73,10 +88,10 @@ class ChatViewModel(application: Application) : MetroViewModel(application) {
         return page
     }
 
-    fun toggleBots(enabled: Boolean) {
-        viewModelScope.launch { scripts.enableBots(enabled) }
+    fun leaveRoom() {
+        pages.clear()
+        hub.leave()
     }
-    fun leaveRoom() = hub.leave()
 
     /** When the room closes (the ride has ended), or null. */
     val closingAt: StateFlow<Long?> = hub.closingAt

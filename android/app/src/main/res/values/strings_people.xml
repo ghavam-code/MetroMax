@@ -9,7 +9,7 @@
     <string name="chat_room_station">ایستگاه %1$s</string>
     <string name="chat_room_none">هنوز اتاقی مشخص نیست</string>
     <string name="chat_offline">ارتباط با اتاق گفتگو برقرار نیست. اتصال اینترنت را بررسی کنید.</string>
-    <string name="chat_start_tracking">گفتگو و بازی فقط وقتی فعال است که اتاقی مشخص باشد: با شروع سفر، اتاق از روی قطاری که سوار شده‌اید (یا ایستگاهی که در آن هستید) خودکار انتخاب می‌شود.</string>
+    <string name="chat_start_tracking">برای یافتن نزدیک‌ترین ایستگاه، موقعیت را فعال کنید یا خودتان اتاق را انتخاب کنید.</string>
     <string name="chat_empty">هنوز پیامی نیست. اولین نفر باشید!</string>
     <string name="chat_placeholder">پیام به مسافران این قطار…</string>
     <string name="chat_send">ارسال</string>
@@ -168,7 +168,6 @@
     <string name="pro_plan_was">به‌جای %1$s تومان</string>
     <string name="pro_visually_impaired">برای روشن‌دل‌ها (نابینایان و کم‌بینایان): اشتراک با ۹۹٪ تخفیف است. برای فعال شدن، مدارک خود را در بخش پروفایل بارگذاری کنید؛ پس از تأیید، پروفایل‌تان برای همیشه ۹۹٪ تخفیف دارد.</string>
     <string name="invite_needs_verify">کد معرف پس از احراز هویت (تأیید موبایل و کد ملی) فعال می‌شود: هر نفر واقعی، یک کد.</string>
-    <string name="game_title">بازی گروهی</string>
     <string name="game_start">شروع بازی</string>
     <string name="chat_closing">سفر تمام شد؛ این گفتگو تا %1$s دیگر بسته می‌شود و پیام‌ها پاک می‌شوند. تا آن موقع همه‌چیز مثل قبل کار می‌کند.</string>
     <string name="chat_close_now">خروج و پاک کردن</string>
@@ -511,7 +510,8 @@
     <string name="profile_check_code">در حال بررسی کد تأیید…</string>
     <string name="profile_save_failed">ذخیره انجام نشد. دوباره تلاش کنید.</string>
     <string name="profile_saving">در حال ذخیره…</string>
-    <string name="chat_bot_option">مکالمه ربات‌ها (فقط روی این گوشی)</string>
+    <string name="chat_find_station">پیدا کردن نزدیک‌ترین ایستگاه</string>
+    <string name="chat_finding_station">در جست‌وجوی نزدیک‌ترین ایستگاه…</string>
     <string name="chat_current_link">ورود به اتاق فعلی · %1$s</string>
     <string name="chat_stations">ایستگاه‌ها</string>
     <string name="chat_trains">قطارهای برنامه‌ریزی‌شده</string>
@@ -519,5 +519,5 @@
     <string name="chat_all_lines">همهٔ خطوط</string>
     <string name="chat_room_empty">اتاقی با این مشخصات پیدا نشد.</string>
     <string name="chat_train_title">قطار %1$s به سمت %2$s</string>
-    <string name="chat_rooms">اتاق‌ها</string>
+    <string name="chat_rooms">تغییر اتاق</string>
 </resources>

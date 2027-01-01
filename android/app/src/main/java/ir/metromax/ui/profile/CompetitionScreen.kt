@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import ir.metromax.online.BoardEntry
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -80,8 +82,6 @@ fun CompetitionScreen(vm: ProfileViewModel) {
     val points = ir.metromax.online.ShownPoints.main(standing?.points)
     val p = Ranks.progress(points)
     val today = JalaliDate.of(TehranClock.at(System.currentTimeMillis()).toLocalDate())
-    val anonymous = stringResource(R.string.rank_board_anonymous)
-    val youLabel = stringResource(R.string.rank_leaderboard_you)
 
     val celebrate by vm.celebrate.collectAsStateWithLifecycle()
     celebrate?.let { level ->
@@ -270,49 +270,7 @@ fun CompetitionScreen(vm: ProfileViewModel) {
             board!!.isEmpty() -> item { Banner(stringResource(R.string.rank_leaderboard_empty)) }
             else -> item {
                 SectionCard(stringResource(R.string.rank_leaderboard_title)) {
-                    board!!.forEach { row ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                persianDigits(row.place),
-                                style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.width(36.dp),
-                            )
-                            Image(
-                                painterResource(Avatars.drawable(row.avatarId)),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape),
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    when {
-                                        row.me -> youLabel
-                                        row.name.isNotBlank() -> row.name
-                                        else -> anonymous
-                                    },
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    pluralStringResource(
-                                        R.plurals.rank_points,
-                                        row.points,
-                                        persianDigits(row.points),
-                                    ),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
+                    LiveStandings(board.orEmpty())
                 }
             }
         }
@@ -450,5 +408,64 @@ private fun ExchangeCard(serverBalance: Int?, note: Int?, onExchange: () -> Unit
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp),
         )
+    }
+}
+
+private const val VISIBLE_PLACES = 5
+
+/** Bound the inner scroll viewport so the remaining competition sections stay within reach. */
+@Composable
+internal fun LiveStandings(entries: List<BoardEntry>) {
+    val anonymous = stringResource(R.string.rank_board_anonymous)
+    val youLabel = stringResource(R.string.rank_leaderboard_you)
+    val typography = MaterialTheme.typography
+    val rowHeight = with(LocalDensity.current) {
+        maxOf(36.dp, typography.titleSmall.lineHeight.toDp() +
+            typography.labelMedium.lineHeight.toDp()) + 16.dp
+    }
+    LazyColumn(Modifier.height(rowHeight * minOf(entries.size, VISIBLE_PLACES))) {
+        items(entries) { row ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(rowHeight).padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    persianDigits(row.place),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.width(36.dp),
+                )
+                Image(
+                    painterResource(Avatars.drawable(row.avatarId)),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        when {
+                            row.me -> youLabel
+                            row.name.isNotBlank() -> row.name
+                            else -> anonymous
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        pluralStringResource(
+                            R.plurals.rank_points,
+                            row.points,
+                            persianDigits(row.points),
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }

@@ -35,12 +35,9 @@ import ir.metromax.ui.intro.Body
 import ir.metromax.ui.intro.Title
 import ir.metromax.util.format.persianDigits
 
-/**
- * «درباره ما» (menu, under Settings): the same tour as the first start, then any access still missing, one page each
- * (owner, Dec 2026: one module in both places), then who we are and the version.
- */
+/** Open the product details directly from Why MetroMax and keep the tour optional. */
 @Composable
-fun AboutScreen(onEnter: () -> Unit) = AboutContent(false, onEnter)
+fun AboutScreen(onEnter: () -> Unit) = AboutContent(true, onEnter)
 
 /** Separate the final information page from the introductory tour for isolated layout tests. */
 @Composable
@@ -49,8 +46,8 @@ internal fun AboutContent(showDetails: Boolean, onEnter: () -> Unit) {
     var stage by rememberSaveable { mutableIntStateOf(if (showDetails) END else TOUR) }
     var steps by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var index by rememberSaveable { mutableIntStateOf(0) }
-    androidx.activity.compose.BackHandler(stage == ACCESS || (stage == END && !showDetails)) {
-        stage = if (stage == ACCESS) END else TOUR
+    androidx.activity.compose.BackHandler(stage == ACCESS || (stage == TOUR && showDetails) || (stage == END && !showDetails)) {
+        stage = if (stage == END) TOUR else END
     }
     CenteredPage {
         when (stage) {
@@ -77,6 +74,9 @@ internal fun AboutContent(showDetails: Boolean, onEnter: () -> Unit) {
                 Title(stringResource(R.string.app_name))
                 Body(stringResource(R.string.about_text))
                 ir.metromax.ui.OfficialSite()
+                OutlinedButton(onClick = { stage = TOUR }, Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.about_tour))
+                }
                 Body(
                     stringResource(
                         R.string.about_version,

@@ -234,7 +234,7 @@ private fun MainUi(vm: MainViewModel) {
                         nav.openShopId = null
                         nav.shopsStation = null
                     }
-                    if (nav.current == section.key) nav.go(s.key)
+                    if (nav.current == section.key) nav.chooseMenu(s.key)
                 }
             }
         },
@@ -321,7 +321,7 @@ private fun MainUi(vm: MainViewModel) {
     }
     // Register last, above both the drawer and any handler in the obscured screen.
     BackHandler(drawer.isOpen) {
-        if (section.key == home) {
+        if (section.key == home || nav.atMenuRoot) {
             host?.moveTaskToBack(true)
             scope.launch { drawer.snapTo(DrawerValue.Closed) }
         } else scope.launch { drawer.close() }

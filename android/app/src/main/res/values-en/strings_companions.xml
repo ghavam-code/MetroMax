@@ -3,7 +3,7 @@
     <string name="bot_title">Local companions</string>
     <string name="bot_ava">Ali Amiri</string>
     <string name="bot_radin">Zahra Lotfi</string>
-    <string name="bot_nika">Nika · bot</string>
+    <string name="bot_nika">Nika</string>
     <string name="bot_hi">Hi! How has your trip been today?</string>
     <string name="bot_trip">On the way, do you listen to music more, or look out the window?</string>
     <string name="bot_win">You won this round!</string>
@@ -22,11 +22,12 @@
     <string name="bot_room_open">Hello fellow passengers! Anyone suggest a game for this route?</string>
     <string name="bot_room_game">I like noughts and crosses. Two-player games are available right here.</string>
     <string name="bot_room_answer">Ali, I\'m here too! Fellow passengers, for this route do you prefer a game or a chat?</string>
-    <string name="chat_section_room">Chat room</string>
+    <string name="chat_section_room">Chat</string>
     <string name="chat_section_duels">Two-player game</string>
-    <string name="chat_section_online">Online game</string>
-    <string name="chat_section_group">Group game</string>
-    <string name="chat_auto_notice">Bot messages are local and their game moves are automatic.</string>
+    <string name="chat_section_online">Play an online opponent</string>
+    <string name="chat_section_group">Online game</string>
+    <string name="chat_automated">Automated message</string>
+    <string name="chat_auto_notice">Bot messages appear only on this device.</string>
     <string name="chat_auto_answer">%1$s · option %2$s</string>
     <string-array name="chat_companion_lines">
         <item>Want to try two routes to the same place?</item>
@@ -281,10 +282,13 @@
         <item>Have a good journey, everyone!</item>
     </string-array>
     <string-array name="room_bot_names">
-        <item>Arman · Bot</item>
-        <item>Amirali · Bot</item>
-        <item>Parsa · Bot</item>
-        <item>Nazanin · Bot</item>
-        <item>Sara · Bot</item>
+        <item>Arman</item>
+        <item>Amirali</item>
+        <item>Parsa</item>
+        <item>Nazanin</item>
+        <item>Sara</item>
     </string-array>
+    <string name="chat_games">Games</string>
+    <string name="chat_group_hint">Vote, answer and score points</string>
+    <string name="chat_duel_hint">Play with a friend or a bot</string>
 </resources>

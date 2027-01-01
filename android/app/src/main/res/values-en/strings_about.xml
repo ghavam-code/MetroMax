@@ -22,6 +22,7 @@
     <string name="tour_skip">Skip the tour</string>
     <string name="tour_to_access">Go to accesses</string>
     <string name="tour_done">End of tour</string>
+    <string name="about_tour">Explore the app</string>
     <string name="about_text">MetroMax is your smart metro companion: it announces stations, warns you near the destination, and shows the city through its stations.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_access_all">Every required access has been given.</string>

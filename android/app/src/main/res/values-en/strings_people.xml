@@ -9,7 +9,7 @@
     <string name="chat_room_station">Station %1$s</string>
     <string name="chat_room_none">No room is set yet</string>
     <string name="chat_offline">Cannot reach the chat room. Check the internet connection.</string>
-    <string name="chat_start_tracking">Chat and games are only available when a room is set: when you start a trip, the room is chosen automatically from the train you boarded (or the station you are at).</string>
+    <string name="chat_start_tracking">Enable location to find the nearest station or choose a room yourself.</string>
     <string name="chat_empty">No messages yet. Be the first!</string>
     <string name="chat_placeholder">Message the passengers on this train…</string>
     <string name="chat_send">Send</string>
@@ -180,7 +180,6 @@
     <string name="pro_plan_was">Instead of %1$s toman</string>
     <string name="pro_visually_impaired">For people with visual impairment (blind and low vision): the subscription is 99%% off. To turn it on, upload your documents in Profile; after approval, your profile has 99%% off permanently.</string>
     <string name="invite_needs_verify">The invite code turns on after identity verification (mobile number and national ID confirmed): one real person, one code.</string>
-    <string name="game_title">Group game</string>
     <string name="game_start">Start game</string>
     <string name="chat_closing">The trip is over; this chat closes in %1$s and messages are deleted. Until then everything works as before.</string>
     <string name="chat_close_now">Leave and clear</string>
@@ -540,7 +539,8 @@
     <string name="profile_check_code">Checking verification code…</string>
     <string name="profile_save_failed">Could not save. Please try again.</string>
     <string name="profile_saving">Saving…</string>
-    <string name="chat_bot_option">Bot conversations (only on this device)</string>
+    <string name="chat_find_station">Find nearest station</string>
+    <string name="chat_finding_station">Looking for the nearest station…</string>
     <string name="chat_current_link">Join current room · %1$s</string>
     <string name="chat_stations">Stations</string>
     <string name="chat_trains">Scheduled trains</string>
@@ -548,5 +548,5 @@
     <string name="chat_all_lines">All lines</string>
     <string name="chat_room_empty">No matching rooms right now.</string>
     <string name="chat_train_title">Train %1$s towards %2$s</string>
-    <string name="chat_rooms">Rooms</string>
+    <string name="chat_rooms">Change room</string>
 </resources>

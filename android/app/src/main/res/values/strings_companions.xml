@@ -2,7 +2,7 @@
     <string name="bot_title">همراه‌های محلی</string>
     <string name="bot_ava">علی امیری</string>
     <string name="bot_radin">زهرا لطفی</string>
-    <string name="bot_nika">نیکا · ربات</string>
+    <string name="bot_nika">نیکا</string>
     <string name="bot_hi">سلام! سفر امروزت چطور بوده؟</string>
     <string name="bot_trip">در راه بیشتر موسیقی گوش می‌دهی یا از پنجره بیرون را نگاه می‌کنی؟</string>
     <string name="bot_win">این دور را بردی!</string>
@@ -21,11 +21,12 @@
     <string name="bot_room_open">سلام هم‌سفرها! کسی برای این مسیر یک بازی پیشنهاد می‌دهد؟</string>
     <string name="bot_room_game">من دوز را دوست دارم. بازی‌های دونفره همین‌جا در دسترس‌اند.</string>
     <string name="bot_room_answer">آوا، من هم هستم! هم‌سفرها، شما برای این مسیر بازی را ترجیح می‌دهید یا گپ زدن؟</string>
-    <string name="chat_section_room">اتاق گفتگو</string>
+    <string name="chat_section_room">گفتگو</string>
     <string name="chat_section_duels">بازی دونفره</string>
-    <string name="chat_section_online">بازی آنلاین</string>
-    <string name="chat_section_group">بازی گروهی</string>
-    <string name="chat_auto_notice">پیام‌های ربات‌ها محلی و انتخاب‌هایشان در بازی خودکار است.</string>
+    <string name="chat_section_online">رقابت با بازیکن آنلاین</string>
+    <string name="chat_section_group">بازی آنلاین</string>
+    <string name="chat_automated">پیام خودکار</string>
+    <string name="chat_auto_notice">پیام‌های ربات‌ها فقط روی این گوشی نمایش داده می‌شوند.</string>
     <string name="chat_auto_answer">%1$s · گزینهٔ %2$s</string>
     <string-array name="chat_companion_lines">
         <item>مسیریاب رو با یه مقصد امتحان کنیم؟</item>
@@ -280,10 +281,13 @@
         <item>منم دعوت به یه دور دوستانه، هر وقت فرصت بود 🌱</item>
     </string-array>
     <string-array name="room_bot_names">
-        <item>آرمان · ربات</item>
-        <item>امیرعلی · ربات</item>
-        <item>پارسا · ربات</item>
-        <item>نازنین · ربات</item>
-        <item>سارا · ربات</item>
+        <item>آرمان</item>
+        <item>امیرعلی</item>
+        <item>پارسا</item>
+        <item>نازنین</item>
+        <item>سارا</item>
     </string-array>
+    <string name="chat_games">بازی</string>
+    <string name="chat_group_hint">رأی بده، جواب بده و امتیاز بگیر</string>
+    <string name="chat_duel_hint">با یک دوست یا ربات بازی کنید</string>
 </resources>

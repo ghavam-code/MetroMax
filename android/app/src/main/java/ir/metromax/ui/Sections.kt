@@ -96,11 +96,18 @@ class AppNav(current: String) {
     var home: String = SectionKeys.TRIP
 
     private var trail by mutableStateOf(emptyList<String>())
+    val atMenuRoot get() = trail.isEmpty()
 
     /** Explicit home and changes of entitlement must not return to a restricted section. */
     fun goHome() {
         trail = emptyList()
         current = home
+    }
+
+    /** A drawer destination starts its own trail. Only nested pages return to their caller. */
+    fun chooseMenu(key: String) {
+        trail = emptyList()
+        current = key
     }
 
     /** Save actual visits, including the caller of a nested page opened from multiple sections. */
@@ -112,7 +119,7 @@ class AppNav(current: String) {
 
     /** Pop without pushing the page we just left. At the root the shell opens the menu. */
     fun back(): Boolean {
-        val target = trail.lastOrNull() ?: home.takeUnless { current == home } ?: return false
+        val target = trail.lastOrNull() ?: return false
         trail = trail.dropLast(1)
         current = target
         return true
@@ -284,17 +291,14 @@ private val CoreSections: List<Section> = with(SectionKeys) {
             Icons.Default.RateReview,
             MenuGroup.APP
         ) { FeedbackScreen(viewModel()) },
-        Section(
-            "why_metromax",
-            R.string.why_title,
-            Icons.Default.Info,
-            MenuGroup.APP
-        ) { WhyMetroMax() },
         Section("watch_guide", R.string.watch_menu, Icons.Default.Watch, MenuGroup.APP) {
             ir.metromax.ui.settings.WatchGuideScreen()
         },
-        // The first start's tour and missing accesses again, then who we are (owner, Dec 2026).
-        Section(ABOUT, R.string.tab_about, Icons.Default.Info, MenuGroup.APP) { nav ->
+        Section("why_metromax", R.string.why_title, Icons.Default.Info, MenuGroup.APP) { nav ->
+            WhyMetroMax { nav.go(ABOUT) }
+        },
+        Section(ABOUT, R.string.tab_about, Icons.Default.Info, MenuGroup.APP,
+            inMenu = false, parent = "why_metromax") { nav ->
             AboutScreen(
                 onEnter = nav::goHome
             )

@@ -17,11 +17,7 @@ private val Context.chatStore: DataStore<Preferences> by preferencesDataStore(
 
 /** Stores the selected room separately from the local, opt-in conversation setting. */
 class ChatRoomStore(private val context: Context) {
-    private val bots = androidx.datastore.preferences.core.booleanPreferencesKey("local_companions")
     private val cursor = androidx.datastore.preferences.core.intPreferencesKey("script_position")
-    val botsEnabled = context.chatStore.data.map { it[bots] ?: false }
-    suspend fun enableBots(enabled: Boolean) = context.chatStore.edit { it[bots] = enabled }
-
     /** Only an integer is kept. No itinerary, message or room identifier is needed for the script. */
     val position = context.chatStore.data.map { it[cursor] }
     suspend fun advance(next: Int) = context.chatStore.edit { it[cursor] = next }
@@ -38,14 +34,21 @@ class ChatRoomStore(private val context: Context) {
         r.id,
         r.lineId.orEmpty(),
         r.stationId?.toString().orEmpty(),
-        r.tripNo?.toString().orEmpty()
+        r.tripNo?.toString().orEmpty(),
+        r.destination?.toString().orEmpty(),
+        r.expiresAt?.toString().orEmpty()
     )
         .joinToString("\u001F")
 
     private fun decode(s: String): ChatRoom? {
         val f = s.split('\u001F')
-        if (f.size != 5) return null
+        // Station IDs survived the upgrade. Legacy train IDs are ambiguous across directions.
+        if (f.size == 5 && f.first() == ChatRoom.Kind.STATION.name) {
+            return ChatRoom(f[1], ChatRoom.Kind.STATION, null, f[3].toIntOrNull() ?: return null, null)
+        }
+        if (f.size != 7) return null
         val kind = runCatching { ChatRoom.Kind.valueOf(f[0]) }.getOrNull() ?: return null
-        return ChatRoom(f[1], kind, f[2].ifEmpty { null }, f[3].toIntOrNull(), f[4].toIntOrNull())
+        return ChatRoom(f[1], kind, f[2].ifEmpty { null }, f[3].toIntOrNull(), f[4].toIntOrNull(),
+            f[5].toIntOrNull(), f[6].toLongOrNull())
     }
 }

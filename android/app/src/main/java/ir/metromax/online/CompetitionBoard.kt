@@ -21,6 +21,8 @@ data class BoardEntry(
  * Parses the server's top list. Pure so a unit test can cover the JSON without a network.
  */
 object CompetitionBoard {
+    const val LIMIT = 100
+
     fun parse(text: String): List<BoardEntry> = runCatching {
         val root = Json.parseToJsonElement(text)
         val rows = when (root) {

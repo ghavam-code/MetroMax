@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,21 +19,34 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** A settings change must rebind the transport even when the visible room has not changed. */
+internal fun roomWatches(
+    joined: Flow<ChatRoom?>,
+    visible: Flow<Boolean>,
+    riding: Flow<Boolean>,
+    online: Flow<Boolean>,
+): Flow<Pair<ChatRoom?, Boolean>> =
+    combine(joined, visible, riding) { room, open, onTrip -> room.takeIf { open || onTrip } to open }
+        .distinctUntilChanged()
+        .combine(online.distinctUntilChanged()) { watch, _ -> watch }
+
 /** Watches one chosen room. Travel detection offers shortcuts without publishing presence. */
 class ChatHub(
     private val scope: CoroutineScope,
     private val tracking: StateFlow<TrackingState>,
     private val rooms: ChatRoomStore,
     private val transport: ChatTransport,
+    private val online: Flow<Boolean>,
 ) {
     /** The train we are on (matched from the timetable), else the station we are at; null when not tracking. */
     val detected: StateFlow<ChatRoom?> = tracking
         .map { s ->
-            val day = TehranClock.at(System.currentTimeMillis()).toLocalDate().toString()
-            val train = s.schedule?.train?.takeIf { it.reliable }?.train
+            val now = System.currentTimeMillis()
+            val day = TehranClock.at(now).toLocalDate().toString()
+            val train = s.schedule?.train?.takeIf { it.reliable }?.train?.let { ChatRoom.train(now, it) }
             when {
                 !s.trackingOn -> null
-                train != null -> ChatRoom.train(day, train.lineId, train.tripNo)
+                train != null -> train
                 s.estimate.stationId != null && s.estimate.motion != ir.metromax.model.MotionState.MOVING ->
                     ChatRoom.station(day, ir.metromax.model.BrtPlatforms.logical(s.estimate.stationId))
                 else -> null
@@ -70,10 +84,7 @@ class ChatHub(
             endRide()
             // A network transport reads the joined room (often with the chat on screen, now and then without, for the badge).
             launch {
-                combine(joined, screenOpen, tracking.map { it.trackingOn }.distinctUntilChanged()) { room, open, onTrip ->
-                    // A manually selected room outside a ride must not leave a permanent background poll.
-                    room.takeIf { open || onTrip } to open
-                }.distinctUntilChanged()
+                roomWatches(joined, screenOpen, tracking.map { it.trackingOn }.distinctUntilChanged(), online)
                     .collect { (room, open) -> transport.watching(room, open) }
             }
             var wasOn = false
@@ -119,6 +130,7 @@ class ChatHub(
 
     /** Changing trains must never move a passenger who is reading a different conversation. */
     fun select(room: ChatRoom) {
+        if (!room.available(System.currentTimeMillis())) return
         cancelGrace()
         scope.launch {
             if (joined.value?.id != room.id) join(room)

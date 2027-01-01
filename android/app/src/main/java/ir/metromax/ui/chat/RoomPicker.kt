@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import ir.metromax.R
 import ir.metromax.chat.ChatRoom
@@ -32,15 +32,6 @@ private const val DIRECTORY_REFRESH_MS = 60_000L
 internal fun roomQuery(text: String) = text.trim().lowercase().replace('ي','ی').replace('ك','ک')
     .map { it.digitToIntOrNull()?.digitToChar() ?: it }.joinToString("")
 
-@Composable
-internal fun BotOption(enabled: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().toggleable(enabled, onValueChange = change),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Checkbox(enabled, onCheckedChange = null, modifier = Modifier.padding(12.dp))
-        Text(stringResource(R.string.chat_bot_option), style = MaterialTheme.typography.bodySmall)
-    }
-}
-
 /** A detected room is a shortcut. It never replaces a conversation while a passenger is reading. */
 @Composable
 internal fun CurrentRoom(net: ir.metromax.model.MetroNetwork, room: ChatRoom, onOpen: () -> Unit) {
@@ -48,7 +39,8 @@ internal fun CurrentRoom(net: ir.metromax.model.MetroNetwork, room: ChatRoom, on
         ChatRoom.Kind.STATION -> stringResource(R.string.chat_room_station,
             net.stationById[room.stationId]?.shown() ?: return)
         ChatRoom.Kind.TRAIN -> stringResource(R.string.chat_room_train,
-            net.lineById[room.lineId]?.shown() ?: return, persianDigits(room.tripNo ?: return))
+            net.lineById[room.lineId]?.shown() ?: return, persianDigits(room.tripNo ?: return)) +
+            room.destination?.let { net.stationById[it]?.shown() }?.let { " · $it" }.orEmpty()
     }
     FilledTonalButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.chat_current_link, name), style = MaterialTheme.typography.labelMedium)
@@ -58,7 +50,7 @@ internal fun CurrentRoom(net: ir.metromax.model.MetroNetwork, room: ChatRoom, on
 /** Refresh only while visible. The search, line chips and results share one scroll on small screens. */
 @Composable
 internal fun RoomPicker(directory: RoomDirectory, detected: ChatRoom?, selectedId: String?,
-                        bots: Boolean?, toggle: (Boolean) -> Unit, select: (ChatRoom) -> Unit) {
+                        select: (ChatRoom) -> Unit) {
     var trains by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var lineId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -67,8 +59,11 @@ internal fun RoomPicker(directory: RoomDirectory, detected: ChatRoom?, selectedI
     LaunchedEffect(directory, trains, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                entries = withContext(Dispatchers.Default) { directory.entries(System.currentTimeMillis(), trains) }
-                delay(DIRECTORY_REFRESH_MS)
+                val rows = withContext(Dispatchers.Default) { directory.entries(System.currentTimeMillis(), trains) }
+                entries = rows
+                val expiry = rows.minOfOrNull { it.room.expiresAt ?: Long.MAX_VALUE }
+                val remaining = expiry?.minus(System.currentTimeMillis()) ?: DIRECTORY_REFRESH_MS
+                delay(remaining.coerceIn(1L, DIRECTORY_REFRESH_MS))
             }
         }
     }
@@ -89,7 +84,8 @@ internal fun RoomPicker(directory: RoomDirectory, detected: ChatRoom?, selectedI
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 12.dp)) {
         item {
-            if (bots != null) BotOption(bots, toggle)
+            Text(directory.city.shown(), style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(vertical = 8.dp))
             if (detected != null) CurrentRoom(net, detected) { select(detected) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (trainTab in listOf(false, true)) {
@@ -103,7 +99,7 @@ internal fun RoomPicker(directory: RoomDirectory, detected: ChatRoom?, selectedI
                 FilterChip(lineId == null, { lineId = null }, { Text(stringResource(R.string.chat_all_lines)) })
                 lines.forEach { line ->
                     FilterChip(lineId == line.id, { lineId = line.id }, {
-                        Text(directory.catalog.cityOf(line.id).shown() + " · " + line.shown())
+                        Text(line.shown())
                     })
                 }
             }
@@ -119,11 +115,59 @@ internal fun RoomPicker(directory: RoomDirectory, detected: ChatRoom?, selectedI
             ListItem(
                 headlineContent = { Text(title, style = MaterialTheme.typography.titleSmall) },
                 supportingContent = { Text(detail) },
-                modifier = Modifier.clickable { select(row.room) },
+                modifier = Modifier.clickable {
+                    if (row.room.available(System.currentTimeMillis())) select(row.room)
+                    else entries = entries?.filter { it.room.available(System.currentTimeMillis()) }
+                },
                 colors = ListItemDefaults.colors(containerColor = if (row.room.id == selectedId)
                     MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
             )
             HorizontalDivider()
+        }
+    }
+}
+
+private const val ROOM_LOCATION_TIMEOUT_MS = 15_000L
+
+/** Prefer confirmed ride detection. Outside travel, release the shared receiver after a single bounded lookup. */
+@Composable
+internal fun FindRoom(directory: RoomDirectory, detected: ChatRoom?, vm: ChatViewModel, paused: Boolean, browse: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val state by vm.tracking.collectAsStateWithLifecycle()
+    val gate = ir.metromax.ui.components.permissions.rememberPermissionGate()
+    val resumed = ir.metromax.ui.components.permissions.rememberResumeTick()
+    var retry by remember { mutableIntStateOf(0) }
+    val active = !paused || retry > 0
+    val allowed = active && remember(resumed, retry) {
+        ir.metromax.util.Permissions.hasLocation(context) && ir.metromax.util.Permissions.isLocationEnabled(context)
+    }
+    var looking by remember(directory, retry, allowed) { mutableStateOf(allowed) }
+    LaunchedEffect(looking, retry) {
+        if (looking) {
+            delay(ROOM_LOCATION_TIMEOUT_MS)
+            looking = false
+        }
+    }
+    val phone = ir.metromax.ui.components.rememberMapPosition(looking && !state.trackingOn && detected == null)
+    val fix = if (state.trackingOn) state.gps else phone.fix
+    LaunchedEffect(directory, detected, fix, looking) {
+        val target = detected?.takeIf { it.available(System.currentTimeMillis()) }
+            ?: fix?.takeIf { looking }?.let {
+                withContext(Dispatchers.Default) { directory.nearest(it, System.currentTimeMillis()) }
+            }
+        if (active && target != null) vm.selectRoom(target)
+    }
+    ElevatedCard(Modifier.fillMaxWidth().padding(16.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(directory.city.shown(), style = MaterialTheme.typography.titleLarge)
+            if (looking) LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(stringResource(if (looking) R.string.chat_finding_station else R.string.chat_start_tracking))
+            if (!looking) Button(onClick = {
+                gate(ir.metromax.ui.components.permissions.PermissionNeed.LOCATION) { retry++ }
+            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.chat_find_station)) }
+            OutlinedButton(onClick = browse, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.chat_rooms))
+            }
         }
     }
 }

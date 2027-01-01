@@ -63,7 +63,6 @@ internal fun ProfileDashboard(
         }
     }
     ProfileGroup(R.string.profile_account) {
-        ProfileRow(Icons.Default.Person, R.string.profile_personal) { onDetail(ProfileDetail.PERSONAL) }
         HorizontalDivider()
         ProfileRow(Icons.Default.VerifiedUser, R.string.kyc_title) { onDetail(ProfileDetail.IDENTITY) }
         HorizontalDivider()

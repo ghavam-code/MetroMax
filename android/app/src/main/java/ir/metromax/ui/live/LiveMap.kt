@@ -210,6 +210,7 @@ internal fun LiveMap(
             onTrainsLocked = { trainsLocked = true },
             passedStations = passed,
             gpsPoint = gpsPoint,
+            showFollow = true,
             requestPosition = if (state.trackingOn || offline || canLocate) null else { start ->
                 gate(ir.metromax.ui.components.permissions.PermissionNeed.LOCATION) {
                     grantedNow++

@@ -352,12 +352,12 @@ class ReferenceRepository(
         }.also { everyCity = it }
     }
 
-    /** Build the cross-city room directory on demand without loading another map or changing city. */
-    internal suspend fun roomDirectory() = mutex.withLock {
+    /** Limit the directory to the selected city while keeping its bus platforms. */
+    internal suspend fun roomDirectory(selected: City) = mutex.withLock {
         withContext(Dispatchers.IO) {
             val all = rows ?: load(dbProvider().dao()).also { rows = it }
-            val catalog = ReferenceBuilder.catalog(all, includeBus = true)
-            ir.metromax.chat.RoomDirectory(catalog, ReferenceBuilder.timetable(all, catalog.network))
+            val catalog = MetroCatalog(ReferenceBuilder.catalog(all, includeBus = true).cityNetwork(selected))
+            ir.metromax.chat.RoomDirectory(catalog, ReferenceBuilder.timetable(all, catalog.network), selected)
         }
     }
 

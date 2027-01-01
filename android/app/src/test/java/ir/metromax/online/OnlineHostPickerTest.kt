@@ -6,6 +6,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OnlineHostPickerTest {
+    @Test fun lateResponsesCannotChangeTheNewLease() {
+        var clock = 0L
+        val picker = OnlineHostPicker("https://a", "https://b", nowMs = { clock })
+        val old = picker.plan("GET", "data") { true }
+        clock = 300000
+        val current = picker.plan("GET", "data") { false }
+        old.result("https://a", true)
+        old.result("https://b", false)
+        assertEquals("https://b", picker.plan("POST", "write") { error("unexpected probe") }.hosts.single())
+        current.result("https://a", true)
+        assertEquals("https://a", picker.hostsInOrder().first())
+    }
+
+    @Test fun failureRejectsLateSuccessButAllowsTheSameReadsFallback() {
+        val picker = OnlineHostPicker("https://a", "https://b")
+        val first = picker.plan("GET", "data") { true }
+        val slow = picker.plan("POST", "write") { true }
+        first.result("https://a", false)
+        slow.result("https://a", true)
+        first.result("https://b", true)
+        assertEquals("https://b", picker.plan("POST", "write") { error("duplicate probe") }.hosts.single())
+    }
+
+    @Test fun headRestrictionsDoNotCountAsGatewayFailures() {
+        for (code in listOf(200, 204, 401, 403, 405)) assertTrue(OnlineHostPicker.probeReachable(code))
+        for (code in listOf(0, 302, 502, 503, 504)) assertFalse(OnlineHostPicker.probeReachable(code))
+    }
+
     @Test
     fun onlyExactReferencePostsCanRetryOnTheOtherHost() {
         val picker = OnlineHostPicker("https://gateway", "https://direct")

@@ -99,6 +99,7 @@ fun MetroMap(
      *  the city map, the BRT stop it is at on the schematic one. */
     gpsPoint: Offset? = null,
     requestPosition: ((() -> Unit) -> Unit)? = null,
+    showFollow: Boolean = false,
     cameraFix: ir.metromax.model.GpsFix? = null,
     /** The roads under the metro (geographic map only). */
     baseMap: BaseMap? = null,
@@ -170,14 +171,15 @@ fun MetroMap(
         mutableStateOf(FollowFix.remaining(cameraFix, android.os.SystemClock.elapsedRealtimeNanos()) > 0)
     }
     LaunchedEffect(cameraFix, view.follow, onScreen, orange != null) {
-        if (view.follow && onScreen && orange != null) {
+        if (onScreen && orange != null) {
             val left = FollowFix.remaining(cameraFix, android.os.SystemClock.elapsedRealtimeNanos())
             if (left > 0) delay(left)
             fresh = false
         }
     }
-    val orangeTarget = orange?.takeIf { fresh }
-    val cameraChoice = FollowFix.camera(orange != null, followTarget != null, orangeTarget != null)
+    val cameraChoice = FollowFix.camera(orange != null, followTarget != null, fresh,
+        cameraFix?.timeMillis ?: 0L, estimate.timeMillis)
+    val orangeTarget = orange?.takeIf { cameraChoice == FollowFix.Target.ORANGE }
     val hasFollow = cameraChoice != FollowFix.Target.HOLD
     // Glide between positions, but jump straight to the first fix and across long gaps (the GPS
     // to the metro marker when entering a station): no sweep across the city.
@@ -269,6 +271,14 @@ fun MetroMap(
     val reduced by rememberUpdatedState(LocalReducedMotion.current)
     DisposableEffect(motion) { onDispose { motion.stop() } }
     val cameraOffset = { motion.frame?.offset ?: offsetNow() }
+    var locate by remember(view, cityKey) { mutableIntStateOf(0) }
+    // A one-shot request can wait for permission and the first fix without enabling follow.
+    LaunchedEffect(locate) {
+        if (locate != 0) {
+            delay(LOCATE_TIMEOUT_MS)
+            locate = 0
+        }
+    }
     val cameraScale = { motion.frame?.scale ?: view.scale }
 
     // Zooming out stops at the whole network: nothing beyond it is drawn.
@@ -276,6 +286,18 @@ fun MetroMap(
     // Not the borders: Tehran's include both provinces, and a pan could run far into empty Alborz.
     val panBounds = remember(geometry, cityMap, geographic) {
         if (geographic) unionOf(geometry.bounds, cityBox(geometry)) else geometry.bounds
+    }
+    // The visible dot is already filtered by LiveMap. Centering it once does not enable continuous following.
+    val locateTarget = orangeTarget ?: followTarget ?: orange
+    LaunchedEffect(locate, locateTarget, view.scale > 0f) {
+        val target = locateTarget
+        if (locate != 0 && target != null && view.scale > 0f) {
+            locate = 0
+            view.releaseHold()
+            motion.move(offsetNow, reduced) {
+                view.offset = followOffset(target, view.scale, view.size)
+            }
+        }
     }
     // A station asked for (the live screen's search): centred, zoomed in enough to read its name.
     LaunchedEffect(focus, view.scale > 0f) {
@@ -646,7 +668,7 @@ fun MetroMap(
             showNames = view.showNames,
             showTrains = trainsWanted,
             follow = view.followEnabled && requestPosition == null,
-            hasFollow = hasFollow || requestPosition != null,
+            hasFollow = showFollow || hasFollow || requestPosition != null,
             hasTimetable = timetable != null && !timetable.isEmpty,
             liveTrainsAllowed = liveTrainsAllowed,
             brtShown = brtShown,
@@ -687,6 +709,9 @@ fun MetroMap(
             onTrainsLocked = onTrainsLocked,
             onToggleStyle = onToggleStyle,
             onControls = { if (it != controlBounds) controlBounds = it },
+            onLocate = {
+                if (requestPosition != null) requestPosition { locate++ } else locate++
+            },
             onFollow = {
                 if (requestPosition != null) {
                     requestPosition {
@@ -707,6 +732,8 @@ fun MetroMap(
         )
     }
 }
+
+private const val LOCATE_TIMEOUT_MS = 15_000L
 
 /** Button rail, GPS halo, "you are here" halo and train arrows, in the padded canvas. */
 private fun labelAvoid(

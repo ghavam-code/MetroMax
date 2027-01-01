@@ -6,6 +6,12 @@ import org.junit.Test
 
 /** Camera follow: orange under 100 m and at most 15 s, otherwise yellow, otherwise hold. */
 class FollowFixTest {
+    @Test fun newerValidMarkerDrivesCamera() {
+        assertEquals(FollowFix.Target.YELLOW, FollowFix.camera(true, true, true, 10, 11))
+        assertEquals(FollowFix.Target.ORANGE, FollowFix.camera(true, true, true, 12, 11))
+        assertEquals(FollowFix.Target.YELLOW, FollowFix.camera(true, true, false, 12, 11))
+    }
+
     private val t0 = 20_000_000_000L
     private fun fix(
         accuracy: Float = 30f,

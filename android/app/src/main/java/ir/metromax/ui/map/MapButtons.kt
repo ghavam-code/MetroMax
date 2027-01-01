@@ -1,12 +1,15 @@
 package ir.metromax.ui.map
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -34,7 +37,17 @@ import ir.metromax.R
 import ir.metromax.ui.theme.LocalBoard
 import kotlinx.coroutines.delay
 
-private const val MOTION_MS = 220
+/** Anchor to the physical left of the rail, independently of the language's reading direction. */
+private class LayerPosition(private val gap: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
+    ) = IntOffset(
+        (anchorBounds.left - popupContentSize.width - gap).coerceAtLeast(0),
+        (anchorBounds.bottom - popupContentSize.height).coerceAtLeast(0),
+    )
+}
+
+private val PanelWidth = 232.dp
 private val ToolSize = 48.dp
 private val NightPanel = Color(0xFF14283E)
 private val NightAccent = Color(0xFF244463)
@@ -61,6 +74,7 @@ internal fun BoxScope.MapButtons(
     onTrainsToggle: () -> Unit,
     onTrainsLocked: () -> Unit,
     onToggleStyle: () -> Unit,
+    onLocate: () -> Unit,
     onFollow: () -> Unit,
     /** Real bounds of the zoom rail and settings button, in the map's pixels. */
     onControls: (Rect) -> Unit = {},
@@ -86,95 +100,94 @@ internal fun BoxScope.MapButtons(
         }
     }
     BoxWithConstraints(Modifier
-        .align(Alignment.BottomStart)
+        .align(AbsoluteAlignment.BottomRight)
         .padding(10.dp)
         .onGloballyPositioned { coords ->
             val box = coords.boundsInParent()
             onControls(Rect(box.left, box.top, box.right, box.bottom))
         }) {
-        val compact = maxHeight < 320.dp
+        val panelWidth = minOf(PanelWidth, (maxWidth - ToolSize - 8.dp).coerceAtLeast(0.dp))
+        val panelHeight = maxHeight
+        val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
         val railHeight = (maxHeight - ToolSize - 16.dp).coerceAtLeast(0.dp)
         Column(horizontalAlignment = Alignment.Start) {
-            AnimatedVisibility(
-                visible = buttonsOpen,
-                modifier = Modifier.weight(1f, fill = false),
-                enter = expandVertically(tween(MOTION_MS), expandFrom = Alignment.Bottom) + fadeIn(
-                    tween(MOTION_MS)
-                ),
-                exit = shrinkVertically(
-                    tween(MOTION_MS),
-                    shrinkTowards = Alignment.Bottom
-                ) + fadeOut(tween(MOTION_MS)),
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .padding(bottom = 8.dp)
-                        .width(232.dp)
-                        .then(touched),
-                    color = panel, contentColor = colors.onSurface,
-                    shape = MaterialTheme.shapes.large, shadowElevation = 4.dp,
+            if (buttonsOpen) {
+                Popup(
+                    popupPositionProvider = remember(gap) { LayerPosition(gap) },
+                    onDismissRequest = { buttonsOpen = false },
+                    properties = PopupProperties(focusable = true),
                 ) {
-                    Column(
-                        Modifier
-                            .verticalScroll(rememberScrollState())
-                            .padding(vertical = 4.dp)
+                    Surface(
+                        modifier = Modifier.width(panelWidth).heightIn(max = panelHeight)
+                            .then(touched),
+                        color = panel, contentColor = colors.onSurface,
+                        shape = MaterialTheme.shapes.large, shadowElevation = 4.dp,
                     ) {
-                        ToolRow(R.string.map_fit, Icons.Default.ZoomOutMap, null, onFit)
-                        HorizontalDivider(
-                            Modifier.padding(horizontal = 14.dp),
-                            color = colors.outlineVariant
-                        )
-                        ToolRow(
-                            R.string.map_toggle_names,
-                            Icons.Default.TextFields,
-                            showNames,
-                            onToggleNames
-                        )
-                        if (brtShown != null) ToolRow(
-                            R.string.map_brt,
-                            Icons.Default.DirectionsBus,
-                            brtShown,
-                            onToggleBrt
-                        )
-                        if (hasTimetable) {
+                        Column(
+                            Modifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(vertical = 4.dp)
+                        ) {
+                            ToolRow(R.string.map_fit, Icons.Default.ZoomOutMap, null, onFit)
+                            HorizontalDivider(
+                                Modifier.padding(horizontal = 14.dp),
+                                color = colors.outlineVariant
+                            )
                             ToolRow(
-                                R.string.map_toggle_trains,
-                                Icons.Default.DirectionsSubway,
-                                showTrains,
-                                if (liveTrainsAllowed) onTrainsToggle else onTrainsLocked
+                                R.string.map_toggle_names,
+                                Icons.Default.TextFields,
+                                showNames,
+                                onToggleNames
+                            )
+                            if (brtShown != null) ToolRow(
+                                R.string.map_brt,
+                                Icons.Default.DirectionsBus,
+                                brtShown,
+                                onToggleBrt
+                            )
+                            if (hasTimetable) {
+                                ToolRow(
+                                    R.string.map_toggle_trains,
+                                    Icons.Default.DirectionsSubway,
+                                    showTrains,
+                                    if (liveTrainsAllowed) onTrainsToggle else onTrainsLocked
+                                )
+                            }
+                            if (geographicStyle != null) ToolRow(
+                                R.string.map_toggle_style,
+                                Icons.Default.Map,
+                                geographicStyle,
+                                onToggleStyle
+                            )
+                            if (hasFollow) ToolRow(
+                                R.string.map_follow,
+                                Icons.Default.MyLocation,
+                                follow,
+                                onFollow
                             )
                         }
-                        if (geographicStyle != null) ToolRow(
-                            R.string.map_toggle_style,
-                            Icons.Default.Map,
-                            geographicStyle,
-                            onToggleStyle
-                        )
-                        if (hasFollow) ToolRow(
-                            R.string.map_follow,
-                            Icons.Default.MyLocation,
-                            follow,
-                            onFollow
-                        )
                     }
                 }
             }
-            if (!compact || !buttonsOpen) {
-                Surface(
-                    modifier = Modifier
-                        .padding(bottom = 8.dp)
-                        .heightIn(max = railHeight)
-                        .then(touched),
-                    color = panel, contentColor = colors.onSurface,
-                    shape = MaterialTheme.shapes.medium, shadowElevation = 4.dp,
-                ) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        IconButton(onClick = { onZoom(MAP_ZOOM_STEP) }) {
-                            Icon(Icons.Default.Add, stringResource(R.string.map_zoom_in))
-                        }
-                        IconButton(onClick = { onZoom(1 / MAP_ZOOM_STEP) }) {
-                            Icon(Icons.Default.Remove, stringResource(R.string.map_zoom_out))
-                        }
+
+            Surface(
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .heightIn(max = railHeight)
+                    .then(touched),
+                color = panel, contentColor = colors.onSurface,
+                shape = MaterialTheme.shapes.medium, shadowElevation = 4.dp,
+            ) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (hasFollow) IconButton(onClick = onLocate) {
+                        Icon(Icons.Default.MyLocation, stringResource(R.string.map_locate),
+                            tint = if (follow) colors.primary else colors.onSurface)
+                    }
+                    IconButton(onClick = { onZoom(MAP_ZOOM_STEP) }) {
+                        Icon(Icons.Default.Add, stringResource(R.string.map_zoom_in))
+                    }
+                    IconButton(onClick = { onZoom(1 / MAP_ZOOM_STEP) }) {
+                        Icon(Icons.Default.Remove, stringResource(R.string.map_zoom_out))
                     }
                 }
             }

@@ -5,6 +5,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CompetitionBoardTest {
+    @Test fun allHundredPlacesReachTheBoardInOrder() {
+        val entries = (1..CompetitionBoard.LIMIT).joinToString(",") { """{"place":$it,"points":0}""" }
+        assertEquals((1..100).toList(), CompetitionBoard.parse("[$entries]").map { it.place })
+    }
+
     @Test
     fun entries_parse_from_wrapper() {
         val rows = CompetitionBoard.parse(

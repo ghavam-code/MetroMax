@@ -20,9 +20,9 @@ internal object FollowFix {
         return if (age > MAX_NS) 0 else (MAX_NS - age) / NS_PER_MS + 1
     }
 
-    /** Orange wins only while [remaining] is positive; otherwise a finite yellow marker, else hold. */
-    fun camera(orange: Boolean, yellow: Boolean, orangeFresh: Boolean): Target = when {
-        orange && orangeFresh -> Target.ORANGE
+    /** Compare source timestamps, never the animation frame. A tie keeps the precise GPS fix. */
+    fun camera(orange: Boolean, yellow: Boolean, orangeFresh: Boolean, orangeAt: Long = 0, yellowAt: Long = 0): Target = when {
+        orange && orangeFresh && (!yellow || orangeAt >= yellowAt) -> Target.ORANGE
         yellow -> Target.YELLOW
         else -> Target.HOLD
     }

@@ -39,6 +39,11 @@ class LocalCompanionPhoneTest {
     @get:Rule
     val ui = createAndroidComposeRule<ComponentActivity>()
 
+    /** Always start at the first topic without reading or modifying a passenger's cursor. */
+    @androidx.compose.runtime.Composable
+    private fun fixtureMessages() = roomCompanionMessages("fixture", null,
+        androidx.compose.runtime.remember { ir.metromax.ui.chat.ChatViewModel.LocalPage() }, { 0 }, {})
+
     /** The online lobby does not contact the server until a match is requested. */
     @Test
     fun onlineLobbyKeepsConversationVisible() {
@@ -46,9 +51,9 @@ class LocalCompanionPhoneTest {
         val lines = ctx.resources.getStringArray(R.array.chat_companion_lines)
         org.junit.Assert.assertTrue(lines.size > 50)
         ui.setContent {
-            val messages = roomCompanionMessages("fixture")
+            val messages = fixtureMessages()
             Column {
-                RoomTabs(RoomSection.entries, RoomSection.ONLINE, false) {}
+                RoomTabs(true, true, true, false, {}, {}, {})
                 Column(androidx.compose.ui.Modifier.weight(1f)) {
                     RoomPanel(RoomSection.ONLINE) {
                         OnlineDuel("fixture", androidx.lifecycle.viewmodel.compose.viewModel(), true)
@@ -71,7 +76,7 @@ class LocalCompanionPhoneTest {
             val selected = androidx.compose.runtime.remember {
                 androidx.compose.runtime.mutableStateOf<Int?>(null)
             }
-            ir.metromax.ui.chat.roomCompanionMessages("fixture").forEach {
+            fixtureMessages().forEach {
                 androidx.compose.material3.Text(it.text)
             }
             CompanionPanel(2) { selected.value = it }
@@ -93,15 +98,17 @@ class LocalCompanionPhoneTest {
     }
 
     @Test
-    fun menuKeepsWhyUnderTripAndFeedbackUnderSettings() {
+    fun menuKeepsWhyUnderWatchAndFeedbackUnderSettings() {
         val sections = AppSections.filter { it.inMenu }
         assertEquals(
             "why_metromax",
-            sections[sections.indexOfFirst { it.key == SectionKeys.TRIP } + 1].key)
+            sections[sections.indexOfFirst { it.key == "watch_guide" } + 1].key)
         assertEquals(
             SectionKeys.FEEDBACK,
             sections[sections.indexOfFirst { it.key == SectionKeys.SETTINGS } + 1].key)
-        ui.setContent { WhyMetroMax() }
+        assertEquals("why_metromax", sectionOf(SectionKeys.ABOUT).parent)
+        org.junit.Assert.assertTrue(sections.none { it.key == SectionKeys.ABOUT })
+        ui.setContent { WhyMetroMax {} }
         ui.onNodeWithText(ui.activity.getString(R.string.why_sleep_body)).assertExists()
         ui.onNodeWithText(ui.activity.getString(R.string.why_guide_body)).assertExists()
     }

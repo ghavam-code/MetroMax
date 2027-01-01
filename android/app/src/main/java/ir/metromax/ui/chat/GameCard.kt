@@ -29,6 +29,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.draw.scale
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.res.stringArrayResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.metromax.R
 import ir.metromax.quiz.Game
@@ -73,7 +77,7 @@ fun GameCard(vm: ChatViewModel, totalPoints: Int, canPlay: Boolean = true) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(R.string.game_title),
+                        stringResource(R.string.chat_section_group),
                         style = MaterialTheme.typography.titleMedium,
                         color = OnBoard
                     )
@@ -104,13 +108,17 @@ fun GameCard(vm: ChatViewModel, totalPoints: Int, canPlay: Boolean = true) {
                 is GameState.Voting -> Voting(state, now, vm::voteGame)
                 is GameState.Playing -> Playing(state, now, vm::answerGame)
             }
+            val players = stringArrayResource(R.array.room_bot_names)
             frame?.picks?.forEachIndexed { index, choice ->
-                val name = stringResource(if (index == 0) R.string.bot_ava else R.string.bot_radin)
+                val name = players[index]
                 val label = when (state) {
                     is GameState.Voting -> name + " · " + stringResource(state.candidates[choice].label())
                     is GameState.Playing -> stringResource(R.string.chat_auto_answer, name, persianDigits(choice + 1))
                 }
-                Text(label, color = OnBoardMuted, style = MaterialTheme.typography.labelSmall)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BotBadge(BoardAccent)
+                    Text(label, color = OnBoardMuted, style = MaterialTheme.typography.labelSmall)
+                }
             }
             Spacer(Modifier.height(6.dp))
             Text(
@@ -196,17 +204,24 @@ private fun Playing(state: GameState.Playing, now: Long, onAnswer: (Int) -> Unit
                     chosen -> MetroYellow.copy(alpha = 0.35f)
                     else -> BoardInkSoft
                 }
-                Text(
-                    persianDigits(option),
-                    color = OnBoard,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(bg)
-                        .clickable(enabled = state.myAnswer == null && !reveal) { onAnswer(i) }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                )
+                androidx.compose.runtime.key(state.endsAt, i) {
+                    val tint = animateColorAsState(bg, label = "answer").value
+                    val scale = animateFloatAsState(if (chosen) 0.96f else 1f, label = "selection").value
+                    Row(
+                        Modifier.weight(1f).scale(scale).clip(RoundedCornerShape(12.dp))
+                            .background(tint)
+                            .clickable(enabled = state.myAnswer == null && !reveal) { onAnswer(i) }
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(persianDigits(i + 1), color = BoardBg, textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.background(if (chosen) MetroYellow else OnBoard,
+                                RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
+                        Text(persianDigits(option), color = OnBoard, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
         }
     }
