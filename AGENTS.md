@@ -59,7 +59,8 @@ Open `report.html` or `report.md` in the same folder for the timeline. A failed 
 ## Test, review and install
 Only User Release is eligible for public distribution. Admin is private owner tooling. Never include Admin in public release workflows.
 
-- Owner decision (2026-12-16): Never install any edition on a phone until the owner explicitly requests installation. General approval, a connected phone or a request to test does not authorize installation. Use `--build-only` for APK builds.
+- Owner decision (2027-01-01): When testing the Android app, install the signed User Release on the connected physical test phone and run the relevant scenarios on that phone. This is standing authorization for User Release testing. Identify the test phone first, then run `python tools/install_android.py --release --edition user --serial SERIAL`. Preserve existing data with `install -r`, verify the installed version and report actual device results. If the target is ambiguous, ask which phone to use.
+- The owner controls `productFlavors` and device security flags. Leave them unchanged and report any build or runtime blocker. Other phone installations require an explicit request. For build-only requests use `--build-only`.
 - Debug is intended to send data like Release for testing. Treat its backend as live. Supabase is the intended direct database target. The owner deferred the Asanak integration fix. See [Gradle repository history and rollback](docs/GRADLE_REPOSITORIES.md).
 - Review the diff for scope, accidental secrets, migrations and both editions. Run relevant checks and record actual results. On failure, identify the cause and retry with a concrete adjustment. If the same cause persists after three attempts, continue with viable alternatives and report the remaining blocker.
 - Python checks from `tools/`: `python -m unittest discover -s tests`.

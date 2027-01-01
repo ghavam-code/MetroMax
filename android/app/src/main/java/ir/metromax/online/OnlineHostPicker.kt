@@ -26,9 +26,9 @@ internal class OnlineHostPicker(
         return ordered.toList()
     }
 
-    /** A lost reply can hide a committed write. Only reads may try a second host. */
-    fun hostsFor(method: String): List<String> =
-        if (isRead(method)) hostsInOrder() else hostsInOrder().take(1)
+    /** PostgREST also uses POST for reads. Never replay a possible write after a lost reply. */
+    fun hostsFor(method: String, path: String = ""): List<String> =
+        if (isRead(method) || isReferenceRead(method, path)) hostsInOrder() else hostsInOrder().take(1)
 
     /** Probe only the gateway. A failed probe selects direct Supabase before any credentials leave. */
     fun accountHost(healthy: (String) -> Boolean): String {
@@ -58,6 +58,10 @@ internal class OnlineHostPicker(
         private const val STICKY_MS = 5L * 60_000
 
         fun isRead(method: String) = method == "GET" || method == "HEAD"
+
+        /** Match exact RPC paths so new operations default to a single attempt. */
+        fun isReferenceRead(method: String, path: String) = method == "POST" &&
+            (path == "rest/v1/rpc/verified_reference" || path == "rest/v1/rpc/verified_offline_chunk")
 
         fun normalize(url: String): String? =
             url.trim().trimEnd('/').takeIf { it.startsWith("https://") }

@@ -7,6 +7,23 @@ import org.junit.Test
 
 class OnlineHostPickerTest {
     @Test
+    fun onlyExactReferencePostsCanRetryOnTheOtherHost() {
+        val picker = OnlineHostPicker("https://gateway", "https://direct")
+        val hosts = listOf("https://gateway", "https://direct")
+        for (rpc in listOf("verified_reference", "verified_offline_chunk")) {
+            val path = "rest/v1/rpc/$rpc"
+            assertEquals(hosts, picker.hostsFor("POST", path))
+            assertEquals(hosts.take(1), picker.hostsFor("POST", "${path}_other"))
+            assertEquals(hosts.take(1), picker.hostsFor("DELETE", path))
+        }
+        for (rpc in listOf("submit_recording", "app_register", "login_password", "login_flow_v4")) {
+            assertEquals(hosts.take(1), picker.hostsFor("POST", "rest/v1/rpc/$rpc"))
+        }
+        picker.remember(hosts.last())
+        assertEquals(hosts.reversed(), picker.hostsFor("POST", "rest/v1/rpc/verified_offline_chunk"))
+    }
+
+    @Test
     fun aGatewayFailureSelectsOneDirectWriteBeforeSending() {
         val picker = OnlineHostPicker("https://gateway", "https://direct")
         assertEquals("https://gateway", picker.accountHost { true })

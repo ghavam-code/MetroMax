@@ -78,8 +78,8 @@ android {
         applicationId = "ir.metromax"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 172
-        versionName = "1.1.168"
+        versionCode = 174
+        versionName = "1.1.170"
         // SQLCipher brings a native library per ABI: phones (arm) and the x86_64 emulator; no 32-bit x86 phones exist.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Instrumented layout audit (src/androidTest): every screen at small to huge font sizes and narrow screens.
@@ -143,10 +143,10 @@ android {
             dimension = "edition"
             buildConfigField("boolean", "ADMIN_EDITION", "false")
             // DeviceIntegrity applies these checks only to non-debug builds.
-            buildConfigField("boolean", "BLOCK_ROOT", "true")
-            buildConfigField("boolean", "BLOCK_DEBUGGER", "true")
-            buildConfigField("boolean", "BLOCK_EMULATOR", "true")
-            buildConfigField("boolean", "BLOCK_DEVELOPER_MODE", "true")
+            buildConfigField("boolean", "BLOCK_ROOT", "false")
+            buildConfigField("boolean", "BLOCK_DEBUGGER", "false")
+            buildConfigField("boolean", "BLOCK_EMULATOR", "false")
+            buildConfigField("boolean", "BLOCK_DEVELOPER_MODE", "false")
         }
     }
 

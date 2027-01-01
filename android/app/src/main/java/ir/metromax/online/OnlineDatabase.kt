@@ -114,7 +114,7 @@ object OnlineDatabase {
         write: (HttpURLConnection) -> Unit,
     ): HttpResult {
         val account = method == "POST" && path.removePrefix("rest/v1/rpc/") in accountFunctions
-        val hosts = if (account) listOf(picker.accountHost(::gatewayHealthy)) else picker.hostsFor(method)
+        val hosts = if (account) listOf(picker.accountHost(::gatewayHealthy)) else picker.hostsFor(method, path)
         require(hosts.isNotEmpty()) { "no online host configured" }
         var last: HttpResult? = null
         var lastError: Exception? = null
@@ -177,7 +177,8 @@ object OnlineDatabase {
             connectTimeout = if (fast) PRIMARY_CONNECT_MS else SECONDARY_CONNECT_MS
             // SMS and identity checks can take longer than the read-only failover window.
             instanceFollowRedirects = OnlineHostPicker.isRead(method)
-            readTimeout = if (fast && OnlineHostPicker.isRead(method)) PRIMARY_READ_MS else SECONDARY_READ_MS
+            val read = OnlineHostPicker.isRead(method) || OnlineHostPicker.isReferenceRead(method, path)
+            readTimeout = if (fast && read) PRIMARY_READ_MS else SECONDARY_READ_MS
             setRequestProperty("apikey", BuildConfig.SUPABASE_KEY.ifBlank { BuildConfig.ACCOUNT_DB_KEY })
             setRequestProperty("Accept", "application/json")
         }
