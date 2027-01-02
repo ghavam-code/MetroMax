@@ -48,7 +48,7 @@ interface ReferenceDao {
         CellStationEntity::class, NeighborStationEntity::class, MetaEntity::class, TrackBendEntity::class,
         TtPatternEntity::class, TtPatternStopEntity::class, TtTripEntity::class, LineTimeEntity::class, GeoTrackEntity::class,
     ],
-    version = 12,
+    version = ReferenceGeneration.SCHEMA,
     exportSchema = true,
 )
 abstract class ReferenceDatabase : RoomDatabase() {
@@ -59,6 +59,7 @@ abstract class ReferenceDatabase : RoomDatabase() {
         private const val PREFS = "reference_db"
         private const val INSTALLED = "installed_data_version"
         private const val ACTIVE = "encrypted_filename"
+        private const val ACTIVE_SCHEMA = "active_schema"
         private const val ACTIVE_TIME = "active_modified"
         private const val PREVIOUS_TIME = "previous_modified"
         private const val PREVIOUS = "previous_filename"
@@ -221,7 +222,10 @@ abstract class ReferenceDatabase : RoomDatabase() {
             if (!BuildConfig.DEBUG) {
                 require(old == null || version >= old)
                 check(OfflineSet.complete(context, version))
-                if (old != null && old != version && prefs.getString(ACTIVE, LEGACY_NAME) != damaged &&
+                if (!ReferenceGeneration.compatible(prefs.getInt(ACTIVE_SCHEMA, ReferenceGeneration.LEGACY))) {
+                    // Retire only after the replacement is opened. A pinned reader still owns its files.
+                    edit.remove(PREVIOUS).remove(PREVIOUS_VERSION).remove(PREVIOUS_TIME)
+                } else if (old != null && old != version && prefs.getString(ACTIVE, LEGACY_NAME) != damaged &&
                     OfflineSet.complete(context, old)
                 ) {
                     edit.putString(PREVIOUS, prefs.getString(ACTIVE, LEGACY_NAME))
@@ -229,6 +233,7 @@ abstract class ReferenceDatabase : RoomDatabase() {
                         .putLong(PREVIOUS_TIME, prefs.getLong(ACTIVE_TIME, 0))
                 }
             }
+            edit.putInt(ACTIVE_SCHEMA, ReferenceGeneration.SCHEMA)
             edit.putLong(ACTIVE_TIME, context.getDatabasePath(name).lastModified())
             check(edit.putString(ACTIVE, name).putString(INSTALLED, version.toString()).commit())
         }

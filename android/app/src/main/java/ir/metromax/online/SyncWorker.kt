@@ -19,6 +19,8 @@ import ir.metromax.data.outbox.OutboxType
 import ir.metromax.missions.MissionEngine
 import ir.metromax.missions.Missions
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.longOrNull
@@ -253,6 +255,16 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
         /** The app came to the front: a sync unless one is waiting or running (never cut short). */
         fun onForeground(context: Context) {
+            val container = (context.applicationContext as MetroApp).container
+            container.appScope.launch(Dispatchers.IO) {
+                try {
+                    container.referenceUpdates.checkRestrictedNetwork()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.w(TAG, "Foreground reference check failed: ${error.javaClass.simpleName}")
+                }
+            }
             WorkManager.getInstance(context).enqueueUniqueWork(
                 NOW, ExistingWorkPolicy.KEEP,
                 OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).build()

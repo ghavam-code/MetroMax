@@ -382,5 +382,8 @@ class ReferenceRepository(
         dao.lines(), dao.stations(), dao.routes(), dao.routeStops(), dao.cellStations(),
         dao.neighborStations(), dao.meta(), dao.trackBends(),
         dao.ttPatterns(), dao.ttPatternStops(), dao.ttTrips(), dao.lineTimes(), dao.geoTracks(),
-    )
+    ).also { loaded ->
+        val version = loaded.meta.firstOrNull { it.key == "data_version" }?.value?.toLongOrNull()
+        android.util.Log.i("ReferenceRead", "version=$version cells=${ReferenceGeneration.fingerprint(loaded.cellStations)}")
+    }
 }

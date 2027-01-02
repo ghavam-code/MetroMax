@@ -1,6 +1,10 @@
 package ir.metromax.online
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.SystemClock
+import android.util.Log
 import ir.metromax.BuildConfig
 import ir.metromax.data.reference.OfflineSet
 import ir.metromax.data.reference.ReferenceDatabase
@@ -18,6 +22,27 @@ import java.security.MessageDigest
 /** Serializes background refresh and first activation so a waiting screen can reuse an installed bundle. */
 class ReferenceUpdates(private val context: Context, private val account: AppAccount) {
     private val lock = kotlinx.coroutines.sync.Mutex()
+    private var lastProbe: Long? = null
+
+    /** Android may block CONNECTED work on a restricted network that still reaches our TLS API. */
+    suspend fun checkRestrictedNetwork() {
+        if (BuildConfig.DEBUG || ReferenceDatabase.installedVersion(context) == null) return
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return
+        if (!lock.tryLock()) return
+        try {
+            val now = SystemClock.elapsedRealtime()
+            if (!shouldProbe(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED), now, lastProbe)) return
+            if (!ReferenceDatabase.available(context) || ReferenceDatabase.needsRepair(context)) return
+            val have = ReferenceDatabase.installedVersion(context) ?: return
+            lastProbe = now
+            val issue = fetch(true, have, retrySession = false, progress = {})
+            if (issue != null) Log.w(TAG, "Restricted network refresh: $issue")
+        } finally {
+            lock.unlock()
+        }
+    }
 
     /** Returns null when ready or already current. Background refresh never replaces a good file on failure. */
     suspend fun check(initial: Boolean = false, progress: (Float) -> Unit = {}): ReferenceIssue? = lock.withLock {
@@ -68,12 +93,20 @@ class ReferenceUpdates(private val context: Context, private val account: AppAcc
             }
             progress(1f)
             ReferenceImport.install(context, bundle.first, bundle.second)
+            Log.i(TAG, "Installed network version=${bundle.first}")
             if (!BuildConfig.DEBUG) OfflineSet.retain(context, bundle.first)
             null
         }
     }
 
     companion object {
+        private const val TAG = "ReferenceUpdates"
+        private const val PROBE_INTERVAL_MS = 60_000L
+
+        /** Normal networks use WorkManager. Avoid repeated probes on rapid foreground changes. */
+        internal fun shouldProbe(internet: Boolean, validated: Boolean, now: Long, last: Long?) =
+            internet && !validated && (last == null || now - last >= PROBE_INTERVAL_MS)
+
         /** Validate the signed metadata and exact payload before any write to the local database. */
         internal fun verifiedBundle(answer: JsonObject, have: Long, appVersion: Int): Pair<Long, ByteArray> {
             require(answer.getValue("dataset").jsonPrimitive.content == DATASET)

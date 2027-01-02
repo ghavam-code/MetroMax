@@ -56,6 +56,14 @@ Open `report.html` or `report.md` in the same folder for the timeline. A failed 
 - Version updates must preserve account sessions, local data, preferences, subscriptions, and upgrade compatibility.
 - Do not automatically modify server-side mandatory or optional minimum versions when incrementing the application version.
 
+### Reference data and schema releases (owner decision)
+
+- Use the hybrid release model in [the vault](obsidian-vault/ReferenceSync.md). Data-only edits, additions and deletions use a strictly newer signed network generation. Do not bump the APK for a data-only delivery. Keep the application version rule above for app changes.
+- Keep operational data in mm_ops. A direct SQL edit or a base_setting change does not publish a generation. Rebuild and validate the full mobile snapshot, stage it in mm_reference, verify the signature, hash, compatible minimum build and all 16 supplements, then publish the bundle and public.data_version atomically with explicit owner approval. Do not create a second version switch in base_setting. Never advance the pointer alone.
+- For incompatible mobile schema changes, ship compatible Room code and exported schemas first. Test upgrades, old clients and offline recovery. Gate the new bundle by compatible build. Do not execute server-supplied DDL on phones. Replace only the encrypted reference database after validation. Retire incompatible old files after successful opening and reader release. Keep a compatible recovery generation and preserve all personal databases, sessions and settings.
+- Before live changes restore a fresh archive locally and rehearse the reviewed diff. Follow [the runbook](obsidian-vault/DataRelease.md). Verify the loaded version and digest after process restart. A successful worker alone is insufficient. Correct a bad release with a higher generation.
+- Keep the [vault index](obsidian-vault/MetroMax.md) and relevant linked notes current when behavior, tools or owner decisions change. Distinguish tested outcomes from policy and pending work.
+
 ## Test, review and install
 Only User Release is eligible for public distribution. Admin is private owner tooling. Never include Admin in public release workflows.
 
