@@ -97,7 +97,7 @@ def inventory(conn, schemas=SCHEMAS):
     return tables
 
 
-def archive(conn):
+def archive(conn, full=False):
     now = datetime.now(timezone.utc)
     folder = ROOT / "backup" / now.strftime("supabase-%Y%m%d-%H%M%S-%f")
     folder.mkdir(parents=True, exist_ok=False)
@@ -115,8 +115,24 @@ def archive(conn):
     env = {**os.environ, "PGPASSWORD": conn.info.password or ""}
     command = [str(BIN / "pg_dump"), "-Fc", "-w", "--extra-float-digits=3", "--snapshot", snapshot, "-f", str(path),
                "-d", psycopg.conninfo.make_conninfo(**params)]
+    filtered = command.copy()
     for schema in SCHEMAS:
-        command.extend(["-n", schema])
+        filtered.extend(["-n", schema])
+    run_dump(conn, filtered, env)
+    if full:
+        # Keep the application archive independently restorable without hosted extensions.
+        entire = folder / "database.dump"
+        command[command.index("-f") + 1] = str(entire)
+        try:
+            run_dump(conn, command, env)
+        except Exception:
+            entire.unlink(missing_ok=True)
+            raise
+    finish_archive(conn, folder, path, now, full)
+    return folder
+
+
+def run_dump(conn, command, env):
     # Keep the originating transaction alive while pg_dump reads its exported snapshot.
     with subprocess.Popen(command, env=env, stderr=subprocess.PIPE) as dump:
         try:
@@ -135,6 +151,9 @@ def archive(conn):
         known = ("version mismatch", "permission denied", "timeout", "ssl error", "invalid snapshot",
                  "invalid connection option", "connection refused", "connection reset", "server closed")
         raise RuntimeError(next((k for k in known if k in reason), "pg_dump failed"))
+
+
+def finish_archive(conn, folder, path, now, full):
     tables = inventory(conn)
     dependencies = folder / "dependencies.json"
     dependencies.write_text(json.dumps(auth_dependencies(conn)), encoding="utf8")
@@ -142,8 +161,10 @@ def archive(conn):
         raise ValueError("Missing private tables")
     manifest = dict(extra_float_digits=3, dependencies=checksum(dependencies), created=now.isoformat(), version=conn.info.server_version, tables=tables,
                     bytes=path.stat().st_size, sha256=checksum(path))
+    if full:
+        entire = folder / "database.dump"
+        manifest["database"] = dict(bytes=entire.stat().st_size, sha256=checksum(entire))
     (folder / "archive.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
-    return folder
 
 
 def verify(folder, rehearse=False, local_check=None):
@@ -151,6 +172,13 @@ def verify(folder, rehearse=False, local_check=None):
     path = folder / "catalog.dump"
     if path.stat().st_size != spec["bytes"] or checksum(path) != spec["sha256"]:
         raise ValueError("Archive integrity failure")
+    if "database" in spec:
+        entire = folder / "database.dump"
+        if entire.stat().st_size != spec["database"]["bytes"] or checksum(entire) != spec["database"]["sha256"]:
+            raise ValueError("Full database integrity failure")
+        # Read and decompress every entry without executing hosted extension SQL locally.
+        subprocess.run([str(BIN / "pg_restore"), "--file=-", str(entire)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=True)
     with TemporaryDirectory() as temp, local_cluster(Path(temp)) as uri:
         with psycopg.connect(uri) as conn:
             conn.execute("drop schema public restrict")
@@ -210,12 +238,15 @@ if __name__ == "__main__":
     action.add_argument("--verify", type=Path, help="Trusted archive directory")
     parser.add_argument("--bin", type=Path, help="PostgreSQL bin directory matching server major version")
     parser.add_argument("--rehearse", action="store_true", help="Exercise the private migration on the restored copy")
+    parser.add_argument("--full", action="store_true", help="Also dump the entire database from the same snapshot")
     args = parser.parse_args()
     if args.bin:
         BIN = args.bin.resolve(strict=True)
+    if args.full and not args.backup:
+        parser.error("--full requires --backup")
     if args.backup:
         from online_db import connect
         with connect() as db:
-            print(archive(db))
+            print(archive(db, full=args.full))
     else:
         verify(args.verify, args.rehearse)

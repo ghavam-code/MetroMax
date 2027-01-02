@@ -108,6 +108,9 @@ python tools/ride_check.py --file "D:\Recording\ride.json" --session 0 --origin 
 python tools/brt_transfer_import.py --apk-only
 py -3.12 tools/publish/test_ops_local.py
 py -3.12 tools/publish/with_password.py catalog_archive.py --backup --bin $PgBin
+# آرشیو کامل PostgreSQL به علاوهٔ آرشیو مستقل مترومکس از یک snapshot
+py -3.12 tools/publish/with_password.py catalog_archive.py --backup --full --bin $PgBin
+py -3.12 tools/publish/catalog_archive.py --verify $ArchiveFolder --bin $PgBin
 py -3.12 tools/publish/catalog_archive.py --verify $ArchiveFolder --bin $PgBin --rehearse
 py -3.12 tools/publish/with_password.py ops_snapshot.py --live
 py -3.12 tools/publish/import_ops.py --live --review-xlsx work/Metro-BRT-v3.xlsx
@@ -118,6 +121,8 @@ Push-Location tools
 python -m unittest tests.test_astra_tools tests.test_brt_transfer_import tests.test_brt tests.test_pipeline tests.test_catalog_projection.CatalogTests.test_mobile_projection tests.test_catalog_projection.CatalogTests.test_digest_binds_each_part_and_version
 Pop-Location
 ```
+
+برای هر نوبت فقط یکی از دو فرمان backup را اجرا کنید. در حالت --full فایل database.dump خروجی بدون فیلتر شِما از همان پایگاه است. فایل‌های واقعی Object Storage و نقش‌های سراسری خوشه در آن نیستند. فرمان --verify هش و خوانایی همهٔ ورودی‌های این فایل را کنترل می‌کند و catalog.dump را در PostgreSQL موقت بازیابی و ستون‌ها، تعداد و هش داده‌های برنامه را مقایسه می‌کند. پوشهٔ خصوصی backup/supabase-* را منتشر نکنید.
 
 - فرمان اکسل فقط با دارایی‌های اپ تطبیق می‌دهد. آزمون عضویت و جهت در test_brt_transfer_import است. فرمان test_ops_local از آخرین پشتیبان با پوشهٔ mm_reference استفاده می‌کند و دو PostgreSQL موقت را به ترتیب می‌سازد. مسیر مشخص را با `--backup` بدهید.
 - در مأموریت دارای مجوز، فقط واسط امن with_password را برای اتصال به سرور اجرا کنید. PgBin مسیر مطلق bin نسخهٔ هم‌نسل PostgreSQL سرور است. مسیر چاپ‌شدهٔ آرشیو خصوصی را در متغیر ArchiveFolder بگذارید. verify فقط کلاستر موقت می‌سازد. برای پیش‌نمایش ورود کامل از منابع خصوصی، در محیط مجاز به خواندن seed از `py -3.12 tools/publish/import_ops.py --live` استفاده می‌شود. هیچ‌یک از فرمان‌های بالا انتشار عمومی انجام نمی‌دهد.
@@ -289,3 +294,10 @@ for a short filtered atrace summary. Scheduler wakeups are not device wakeups or
 
 ### آزمون‌های تکمیلی ساخت ۱۸۲
 برای سفر بدون کابل، آزمون چت دو نشست، بازیابی، ارسال مصنوعی Android، ارتقای دو نسخهٔ آزمایشی و پیش‌نمایش مستقل سایت، [راهنمای metro_qa](metro_qa/README.md) را ببینید.
+
+### دریافت اولیهٔ دو Release از طریق USB
+اگر API روی رایانه در دسترس است و روی گوشی نیست، پس از انتخاب زبان و شهر در هر دو نسخه، با اجازهٔ صاحب گوشی و فعال بودن ADB و اتصال شبکه روی گوشی، از ریشهٔ پروژه اجرا کنید.
+
+    python tools/usb_activation.py --serial SERIAL --seconds 120
+
+ابزار نصب یا حذف انجام نمی‌دهد. پروکسی سیستم موقتاً فقط اتصال HTTPS به API مستقیم مترومکس را از USB عبور می‌دهد. اینترنت برنامه‌های دیگر ممکن است موقتاً قطع شود. ابزار روی گوشی دارای تنظیم پروکسی قبلی اجرا نمی‌شود. کابل و برنامه را تا پیام بازگردانی متصل نگه دارید. اگر فرایند به‌اجبار بسته شد و پروکسی محلی ابزار باقی ماند، پس از اتصال مجدد با `adb -s SERIAL shell settings put global http_proxy :0` پروکسی را خاموش کنید.

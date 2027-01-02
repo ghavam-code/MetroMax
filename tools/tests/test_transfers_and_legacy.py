@@ -1,18 +1,32 @@
-"""Seed/asset transfer tables stay twins; approval is not hardcoded to line 103."""
+"""The mobile projection follows owner approvals, not the historical two-row seed."""
 import csv
 import unittest
 from pathlib import Path
+
+try:
+    from metro_tools.brt.approved import TRANSFERS
+except ImportError:
+    from tools.metro_tools.brt.approved import TRANSFERS
 
 REPO = Path(__file__).resolve().parents[2]
 
 
 class TransferTableTest(unittest.TestCase):
-    def test_seed_and_asset_match(self):
-        seed = (REPO / "data/seed/brt/transfers.csv").read_text(encoding="utf-8-sig")
-        asset = (REPO / "android/app/src/main/assets/database/brt_transfers.csv").read_text(encoding="utf-8-sig")
-        self.assertEqual(seed, asset)
+    def test_approved_transfers_and_asset_match(self):
+        asset = REPO / "android/app/src/main/assets/database/brt_transfers.csv"
+        self.assertEqual(TRANSFERS.read_text(encoding="utf-8-sig"), asset.read_text(encoding="utf-8-sig"))
 
-    def test_approved_rows_are_mahallati_platforms(self):
+    def test_approved_transfers_are_unique_and_retain_mahallati(self):
+        with TRANSFERS.open(encoding="utf-8-sig", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        keys = {(r["metro_id"], r["platform_id"], r["line_id"], r["direction"]) for r in rows}
+        self.assertEqual(len(keys), len(rows))
+        for platform, direction in (("105429", "B"), ("105427", "R")):
+            self.assertIn(("142", platform, "brt-3", direction), keys)
+        self.assertTrue(all(r["valid"] == "1" and float(r["walk_m"]) > 0 and int(r["walk_s"]) > 0
+                            and r["enter"] in "01" and r["exit"] in "01" for r in rows))
+
+    def test_historical_seed_rows_are_mahallati_platforms(self):
         with (REPO / "data/seed/brt/transfers.csv").open(encoding="utf-8-sig", newline="") as fh:
             rows = list(csv.DictReader(fh))
         valid = [r for r in rows if r["valid"] == "1"]
